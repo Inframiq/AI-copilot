@@ -378,7 +378,10 @@ def test_question_prompt_asks_one_thing_and_leaves_answers_out():
     assert "has ONE question" in p and "40 words" in p
     assert "QUESTIONS ONLY" in p
     assert "LIKELY ANSWER" not in p
-    assert "why this company" in p
+    # The HR & Culture round is fixed in code (_standard_hr_questions), so
+    # the question call writes none: they were dropped anyway.
+    assert "Do not write HR & Culture questions" in p
+    assert '"HR & Culture" is ONLY' not in p
 
 
 def _make_interview_question(source: str, i: int) -> InterviewQuestionData:

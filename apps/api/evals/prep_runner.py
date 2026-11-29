@@ -58,7 +58,8 @@ async def evaluate_prep_fixture(fixture: Fixture, provider, pin_dir=None, compan
     finally:
         usage._sink.reset(token)
     sets = [q.model_dump() for q in questions]
-    row.update(prep_set_report(sets, fixture.resume_content, fixture.jd_text))
+    # The company is known too: "Acme's payment work" invents nothing.
+    row.update(prep_set_report(sets, fixture.resume_content, f"{fixture.jd_text} {company_name or ''}"))
     row.update(token_totals(calls))
     row["questions"] = sets
     return row

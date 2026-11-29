@@ -1875,21 +1875,21 @@ show how adjacent experience they DO have (from matched_skills or \
 resume_content) carries over. basis = the missing skill, as written in \
 missing_skills. Any question whose subject is in missing_skills is "gap", \
 never "requirement" — including a JD duty that is in missing_skills.
-   HR & Culture questions are "requirement" (basis = the role or company), \
-never "gap".
    Skip a category only when its input is empty.
 5. CAP: AT MOST 15 questions in total. Fewer, harder questions beat broad \
 coverage.
 6. FACT LOCK: only reference résumé content that literally appears in \
 resume_content. Never invent an accomplishment, metric, tool or project — \
 a deep dive on a fabricated detail is worse than no question.
-7. TOPIC: exactly one of "Technical", "Behavioral", "HR & Culture". \
+7. TOPIC: exactly one of "Technical", "Behavioral". \
 Deep dives and scenario/design questions on tools, systems or domain \
 practice are "Technical". A past example about people, conflict, \
-failure, ambiguity or influence is "Behavioral". "HR & Culture" is ONLY \
-motivation for this role/company and working-style fit — at most one \
-or two, still specific. When target_role_context names a company, one of \
-them is why this company.
+failure, ambiguity or influence is "Behavioral". Do not write HR & \
+Culture questions (motivation, why this company, working style, career \
+goals) — a standard HR round is added separately. That round does not \
+count toward rule 5's cap and replaces none of your questions: write the \
+same Technical and Behavioral questions you would without it, at least \
+three of them Behavioral.
 8. QUESTIONS ONLY. The likely answer and the interviewer's follow-up are \
 written separately, from your question, interviewer_intent and basis — so \
 make those three say exactly what is being asked and why.
@@ -2225,8 +2225,8 @@ async def get_or_generate_prep_questions(
     questions = await _agent4_generate_interview_questions(
         jd_analysis, safe_matched, safe_missing, resume_content, company_name, provider
     )
-    # The model's own HR & Culture questions give way to the standard set,
-    # which covers the same ground (motivation, working style) every time.
+    # The prompt asks for no HR & Culture questions (rule 7); any that slip
+    # through give way to the standard set, which covers that ground.
     questions = [q for q in questions if q.topic != _HR_TOPIC]
     questions = _cap_balanced(questions, _MAX_PREP_QUESTIONS)
     if not questions:
