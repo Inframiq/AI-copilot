@@ -293,7 +293,8 @@ export interface PrepQuestionOut {
   followups?: PrepFollowupOut[];
   is_gap_based: boolean;
   // "requirement" | "overlap" | "gap" — which of the three generation
-  // categories this question came from (see PrepQuestion.source, backend).
+  // categories this question came from (see PrepQuestion.source, backend) —
+  // or "standard": the fixed HR & Culture set every job gets.
   source: string;
   // Short grounding shown to the user (e.g. "Kubernetes (matched)") — see
   // PrepQuestion.basis, backend.

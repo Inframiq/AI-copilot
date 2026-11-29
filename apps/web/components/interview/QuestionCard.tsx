@@ -13,6 +13,7 @@ import { FOCUS_RING } from "@/lib/focus";
 export function questionSource(source: string): { label: string; tone: string } {
   if (source === "overlap") return { label: "From your résumé", tone: "text-primary" };
   if (source === "gap") return { label: "Bridging a gap", tone: "text-tertiary" };
+  if (source === "standard") return { label: "Standard", tone: "text-on-surface-variant" };
   return { label: "From the job", tone: "text-secondary" };
 }
 

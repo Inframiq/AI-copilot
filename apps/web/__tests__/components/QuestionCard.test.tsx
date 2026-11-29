@@ -157,3 +157,11 @@ describe("QuestionCard", () => {
     expect(screen.getAllByText("Why not batch?")).toHaveLength(1);
   });
 });
+
+describe("questionSource", () => {
+  it("labels the standard HR & Culture round as standard, not as from the job", async () => {
+    const { questionSource } = await import("../../components/interview/QuestionCard");
+    expect(questionSource("standard").label).toBe("Standard");
+    expect(questionSource("requirement").label).toBe("From the job");
+  });
+});

@@ -12,7 +12,7 @@ from app.services.tailoring import (
     WriterOutput, RewrittenBullet,
     _build_agent3_system,
     _sanitize_skill_list, _looks_like_a_skill, _AGENT2_SYSTEM,
-    _cap_balanced, _MAX_PREP_QUESTIONS,
+    _cap_balanced, _MAX_PREP_QUESTIONS, _standard_hr_questions,
 )
 from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS
 
@@ -276,7 +276,7 @@ async def test_a_question_the_answer_call_skipped_is_left_out():
         PrepAnswersWrapper: PrepAnswersWrapper(answers=[
             PrepAnswerData(id=0, likely_answer="Context: zero.", follow_up="F0?"),
             PrepAnswerData(id=2, likely_answer="Context: two.", follow_up="F2?"),
-            PrepAnswerData(id=7, likely_answer="Context: no such question.", follow_up="?"),
+            PrepAnswerData(id=99, likely_answer="Context: no such question.", follow_up="?"),
         ]),
     })
 
@@ -301,6 +301,55 @@ async def test_no_answer_call_when_there_are_no_questions():
 
     assert result == []
     assert provider.complete_structured.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_every_set_carries_the_standard_hr_and_culture_round():
+    """A tester's set had no HR & Culture section: the question call wrote
+    "at most one or two" HR questions and often none. Every set now ends
+    with the same HR & Culture round, worded for the company, whatever the
+    model wrote; the model's own HR questions give way to it."""
+    model_qs = [
+        _make_interview_question("requirement", 0),
+        InterviewQuestionData(source="requirement", basis="Acme", topic="HR & Culture",
+                              question="Why Acme over its rivals?"),
+        _make_interview_question("overlap", 1),
+    ]
+    provider = make_provider_dispatching_by_schema({
+        InterviewQuestionsWrapper: InterviewQuestionsWrapper(questions=model_qs),
+        PrepAnswersWrapper: _answers_for(7),
+    })
+
+    result = await get_or_generate_prep_questions(
+        [], {"experience": []}, provider, make_mock_db_with_rows([]),
+        jd_analysis=make_jd_analysis(), company_name="  Acme Corp ",
+    )
+
+    hr = [q for q in result if q.topic == "HR & Culture"]
+    assert [q.question for q in hr] == [
+        "Tell me about yourself.",
+        "Why do you want to work at Acme Corp?",
+        "What is your greatest strength, and one weakness you are working on?",
+        "What kind of team and manager help you do your best work?",
+        "Where do you see yourself in three to five years?",
+    ]
+    assert all(q.source == "standard" and not q.is_gap_based and q.interviewer_intent for q in hr)
+    assert "Acme Corp" in hr[1].interviewer_intent
+    # The model's own HR question is gone; its other questions come first.
+    assert [q.question for q in result[:2]] == ["requirement question 0", "overlap question 1"]
+    assert [q.order_index for q in result] == list(range(1, 8))
+    sent = json.loads({c.args[2]: c for c in provider.complete_structured.call_args_list}[PrepAnswersWrapper].args[1])
+    assert [q["labels"][0] for q in sent["questions"][2:]] == [
+        "Now", "Why this role", "Strength", "How you work best", "Next step",
+    ]
+
+
+def test_standard_hr_round_names_the_role_when_no_company_is_saved():
+    qs = _standard_hr_questions(make_jd_analysis(target_job_titles=["Staff Accountant"]), None)
+    assert qs[1].question == "Why do you want this Staff Accountant role?"
+    assert _standard_hr_questions(make_jd_analysis(target_job_titles=[]), "")[1].question == "Why do you want this role?"
+    # Each question finds its own answer labels.
+    assert len({tuple(_answer_labels(q)) for q in qs}) == len(qs)
 
 
 def test_answer_labels_follow_the_kind_of_question():

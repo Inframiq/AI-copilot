@@ -63,8 +63,9 @@ _MAX_TOKENS_SEMANTIC_VERIFY = 4000
 # Up to 15 questions, each with a likely answer and a follow-up.
 _MAX_TOKENS_PREP_INTERVIEW_QUESTIONS = 12000
 _MAX_TOKENS_FOLLOWUP_ANSWER = 3000
-# Up to 15 answers of ~120 words and their follow-ups.
-_MAX_TOKENS_PREP_ANSWERS = 10000
+# Up to 15 answers of ~120 words and their follow-ups, plus the standard
+# HR & Culture set (_standard_hr_questions).
+_MAX_TOKENS_PREP_ANSWERS = 13500
 
 
 # ── Pydantic models ───────────────────────────────────────────────────────────
@@ -282,6 +283,7 @@ class PrepQuestionData(BaseModel):
 
 
 _TOPIC_VALUES = {"Technical", "Behavioral", "HR & Culture"}
+_HR_TOPIC = "HR & Culture"
 
 
 class InterviewQuestionData(BaseModel):
@@ -1747,6 +1749,8 @@ async def write_cover_letter(
 # ── Prep questions (runs in parallel with Agent 3) ────────────────────────────
 
 _PREP_SOURCE_VALUES = {"requirement", "overlap", "gap"}
+# Not a model category: the fixed HR & Culture set (_standard_hr_questions).
+_STANDARD_SOURCE = "standard"
 _MAX_PREP_QUESTIONS = 15
 
 
@@ -2031,7 +2035,68 @@ _ANSWER_LABELS = {
 }
 
 
+# The HR & Culture round every set carries, whatever the company or role:
+# (interviewer_intent, question, answer labels). Left to the question call,
+# HR questions were "at most one or two" and often none, so a set could have
+# no HR & Culture section at all. These are asked in nearly every interview,
+# so they are fixed here rather than generated; the answer call still writes
+# each likely answer from this candidate's résumé. The intent is the key the
+# answer labels are looked up by — keep the strings unique.
+_STANDARD_HR_BASIS = "Asked in most interviews"
+_STANDARD_HR: list[tuple[str, str, list[str]]] = [
+    ("Screening: whether you can give a clear two-minute story that leads to this role.",
+     "Tell me about yourself.",
+     ["Now", "Background", "Why this role"]),
+    ("Motivation: whether you chose {target} for specific reasons, not just any opening.",
+     "Why do you want {why}?",
+     ["Why this role", "Evidence", "Close"]),
+    ("Self-awareness: whether you know your strengths and name a real weakness with a plan.",
+     "What is your greatest strength, and one weakness you are working on?",
+     ["Strength", "Evidence", "Weakness", "What you're doing about it"]),
+    ("Culture fit: whether how you like to work matches how this team works.",
+     "What kind of team and manager help you do your best work?",
+     ["How you work best", "Evidence", "Fit"]),
+    ("Retention: whether this role is a real step on a path you want.",
+     "Where do you see yourself in three to five years?",
+     ["Next step", "Longer term", "Link to this role"]),
+]
+
+
+def _standard_hr_questions(
+    jd_analysis: "JDAnalysis", company_name: str | None,
+) -> list[InterviewQuestionData]:
+    """The fixed HR & Culture questions, worded for this company or role."""
+    company = (company_name or "").strip()
+    titles = [t.strip() for t in (jd_analysis.target_job_titles or []) if t and t.strip()]
+    if company:
+        why, target = f"to work at {company}", company
+    elif titles:
+        why, target = f"this {titles[0]} role", "this role"
+    else:
+        why, target = "this role", "this role"
+    return [
+        InterviewQuestionData(
+            interviewer_intent=intent.format(target=target),
+            source=_STANDARD_SOURCE,
+            basis=_STANDARD_HR_BASIS,
+            topic=_HR_TOPIC,
+            question=question.format(why=why),
+        )
+        for intent, question, _ in _STANDARD_HR
+    ]
+
+
+def _standard_hr_labels(q: InterviewQuestionData) -> list[str] | None:
+    for intent, _, labels in _STANDARD_HR:
+        head = intent.split("{", 1)[0]
+        if q.interviewer_intent.startswith(head):
+            return labels
+    return None
+
+
 def _answer_labels(q: InterviewQuestionData) -> list[str]:
+    if q.source == _STANDARD_SOURCE:
+        return _standard_hr_labels(q) or _ANSWER_LABELS["hr"]
     if q.source == "gap":
         return _ANSWER_LABELS["gap"]
     if q.topic == "HR & Culture":
@@ -2160,9 +2225,13 @@ async def get_or_generate_prep_questions(
     questions = await _agent4_generate_interview_questions(
         jd_analysis, safe_matched, safe_missing, resume_content, company_name, provider
     )
+    # The model's own HR & Culture questions give way to the standard set,
+    # which covers the same ground (motivation, working style) every time.
+    questions = [q for q in questions if q.topic != _HR_TOPIC]
     questions = _cap_balanced(questions, _MAX_PREP_QUESTIONS)
     if not questions:
         return []
+    questions = questions + _standard_hr_questions(jd_analysis, company_name)
     answers = await _agent4_write_answers(
         questions, jd_analysis, safe_matched, safe_missing, resume_content, provider
     )
@@ -2174,7 +2243,7 @@ async def get_or_generate_prep_questions(
         # no follow-up; better left out of the set.
         if answer is None or not answer.likely_answer.strip():
             continue
-        source = q.source if q.source in _PREP_SOURCE_VALUES else "requirement"
+        source = q.source if q.source in _PREP_SOURCE_VALUES | {_STANDARD_SOURCE} else "requirement"
         result.append(PrepQuestionData(
             topic=q.topic if q.topic in _TOPIC_VALUES else "Technical",
             question=q.question,
