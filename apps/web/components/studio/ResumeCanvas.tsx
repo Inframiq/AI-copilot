@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sanitizeInline } from "@/lib/rich-text";
-import { pageGeometry, pageCount } from "@/lib/page-geometry";
+import { pageGeometry, pageStarts, type FlowBlock } from "@/lib/page-geometry";
 import { scopeBodyToHost } from "@/lib/shadow-document";
 import { ensureResumeFonts } from "@/lib/resume-fonts";
 import { hideLineEndSeparators } from "@/lib/contact-separators";
@@ -38,6 +38,29 @@ const PAGE_BREAK_CSS = `
   padding: 1px 6px;
 }
 `;
+
+/** The innermost blocks of the document, in order, with what the PDF's
+ *  page breaks respect about each: whether it may be split, and whether it
+ *  must stay with the block after it. Read from the computed style, so a
+ *  template's own break rules count as much as the shared ones. */
+const BLOCK_SELECTOR = "h1,h2,h3,h4,p,li,div,tr";
+function flowBlocks(root: ShadowRoot, originTop: number, scale: number): FlowBlock[] {
+  const blocks: FlowBlock[] = [];
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>(BLOCK_SELECTOR))) {
+    if (el.closest("[data-page-break]") || el.querySelector(BLOCK_SELECTOR)) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) continue;
+    const cs = getComputedStyle(el);
+    const keepWithNext = cs.breakAfter === "avoid" || cs.pageBreakAfter === "avoid";
+    blocks.push({
+      top: (rect.top - originTop) / scale,
+      bottom: (rect.bottom - originTop) / scale,
+      atomic: keepWithNext || cs.breakInside === "avoid" || cs.pageBreakInside === "avoid",
+      keepWithNext,
+    });
+  }
+  return blocks;
+}
 
 const AFFORDANCE_CSS = `
 [data-field] {
@@ -225,6 +248,8 @@ export function ResumeCanvas({
   const rootRef = useRef<ShadowRoot | null>(null);
   // How far the sheet is scaled down to fit a narrow screen; 1 = actual size.
   const scaleRef = useRef(1);
+  // Where pages 2, 3… start, measured (pageStarts); empty until laid out.
+  const [starts, setStarts] = useState<number[]>([]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -311,7 +336,7 @@ export function ResumeCanvas({
   useEffect(() => {
     const host = hostRef.current;
     const root = rootRef.current;
-    if (!host || !root || !onPageCount) return;
+    if (!host || !root) return;
     const { contentHeight } = pageGeometry(html);
     const measure = () => {
       // The boundary markers are children too, and they are positioned from
@@ -326,7 +351,13 @@ export function ResumeCanvas({
       // Screen positions are scaled with the sheet; the page maths is not.
       const scale = scaleRef.current;
       const top = host.getBoundingClientRect().top + pageGeometry(html).margin * scale;
-      onPageCount(pageCount(Math.max(0, flowed - top) / scale, contentHeight));
+      // Where the PDF's pages start: a heading moved over with its first
+      // point starts the next page higher up, and can add a page.
+      const next = pageStarts(flowBlocks(root, top, scale), Math.max(0, flowed - top) / scale, contentHeight);
+      setStarts((prev) =>
+        prev.length === next.length && prev.every((v, i) => Math.abs(v - next[i]) < 0.5) ? prev : next,
+      );
+      onPageCount?.(next.length + 1);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -353,7 +384,9 @@ export function ResumeCanvas({
       const mark = document.createElement("div");
       mark.setAttribute("data-page-break", String(page));
       mark.setAttribute("aria-hidden", "true");
-      mark.style.top = `${margin + contentHeight * (page - 1)}px`;
+      // Measured where the layout allows, so the line sits above a heading
+      // the PDF moves to the next page, not between it and its first point.
+      mark.style.top = `${margin + (starts[page - 2] ?? contentHeight * (page - 1))}px`;
       const label = document.createElement("span");
       // The number alone: the gutter is only as wide as the page margin, and
       // the meter above the sheet is what explains what the rule means.
@@ -366,7 +399,7 @@ export function ResumeCanvas({
       style.remove();
       for (const mark of Array.from(root.querySelectorAll("[data-page-break]"))) mark.remove();
     };
-  }, [html, pages]);
+  }, [html, pages, starts]);
 
   useEffect(() => {
     const root = rootRef.current;

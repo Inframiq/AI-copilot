@@ -78,14 +78,55 @@ export function pageGeometry(html: string): PageGeometry {
   return { width, height, margin, contentHeight: height - margin * 2 };
 }
 
+/** One block of the flow, in CSS pixels from the top of the content area. */
+export interface FlowBlock {
+  top: number;
+  bottom: number;
+  /** Never split across pages (a bullet row: break-inside: avoid). */
+  atomic: boolean;
+  /** Never ends a page with the block after it on the next (an entry's
+   *  heading, a section heading: break-after: avoid). */
+  keepWithNext: boolean;
+}
+
 /**
- * Pages a flow of `contentPx` takes at `contentHeight` per page.
+ * Where pages 2, 3… start, in flow pixels — WeasyPrint's breaks, not just
+ * every `contentHeight`.
  *
- * Rounded before dividing: the browser's measurement and the page height
- * disagree in the last decimal, and an unrounded ceil would invent a second
- * page for a document that ends exactly on the first.
+ * A browser lays the document out as one long sheet, so the page lines are
+ * drawn over it. Where the PDF moves something to the next page, the line
+ * moves up with it:
+ * - a bullet row the boundary cuts through starts the next page;
+ * - a heading the next page would separate from its first point goes over
+ *   with it (and a section heading before it, the same way).
+ * Elsewhere text breaks between lines, so the page ends at the boundary.
+ *
+ * `blocks` are the flow's innermost blocks in document order.
  */
-export function pageCount(contentPx: number, contentHeight: number): number {
-  if (!(contentHeight > 0)) return 1;
-  return Math.max(1, Math.ceil((contentPx - 1) / contentHeight));
+export function pageStarts(blocks: FlowBlock[], flowBottom: number, contentHeight: number): number[] {
+  const starts: number[] = [];
+  if (!(contentHeight > 0)) return starts;
+  let start = 0;
+  // Rounded: the browser's measurement and the page height disagree in the
+  // last decimal, and a flow ending exactly on a boundary has no next page.
+  while (flowBottom - 1 > start + contentHeight) {
+    const boundary = start + contentHeight;
+    let next = boundary;
+    const i = blocks.findIndex((b) => b.bottom > boundary + 0.5);
+    if (i >= 0) {
+      const cut = blocks[i];
+      // The page starts at this block when it is moved whole, or when the
+      // boundary falls in the gap before it.
+      let first = cut.top >= boundary || cut.atomic ? i : -1;
+      if (first >= 0) {
+        while (first > 0 && blocks[first - 1].keepWithNext && blocks[first - 1].top > start + 0.5) first -= 1;
+        next = Math.min(boundary, blocks[first].top);
+      }
+    }
+    // A block taller than a page cannot move: it is split where it falls.
+    if (next <= start + 0.5) next = boundary;
+    starts.push(next);
+    start = next;
+  }
+  return starts;
 }

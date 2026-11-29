@@ -1086,3 +1086,82 @@ def test_templates_print_each_links_address_with_the_real_href(template, avatar_
     for label in (">LinkedIn<", ">Portfolio<", ">Source<"):
         assert label not in html
     assert 'data-link="projects.0.link"' in html
+
+
+# ---------------------------------------------------------------------------
+# An entry's heading never ends a page with its first point on the next.
+# A tester saw a role's title and company at the foot of page 1 and its
+# points on page 2. Every heading line of a role, a project and a project
+# inside a role now carries break-after: avoid, so WeasyPrint moves the
+# heading over with its first point.
+# ---------------------------------------------------------------------------
+
+_LONG_POINT = (
+    "Led the migration of the billing platform to a new ledger service, "
+    "cutting month-end close from five days to two."
+)
+
+
+def _paged_resume(filler_points: int) -> dict:
+    """A résumé whose headings fall at different heights as filler_points grows:
+    one long role, then six three-point roles and three projects."""
+    experience = [{"title": "Lead Engineer", "company": "Filler Co", "start": "Jan 2020", "end": "",
+                   "bullets": [_LONG_POINT] * filler_points}]
+    experience += [
+        {"title": f"Engineer {k}", "company": f"Company {k}", "location": "Pune",
+         "start": "Jan 2015", "end": "Dec 2019", "bullets": [_LONG_POINT] * 3}
+        for k in range(6)
+    ]
+    return {
+        # Not fetchable, so the photo templates use the placeholder portrait.
+        "contact": {"name": "Asha Rao", "email": "a@example.com", "phone": "+91 98765 43210",
+                    "photo_url": "avatars/u/missing.png"},
+        "summary": "Engineer with ten years in payments.",
+        "experience": experience,
+        "projects": [{"name": f"Project {k}", "tech_stack": "Python", "bullets": [_LONG_POINT] * 2}
+                     for k in range(3)],
+        "education": [{"degree": "B.Tech", "institution": "IIT", "year": "2014"}],
+        "skills": ["Python", "SQL"],
+    }
+
+
+def _field_pages(document) -> dict[str, int]:
+    def boxes(box):
+        yield box
+        for child in getattr(box, "children", None) or ():
+            yield from boxes(child)
+
+    pages: dict[str, int] = {}
+    for i, page in enumerate(document.pages):
+        for b in boxes(page._page_box):
+            element = getattr(b, "element", None)
+            if element is not None and element.get("data-field"):
+                pages.setdefault(element.get("data-field"), i)
+    return pages
+
+
+@pytest.mark.parametrize("template_id", sorted(ALLOWED_TEMPLATES))
+def test_every_entry_heading_line_stays_with_what_follows(template_id):
+    resume = _paged_resume(1)
+    resume["experience"][0]["projects"] = [
+        {"client": "Acme Bank", "domain": "Payments", "bullets": [_LONG_POINT]},
+    ]
+    html = _render_html(resume, template_id)
+    for field in ("experience.1.title", "projects.0.name", "experience.0.projects.0.client"):
+        at = html.index(f'data-field="{field}"')
+        row = html[html.rindex("<div", 0, at):html.index(">", html.rindex("<div", 0, at))]
+        assert "break-after: avoid" in row, (template_id, field, row)
+
+
+@pytest.mark.parametrize("template_id,filler_points,entry", [
+    # Layouts that split before the fix (179 of 442 across the templates).
+    ("ats_clean", 0, "experience.6"),
+    ("ats_clean", 4, "experience.5"),
+    ("ats_sidebar", 2, "experience.4"),
+    ("ats_sidebar", 6, "projects.2"),
+    ("ats_portrait", 10, "projects.2"),
+])
+def test_a_heading_at_the_foot_of_a_page_moves_over_with_its_first_point(template_id, filler_points, entry):
+    pages = _field_pages(_render_document(_paged_resume(filler_points), template_id))
+    heading = f"{entry}.name" if entry.startswith("projects") else f"{entry}.title"
+    assert pages[heading] == pages[f"{entry}.bullets.0"]

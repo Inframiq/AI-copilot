@@ -25,7 +25,7 @@
     {% if p.role %}{% set _ = parts.append(("role", p.role)) %}{% endif %}
     <div class="job-project" style="margin: 3pt 0 0 8pt;">
       {% if parts or p.start %}
-      <div class="project-row" style="font-size: {{ body_size(10) }}pt;">
+      <div class="project-row" style="font-size: {{ body_size(10) }}pt; break-after: avoid; page-break-after: avoid;">
         {%- for key, value in parts -%}
           {%- if not loop.first %} &middot; {% endif -%}
           <span class="project-part" data-field="{{ base }}.{{ key }}"{% if loop.first %} style="font-weight: 600;"{% endif %}>{{ value }}</span>
