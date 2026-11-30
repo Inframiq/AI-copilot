@@ -36,7 +36,7 @@ async def _upload(mock_session, parse, storage, data=None, raise_errors=True):
     app.dependency_overrides[get_db] = override
     try:
         with patch("app.routers.resumes._supabase", return_value=storage), \
-             patch("app.routers.resumes.sandbox.extract_pdf_text", return_value="Test Candidate"), \
+             patch("app.routers.resumes.sandbox.read_pdf", return_value=("Test Candidate", [])), \
              patch("app.routers.resumes.parse_resume_text", new=parse):
             transport = ASGITransport(app=app, raise_app_exceptions=raise_errors)
             async with AsyncClient(transport=transport, base_url="http://test") as client:

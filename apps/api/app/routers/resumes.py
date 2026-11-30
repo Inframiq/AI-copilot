@@ -16,7 +16,7 @@ from app.core.credits import spend_credits, refund_credits
 from app.core.nul_chars import _without_nul
 from app.schemas.resume import (
     ResumeCreate, ResumeUpdate, ResumeOut, UploadedResumeOut, UnplacedSection, PdfGenerateRequest,
-    OriginalFileOut, ReadUploadOut, OtherPersonOut,
+    OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText,
 )
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
 from app.services import account_contact
@@ -27,7 +27,7 @@ from app.services.pdf import (
 from app.services.ats_check import check_against_jd, check_pdf
 from app.services.jd_requirements import with_requirements
 from app.services.tailoring import JDAnalysis
-from app.services.resume_parser import ResumeUnreadable, parse_resume_text
+from app.services.resume_parser import ResumeUnreadable, parse_resume_text, without_instructions
 from app.services import sandbox
 from app.services.resume_generator import generate_resume
 from app.services.ai_engine.factory import get_ai_provider
@@ -792,11 +792,15 @@ async def generate_resume_endpoint(
 
 
 def _uploaded(
-    resume: Resume, unplaced: list[dict], other: account_contact.OtherPerson | None = None
+    resume: Resume,
+    unplaced: list[dict],
+    other: account_contact.OtherPerson | None = None,
+    left_out: list[LeftOutText] | None = None,
 ) -> UploadedResumeOut:
     out = UploadedResumeOut.model_validate(resume)
     out.unplaced = [UnplacedSection(**g) for g in unplaced]
     out.other_person = _other_person_out(other)
+    out.left_out = list(left_out or [])
     return out
 
 
@@ -839,13 +843,21 @@ async def _vetted_upload(file: UploadFile) -> tuple[bytes, str | None]:
 
 async def _pdf_text(raw_bytes: bytes) -> str:
     """The PDF's text, read in the sandbox; refuses a file it won't open."""
+    return (await _pdf_read(raw_bytes))[0]
+
+
+async def _pdf_read(raw_bytes: bytes) -> tuple[str, list[LeftOutText]]:
+    """(the PDF's text as the model may read it, what was kept from it), read
+    in the sandbox; refuses a file it won't open. Kept out: text no reader
+    sees (pdf_text, in the sandbox) and sentences addressed to an AI
+    (resume_parser.without_instructions)."""
     try:
         # Opened only in the sandbox (app/services/sandbox.py): a separate
         # process with none of the API's secrets, locked down and killed
         # outright on timeout — a thread could only be stopped waiting
         # for (security review M5). It also refuses a PDF carrying
         # scripts, launch actions or embedded files.
-        raw_text = await asyncio.to_thread(sandbox.extract_pdf_text, raw_bytes)
+        raw_text, hidden = await asyncio.to_thread(sandbox.read_pdf, raw_bytes)
     except sandbox.SandboxRejected as exc:
         # Too long, password-protected, or active content: the reason.
         raise HTTPException(status_code=422, detail=str(exc))
@@ -859,7 +871,12 @@ async def _pdf_text(raw_bytes: bytes) -> str:
 
     if not raw_text.strip():
         raise HTTPException(status_code=422, detail="No text could be extracted from the file.")
-    return raw_text
+    raw_text, instructions = without_instructions(raw_text)
+    if hidden or instructions:
+        logger.info("upload: left out %d hidden and %d instruction pieces", len(hidden), len(instructions))
+    left_out = [LeftOutText(kind="hidden", text=t) for t in hidden]
+    left_out += [LeftOutText(kind="instruction", text=t) for t in instructions]
+    return raw_text, left_out[:20]
 
 
 async def _read_with_model(raw_text: str) -> dict:
@@ -955,7 +972,7 @@ async def parse_and_create_resume(
         # can be uploaded to its final storage path before the Resume row exists.
         resume_id = existing_resume.id if existing_resume is not None else uuid.uuid4()
 
-        raw_text = await _pdf_text(raw_bytes)
+        raw_text, left_out = await _pdf_read(raw_bytes)
 
         # Stored only now, once the sandbox has read it and found nothing
         # active in it — a refused file never reaches storage.
@@ -983,7 +1000,7 @@ async def parse_and_create_resume(
                 _remove_stored_file(previous_path)
             await db.refresh(existing_resume)
             response.status_code = status.HTTP_200_OK
-            return _uploaded(existing_resume, unplaced, other)
+            return _uploaded(existing_resume, unplaced, other, left_out)
 
         await _claim_room_for_a_new_resume(db, uuid.UUID(user["sub"]))
         title = await _dedupe_title(db, uuid.UUID(user["sub"]), title)
@@ -1000,7 +1017,7 @@ async def parse_and_create_resume(
         await db.commit()
         saved = True
         await db.refresh(resume)
-        return _uploaded(resume, unplaced, other)
+        return _uploaded(resume, unplaced, other, left_out)
     except Exception:
         if saved:
             raise
@@ -1041,7 +1058,8 @@ async def read_uploaded_resume(
     await spend_credits(db, user_id, "parse_resume", email=user.get("email"))
     await db.commit()
     try:
-        parsed = await _read_with_model(await _pdf_text(raw_bytes))
+        raw_text, left_out = await _pdf_read(raw_bytes)
+        parsed = await _read_with_model(raw_text)
     except Exception:
         # Nothing was delivered: the credit goes back.
         await db.rollback()
@@ -1055,6 +1073,7 @@ async def read_uploaded_resume(
         content=parsed,
         unplaced=[UnplacedSection(**g) for g in unplaced],
         other_person=_other_person_out(other),
+        left_out=left_out,
     )
 
 

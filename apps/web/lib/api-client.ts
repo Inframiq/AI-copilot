@@ -29,6 +29,7 @@ import type {
   DeletionRequestAdmin,
   DeletionRequestStatus,
   OtherPerson,
+  LeftOutText,
 } from "@career-copilot/types";
 
 export type { AtsFix } from "@career-copilot/types";
@@ -168,6 +169,7 @@ export interface ReadUpload {
   content: ResumeContent;
   unplaced: UnplacedSection[];
   other_person?: OtherPerson | null;
+  left_out?: LeftOutText[];
 }
 
 export interface PolicyAcceptance {
@@ -373,7 +375,7 @@ export const apiClient = {
      * creating a new, orphaned one — used by the Profile page's "Replace"
      * flow so re-uploading doesn't leave the old resume dangling around. */
     resumeId?: string
-  ): Promise<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null }> =>
+  ): Promise<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[] }> =>
     // A new résumé (no resumeId) can hit the limit — same ask-and-retry as
     // createResume. Replacing one in place never does.
     withResumeRoom(() => {
@@ -381,7 +383,9 @@ export const apiClient = {
       form.append("file", file);
       form.append("template_id", templateId);
       if (resumeId) form.append("resume_id", resumeId);
-      return postForm<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null }>("/resumes/parse-upload", form, "Upload failed");
+      return postForm<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[] }>(
+        "/resumes/parse-upload", form, "Upload failed",
+      );
     }).then(
       // Every upload asks the person to check the headline the parser
       // read, so each caller gets the résumé back with it confirmed.
@@ -401,7 +405,9 @@ export const apiClient = {
       return postForm<ReadUpload>("/resumes/read-upload", form, "Upload failed");
     }).then(async (read) => ({
       ...read,
-      content: (await confirmHeadline({ id: "", content: read.content, other_person: read.other_person })).content,
+      content: (
+        await confirmHeadline({ id: "", content: read.content, other_person: read.other_person, left_out: read.left_out })
+      ).content,
     })),
 
   /** Stores a read upload: the file as the résumé's original, the content

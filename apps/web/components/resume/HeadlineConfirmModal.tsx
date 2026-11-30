@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CircleNotch, Warning } from "@phosphor-icons/react";
+import { CircleNotch, EyeSlash, Warning } from "@phosphor-icons/react";
+import type { LeftOutText } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -82,6 +83,7 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
           </SheetHeader>
 
           {resume.other_person && <OtherPersonNote resume={resume} />}
+          {(resume.left_out?.length ?? 0) > 0 && <LeftOutNote items={resume.left_out!} />}
 
           <div>
             <label htmlFor="headline-confirm-input" className="sr-only">Headline</label>
@@ -119,6 +121,36 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
         </SheetBody>
       </form>
     </Sheet>
+  );
+}
+
+const LEFT_OUT_SHOWN = 4;
+
+/** Text the upload carried that was kept out of the read (POST parse/read-
+ * upload left_out): drawn where no reader sees it, or written to an AI.
+ * Listed so nothing goes missing unexplained; real content can be added
+ * back by hand. */
+export function LeftOutNote({ items }: { items: LeftOutText[] }) {
+  const hidden = items.some((i) => i.kind === "hidden");
+  const instruction = items.some((i) => i.kind === "instruction");
+  const reason = [
+    hidden && "text no reader can see (white, invisible, tiny or off the page)",
+    instruction && "text addressed to an AI",
+  ].filter(Boolean).join(" and ");
+  return (
+    <div role="note" aria-label="Left out of the read"
+      className="flex items-start gap-sm rounded-lg border border-outline-variant/50 bg-surface-container px-md py-sm text-body-sm text-on-surface">
+      <EyeSlash size={16} className="mt-[2px] shrink-0 text-on-surface-variant" aria-hidden />
+      <div className="min-w-0">
+        <p>This PDF had {reason}. It was left out of the read:</p>
+        <ul className="mt-xs flex flex-col gap-0.5 text-caption text-on-surface-variant">
+          {items.slice(0, LEFT_OUT_SHOWN).map((item, i) => (
+            <li key={i} className="truncate">“{item.text}”</li>
+          ))}
+          {items.length > LEFT_OUT_SHOWN && <li>and {items.length - LEFT_OUT_SHOWN} more</li>}
+        </ul>
+      </div>
+    </div>
   );
 }
 

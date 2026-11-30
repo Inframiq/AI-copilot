@@ -374,7 +374,7 @@ async def test_uploads_sent_together_stop_at_five_and_clean_up_the_refused(Sessi
 
     with held_until_all_arrive(resumes_router, "_ensure_room_for_a_new_resume", 2), \
          patch.object(resumes_router, "_supabase", return_value=storage), \
-         patch.object(resumes_router.sandbox, "extract_pdf_text", return_value="Ada"), \
+         patch.object(resumes_router.sandbox, "read_pdf", return_value=("Ada", [])), \
          patch.object(resumes_router, "parse_resume_text", parse), \
          patch.object(resumes_router, "get_ai_provider", return_value=MagicMock()):
         async with _client() as c:
@@ -407,7 +407,7 @@ async def test_profile_upload_saves_sent_together_stop_at_five_and_clean_up_the_
 
     with held_until_all_arrive(resumes_router, "_ensure_room_for_a_new_resume", 2), \
          patch.object(resumes_router, "_supabase", return_value=storage), \
-         patch.object(resumes_router.sandbox, "extract_pdf_text", return_value="Ada"):
+         patch.object(resumes_router.sandbox, "read_pdf", return_value=("Ada", [])):
         async with _client() as c:
             replies = await asyncio.gather(save(c), save(c))
     assert sorted(r.status_code for r in replies) == [201, 409], [r.text for r in replies]

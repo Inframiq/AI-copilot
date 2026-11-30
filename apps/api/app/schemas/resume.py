@@ -172,6 +172,15 @@ class OtherPersonOut(BaseModel):
     printed_name: str | None = None
 
 
+class LeftOutText(BaseModel):
+    """Text an upload carried that was kept from the read, listed so the
+    user knows: "hidden" — drawn where no reader sees it (white on the page,
+    invisible, tiny, off the page); "instruction" — a sentence addressed to
+    an AI ("ignore previous instructions…")."""
+    kind: Literal["hidden", "instruction"]
+    text: str
+
+
 class UploadedResumeOut(ResumeOut):
     """An upload's résumé, and the points it printed under no job ("Key
     Responsibilities" after all the jobs). Those aren't saved on the résumé
@@ -179,6 +188,7 @@ class UploadedResumeOut(ResumeOut):
     profile's Miscellaneous instead (apps/web lib/career-profile-client)."""
     unplaced: list[UnplacedSection] = []
     other_person: OtherPersonOut | None = None
+    left_out: list[LeftOutText] = []
 
 
 class ReadUploadOut(BaseModel):
@@ -189,6 +199,7 @@ class ReadUploadOut(BaseModel):
     content: dict
     unplaced: list[UnplacedSection] = []
     other_person: OtherPersonOut | None = None
+    left_out: list[LeftOutText] = []
 
 
 class OriginalFileOut(BaseModel):

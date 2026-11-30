@@ -63,9 +63,110 @@ def _lock_down() -> None:
             pass
 
 
+# ── No network ───────────────────────────────────────────────────────────────
+#
+# The limits above stop files and processes, not sockets: a file that took
+# this process over could still reach the internet or the host's internal
+# network. A seccomp filter makes the calls that open a connection fail
+# (EPERM) for the rest of the process's life: socket and socketpair, and
+# io_uring_setup, whose rings can open sockets without calling socket().
+# Nothing here needs a socket — the answer goes out on the stdout pipe the
+# API handed over. Installed with no_new_privs, which needs no privilege.
+
+_SECCOMP_ARCH = {
+    # machine: (AUDIT_ARCH_*, socket, socketpair, io_uring_setup)
+    "x86_64": (0xC000003E, 41, 53, 425),
+    "aarch64": (0xC00000B7, 198, 199, 425),
+}
+_PR_SET_NO_NEW_PRIVS = 38
+_PR_SET_SECCOMP = 22
+_SECCOMP_MODE_FILTER = 2
+_BPF_LD_W_ABS, _BPF_JEQ, _BPF_JGE, _BPF_RET = 0x20, 0x15, 0x35, 0x06
+_RET_ALLOW, _RET_KILL = 0x7FFF0000, 0x80000000
+_RET_EPERM = 0x00050000 | 1
+
+
+def _seccomp_program(machine: str) -> list[tuple[int, int, int, int]] | None:
+    """The filter as (code, jt, jf, k) instructions, or None off x86_64 and
+    aarch64. Another architecture's calls are killed outright (its numbers
+    mean other things); on x86_64 the x32 numbers (bit 30) are refused."""
+    arch = _SECCOMP_ARCH.get(machine)
+    if arch is None:
+        return None
+    audit, *blocked = arch
+    prog: list[list[int]] = [
+        [_BPF_LD_W_ABS, 0, 0, 4],          # seccomp_data.arch
+        [_BPF_JEQ, 1, 0, audit],
+        [_BPF_RET, 0, 0, _RET_KILL],
+        [_BPF_LD_W_ABS, 0, 0, 0],          # seccomp_data.nr
+    ]
+    jumps: list[list[int]] = []
+    if machine == "x86_64":
+        jumps.append([_BPF_JGE, 0, 0, 0x40000000])
+    jumps += [[_BPF_JEQ, 0, 0, nr] for nr in blocked]
+    prog += jumps + [[_BPF_RET, 0, 0, _RET_ALLOW], [_BPF_RET, 0, 0, _RET_EPERM]]
+    deny = len(prog) - 1
+    for i, ins in enumerate(prog):
+        if any(ins is j for j in jumps):
+            ins[1] = deny - (i + 1)
+    return [tuple(ins) for ins in prog]
+
+
+def _no_network() -> bool:
+    """Install the filter; True once socket() can no longer succeed."""
+    import ctypes
+    import platform
+
+    program = _seccomp_program(platform.machine())
+    if program is None:
+        return False
+
+    class SockFilter(ctypes.Structure):
+        _fields_ = [("code", ctypes.c_ushort), ("jt", ctypes.c_ubyte),
+                    ("jf", ctypes.c_ubyte), ("k", ctypes.c_uint)]
+
+    class SockFprog(ctypes.Structure):
+        _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.POINTER(SockFilter))]
+
+    filters = (SockFilter * len(program))(*[SockFilter(*ins) for ins in program])
+    fprog = SockFprog(len(program), filters)
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.restype = ctypes.c_int
+    ulong = ctypes.c_ulong
+    if libc.prctl(_PR_SET_NO_NEW_PRIVS, ulong(1), ulong(0), ulong(0), ulong(0)) != 0:
+        return False
+    if libc.prctl(_PR_SET_SECCOMP, ulong(_SECCOMP_MODE_FILTER), ctypes.byref(fprog), ulong(0), ulong(0)) != 0:
+        return False
+    return _network_state() == "blocked"
+
+
+def _network_state() -> str:
+    import socket
+    try:
+        socket.socket(socket.AF_INET, socket.SOCK_STREAM).close()
+    except PermissionError:
+        return "blocked"
+    except OSError:
+        return "error"
+    return "open"
+
+
+def _secure() -> bool:
+    """Lock down. False on Linux when the network can't be shut off: the
+    file is then not opened at all, rather than opened with a way out."""
+    _lock_down()
+    if not sys.platform.startswith("linux"):
+        return True  # Windows/macOS: dev only, as with the limits above
+    try:
+        return _no_network()
+    except Exception:
+        return False
+
+
 def _pdf(pdf_text, data: bytes) -> dict:
     try:
-        return {"text": pdf_text.extract_text_from_pdf(data)}
+        text, hidden = pdf_text.read_pdf(data)
+        return {"text": text, "hidden": hidden}
     except pdf_text.PdfRejected as exc:
         return {"rejected": str(exc)}
 
@@ -110,13 +211,19 @@ def _inspect() -> dict:
 def main() -> None:
     job = sys.argv[1] if len(sys.argv) > 1 else ""
     if job == "inspect":
-        _lock_down()
-        sys.stdout.write(json.dumps(_inspect()))
+        secured = _secure()
+        report = _inspect()
+        report["secured"] = secured
+        report["network"] = _network_state()
+        sys.stdout.write(json.dumps(report))
         return
     if job not in ("pdf", "image"):
         sys.exit(2)
     loaded = _load(job)
-    _lock_down()
+    if not _secure():
+        sys.stdout.write(json.dumps({"error": "network lock-down unavailable"}))
+        sys.stdout.flush()
+        return
     data = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
     if len(data) > MAX_INPUT_BYTES:
         result = {"rejected": "File is too large."}

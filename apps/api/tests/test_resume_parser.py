@@ -737,11 +737,17 @@ def test_a_job_header_takes_the_title_line_printed_above_its_dates():
     assert _job_starts(lines) == [0, 3]
 
 
+def _untagged(sent: str) -> str:
+    """The part as read, without the <resume_text> tags every read sends."""
+    return sent.removeprefix("<resume_text>" + chr(10)).removesuffix(chr(10) + "</resume_text>")
+
+
 @pytest.mark.asyncio
 async def test_the_parts_reads_are_put_back_together_in_page_order():
     text = _long_resume()
 
     def read(_system, part, **_kw):
+        part = _untagged(part)
         if not part.startswith("Experience\n"):
             return json.dumps({"contact": {"name": "Jane Doe", "email": "jane@example.com"},
                                "summary": "Accountant with twenty years in public finance.",
@@ -781,6 +787,7 @@ async def test_a_jobs_part_read_with_a_job_missing_is_read_once_more():
     calls: dict[str, int] = {}
 
     def read(_system, part, **_kw):
+        part = _untagged(part)
         if not part.startswith("Experience\n"):
             return json.dumps({"contact": {"name": "Jane Doe", "email": "j@x.com"}, "experience": [], "education": [], "skills": []})
         calls[part] = calls.get(part, 0) + 1

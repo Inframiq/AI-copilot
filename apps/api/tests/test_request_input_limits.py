@@ -367,7 +367,7 @@ async def test_an_uploaded_file_name_is_stored_without_nul_and_within_the_column
         with patch("app.routers.resumes._ensure_room_for_a_new_resume", new=AsyncMock()), \
              patch("app.routers.resumes._dedupe_title", new=AsyncMock(side_effect=lambda db, uid, t: t)), \
              patch("app.routers.resumes._supabase", return_value=MagicMock()), \
-             patch("app.routers.resumes.sandbox.extract_pdf_text", return_value="text"), \
+             patch("app.routers.resumes.sandbox.read_pdf", return_value=("text", [])), \
              patch("app.routers.resumes.parse_resume_text", new=AsyncMock(return_value={"contact": {}})):
             # The mock session gives the saved row no defaults to answer with,
             # so the response itself fails; what was saved is what counts.

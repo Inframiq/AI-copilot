@@ -113,6 +113,15 @@ export interface OtherPerson {
   printed_name: string | null;
 }
 
+/** Text an upload carried that was kept out of the read (POST parse/read-
+ * upload left_out): "hidden" — drawn where no reader sees it (white on the
+ * page, invisible, tiny, off the page); "instruction" — a sentence written
+ * to an AI ("ignore previous instructions…"). */
+export interface LeftOutText {
+  kind: "hidden" | "instruction";
+  text: string;
+}
+
 /** The paper a résumé's PDF renders on. A4 is the default. */
 export type PageSize = "A4" | "Letter";
 

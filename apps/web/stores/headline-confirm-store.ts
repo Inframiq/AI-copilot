@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { OtherPerson, Resume } from "@career-copilot/types";
+import type { LeftOutText, OtherPerson, Resume } from "@career-copilot/types";
 
 /**
  * The one field we ask about after a résumé upload: the headline under the
@@ -21,6 +21,8 @@ import type { OtherPerson, Resume } from "@career-copilot/types";
 export type HeadlineSubject = Pick<Resume, "id" | "content"> & Partial<Pick<Resume, "updated_at">> & {
   /** Set when the upload looks like someone else's résumé: the popup says so. */
   other_person?: OtherPerson | null;
+  /** Text the upload carried that was kept out of the read: the popup lists it. */
+  left_out?: LeftOutText[];
 };
 
 interface State {

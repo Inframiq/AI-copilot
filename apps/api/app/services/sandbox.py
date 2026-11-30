@@ -145,11 +145,19 @@ def extract_pdf_text(data: bytes) -> str:
     """An uploaded résumé's text. Refuses (SandboxRejected) a PDF that is too
     long, password-protected, or carries scripts, launch actions, embedded
     files or media — see pdf_text.find_active_content."""
+    return read_pdf(data)[0]
+
+
+def read_pdf(data: bytes) -> tuple[str, list[str]]:
+    """(an uploaded résumé's visible text, the hidden text left out of it —
+    white, invisible, tiny or off the page; see pdf_text._hidden_plan).
+    Refuses like extract_pdf_text."""
     result = run("pdf", data, PDF_TIMEOUT_SECONDS)
     text = result.get("text")
     if not isinstance(text, str):
         raise SandboxError("pdf worker gave no text")
-    return text
+    hidden = result.get("hidden") or []
+    return text, [str(h)[:160] for h in hidden if isinstance(h, str)][:20]
 
 
 # Photos render on every preview, so a clean copy is kept by content hash
@@ -209,7 +217,17 @@ def _probe_pdf(catalog_extra: bytes = b"", page_extra: bytes = b"") -> bytes:
     return bytes(out)
 
 
+# The startup check's answer, for /health: None until it has run.
+SELF_CHECK_OK: bool | None = None
+
+
 def self_check() -> bool:
+    global SELF_CHECK_OK
+    SELF_CHECK_OK = _self_check()
+    return SELF_CHECK_OK
+
+
+def _self_check() -> bool:
     """Whether the sandbox works here (as nobody, if we're root). Logged at
     startup: if it fails, uploads and photos fail too, and the log says why."""
     try:

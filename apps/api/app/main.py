@@ -230,4 +230,9 @@ app.include_router(data_requests.admin_router)
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    # The sandbox self-check's result (None until it has run): whether this
+    # host can open uploads. A worker that can't shut its network off
+    # refuses every file, and this is where a deploy shows it.
+    from app.services import sandbox
+
+    return {"status": "ok", "sandbox": sandbox.SELF_CHECK_OK}

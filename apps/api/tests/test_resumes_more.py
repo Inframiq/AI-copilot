@@ -371,7 +371,7 @@ async def test_parse_upload_creates_resume(ledger):
     try:
         mock_sb = MagicMock()
         with patch(
-            "app.routers.resumes.sandbox.extract_pdf_text", return_value="Test Candidate\nSenior Engineer\n..."
+            "app.routers.resumes.sandbox.read_pdf", return_value=("Test Candidate\nSenior Engineer\n...", [])
         ), patch(
             "app.routers.resumes.parse_resume_text",
             new=AsyncMock(
@@ -485,7 +485,7 @@ async def test_parse_upload_dedupes_title_on_collision():
     try:
         mock_sb = MagicMock()
         with patch(
-            "app.routers.resumes.sandbox.extract_pdf_text", return_value="Test Candidate\n..."
+            "app.routers.resumes.sandbox.read_pdf", return_value=("Test Candidate\n...", [])
         ), patch(
             "app.routers.resumes.parse_resume_text",
             new=AsyncMock(return_value={
@@ -545,7 +545,7 @@ async def test_parse_upload_fails_when_storage_upload_fails(ledger):
         mock_sb.storage.from_.return_value.upload.side_effect = Exception("storage down")
         # The file is read (in the sandbox) before it's stored.
         with patch("app.routers.resumes._supabase", return_value=mock_sb), \
-             patch("app.routers.resumes.sandbox.extract_pdf_text", return_value="Test Candidate"):
+             patch("app.routers.resumes.sandbox.read_pdf", return_value=("Test Candidate", [])):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 r = await client.post(
                     "/resumes/parse-upload",
@@ -572,7 +572,7 @@ async def test_parse_upload_unreadable_model_output_refunds_and_creates_nothing(
     app.dependency_overrides[get_db] = override
     try:
         with patch("app.routers.resumes._supabase", return_value=MagicMock()), \
-             patch("app.routers.resumes.sandbox.extract_pdf_text", return_value="Test Candidate"), \
+             patch("app.routers.resumes.sandbox.read_pdf", return_value=("Test Candidate", [])), \
              patch("app.routers.resumes.parse_resume_text", new=AsyncMock(side_effect=ResumeUnreadable("x"))):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 r = await client.post(

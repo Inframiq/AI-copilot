@@ -45,6 +45,52 @@ def test_the_worker_is_locked_down():
         assert report["uid"] == 65534
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="seccomp is Linux-only; prod and CI are Linux")
+def test_the_worker_has_no_network():
+    """A file that took the worker over still finds no way out: socket()
+    fails for the rest of its life (seccomp), Unix sockets included."""
+    report = sandbox.run("inspect", b"", 10)
+    assert report["secured"] is True
+    assert report["network"] == "blocked"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="seccomp is Linux-only; prod and CI are Linux")
+def test_a_pdf_is_still_read_with_the_network_shut():
+    assert "sandbox ok" in sandbox.extract_pdf_text(sandbox._probe_pdf())
+
+
+@pytest.mark.parametrize("machine", ["x86_64", "aarch64"])
+def test_the_filter_denies_exactly_the_socket_calls(machine):
+    """Walk the BPF program as the kernel would, for each call number."""
+    from app.services import sandbox_worker as w
+
+    prog = w._seccomp_program(machine)
+    audit, *blocked = w._SECCOMP_ARCH[machine]
+
+    def verdict(arch: int, nr: int) -> int:
+        acc, pc = 0, 0
+        while True:
+            code, jt, jf, k = prog[pc]
+            if code == w._BPF_LD_W_ABS:
+                acc = arch if k == 4 else nr
+                pc += 1
+            elif code in (w._BPF_JEQ, w._BPF_JGE):
+                hit = acc == k if code == w._BPF_JEQ else acc >= k
+                pc += 1 + (jt if hit else jf)
+            else:
+                return k
+
+    for nr in blocked:
+        assert verdict(audit, nr) == w._RET_EPERM
+    for nr in (0, 1, 2, 3, 9, 60, 231, 262):  # read, write, open, close, mmap, exit…
+        if nr not in blocked:
+            assert verdict(audit, nr) == w._RET_ALLOW
+    assert verdict(0x40000003, 41) == w._RET_KILL  # another architecture
+    if machine == "x86_64":
+        assert verdict(audit, 0x40000000 + 41) == w._RET_EPERM  # x32 numbering
+    assert w._seccomp_program("mips") is None
+
+
 def test_it_runs_isolated_from_the_app():
     # -I: no PYTHON* variables, no user site-packages, no current directory
     # on the import path — the worker imports only what it adds itself.
@@ -243,3 +289,21 @@ def test_each_photo_is_cleaned_once(monkeypatch):
     first = sandbox.clean_image(ONE_PIXEL_PNG)
     assert sandbox.clean_image(ONE_PIXEL_PNG) == first
     assert calls == ["image"]
+
+
+@pytest.mark.asyncio
+async def test_health_says_whether_uploads_can_be_opened(monkeypatch):
+    """A worker that can't shut its network off refuses every file; /health
+    is where a deploy shows that, without reading the host's logs."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    monkeypatch.setattr(sandbox, "SELF_CHECK_OK", None)  # restored after
+    assert sandbox.self_check() is True and sandbox.SELF_CHECK_OK is True
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        assert (await c.get("/health")).json() == {"status": "ok", "sandbox": True}
+    monkeypatch.setattr(sandbox, "_self_check", lambda: False)
+    assert sandbox.self_check() is False
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        assert (await c.get("/health")).json()["sandbox"] is False
