@@ -25,7 +25,7 @@ from app.services.tailoring import (
     run_tailoring_pipeline, analyze_jd_match, JDAnalysis,
     build_single_bullet_system, tailor_fingerprint, _bullet_text,
 )
-from app.services.bullet_guard import guard_rewrite
+from app.services.bullet_guard import guard_rewrite, missing_figure
 from app.services.plain_text import plain_deep, plain_text
 from app.services.prep_questions import (
     answer_followup_for_user, followups_by_question, latest_with_questions_per_jd, resume_fingerprint,
@@ -424,6 +424,9 @@ async def rewrite_bullet(
         )
     if body.mode == "custom" and not body.custom_instruction.strip():
         raise HTTPException(status_code=422, detail="custom_instruction is required for mode=custom")
+    figure = plain_text(body.figure).strip()
+    if body.mode == "add_number" and not figure:
+        raise HTTPException(status_code=422, detail="figure is required for mode=add_number")
 
     uid = uuid.UUID(user["sub"])
     await spend_credits(db, uid, "rewrite_bullet", email=user.get("email"))
@@ -432,14 +435,27 @@ async def rewrite_bullet(
     provider = get_ai_provider()
     format_rule = "Return a single resume bullet, one line."
 
-    if body.mode == "custom":
+    if body.mode in ("custom", "add_number"):
         system = (
             "You are an expert resume writer. Rewrite this bullet following the user's instructions "
             "exactly. Keep every factual claim, metric, and skill truthful to the original — never "
             f"invent experience that isn't there. {format_rule} "
             "Return ONLY the rewritten text — no quotes, no preamble, no explanation."
         )
-        user_msg = f"Original bullet:\n{body.bullet_text}\n\nInstructions:\n{body.custom_instruction}"
+        if body.mode == "custom":
+            instruction = body.custom_instruction
+        else:
+            # The review's "Add my number": the candidate typed the real
+            # figure and it is fitted into the point. Same system prompt as a
+            # custom rewrite; the request rides in the user message.
+            asked = plain_text(body.question).strip()
+            instruction = (
+                f"Add the candidate's own figure to this bullet: {figure}"
+                + (f" (their answer to: {asked})" if asked else "")
+                + ". Use the figure exactly as given, attached to what it measures. Keep "
+                "everything else the bullet says, and add no other number."
+            )
+        user_msg = f"Original bullet:\n{body.bullet_text}\n\nInstructions:\n{instruction}"
     elif body.mode == "humanize":
         tone = (
             "Make this bullet sound natural and human. Reduce keyword density while keeping "
@@ -483,7 +499,14 @@ async def rewrite_bullet(
     # Same deterministic fact-lock the pipeline applies to Agent 3: a rewrite
     # that invents a number, pads an ending or overruns comes back WITH the
     # reasons, and the review leaves it for the candidate to confirm.
-    rewritten, reverted_reasons = guard_rewrite(body.bullet_text, rewritten)
+    # Numbers the candidate typed (their figure, or a custom instruction)
+    # are theirs, not invented.
+    own = figure if body.mode == "add_number" else body.custom_instruction if body.mode == "custom" else ""
+    rewritten, reverted_reasons = guard_rewrite(body.bullet_text, rewritten, own_numbers=own)
+    if body.mode == "add_number":
+        left_out = missing_figure(rewritten, figure)
+        if left_out:
+            reverted_reasons = [*reverted_reasons, f"leaves out your number: {', '.join(left_out)}"]
     return RewriteBulletOut(rewritten_text=rewritten, reverted_reasons=reverted_reasons)
 
 

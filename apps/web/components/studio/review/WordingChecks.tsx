@@ -8,8 +8,9 @@ import type { NumberGap, Repeated } from "@/lib/wording-checks";
  * The two things résumé checkers flag that the ATS score does not measure.
  *
  * Numbers: the AI may never invent one, so each bullet without a figure
- * comes with a question, and the user writes their real number into the
- * bullet here. Repetition: overused opening verbs and phrases across the
+ * comes with a question. A reworded or AI-written point asks on its own card
+ * (PointsLedger); this panel holds the points tailoring left as written, and
+ * the user writes their real number into the bullet here. Repetition: overused opening verbs and phrases across the
  * résumé as the current picks would produce it.
  *
  * Renders nothing when there is nothing to fix.
@@ -46,8 +47,8 @@ export function WordingChecks({
               </span>
             </h3>
             <p className="text-body-sm text-on-surface-variant">
-              Recruiters and résumé checkers look for measured results. We never make figures up —
-              if you know the real number, add it.
+              Points kept as written. Recruiters and résumé checkers look for measured results;
+              figures are never assumed, so add the real one where it is known.
             </p>
           </header>
           <ul className="flex flex-col gap-sm">

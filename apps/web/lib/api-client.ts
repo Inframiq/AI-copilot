@@ -531,11 +531,15 @@ export const apiClient = {
 
   rewriteBullet: (payload: {
     bullet_text: string;
-    mode: "rewrite" | "humanize" | "custom";
+    mode: "rewrite" | "humanize" | "custom" | "add_number";
     jd_context?: string;
     humanize_level?: number;
     /** Required when mode is "custom" — free-text instructions for how to rewrite the text. */
     custom_instruction?: string;
+    /** "add_number": the candidate's own figure, fitted into the point, and
+     * the question it answers. The only way a number reaches a point. */
+    figure?: string;
+    question?: string;
     /** Changes prompt framing: single-line bullet vs. a 100-word-cap paragraph. Defaults to "bullet". */
     field?: "bullet" | "summary";
     /** Non-empty when the server's fact-lock rejected the model's rewrite, in

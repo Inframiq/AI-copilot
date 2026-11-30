@@ -1335,6 +1335,69 @@ async def test_pipeline_emits_ats_fixes_and_bullet_importance():
 
 
 @pytest.mark.asyncio
+async def test_pipeline_drops_gap_bullet_that_assumes_a_number():
+    """A point written from nothing never carries a figure the candidate
+    didn't give: "40%" here is assumed, so the point is not offered. One
+    whose number the job's own terms give ("ISO 27001") stays."""
+    from app.services.tailoring import GapFillerOutput, GapFillBullet
+
+    responses = {
+        _JDAnalysisWire: make_jd_analysis(
+            exact_technical_tools=["Kubernetes", "ISO 27001"],
+            importance={"kubernetes": "high", "iso 27001": "high"},
+        ),
+        MappingPlan: MappingPlan(mapping_plan=[], plausible_skills_to_add=[]),
+        WriterOutput: WriterOutput(rewritten_bullets=[], updated_skills=[]),
+        GapFillerOutput: GapFillerOutput(bullets=[
+            GapFillBullet(gap="Kubernetes", grounded=False, experience_index=None,
+                          bullet_text="Cut deploy time 40% by moving services to Kubernetes."),
+            GapFillBullet(gap="ISO 27001", grounded=False, experience_index=None,
+                          bullet_text="Prepared evidence for an ISO 27001 audit."),
+        ]),
+        InterviewQuestionsWrapper: InterviewQuestionsWrapper(questions=[]),
+    }
+    provider = make_provider_dispatching_by_schema(responses)
+    resume = {"experience": [{"title": "E", "bullets": ["Managed deploys"]}], "skills": []}
+    db = make_mock_db_with_rows([])
+
+    result = await run_tailoring_pipeline(resume, "need Kubernetes and ISO 27001", 50, provider, db)
+
+    texts = [f.text for f in result.ats_fixes if f.type == "bullet"]
+    assert texts == ["Prepared evidence for an ISO 27001 audit."]
+
+
+@pytest.mark.asyncio
+async def test_pipeline_asks_for_the_figure_on_ai_written_points():
+    """The AI-written points go to the quantify call under their review key,
+    so the review asks the candidate for the real figure on that card."""
+    from app.services.tailoring import GapFillerOutput, GapFillBullet, _QuantifyOutput, _QuantifyQuestion
+
+    responses = {
+        _JDAnalysisWire: make_jd_analysis(
+            exact_technical_tools=["Kubernetes"], importance={"kubernetes": "high"},
+        ),
+        MappingPlan: MappingPlan(mapping_plan=[], plausible_skills_to_add=[]),
+        WriterOutput: WriterOutput(rewritten_bullets=[], updated_skills=[]),
+        GapFillerOutput: GapFillerOutput(bullets=[GapFillBullet(
+            gap="Kubernetes", grounded=False, experience_index=None,
+            bullet_text="Operated Kubernetes clusters in production.")]),
+        InterviewQuestionsWrapper: InterviewQuestionsWrapper(questions=[]),
+        _QuantifyOutput: _QuantifyOutput(questions=[
+            _QuantifyQuestion(bullet_id="fix:bullet:kubernetes", question="How many clusters did you run?"),
+        ]),
+    }
+    provider = make_provider_dispatching_by_schema(responses)
+    resume = {"experience": [{"title": "E", "bullets": ["Managed deploys"]}], "skills": []}
+    db = make_mock_db_with_rows([])
+
+    result = await run_tailoring_pipeline(resume, "need Kubernetes", 50, provider, db)
+
+    fix = next(f for f in result.ats_fixes if f.type == "bullet")
+    assert fix.id == "bullet:kubernetes"
+    assert result.quantify_prompts.get(f"fix:{fix.id}") == "How many clusters did you run?"
+
+
+@pytest.mark.asyncio
 async def test_pipeline_drops_gap_bullet_that_restates_existing_content():
     from app.services.tailoring import GapFillerOutput, GapFillBullet
 
@@ -2527,6 +2590,24 @@ async def test_quantify_asks_only_about_bullets_without_a_number():
         "exp0_b0": "How many orders a day went through it?",
         "proj0_b0": "How many files did it parse?",
     }
+
+
+@pytest.mark.asyncio
+async def test_quantify_also_asks_about_ai_written_points():
+    content = {"experience": [{"title": "Eng", "bullets": ["Built the checkout flow."]}]}
+    provider = MagicMock()
+    provider.complete_structured = AsyncMock(return_value=_QuantifyOutput(questions=[
+        _QuantifyQuestion(bullet_id="fix:bullet:k8s", question="How many clusters?"),
+    ]))
+
+    out = await _agent_quantify_questions(
+        content, provider,
+        extra=[("fix:bullet:k8s", "Operated Kubernetes clusters."), ("fix:bullet:x", "Ran 3 audits.")],
+    )
+
+    sent = json.loads(provider.complete_structured.call_args.args[1])["bullets"]
+    assert [b["bullet_id"] for b in sent] == ["exp0_b0", "fix:bullet:k8s"]
+    assert out == {"fix:bullet:k8s": "How many clusters?"}
 
 
 @pytest.mark.asyncio

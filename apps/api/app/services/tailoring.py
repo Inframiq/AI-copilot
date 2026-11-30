@@ -32,7 +32,7 @@ from app.services.ats import (
     credited_terms, new_jd_terms, headline_rewrite_ok, honest_headline, same_role_by_wording,
 )
 from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS
-from app.services.bullet_guard import guard_rewrite
+from app.services.bullet_guard import guard_rewrite, invented_numbers
 from app.services.jd_requirements import JdRequirements, with_requirements
 from app.services.summary_writer import write_summary
 from app.services.ai_engine.base import AITruncatedError
@@ -1101,6 +1101,7 @@ async def _agent_gap_filler(
 
 _MAX_TOKENS_QUANTIFY = 1500
 _MAX_QUANTIFY_BULLETS = 20
+_MAX_QUANTIFY_AI_POINTS = 8
 
 
 class _QuantifyQuestion(BaseModel):
@@ -1133,8 +1134,13 @@ to leadership"), leave it out.
 </rules>"""
 
 
-async def _agent_quantify_questions(content: dict, provider: AIProvider) -> dict[str, str]:
-    """{bullet_id: question} for each bullet of *content* with no digit.
+async def _agent_quantify_questions(
+    content: dict, provider: AIProvider, extra: list[tuple[str, str]] | None = None,
+) -> dict[str, str]:
+    """{bullet_id: question} for each bullet of *content* with no digit, and
+    for each (id, text) in *extra* — the AI-written points, asked under
+    their review key ("fix:<id>") so the candidate gives the real figure
+    instead of the AI assuming one.
 
     A separate small call on the fast tier, not a field on Agent 3's output:
     the writer is fact-locked against numbers, and in the eval it returned an
@@ -1148,7 +1154,11 @@ async def _agent_quantify_questions(content: dict, provider: AIProvider) -> dict
         for _stem, holder in _bullet_lists(indexed)
         for b in holder.get("bullets") or []
         if isinstance(b, dict) and b.get("text") and not re.search(r"\d", b["text"])
-    ][:_MAX_QUANTIFY_BULLETS]
+    ][:_MAX_QUANTIFY_BULLETS] + [
+        {"bullet_id": key, "text": text}
+        for key, text in (extra or [])
+        if text and not re.search(r"\d", text)
+    ][:_MAX_QUANTIFY_AI_POINTS]
     if not bullets:
         return {}
     try:
@@ -2430,7 +2440,10 @@ async def analyze_jd_match(
 # 6: every run writes the professional summary (services/summary_writer.py).
 # 7: a headline that only swaps Developer / Engineer / Programmer is the
 #    same job even when the gap filler said otherwise (same_role_by_wording).
-TAILOR_PIPELINE_VERSION = "7"
+# 8: AI-written points carry no assumed number (dropped in code) and get a
+#    question asking the candidate for the real figure (quantify_prompts
+#    under "fix:<id>").
+TAILOR_PIPELINE_VERSION = "8"
 
 
 def tailor_fingerprint(
@@ -2664,8 +2677,22 @@ async def run_tailoring_pipeline(
     # any that still restate an existing bullet as a belt-and-braces guard.
     all_bullets = _collect_all_bullets(tailored_content)
     n_roles = len(tailored_content.get("experience") or [])
+    # A point written from nothing carries no number of its own: the prompt
+    # says so (rule 3), and this holds it in code. A figure the résumé or the
+    # job's own terms don't give was assumed — the point is dropped, and the
+    # candidate is asked for their real figure on the points that remain.
+    number_evidence = " ".join([
+        build_resume_text(tailored_content)[0],
+        *[str(g.get("gap") or "") for g in gap_specs],
+        *(analysis.jd_analysis.exact_technical_tools or []),
+        *(analysis.jd_analysis.methodologies_and_frameworks or []),
+    ])
     for b in gap_out.bullets:
         if bullet_already_present(all_bullets, b.bullet_text):
+            continue
+        assumed = invented_numbers(b.bullet_text, number_evidence)
+        if assumed:
+            logger.info("gap-fill bullet dropped, assumed numbers %s: %r", assumed, b.bullet_text)
             continue
         exp_idx = 0 if n_roles > 0 else None
         fixes.append(AtsFix(
@@ -2706,7 +2733,10 @@ async def run_tailoring_pipeline(
 
     # One question per bullet that still has no number, for the candidate to
     # answer in the review. Asked of the FINAL text, in its own small call.
-    quantify_prompts = await _agent_quantify_questions(tailored_content, provider)
+    quantify_prompts = await _agent_quantify_questions(
+        tailored_content, provider,
+        extra=[(f"fix:{f.id}", f.text) for f in fixes if f.type == "bullet"],
+    )
 
     bullet_importance: dict[str, str] = {}
     bullet_rationale: dict[str, dict] = {}

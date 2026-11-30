@@ -141,3 +141,36 @@ def test_guard_flags_an_invented_ending_and_keeps_the_text():
     text, reasons = guard_rewrite("Fixed accessibility issues flagged in client audits", rewritten, [])
     assert text == rewritten
     assert reasons == ["adds an ending your original doesn't say: \"ensuring compliance\""]
+
+
+# ── Numbers the candidate typed ──────────────────────────────────────────────
+# "Add my number" and a custom instruction carry the candidate's own figure:
+# it is theirs, so it is not flagged — but any other new number still is.
+
+from app.services.bullet_guard import invented_numbers, missing_figure
+
+
+def test_the_candidates_own_figure_is_not_flagged():
+    _, reasons = guard_rewrite(
+        "Built the checkout flow.", "Built the checkout flow used by 2,000 users a day.",
+        own_numbers="2000 users",
+    )
+    assert reasons == []
+
+
+def test_a_number_beyond_the_candidates_figure_is_still_flagged():
+    _, reasons = guard_rewrite(
+        "Built the checkout flow.", "Built the checkout flow for 2,000 users, cutting errors 30%.",
+        own_numbers="2,000",
+    )
+    assert len(reasons) == 1 and "30" in reasons[0] and "2000" not in reasons[0]
+
+
+def test_missing_figure_names_what_the_rewrite_left_out():
+    assert missing_figure("Built the checkout flow.", "about 2,000 users") == ["2000"]
+    assert missing_figure("Built the flow for 2,000 users.", "2000") == []
+
+
+def test_invented_numbers_against_the_evidence():
+    assert invented_numbers("Cut costs 40% with Python 3.", "Python 3 scripts") == ["40"]
+    assert invented_numbers("Prepared an ISO 27001 audit.", "ISO 27001") == []

@@ -72,14 +72,21 @@ def invented_tail(original: str, rewritten: str) -> str | None:
 
 
 def rewrite_violations(
-    original: str, rewritten: str, preserved_metrics: list[str] | None = None
+    original: str,
+    rewritten: str,
+    preserved_metrics: list[str] | None = None,
+    own_numbers: str = "",
 ) -> list[str]:
     """Every rule *rewritten* breaks relative to *original*, worded for the
-    candidate to read. Empty == clean."""
+    candidate to read. Empty == clean.
+
+    *own_numbers* is text the candidate typed themselves (their figure for
+    the point, a custom instruction): its numbers are theirs, not invented."""
     reasons: list[str] = []
 
-    # 1. Fabricated specifics — a number the original never contained.
-    invented = _numbers(rewritten) - _numbers(original)
+    # 1. Fabricated specifics — a number neither the original nor the
+    #    candidate ever gave.
+    invented = _numbers(rewritten) - _numbers(original) - _numbers(own_numbers)
     if invented:
         reasons.append(
             f"adds a number that isn't in your original: {', '.join(sorted(invented))}"
@@ -117,7 +124,10 @@ def rewrite_violations(
 
 
 def guard_rewrite(
-    original: str, rewritten: str, preserved_metrics: list[str] | None = None
+    original: str,
+    rewritten: str,
+    preserved_metrics: list[str] | None = None,
+    own_numbers: str = "",
 ) -> tuple[str, list[str]]:
     """Return (rewritten, reasons_to_check).
 
@@ -126,4 +136,17 @@ def guard_rewrite(
     """
     if rewritten.strip() == original.strip():
         return original, []
-    return rewritten, rewrite_violations(original, rewritten, preserved_metrics)
+    return rewritten, rewrite_violations(original, rewritten, preserved_metrics, own_numbers)
+
+
+def missing_figure(rewritten: str, figure: str) -> list[str]:
+    """The numbers of the candidate's own *figure* that *rewritten* left out —
+    "Add my number" that loses the number has not done its one job."""
+    return sorted(_numbers(figure) - _numbers(rewritten))
+
+
+def invented_numbers(text: str, evidence: str) -> list[str]:
+    """Numbers in *text* that *evidence* (the résumé, the job's terms) never
+    gives — for points written from nothing, which may carry none of their
+    own: the candidate supplies a figure, the AI never assumes one."""
+    return sorted(_numbers(text) - _numbers(evidence))

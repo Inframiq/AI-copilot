@@ -6,7 +6,7 @@ import { useResumeStore } from "@/stores/resume-store";
 import {
   useTailoringStore, deriveBulletChanges, buildMergedContent, type BulletChange,
 } from "@/stores/tailoring-store";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, type AtsFix } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
 import { getCareerProfile } from "@/lib/career-profile-client";
 import { SummaryCard } from "@/components/studio/review/SummaryCard";
@@ -16,6 +16,7 @@ import {
   pointsByChange,
   clearDecisions,
   countPointsOn,
+  type PointBusy,
 } from "@/components/studio/review/PointsLedger";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
 import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
@@ -62,6 +63,7 @@ export function ReviewShell({
   const setBulletDecision = useTailoringStore((s) => s.setBulletDecision);
   const applyBulletDecisions = useTailoringStore((s) => s.applyBulletDecisions);
   const updatePendingBullet = useTailoringStore((s) => s.updatePendingBullet);
+  const updateFixText = useTailoringStore((s) => s.updateFixText);
   const setFixDecision = useTailoringStore((s) => s.setFixDecision);
   const setFixExperienceIndex = useTailoringStore((s) => s.setFixExperienceIndex);
   const fixExperienceIndex = useTailoringStore((s) => s.fixExperienceIndex);
@@ -105,7 +107,11 @@ export function ReviewShell({
   }, [careerProfile, setMiscPoints]);
   const miscIds = useMemo(() => miscPoints.map((p) => p.id), [miscPoints]);
 
-  const [bulletLoading, setBulletLoading] = useState<Record<string, "rewrite" | "humanize" | null>>({});
+  const [bulletLoading, setBulletLoading] = useState<Record<string, PointBusy>>({});
+  // "Add to point" on an AI-written point, by fix id.
+  const [fixBusy, setFixBusy] = useState<Record<string, boolean>>({});
+  const [fixErrors, setFixErrors] = useState<Record<string, string>>({});
+  const [fixFlags, setFixFlags] = useState<Record<string, string[]>>({});
   const [rewriteReverted, setRewriteReverted] = useState<Record<string, string[]>>({});
   const [rewriteErrors, setRewriteErrors] = useState<Record<string, string>>({});
   const [summaryLoading, setSummaryLoading] = useState<"rewrite" | "humanize" | "custom" | null>(null);
@@ -154,7 +160,12 @@ export function ReviewShell({
   // earns nothing for it, since the score counts each term once.
   const mergedSkills = useMemo(() => merged?.skills ?? [], [merged]);
   const repetition = useMemo(() => findRepetition(finalBullets), [finalBullets]);
-  const gaps = useMemo(() => numberGaps(finalBullets, quantifyPrompts), [finalBullets, quantifyPrompts]);
+  // A point with a card above asks for its number there; the panel below
+  // keeps only the points tailoring left as they were.
+  const gaps = useMemo(() => {
+    const carded = new Set(bulletChanges.map((c) => c.key));
+    return numberGaps(finalBullets, quantifyPrompts).filter((g) => !carded.has(g.key));
+  }, [finalBullets, quantifyPrompts, bulletChanges]);
 
   function handleSaveOwnBullet(key: string, text: string) {
     // The user's own words: kept, switched on, and no longer flagged.
@@ -201,6 +212,69 @@ export function ReviewShell({
       }));
     } finally {
       setBulletLoading((prev) => ({ ...prev, [change.key]: null }));
+    }
+  }
+
+  // "Add to point": the candidate's own figure, fitted into the point (a
+  // credit). The server checks the result carries that figure and no other
+  // new number; if not, the reasons show and the point waits for a yes.
+  async function handleAddNumber(change: BulletChange, figure: string, question: string) {
+    setBulletLoading((prev) => ({ ...prev, [change.key]: "number" }));
+    setRewriteErrors((prev) => {
+      const next = { ...prev };
+      delete next[change.key];
+      return next;
+    });
+    try {
+      const { rewritten_text, reverted_reasons } = await apiClient.rewriteBullet({
+        bullet_text: change.tailored,
+        mode: "add_number",
+        figure,
+        question,
+      });
+      const flags = reverted_reasons ?? [];
+      setRewriteReverted((prev) => ({ ...prev, [change.key]: flags }));
+      updatePendingBullet(change.key, rewritten_text);
+      setBulletDecision(change.key, flags.length > 0 ? "reject" : "accept");
+      queryClient.invalidateQueries({ queryKey: ["subscription"] });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setRewriteErrors((prev) => ({
+        ...prev,
+        [change.key]: `Couldn't add the number${message ? ` — ${message}` : ""}. The point is unchanged; try again.`,
+      }));
+    } finally {
+      setBulletLoading((prev) => ({ ...prev, [change.key]: null }));
+    }
+  }
+
+  // The same for an AI-written point. Its switch still waits for "I have
+  // actually done this" — a real number does not make the claim true.
+  async function handleFixAddNumber(fix: AtsFix, figure: string, question: string) {
+    setFixBusy((prev) => ({ ...prev, [fix.id]: true }));
+    setFixErrors((prev) => {
+      const next = { ...prev };
+      delete next[fix.id];
+      return next;
+    });
+    try {
+      const { rewritten_text, reverted_reasons } = await apiClient.rewriteBullet({
+        bullet_text: fix.text,
+        mode: "add_number",
+        figure,
+        question,
+      });
+      setFixFlags((prev) => ({ ...prev, [fix.id]: reverted_reasons ?? [] }));
+      updateFixText(fix.id, rewritten_text);
+      queryClient.invalidateQueries({ queryKey: ["subscription"] });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setFixErrors((prev) => ({
+        ...prev,
+        [fix.id]: `Couldn't add the number${message ? ` — ${message}` : ""}. The point is unchanged; try again.`,
+      }));
+    } finally {
+      setFixBusy((prev) => ({ ...prev, [fix.id]: false }));
     }
   }
 
@@ -379,6 +453,10 @@ export function ReviewShell({
                     busy={bulletLoading}
                     rewriteErrors={rewriteErrors}
                     revertedReasons={rewriteReverted}
+                    questions={quantifyPrompts}
+                    fixBusy={fixBusy}
+                    fixErrors={fixErrors}
+                    fixFlags={fixFlags}
                     miscIds={miscIds}
                     bulkActionsClassName="lg:hidden"
                     onDecide={setBulletDecision}
@@ -386,6 +464,8 @@ export function ReviewShell({
                     onFixDecide={setFixDecision}
                     onFixRole={setFixExperienceIndex}
                     onRewrite={handleRewriteBullet}
+                    onAddNumber={handleAddNumber}
+                    onFixAddNumber={handleFixAddNumber}
                     onEdit={(change, text) => {
                       // Hand-edited: the user's own words, so no longer flagged.
                       updatePendingBullet(change.key, text);

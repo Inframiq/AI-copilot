@@ -114,13 +114,19 @@ class LearningItemOut(BaseModel):
 
 class RewriteBulletRequest(BaseModel):
     bullet_text: str = Field(max_length=3000)
-    mode: str = Field(pattern="^(rewrite|humanize|custom)$")
+    mode: str = Field(pattern="^(rewrite|humanize|custom|add_number)$")
     jd_context: str = Field(default="", max_length=8000)
     humanize_level: int = Field(default=50, ge=0, le=100)
     # "custom" mode's free-text instructions — required for that mode only,
     # enforced in the route handler rather than here since Pydantic can't
     # express "required if mode == X" declaratively without a validator.
     custom_instruction: str = Field(default="", max_length=1000)
+    # "add_number" mode: the candidate's own figure for the point ("40%",
+    # "about 2,000 users") and the question it answers. Required for that
+    # mode only (checked in the route). A number reaches a point only this
+    # way — the AI never assumes one.
+    figure: str = Field(default="", max_length=120)
+    question: str = Field(default="", max_length=300)
     # Changes prompt framing (single-line bullet vs. a 100-word-cap flowing
     # paragraph) and applies the word cap backstop — see resume_spec.py
     # HARD_LIMITS["summary"], the same limit the Summary tab's textarea

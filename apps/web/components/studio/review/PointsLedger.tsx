@@ -4,6 +4,7 @@ import {
   ArrowsClockwise,
   CaretRight,
   Checks,
+  Hash,
   PencilSimple,
   Sparkle,
   WarningCircle,
@@ -19,6 +20,20 @@ import { BulletDiff } from "./BulletDiff";
 type Decision = "accept" | "reject";
 type Filter = "all" | "reworded" | "adds_terms" | "ai";
 type Provenance = "reworded" | "adds_terms" | "ai" | "profile";
+/** What a point's card is waiting on: a Rewrite, a Humanize, or fitting
+ * the candidate's own number in. */
+export type PointBusy = "rewrite" | "humanize" | "number" | null;
+
+/** The question for a point that carries no number yet, or undefined. Asked
+ * on the card so the figure comes from the candidate — never assumed. */
+export function numberQuestion(
+  text: string,
+  questions: Readonly<Record<string, string>> | undefined,
+  key: string,
+): string | undefined {
+  const q = questions?.[key]?.trim();
+  return q && !/\d/.test(text) ? q : undefined;
+}
 
 /** The candidate's own headline rewritten for the post without a new claim:
  * the same job in the post's words, side terms the résumé already shows. The
@@ -123,6 +138,10 @@ export function PointsLedger({
   busy,
   rewriteErrors,
   revertedReasons,
+  questions,
+  fixBusy,
+  fixErrors,
+  fixFlags,
   miscIds = [],
   bulkActionsClassName = "",
   onDecide,
@@ -131,6 +150,8 @@ export function PointsLedger({
   onFixRole,
   onRewrite,
   onEdit,
+  onAddNumber,
+  onFixAddNumber,
 }: {
   changes: BulletChange[];
   /** bulletDecisions: rewrites by change key, AI fixes under `fix:${id}`. */
@@ -160,11 +181,20 @@ export function PointsLedger({
    * lacks, an invented ending…). Kept, started unticked, and shown with the
    * reasons so the candidate decides. Stored under its old name. */
   reverted?: RevertedBullet[];
-  busy?: Record<string, "rewrite" | "humanize" | null>;
+  busy?: Record<string, PointBusy>;
   /** Why an inline Rewrite/Humanize failed, by change key. */
   rewriteErrors?: Record<string, string>;
   /** Fact-lock flags from an inline Rewrite/Humanize, by change key. */
   revertedReasons?: Record<string, string[]>;
+  /** A question asking for the real figure, by review key (rewrites) or
+   * `fix:${id}` (AI-written points) — the run's quantify prompts. */
+  questions?: Record<string, string>;
+  /** An AI-written point waiting on "Add to point", by fix id. */
+  fixBusy?: Record<string, boolean>;
+  /** Why fitting a number into an AI-written point failed, by fix id. */
+  fixErrors?: Record<string, string>;
+  /** Fact-lock flags from fitting a number into an AI-written point. */
+  fixFlags?: Record<string, string[]>;
   /** The profile's Miscellaneous points shown beside the ledger, so its
    * "Clear all" turns them off too. */
   miscIds?: string[];
@@ -177,6 +207,10 @@ export function PointsLedger({
   onFixRole: (id: string, experienceIndex: number) => void;
   onRewrite: (change: BulletChange, mode: "rewrite" | "humanize") => void;
   onEdit: (change: BulletChange, text: string) => void;
+  /** Fit the candidate's own figure into a rewrite (a credit). */
+  onAddNumber?: (change: BulletChange, figure: string, question: string) => void;
+  /** The same for an AI-written point. */
+  onFixAddNumber?: (fix: AtsFix, figure: string, question: string) => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   // Held here, not per card: a card unmounts when its group is filtered
@@ -254,6 +288,8 @@ export function PointsLedger({
       onToggle={(on) => onDecide(change.key, on ? "accept" : "reject")}
       onRewrite={(m) => onRewrite(change, m)}
       onEdit={(t) => onEdit(change, t)}
+      question={onAddNumber ? numberQuestion(change.tailored, questions, change.key) : undefined}
+      onAddNumber={(figure, q) => onAddNumber?.(change, figure, q)}
     />
   );
 
@@ -350,6 +386,15 @@ export function PointsLedger({
               }}
               onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
               onRole={(i) => onFixRole(fix.id, i)}
+              question={
+                onFixAddNumber && fix.type === "bullet"
+                  ? numberQuestion(fix.text, questions, `fix:${fix.id}`)
+                  : undefined
+              }
+              busy={!!fixBusy?.[fix.id]}
+              error={fixErrors?.[fix.id]}
+              flags={fixFlags?.[fix.id]}
+              onAddNumber={(figure, q) => onFixAddNumber?.(fix, figure, q)}
             />
           ))}
         </Group>
@@ -537,9 +582,11 @@ function ChangeCard({
   busy,
   error,
   flags,
+  question,
   onToggle,
   onRewrite,
   onEdit,
+  onAddNumber,
 }: {
   change: BulletChange;
   provenance: Provenance;
@@ -548,13 +595,16 @@ function ChangeCard({
   inSkills?: string[];
   points?: number;
   on: boolean;
-  busy: "rewrite" | "humanize" | null;
+  busy: PointBusy;
   error?: string;
   /** What the candidate should confirm before keeping this rewrite. */
   flags?: string[];
+  /** Asks for the real figure when the point carries none. */
+  question?: string;
   onToggle: (on: boolean) => void;
   onRewrite: (mode: "rewrite" | "humanize") => void;
   onEdit: (text: string) => void;
+  onAddNumber: (figure: string, question: string) => void;
 }) {
   const [showWas, setShowWas] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -625,6 +675,16 @@ function ChangeCard({
             testId={`bullet-diff-removed-${change.key}`}
           />
         </p>
+      )}
+
+      {question && !editing && (
+        <NumberAsk
+          id={`number-${change.key}`}
+          question={question}
+          busy={busy === "number"}
+          disabled={!!busy}
+          onSubmit={(figure) => onAddNumber(figure, question)}
+        />
       )}
 
       {(flags?.length ?? 0) > 0 && (
@@ -770,6 +830,11 @@ function AiCard({
   onVouch,
   onToggle,
   onRole,
+  question,
+  busy = false,
+  error,
+  flags,
+  onAddNumber,
 }: {
   fix: AtsFix;
   /** Live value; falls back to the pipeline one when no score has landed. */
@@ -781,6 +846,13 @@ function AiCard({
   onVouch: (yes: boolean) => void;
   onToggle: (on: boolean) => void;
   onRole: (i: number) => void;
+  /** Asks for the real figure when the point carries none. */
+  question?: string;
+  busy?: boolean;
+  error?: string;
+  /** What fitting the number in got wrong (left it out, added another). */
+  flags?: string[];
+  onAddNumber?: (figure: string, question: string) => void;
 }) {
   const label = fix.type === "headline" ? "New headline" : "New bullet";
 
@@ -799,9 +871,39 @@ function AiCard({
           onChange={onToggle}
         />
       </CardHeader>
-      <p className={`text-body-md leading-relaxed ${vouched ? "text-on-surface" : "italic text-on-surface-variant"}`}>
+      <p
+        className={`text-body-md leading-relaxed transition-opacity ${
+          vouched ? "text-on-surface" : "italic text-on-surface-variant"
+        } ${busy ? "opacity-50" : ""}`}
+      >
         {fix.text}
       </p>
+      {question && onAddNumber && (
+        <NumberAsk
+          id={`number-fix-${fix.id}`}
+          question={question}
+          busy={busy}
+          disabled={busy}
+          onSubmit={(figure) => onAddNumber(figure, question)}
+        />
+      )}
+      {(flags?.length ?? 0) > 0 && (
+        <p
+          data-testid={`fact-check-fix-${fix.id}`}
+          className="flex items-start gap-xs rounded-xl bg-tertiary-container/60 px-sm py-xs text-caption text-on-tertiary-container"
+        >
+          <WarningCircle size={14} weight="fill" className="mt-0.5 shrink-0" />
+          <span>Check before you keep this — it {flags!.join("; ")}.</span>
+        </p>
+      )}
+      {error && (
+        <p
+          role="alert"
+          className="flex items-center gap-xs rounded-xl bg-error-container px-sm py-xs text-caption text-on-error-container"
+        >
+          <WarningCircle size={14} weight="fill" /> {error}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-sm border-t border-outline-variant/20 pt-xs">
         <label
           className={`flex cursor-pointer items-center gap-xs rounded-xl px-sm py-xs text-label-sm ${PRESS} ${
@@ -832,6 +934,65 @@ function AiCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/**
+ * The question for a point with no number, and a box for the candidate's
+ * real figure. "Add to point" fits that figure in (a credit); a number never
+ * reaches a point any other way.
+ */
+function NumberAsk({
+  id,
+  question,
+  busy,
+  disabled,
+  onSubmit,
+}: {
+  id: string;
+  question: string;
+  busy: boolean;
+  disabled: boolean;
+  onSubmit: (figure: string) => void;
+}) {
+  const [figure, setFigure] = useState("");
+  const ready = figure.trim().length > 0 && !disabled;
+  return (
+    <form
+      data-testid={id}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) onSubmit(figure.trim());
+      }}
+      className="flex flex-col gap-xs rounded-2xl bg-primary/5 px-sm py-sm sm:px-md"
+    >
+      <label htmlFor={`${id}-input`} className="flex items-start gap-xs text-body-sm font-medium text-primary">
+        <Hash size={14} weight="bold" className="mt-0.5 shrink-0" />
+        {question}
+      </label>
+      <div className="flex gap-xs">
+        <input
+          id={`${id}-input`}
+          value={figure}
+          onChange={(e) => setFigure(e.target.value)}
+          maxLength={120}
+          autoComplete="off"
+          placeholder="Your real figure"
+          className={`min-w-0 flex-1 rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface placeholder:text-on-surface-variant/70 ${FOCUS_RING}`}
+        />
+        <button
+          type="submit"
+          disabled={!ready}
+          title="Fits your figure into this point. Uses a credit."
+          className={`shrink-0 rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-40 ${PRESS} ${FOCUS_RING}`}
+        >
+          {busy ? "Adding…" : "Add to point"}
+        </button>
+      </div>
+      <p className="text-caption text-on-surface-variant">
+        Numbers are never assumed. Leave it empty if the real figure is not known.
+      </p>
+    </form>
   );
 }
 

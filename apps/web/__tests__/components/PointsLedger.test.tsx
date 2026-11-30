@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { PointsLedger } from "@/components/studio/review/PointsLedger";
+import { PointsLedger, numberQuestion } from "@/components/studio/review/PointsLedger";
 import type { AtsFix } from "@/lib/api-client";
 import type { BulletChange } from "@/stores/tailoring-store";
 
@@ -365,3 +365,62 @@ describe("PointsLedger", () => {
   });
 });
 
+
+// A number reaches a point only from the candidate: the card asks for it,
+// and "Add to point" hands their figure over — never one the AI assumed.
+describe("PointsLedger asks for the real figure on the card", () => {
+  const questions = {
+    exp0_b1: "How many services did you build?",
+    "fix:bullet:terraform": "How many environments did it provision?",
+  };
+
+  it("asks on a rewrite with no number and sends the user's own figure", () => {
+    const onAddNumber = vi.fn();
+    setup({ questions, onAddNumber });
+    const ask = screen.getByTestId("number-exp0_b1");
+    expect(within(ask).getByText("How many services did you build?")).toBeTruthy();
+    const add = within(ask).getByRole("button", { name: /add to point/i }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    fireEvent.change(within(ask).getByLabelText(/how many services/i), { target: { value: " 12 services " } });
+    fireEvent.click(add);
+    expect(onAddNumber).toHaveBeenCalledWith(reworded, "12 services", "How many services did you build?");
+  });
+
+  it("asks nothing once the point carries a number", () => {
+    setup({
+      questions,
+      onAddNumber: vi.fn(),
+      changes: [{ ...reworded, tailored: "Built 12 Python services." }, addsTerm],
+    });
+    expect(screen.queryByTestId("number-exp0_b1")).toBeNull();
+  });
+
+  it("asks on an AI-written point too, and shows what the check found", () => {
+    const onFixAddNumber = vi.fn();
+    setup({
+      questions,
+      onFixAddNumber,
+      fixFlags: { "bullet:terraform": ["leaves out your number: 3"] },
+    });
+    const ask = screen.getByTestId("number-fix-bullet:terraform");
+    fireEvent.change(within(ask).getByLabelText(/how many environments/i), { target: { value: "3" } });
+    fireEvent.click(within(ask).getByRole("button", { name: /add to point/i }));
+    expect(onFixAddNumber).toHaveBeenCalledWith(aiBullet, "3", "How many environments did it provision?");
+    expect(screen.getByTestId("fact-check-fix-bullet:terraform").textContent).toMatch(/leaves out your number: 3/);
+  });
+
+  it("holds the box while the figure is being added", () => {
+    setup({ questions, onAddNumber: vi.fn(), busy: { exp0_b1: "number" } });
+    const ask = screen.getByTestId("number-exp0_b1");
+    fireEvent.change(within(ask).getByLabelText(/how many services/i), { target: { value: "12" } });
+    const add = within(ask).getByRole("button", { name: /adding/i }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+  });
+
+  it("numberQuestion: only for a point with no digit and a question", () => {
+    expect(numberQuestion("Built services.", { k: "How many?" }, "k")).toBe("How many?");
+    expect(numberQuestion("Built 4 services.", { k: "How many?" }, "k")).toBeUndefined();
+    expect(numberQuestion("Built services.", {}, "k")).toBeUndefined();
+    expect(numberQuestion("Built services.", { k: "  " }, "k")).toBeUndefined();
+  });
+});

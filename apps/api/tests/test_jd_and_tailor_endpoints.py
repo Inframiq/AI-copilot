@@ -1443,6 +1443,94 @@ async def test_rewrite_bullet_custom_mode_follows_instructions():
 
 
 @pytest.mark.asyncio
+async def test_rewrite_bullet_add_number_requires_a_figure():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.post(
+            "/ai/rewrite-bullet",
+            json={"bullet_text": "Built the checkout flow.", "mode": "add_number", "figure": "  "},
+            headers=make_auth_header(),
+        )
+    assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_rewrite_bullet_add_number_fits_the_users_figure_unflagged(ledger):
+    """The candidate's own number is fitted in and is not flagged as
+    invented; the call costs a credit like any rewrite."""
+    override, mock_session = make_mock_db()
+    mock_provider = MagicMock()
+    mock_provider.complete = AsyncMock(return_value="Built the checkout flow used by 2,000 users a day.")
+    app.dependency_overrides[get_db] = override
+    try:
+        with patch("app.routers.ai.get_ai_provider", return_value=mock_provider):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                r = await client.post(
+                    "/ai/rewrite-bullet",
+                    json={
+                        "bullet_text": "Built the checkout flow.",
+                        "mode": "add_number",
+                        "figure": "about 2,000 users a day",
+                        "question": "How many people used it each day?",
+                    },
+                    headers=make_auth_header(),
+                )
+        assert r.status_code == 200
+        assert r.json()["reverted_reasons"] == []
+        _, user_msg = mock_provider.complete.call_args.args[:2]
+        assert "about 2,000 users a day" in user_msg
+        assert "How many people used it each day?" in user_msg
+        assert ledger.spent == ["rewrite_bullet"]
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.mark.asyncio
+async def test_rewrite_bullet_add_number_flags_a_lost_or_extra_number():
+    override, mock_session = make_mock_db()
+    mock_provider = MagicMock()
+    mock_provider.complete = AsyncMock(return_value="Built the checkout flow, cutting errors 30%.")
+    app.dependency_overrides[get_db] = override
+    try:
+        with patch("app.routers.ai.get_ai_provider", return_value=mock_provider):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                r = await client.post(
+                    "/ai/rewrite-bullet",
+                    json={"bullet_text": "Built the checkout flow.", "mode": "add_number", "figure": "2000"},
+                    headers=make_auth_header(),
+                )
+        reasons = r.json()["reverted_reasons"]
+        assert any("30" in x for x in reasons)
+        assert any("leaves out your number: 2000" in x for x in reasons)
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.mark.asyncio
+async def test_rewrite_bullet_custom_number_from_the_user_is_not_flagged():
+    """A number the candidate typed in their own instruction is theirs —
+    the guard used to flag it as invented."""
+    override, mock_session = make_mock_db()
+    mock_provider = MagicMock()
+    mock_provider.complete = AsyncMock(return_value="Built the checkout flow, cutting load time 40%.")
+    app.dependency_overrides[get_db] = override
+    try:
+        with patch("app.routers.ai.get_ai_provider", return_value=mock_provider):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                r = await client.post(
+                    "/ai/rewrite-bullet",
+                    json={
+                        "bullet_text": "Built the checkout flow.",
+                        "mode": "custom",
+                        "custom_instruction": "Say it cut load time by 40%.",
+                    },
+                    headers=make_auth_header(),
+                )
+        assert r.json()["reverted_reasons"] == []
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.mark.asyncio
 async def test_rewrite_bullet_bullet_field_not_truncated_by_summary_cap():
     """The summary's 100-word cap must never be applied to a bullet.
 

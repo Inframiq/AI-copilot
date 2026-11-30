@@ -624,6 +624,9 @@ interface TailoringState {
    * entry can share an index, and addressing by index sent a project
    * bullet's rewrite into the wrong section. */
   updatePendingBullet: (key: string, text: string) => void;
+  /** Replace an AI-written point's text — after "Add my number" fitted the
+   * candidate's own figure into it. */
+  updateFixText: (id: string, text: string) => void;
   updatePendingSummary: (text: string) => void;
   /** The review's "Rewrite for this job": the summary writer for this run's
    * job (3 credits), from the résumé as the user wrote it. The new summary
@@ -892,6 +895,15 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       pendingContent: updated,
       previewPdfUrl: null,
     });
+    useResumeStore.getState().setPdfSignedUrl(null);
+    get().refreshProjectedScore();
+  },
+
+  updateFixText: (id, text) => {
+    set((s) => ({
+      atsFixes: s.atsFixes.map((f) => (f.id === id ? { ...f, text } : f)),
+      previewPdfUrl: null,
+    }));
     useResumeStore.getState().setPdfSignedUrl(null);
     get().refreshProjectedScore();
   },
