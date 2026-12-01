@@ -14,3 +14,6 @@ dist/
 *.pdf
 .DS_Store
 apps/web/.env.local
+
+# Local résumé test set (real people's résumés) — never commit
+testR/
