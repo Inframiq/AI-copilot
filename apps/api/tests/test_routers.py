@@ -50,7 +50,8 @@ async def test_health_is_public():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    # The sandbox self-check's result rides along (None until it has run).
+    assert r.json()["status"] == "ok" and set(r.json()) == {"status", "sandbox"}
 
 
 @pytest.mark.asyncio

@@ -195,7 +195,7 @@ async def test_an_upload_takes_the_accounts_details_and_says_whose_it_looked_lik
     await _profile(Session, ACCOUNT, experience=[{"company": "Infosys"}])
     read = {"contact": dict(SOMEONE), "experience": [{"company": "Zomato", "title": "SDE", "bullets": []}], "unplaced": []}
     with patch.object(resumes_router, "spend_credits", AsyncMock()), \
-         patch.object(resumes_router, "_pdf_text", AsyncMock(return_value="text")), \
+         patch.object(resumes_router, "_pdf_read", AsyncMock(return_value=("text", []))), \
          patch.object(resumes_router, "_read_with_model", AsyncMock(side_effect=lambda _t: {**read, "contact": dict(SOMEONE)})), \
          patch.object(resumes_router, "_store_original", lambda *a: "resumes/x/original.pdf"):
         pdf = {"file": ("r.pdf", io.BytesIO(b"%PDF-1.4 x"), "application/pdf")}
