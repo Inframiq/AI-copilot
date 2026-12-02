@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SummaryCard } from "@/components/studio/review/SummaryCard";
 import { SummarySection } from "@/components/studio/canvas/SummarySection";
-import { WRITE_SUMMARY_CREDITS } from "@/components/resume/SummaryWriter";
+import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
 import { SummaryCard as ProfileSummaryCard } from "@/components/profile/ProfileSections";
 import { useResumeStore } from "@/stores/resume-store";
 import { apiClient } from "@/lib/api-client";
@@ -60,6 +60,7 @@ describe("review: the summary tailoring wrote", () => {
 describe("review: Humanize and the custom box use the summary writer", () => {
   it("say they cost what the writer costs", () => {
     card();
+    expect(screen.getByText(`Each rewrite uses ${WRITE_SUMMARY_CREDITS} credits`)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Humanize/ }).getAttribute("title")).toContain(
       `uses ${WRITE_SUMMARY_CREDITS} credits`,
     );

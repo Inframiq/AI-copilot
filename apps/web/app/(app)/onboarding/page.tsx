@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { UploadSimple, FilePdf, FileDoc, Spinner, ArrowRight, User, EnvelopeSimple, Phone, Briefcase, LockSimple } from "@phosphor-icons/react";
 import { createBrowserClient } from "@/lib/supabase";
+import { UPLOAD_SUMMARY_COST } from "@/lib/missing-summary";
 import { apiClient } from "@/lib/api-client";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import {
@@ -279,7 +280,8 @@ export default function OnboardingPage() {
                 <FileDoc size={28} />
               </div>
               <p className="text-body-md text-on-surface font-semibold">Drop your resume here</p>
-              <p className="text-body-sm text-on-surface-variant">or click to browse — PDF only, up to 10 MB. A missing summary is written (3 credits).</p>
+              <p className="text-body-sm text-on-surface-variant">or click to browse — PDF only, up to 10 MB</p>
+              <p className="text-caption text-on-surface-variant">{UPLOAD_SUMMARY_COST}</p>
             </>
           )}
         </label>

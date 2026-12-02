@@ -333,9 +333,12 @@ describe("Studio preview page", () => {
       });
       await renderPage();
       await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
+      expect(screen.getByTestId("summary-cost").textContent).toMatch(/Exporting writes the missing summary: uses 3 credits/);
+      expect(writeSummary).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
       await screen.findByText(/wrote the missing professional summary/i);
       expect(useResumeStore.getState().content?.summary).toBe("Engineer at Acme.");
+      expect(screen.queryByTestId("summary-cost")).toBeNull();
       expect(apiClient.generatePdf).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
       await waitFor(() => expect(apiClient.generatePdf).toHaveBeenCalled());

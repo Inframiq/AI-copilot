@@ -10,7 +10,8 @@ import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { readField, writeField } from "@/lib/field-path";
-import { writeMissingSummary } from "@/lib/missing-summary";
+import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
+import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { writeSkillGroup } from "@/lib/skill-groups";
 import { downloadFile, resumeFileName } from "@/lib/download";
 import { ResumeCanvas, type DateTarget, type LinkTarget } from "@/components/studio/ResumeCanvas";
@@ -460,12 +461,15 @@ export default function StudioPreviewPage({
           export.
         </p>
       )}
+      {content && !isExporting && summaryWillBeWritten(resumeId, content) && (
+        <SummaryCostNote action="Exporting" className="shrink-0 border-b border-primary/20 bg-primary/5 px-lg py-sm" />
+      )}
       {summaryAdded && (
         <p
           role="status"
           className="flex shrink-0 items-center gap-xs border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
         >
-          KripaX wrote the missing professional summary (3 credits). Check it, then export.
+          KripaX wrote the missing professional summary ({WRITE_SUMMARY_CREDITS} credits). Check it, then export.
         </p>
       )}
       {exportError && (

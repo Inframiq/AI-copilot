@@ -63,7 +63,8 @@ import {
   uploadedEnd,
 } from "@/lib/career-profile-client";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { writeMissingSummary } from "@/lib/missing-summary";
+import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
+import { UPLOAD_SUMMARY_COST, WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
 import { useRouter } from "next/navigation";
@@ -1442,10 +1443,12 @@ export default function ProfilePage() {
               {uploading ? "Parsing resume…" : dragging ? "Release to upload" : "Drag & drop your new resume here"}
             </p>
             <p className="text-caption text-on-surface-variant">
-              PDF only · AI reads every section · a missing summary is written (3 credits)
+              PDF only · AI reads every section
             </p>
           </div>
         )}
+        {/* For the drop zone, Re-parse and Replace alike. */}
+        <p className="mt-sm text-caption text-on-surface-variant">{UPLOAD_SUMMARY_COST}</p>
       </section>
 
       {/* ── Profile photo ────────────────────────────────────────────────── */}
@@ -1596,7 +1599,7 @@ export default function ProfilePage() {
 
       {summaryAdded && (
         <p role="status" className="rounded-xl bg-primary/5 px-md py-sm text-body-sm text-on-surface">
-          KripaX wrote the missing professional summary (3 credits). Edit it here if needed.
+          KripaX wrote the missing professional summary ({WRITE_SUMMARY_CREDITS} credits). Edit it here if needed.
         </p>
       )}
 
@@ -1635,7 +1638,13 @@ export default function ProfilePage() {
 
       {/* Floating save — above the phone's bottom tab bar, which otherwise
           covered it and left the profile with no way to save. */}
-      <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-xl right-gutter z-50">
+      <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-xl right-gutter left-gutter z-50 pointer-events-none flex flex-col items-end gap-xs">
+        {!saving && summaryWillBeWritten("profile", summarySource()) && (
+          <SummaryCostNote
+            action="Saving"
+            className="rounded-full border border-primary/20 bg-surface-container-lowest px-md py-xs shadow-md"
+          />
+        )}
         {/* The button's own box never moves: the lift and press are drawn on
             the span inside. Pressed near its edge, a button that shrank
             under the pointer lost the click (it ended outside), and the
@@ -1643,7 +1652,7 @@ export default function ProfilePage() {
         <button
           onClick={() => saveOnce()}
           disabled={saving}
-          className="group block rounded-full disabled:cursor-not-allowed"
+          className="group pointer-events-auto block rounded-full disabled:cursor-not-allowed"
         >
           <span className="flex items-center gap-sm px-xl py-md rounded-full text-label-md text-on-primary bg-primary shadow-xl shadow-primary/30 group-hover:-translate-y-0.5 group-hover:shadow-2xl group-active:scale-95 group-active:translate-y-0 transition-all duration-200 group-disabled:opacity-50 group-disabled:translate-y-0">
             {saving ? <Spinner size={18} className="animate-spin" /> : saveOk ? <CheckCircle size={18} weight="fill" /> : <FloppyDisk size={18} />}

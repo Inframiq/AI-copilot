@@ -1,7 +1,7 @@
 "use client";
 import { ArrowsClockwise, Sparkle, PaperPlaneRight, CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
-import { WRITE_SUMMARY_CREDITS } from "@/components/resume/SummaryWriter";
+import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
 
 /**
  * The professional summary. Every tailoring run writes one for the job
@@ -109,6 +109,8 @@ export function SummaryCard({
           <Sparkle size={14} className={busy === "humanize" ? "animate-pulse" : ""} />
           {busy === "humanize" ? "Humanizing…" : "Humanize"}
         </button>
+        {/* In words, not only a tooltip: a phone has no hover. */}
+        <span className="text-caption text-on-surface-variant">Each rewrite uses {WRITE_SUMMARY_CREDITS} credits</span>
       </div>
 
       <form

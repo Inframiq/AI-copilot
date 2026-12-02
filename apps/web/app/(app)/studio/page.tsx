@@ -7,7 +7,8 @@ import { CheckCircle, UploadSimple, FilePdf, FileDoc, Spinner, Trash, Magnifying
 import Image from "next/image";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
-import { writeMissingSummary } from "@/lib/missing-summary";
+import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
+import { UPLOAD_SUMMARY_COST, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE, TEMPLATE_SET_LABELS, startingFontFor, templatesInSet, type TemplateSet } from "@/lib/resume-templates";
 import { TemplatePreviewSheet } from "@/components/studio/TemplatePreviewSheet";
 import { fileUnplacedPoints, getCareerProfile, profileToResumeContent } from "@/lib/career-profile-client";
@@ -62,6 +63,13 @@ export default function StudioIndexPage() {
   const resumes = resumesQuery.data ?? EMPTY_RESUMES;
   const isLoading = resumesQuery.isLoading;
   const { data: careerProfile } = useQuery({ queryKey: ["careerProfile"], queryFn: getCareerProfile });
+
+  // A new résumé is filled from the Profile, so one with no summary gets one
+  // written — only when this page has said what it costs (handleCreate).
+  const writesSummary = mode === "blank" && !!careerProfile
+    && summaryWillBeWritten("new-resume", profileToResumeContent(careerProfile));
+  // Written and paid for, kept for a retry when the create itself fails.
+  const [writtenSummary, setWrittenSummary] = useState<string | null>(null);
 
   function chooseSet(next: TemplateSet) {
     setTemplateSet(next);
@@ -159,7 +167,9 @@ export default function StudioIndexPage() {
         const content = profile
           ? profileToResumeContent(profile)
           : { contact: { name: "", email: "" }, experience: [], education: [], skills: [] };
-        const summary = profile ? await writeMissingSummary(`new-resume-${crypto.randomUUID()}`, content) : null;
+        const summary = content.summary?.trim() ? null : writtenSummary
+          ?? (writesSummary ? await writeMissingSummary(`new-resume-${crypto.randomUUID()}`, content) : null);
+        setWrittenSummary(summary);
         if (summary) queryClient.invalidateQueries({ queryKey: ["subscription"] });
         const font = startingFontFor(selected);
         resume = await apiClient.createResume({
@@ -367,7 +377,7 @@ export default function StudioIndexPage() {
                     {isDragging ? "Release to upload" : "Drop your resume here"}
                   </p>
                   <p className="text-body-sm text-on-surface-variant mt-xs">
-                    PDF up to 10 MB · AI parses every section · a missing summary is written (3 credits)
+                    PDF up to 10 MB · AI parses every section
                   </p>
                 </div>
 
@@ -479,6 +489,10 @@ export default function StudioIndexPage() {
 
       {/* CTA */}
       <div className="flex flex-col items-center gap-sm">
+        {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
+        {mode === "upload" && (
+          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_SUMMARY_COST}</p>
+        )}
         <button
           onClick={handleCreate}
           disabled={isWorking || (mode === "upload" && !file)}

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleNotch, EyeSlash, Warning } from "@phosphor-icons/react";
 import type { LeftOutText } from "@career-copilot/types";
+import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -116,7 +117,7 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
           {written && (
             <div className="flex flex-col gap-xs">
               <label htmlFor="headline-confirm-summary" className="text-label-md font-semibold text-on-surface">Professional summary</label>
-              <p className="text-caption text-on-surface-variant">Your résumé had none, so KripaX wrote one (3 credits). Edit or clear it.</p>
+              <p className="text-caption text-on-surface-variant">Your résumé had none, so KripaX wrote one ({WRITE_SUMMARY_CREDITS} credits). Edit or clear it.</p>
               <textarea
                 id="headline-confirm-summary"
                 value={summary}

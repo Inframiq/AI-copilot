@@ -4,11 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CircleNotch, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import type { ResumeContent } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
+import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
 import { wordCount } from "@/lib/misc-points";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
-
-/** CREDIT_COSTS["write_summary"] in apps/api/app/core/credits.py. */
-export const WRITE_SUMMARY_CREDITS = 3;
 
 const GUIDE_WAIT_MS = 600;
 

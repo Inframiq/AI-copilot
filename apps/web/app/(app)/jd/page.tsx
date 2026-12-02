@@ -27,6 +27,7 @@ import {
   FileText,
 } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
+import { UPLOAD_SUMMARY_COST } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { SaveAnalysisModal } from "@/components/jd/SaveAnalysisModal";
@@ -543,6 +544,7 @@ export default function JDIndexPage() {
                 </div>
               )}
               {overrideError && <p className="text-caption text-error">{overrideError}</p>}
+              <p className="text-caption text-on-surface-variant">{UPLOAD_SUMMARY_COST}</p>
               <button onClick={handleOverrideUpload} disabled={!overrideFile || overrideUploading}
                 className="w-full py-sm rounded-xl text-label-sm text-on-primary bg-primary shadow-md hover:shadow-lg hover:scale-[0.98] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100">
                 {overrideUploading ? "Parsing…" : "Use this resume"}
