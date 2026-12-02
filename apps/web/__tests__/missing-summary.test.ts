@@ -54,7 +54,7 @@ describe("the cost is shown before it is charged", () => {
   it("an upload says what the server charges for reading and for a summary", () => {
     const credits = readFileSync(join(process.cwd(), "../api/app/core/credits.py"), "utf8");
     expect(Number(/"parse_resume": (\d+)/.exec(credits)?.[1])).toBe(READ_RESUME_CREDITS);
-    expect(UPLOAD_COST).toBe("Reading uses 1 credit. Writing a missing summary uses 3 more.");
+    expect(UPLOAD_COST).toBe("Reading: 1 credit. Missing summary: 3 more.");
   });
 
   // Every page that can spend the credits carries the notice; a new one has

@@ -9,7 +9,7 @@ export const READ_RESUME_CREDITS = 1;
 
 /** Beside every upload: whether the file has a summary is known only once
  * it is read. */
-export const UPLOAD_COST = `Reading uses ${READ_RESUME_CREDITS} credit. Writing a missing summary uses ${WRITE_SUMMARY_CREDITS} more.`;
+export const UPLOAD_COST = `Reading: ${READ_RESUME_CREDITS} credit. Missing summary: ${WRITE_SUMMARY_CREDITS} more.`;
 
 /** Asked once per résumé (or profile) while the app is open: a summary the
  * user then clears is theirs to leave out. */
