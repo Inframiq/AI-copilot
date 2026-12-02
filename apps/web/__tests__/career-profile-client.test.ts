@@ -818,3 +818,14 @@ describe("withDegreeField — Field of Study is part of the degree now", () => {
     expect(withDegreeField(edu("MBA"))).toEqual({ id: "e", institution: "MIT", degree: "MBA", year: "2025" });
   });
 });
+
+describe("uploadedEnd", () => {
+  it("is Present only where the read says so, or a start date is left open", async () => {
+    const { uploadedEnd } = await import("@/lib/career-profile-client");
+    expect(uploadedEnd({ start: "Jan 2022", end: "Present" })).toEqual({ end: "Present", current: true });
+    expect(uploadedEnd({ start: "Jan 2022", end: "" })).toEqual({ end: "Present", current: true });
+    expect(uploadedEnd({ start: "Dec 2024", end: "Dec 2024" })).toEqual({ end: "Dec 2024", current: false });
+    // No dates printed: not a role held today.
+    expect(uploadedEnd({ start: "", end: null })).toEqual({ end: "", current: false });
+  });
+});

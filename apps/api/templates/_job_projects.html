@@ -30,7 +30,7 @@
           {%- if not loop.first %} &middot; {% endif -%}
           <span class="project-part" data-field="{{ base }}.{{ key }}"{% if loop.first %} style="font-weight: 600;"{% endif %}>{{ value }}</span>
         {%- endfor -%}
-        {%- if p.start %} <span class="dates">{% if parts %}&nbsp;|&nbsp; {% endif %}<span data-field="{{ base }}.start">{{ p.start }}</span> – <span data-field="{{ base }}.end">{{ p.end or "Present" }}</span></span>{% endif -%}
+        {%- if p.start %} <span class="dates">{% if parts %}&nbsp;|&nbsp; {% endif %}<span data-field="{{ base }}.start">{{ p.start }}</span>{% if p.start != p.end %} – <span data-field="{{ base }}.end">{{ p.end or "Present" }}</span>{% endif %}</span>{% endif -%}
       </div>
       {% endif %}
       {% if p.bullets %}

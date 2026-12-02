@@ -1,5 +1,6 @@
 """Parse uploaded PDF resumes into structured ResumeContent dicts."""
 import asyncio
+import bisect
 import functools
 import re
 import json
@@ -8,6 +9,14 @@ from pydantic import BaseModel
 from app.services.ai_engine.base import AIProvider
 from app.services.phone import tidy_phone
 from app.services.plain_text import _BULLETS, plain_deep, plain_text
+from app.services.resume_layout import (
+    DATE_RANGE as _DATE_RANGE, LABELLED, LIST_MARK as _LIST_MARK, Entry, Layout, bigrams as _bigrams, YEAR, heading_name,
+    is_heading as _is_heading, is_section_name, padded, squash, strings_of as _strings, tidy_bullets,
+)
+from app.services.resume_repair import (
+    drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph,
+    left_out_project_names, left_out_project_subtitles,
+)
 from app.services.tailoring import _looks_like_a_skill
 # PDF text extraction lives apart so the sandbox can load it without the app
 # (see app/services/pdf_text.py); re-exported here for callers and tests.
@@ -318,12 +327,6 @@ READ_WHOLE_UP_TO = 8_000
 JOBS_PART_CHARS = 5_000
 MAX_JOB_PARTS = 11
 _LINKS_MARK = "Hyperlinks found in this document"
-_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?"
-_WHEN = rf"(?:{_MONTH}\s+|\d{{1,2}}\s*[/.-]\s*)?(?:19|20)\d{{2}}"
-# "July 2011 to November 2012", "Jan 2020 – Present", "06/2019 - 2021".
-_DATE_RANGE = re.compile(
-    rf"\b{_WHEN}\s*(?:-|–|—|to|until|till)\s*(?:{_WHEN}|present|current(?:ly)?|now|date|today)\b", re.I,
-)
 
 
 def _title_like(line: str) -> bool:
@@ -344,7 +347,7 @@ def _ends_block(line: str) -> bool:
     another job's header, or nothing."""
     line = line.strip()
     return (not line or line.endswith((".", "!", "?", ";")) or bool(_LIST_MARK.match(line))
-            or _is_heading(line) or bool(_DATE_RANGE.search(line)) or bool(_SECTION_NAME.match(line.strip(" :."))))
+            or _is_heading(line) or bool(_DATE_RANGE.search(line)) or bool(is_section_name(line)))
 
 
 def _job_starts(lines: list[str]) -> list[int]:
@@ -380,6 +383,26 @@ def _experience_span(lines: list[str]) -> tuple[int, int] | None:
     return start, end
 
 
+_PROJECTS_HEADING = re.compile(r"^((academic|personal|key|major|professional|client) )*projects?$", re.I)
+
+
+def _jobs_span(lines: list[str]) -> tuple[int, int] | None:
+    """The Experience section's lines — with the Projects section printed
+    right after it, when Experience only names the jobs ("Working as a Cyber
+    Security Engineer in Examplecorp…") and the work is all under Projects.
+    Read apart, the projects lost their employer and came back as jobs."""
+    span = _experience_span(lines)
+    if span is None:
+        return None
+    start, end = span
+    if end < len(lines) and _PROJECTS_HEADING.match(_norm_line(lines[end])):
+        stop = next((i for i in range(end + 1, len(lines)) if _SECTION_AFTER_JOBS.match(_norm_line(lines[i]))), len(lines))
+        jobs, projects = (sum(len(ln) for ln in lines[a:b]) for a, b in ((start, end), (end, stop)))
+        if jobs < 1_500 and jobs * 4 < projects:
+            end = stop
+    return start, end
+
+
 def _parts_to_read(raw_text: str) -> list[str]:
     """The text as the model reads it: whole, or — when it's long and its
     jobs can be told apart — the rest first, then the jobs in parts."""
@@ -387,7 +410,7 @@ def _parts_to_read(raw_text: str) -> list[str]:
         return [raw_text]
     body, mark, links = raw_text.partition(_LINKS_MARK)
     lines = body.splitlines()
-    span = _experience_span(lines)
+    span = _jobs_span(lines)
     if span is None:
         return [raw_text]
     start, end = span
@@ -505,7 +528,7 @@ def _merge_reads(reads: list[dict], raw_text: str) -> dict:
     # The first part's jobs sit outside the main Experience section: before
     # it (rare) or after it ("Military Experience"). Those after go after.
     lines = raw_text.split(_LINKS_MARK)[0].splitlines()
-    span = _experience_span(lines)
+    span = _jobs_span(lines)
     before = "\n".join(lines[:span[0]]).lower() if span else ""
     first_jobs = [j for j in data.get("experience") or [] if isinstance(j, dict)]
     is_before = lambda j: any(isinstance(j.get(k), str) and j[k].strip() and j[k].strip().lower() in before
@@ -576,11 +599,19 @@ async def _read_jobs(part: str, provider: AIProvider) -> dict:
 
 
 async def parse_resume_text(raw_text: str, provider: AIProvider) -> dict:
+    raw_text = tidy_bullets(raw_text)
     parts = _parts_to_read(raw_text)
     reads = await asyncio.gather(
         *(_read(part, provider) if i == 0 else _read_jobs(part, provider) for i, part in enumerate(parts))
     )
-    data = reads[0] if len(reads) == 1 else _merge_reads(list(reads), raw_text)
+    # Off the event loop: checking a long upload against its page takes a
+    # second or two, and every other request would wait for it.
+    return await asyncio.to_thread(_finish_read, raw_text, list(reads))
+
+
+def _finish_read(raw_text: str, reads: list[dict]) -> dict:
+    """The model's read, cleaned up and checked against the page."""
+    data = reads[0] if len(reads) == 1 else _merge_reads(reads, raw_text)
     for key in ("summary", "objective"):
         if isinstance(data.get(key), str):
             data[key] = _as_paragraph(data[key].strip())
@@ -628,10 +659,24 @@ async def parse_resume_text(raw_text: str, provider: AIProvider) -> dict:
     # Never lose a printed point: what the model left out is found in the
     # text and filed by the heading it sat under, like its own loose ones.
     data["unplaced"] = _clean_unplaced(data.get("unplaced"))
-    groups = data["unplaced"] + _points_left_out(raw_text, data)
+    layout = Layout(raw_text, data)
+    if jobs_made_of_projects(layout, data):
+        layout = Layout(raw_text, data)
+    left_out = {key: left_out_paragraph(layout, data, key) for key in ("summary", "objective")}
+    groups = data["unplaced"] + _points_left_out(raw_text, data, layout)
     data["unplaced"] = []
     for group in groups:
         _file_by_heading(data, group["heading"], group["points"], group.get("home"))
+    for key, text in left_out.items():
+        if text:
+            data[key] = plain_text(" ".join(_as_paragraph(text).split()))
+    # What the page settles about what was read (resume_repair).
+    left_out_project_names(layout, data)
+    left_out_project_subtitles(layout, data)
+    fix_dates(layout)
+    fix_location(layout, data)
+    fix_grades(layout, data)
+    drop_personal(data, _LINE_LISTS)
     # After filing: the net above files a skills section's lines too.
     data["skills"] = _without_scraped_words(raw_text, data["skills"])
     # Last, so the points filed from the text are tidied too.
@@ -681,14 +726,14 @@ RESPONSIBILITIES_HEADING = "Roles and Responsibilities"
 _SKILL_HEADING = re.compile(r"skill|competenc|expertise|technolog|tools|proficienc", re.I)
 _HEADING_HOMES: list[tuple[re.Pattern, str | None]] = [
     (_RESPONSIBILITY_HEADING, "unplaced"),
-    (re.compile(r"personal|declaration|reference|strength|summary|objective|about me|languages?\b|"
+    (re.compile(r"personal|declaration|reference|strength|^contact|summary|objective|about me|languages?\b|"
                 r"^((professional|executive|career) )?profile$", re.I), None),
     (_SKILL_HEADING, "skills"),
     (re.compile(r"achievement|highlight|accomplish|publication|patent", re.I), "achievements"),
     (re.compile(r"award|hono(u)?r", re.I), "awards"),
     # Before certifications: "Relevant Coursework" matches its "course".
     (re.compile(r"course ?work|courses taken|relevant courses", re.I), "coursework"),
-    (re.compile(r"certif|training|course|workshop", re.I), "certifications"),
+    (re.compile(r"certif|licen[cs]e|training|course|workshop", re.I), "certifications"),
     (re.compile(r"volunteer", re.I), "volunteer"),
     (re.compile(r"hobb|interest", re.I), "interests"),
     (re.compile(r"leadership|position|extra.?curricular|activit", re.I), "leadership"),
@@ -722,39 +767,6 @@ def _file_by_heading(data: dict, heading: str, points: list[str], home: str | No
         data[home] += [p for p in points if p.lower() not in have]
 
 
-# A heading line: short, and in capitals or ending with a colon
-# ("KEY RESPONSIBILITIES.", "Roles & Responsibilities:").
-def _is_heading(line: str) -> bool:
-    letters = [c for c in line if c.isalpha()]
-    # Two letters at least: a stray glyph a PDF prints alone on a line ("�")
-    # isn't a heading, and read as one it hid the section it sat in.
-    if len(letters) < 2 or len(line) > 60 or len(line.split()) > 6:
-        return False
-    upper = sum(c.isupper() for c in letters) / len(letters)
-    return upper > 0.8 or line.endswith(":")
-
-
-def _bigrams(text: str) -> set[tuple[str, str]]:
-    words = re.findall(r"[a-z0-9]+", plain_text(text).lower())
-    return set(zip(words, words[1:])) or {(w, "") for w in words}
-
-
-# A section heading printed in title case ("Highlights", "Skills",
-# "Accomplishments"): the whole line one of these names. _is_heading reads
-# only capitals or a closing colon, and the Kaggle résumé set (and many
-# Word ones) print neither.
-_SECTION_NAME = re.compile(
-    r"^((skill |career |key )?highlights|summary of qualifications|((key|core|career|notable|major) )?accomplishments|"
-    r"((key|core|career|notable|major) )?achievements|"
-    r"awards?(( and| &) hono(u)?rs)?|hono(u)?rs(( and| &) awards)?|certifications?(( and| &) licen[cs]es)?|"
-    r"licen[cs]es(( and| &) certifications)?|interests|hobbies(( and| &) interests)?|"
-    r"(core |key |technical |professional )?(skills|competencies)|core qualifications|additional skills|"
-    r"volunteer( experience| work)?|leadership|(extra.?curricular )?activities|languages|training|courses|"
-    r"(relevant )?coursework|education(( and| &) training)?|(professional |work |relevant )?experience|"
-    r"work history|employment history|(professional |career )?summary|(career )?objective|projects|"
-    r"publications|additional information)$",
-    re.I,
-)
 # Where a line printed without a bullet still counts as a point the model
 # must not lose: list sections, not jobs, degrees or the summary — those the
 # model rewrites into entries on purpose.
@@ -768,7 +780,41 @@ def _words_read(text: str, read_words: set[str]) -> float:
     return sum(w in read_words for w in words) / len(words) if words else 1.0
 
 
-def _points_left_out(raw_text: str, data: dict) -> list[dict]:
+# Inside the jobs or the projects: whose lines belong to an entry.
+_JOBS_HEADING = re.compile(r"experience|employment|work history|career history|project|internship", re.I)
+# A label inside a job or project as often as a section of its own.
+_ENTRY_LABEL = re.compile(r"achievement|accomplish|highlight|contribution|responsibilit|dut(y|ies)", re.I)
+_OVERVIEW_LABEL = re.compile(r"^((project|job|role|company) ?)?(overview|description|summary|about|scope|objective|responsibilit)|(overview|description)$", re.I)
+_TECH_LABEL = re.compile(
+    r"^(?:technical )?(?:environment|tech(?:nology|nologies|nical)? ?stack|technolog(?:y|ies)(?: used)?|"
+    r"tools?(?: used| (?:and|&) technologies(?: used)?)?)\s*:\s*(?P<tech>\S.*)$", re.I)
+# Memberships have no section of their own: Miscellaneous, to place.
+_AFFILIATIONS = re.compile(r"(affiliations?|memberships?)$", re.I)
+_TRAINING_LABEL = re.compile(r"trainings?$", re.I)
+_DID = re.compile(r"(?:[A-Z][a-z]+ly )?(?!(?:completed|attended|certified|undertook) )[a-z]+ed\b", re.I)
+_LETTERS_APART = re.compile(r"(?:\b\w ){3,}")
+_VERB_LED = re.compile(
+    r"^(?:[A-Z][a-z]+(?:ed|ing)|Led|Built|Ran|Wrote|Made|Drove|Oversaw|Took|Won|Set|Kept|Gave|Held|Taught|Responsible)\b")
+# A section named and filled on one line inside another ("Certifications:
+# Google Cloud…", last line of a skills list).
+_INLINE_SECTION = re.compile(
+    r"^(?P<name>(?:professional )?certifications?|certificates?|awards?|achievements?|hobbies|interests|"
+    r"volunteer(?:ing| experience)?|publications?|patents?|(?:relevant )?course ?work|licen[cs]es?)\s*:\s*(?P<text>\S.*)$", re.I)
+
+
+def _points_by_heading(layout: Layout) -> dict[int, list]:
+    """Each heading line's own points: those before the next heading."""
+    out: dict[int, list] = {}
+    at: int | None = None
+    for i, line in enumerate(layout.lines):
+        if line and layout.breaks_at(i):
+            at = i
+        elif at is not None and (point := layout.point_at.get(i)) is not None:
+            out.setdefault(at, []).append(point)
+    return out
+
+
+def _points_left_out(raw_text: str, data: dict, layout: Layout | None = None) -> list[dict]:
     """The résumé's printed points (lines opening with a bullet, a dash or a
     number) that appear nowhere in what was read, grouped under the heading
     each sat under. A point counts as read when most of its word pairs are
@@ -783,95 +829,247 @@ def _points_left_out(raw_text: str, data: dict) -> list[dict]:
     a whole "Highlights" or "Accomplishments" section of these on a long
     résumé, every read. Those count as read on most of their words as
     well, so a line the model folded into another entry isn't filed twice.
-    A short one under "Highlights" ("Critical thinking") is a skill."""
+    A short one under "Highlights" ("Critical thinking") is a skill.
+
+    A point printed under a job or a project goes back to it, in the place
+    it was printed (Layout.owner) — "Key Achievements:" under Project 1 is
+    Project 1's, not a section of the résumé. One the page ties to no entry
+    is grouped by its heading, as ever."""
+    layout = layout or Layout(raw_text, data)
     strings = _strings(data)
     read = set().union(*(_bigrams(s) for s in strings))
+    squashed = "\n".join(squash(s) for s in strings)
     lists = _strings({k: data.get(k) for k in (*_LIST_HOMES, "unplaced", "summary", "objective", "headline")})
     list_read = set().union(*(_bigrams(s) for s in lists))
     list_words = {w for s in lists for w in re.findall(r"[a-z0-9]+", plain_text(s).lower())}
+    other_pairs = [_bigrams(s) for s in _strings({k: data.get(k) for k in (*_LIST_HOMES, "unplaced") if k != "skills"})]
+    other_read = set().union(*other_pairs)
     # Once, not per line: it runs on the event loop (see _return_job_text).
     all_words = {w for s in strings for w in re.findall(r"[a-z0-9]+", plain_text(s).lower())}
+    listed = {squash(s) for s in _strings({k: data.get(k) for k in _LIST_HOMES if k != "skills"})}
+    degrees = [k for e in data.get("education") or [] if isinstance(e, dict)
+               for k in (padded(str(e.get(f) or "")) for f in ("institution", "degree")) if len(k) > 8]
     groups: dict[str, list[str]] = {}
     homes: dict[str, str] = {}
-    heading, point, marked, previous = "", None, False, ""
+    sentences: dict[str, list[str]] = {}
+    to_entries: dict[int, tuple[Entry, list[tuple[int, str]]]] = {}
+    lines = layout.lines
+    majors = [i for i, ln in enumerate(lines) if is_section_name(ln) and not _ENTRY_LABEL.search(ln)]
+    headers = sorted(layout.headers)
+    points_under = _points_by_heading(layout)
+    heading, since, in_jobs, labelled = "", 0, False, False
+    labels: set[str] = set()
+    order = {p.line: k for k, p in enumerate(layout.points)}
+    filed: dict[int, set[int]] = {}
 
-    def close():
-        if not point:
+    def next_after(where: list[int], i: int) -> int | None:
+        k = bisect.bisect_right(where, i)
+        return where[k] if k < len(where) else None
+
+    def is_label(i: int, name: str) -> bool:
+        """Whether an "Achievements" or "Responsibilities" heading printed
+        among the jobs is the entry's above it: it was before, its points
+        were read into an entry, or another entry follows in the section."""
+        if name.lower() in labels:
+            return True
+        block = points_under.get(i, [])
+        if block and sum(p.entry is not None for p in block) * 2 > len(block):
+            return True
+        header, major = next_after(headers, i), next_after(majors, i)
+        return header is not None and (major is None or header < major)
+
+    def to_entry(entry: Entry, point, text: str) -> None:
+        to_entries.setdefault(id(entry), (entry, []))[1].append((point.line, text))
+        filed.setdefault(id(entry), set()).add(point.line)
+
+    def follows(entry: Entry, point) -> str:
+        """Where the line stands among the entry's own: "point", right after
+        one of its points or between two; "header", just under its header;
+        "" past anything else, where it may be another section's."""
+        k = order[point.line]
+        before = layout.points[k - 1] if k else None
+        if before is not None and before.line in filed.get(id(entry), ()):
+            return "point"
+        if before is not None and before.entry is entry and before.line in entry.lines:
+            return "point"
+        after = layout.next_event(point.line)
+        if after is entry and entry.lines and entry.lines[0] < point.line:
+            return "point"
+        return "header" if entry.header is not None and entry.header < point.line <= entry.header + 3 else ""
+
+    def file_in_entry(entry: Entry, point, text: str) -> None:
+        """A line printed under a job or a project."""
+        words = text.split()
+        where = "" if point.marked else follows(entry, point)
+        verb_led = bool(_VERB_LED.match(text))
+        # A job read with no points at all: what stands under it is its own.
+        bare = where == "header" and not entry.lines and not entry.data.get("bullets") and not entry.data.get("projects")
+        in_run = (where == "point" or bare) and len(words) >= 3 and (text[:1].isupper() or text[:1].isdigit()) and (verb_led or text.endswith("."))
+        if in_run:
+            # Read or not, the line after it stands under the same entry.
+            filed.setdefault(id(entry), set()).add(point.line)
+        if m := _TECH_LABEL.match(text):
+            if entry.kind != "job" and not entry.data.get("tech_stack"):
+                entry.data["tech_stack"] = m["tech"].strip().rstrip(".")
             return
-        text = plain_text(" ".join(point.split()))
-        pairs = _bigrams(text)
-        if not pairs:
+        # The model's copy under "Achievements" goes back with it.
+        if labelled and point.marked and not _RESPONSIBILITY_HEADING.search(heading):
+            for key in ("achievements", "awards"):
+                have = data.get(key) or []
+                same = lambda s: len(_bigrams(s) & point.pairs) / max(len(point.pairs), len(_bigrams(s)))
+                copy = max(have, key=same, default=None)
+                if copy is not None and same(copy) >= 0.7:
+                    data[key] = [s for s in have if s is not copy]
+                    to_entry(entry, point, text)
+                    return
+        if point.entry is not None or (len(squash(text)) >= 12 and squash(text) in squashed):
             return
-        if _SKILL_HEADING.search(heading):
-            groups.setdefault(heading, []).append(text)
-        elif (not marked and len(text.split()) <= 5 and re.search(r"highlight", heading, re.I)
-              and _looks_like_a_skill(text.rstrip(".").split("(", 1)[0].strip())):
+        if len(point.pairs & other_read) * 2 >= len(point.pairs) and any(
+                len(point.pairs & pairs) >= 0.6 * len(point.pairs) for pairs in other_pairs):
+            return
+        # Its own header, its dates, or a line about it ("Role: Analyst").
+        if len(words) <= 20 and any(k in padded(text) for k in entry.keys):
+            return
+        if point.marked:
+            if len(words) >= 3 and not (LABELLED.match(text) and len(words) <= 8):
+                to_entry(entry, point, text)
+            return
+        label = LABELLED.match(text)
+        overview = labelled and bool(_OVERVIEW_LABEL.search(heading))
+        if label and _OVERVIEW_LABEL.search(text[:label.end()].rstrip(" :")):
+            text, overview = text[label.end():].strip(), True
+        elif label:
+            return
+        if _DATE_RANGE.search(text) or re.search(r"@|https?:", text) or (YEAR.search(text) and len(words) < 5):
+            return
+        # A labelled overview is the entry's own.
+        if overview:
+            if len(words) >= 8 and len(point.pairs & entry.pairs) / len(point.pairs) < 0.5:
+                to_entry(entry, point, text)
+            return
+        # Any other line, only where it stands among the entry's points and
+        # reads like one: the model stopped 12 points into a job of 32.
+        seen = len(point.pairs & read) / len(point.pairs)
+        if in_run:
+            if seen < 0.6:
+                to_entry(entry, point, text)
+        elif where == "header" and len(words) >= 8 and verb_led and seen < 0.4 and _words_read(text, all_words) < 0.85:
+            to_entry(entry, point, text)
+
+    def file(point) -> None:
+        text = plain_text(" ".join(point.text.split()))
+        pairs = point.pairs
+        if not any(c.isalnum() for c in text) or is_personal(text):
+            return
+        if in_jobs:
+            entry = layout.owner(point.line, since)
+            if entry is not None:
+                file_in_entry(entry, point, text)
+                return
+        under = heading
+        if (m := _INLINE_SECTION.match(text)) and _home_of(m["name"]) != _home_of(heading) and not in_jobs:
+            text = m["text"].strip()
+            pairs = _bigrams(text)
+            if len(pairs & read) / len(pairs) < 0.5 and squash(text) not in squashed:
+                groups.setdefault(m["name"], []).append(text)
+            return
+        if _SKILL_HEADING.search(under):
+            if not _DATE_RANGE.search(text):
+                groups.setdefault(under, []).append(text)
+                # A sentence is no skill; kept in Miscellaneous if unread.
+                if len(text.split()) >= 6 and not _clean_skills([text]) and (
+                        len(pairs & read) / len(pairs) < 0.5 and _words_read(text, all_words) < 0.85):
+                    sentences.setdefault(under, []).append(text)
+            return
+        # Read, with its letters spaced apart ("S k e t c h i n g") — or, a
+        # short one, word for word in a list of its own.
+        if squash(text) in listed or (_LETTERS_APART.search(text) and squash(text) in squashed):
+            return
+        # A degree's own line, between its awards and the next one's.
+        if (not point.marked and YEAR.search(text) and not _EDUCATION_HEADING.search(under)
+                and any(k in padded(text) for k in degrees)):
+            return
+        if (not point.marked and len(text.split()) <= 5 and re.search(r"highlight", under, re.I)
+                and _looks_like_a_skill(text.rstrip(".").split("(", 1)[0].strip())):
             groups.setdefault("Skills", []).append(text)
-        elif not marked and _EDUCATION_HEADING.search(heading):
+        elif not point.marked and _EDUCATION_HEADING.search(under):
             # Against everything read: the model makes degrees of these.
             if len(text.split()) >= 6 and len(pairs & read) / len(pairs) < 0.3 and _words_read(text, all_words) < 0.5:
-                groups.setdefault(heading, []).append(text)
-                homes[heading] = "unplaced"
-        elif marked:
+                groups.setdefault(under, []).append(text)
+                homes[under] = "unplaced"
+        elif point.marked:
             if len(pairs & read) / len(pairs) < 0.5:
-                groups.setdefault(heading, []).append(text)
-        elif (len(pairs & list_read) / len(pairs) < 0.5
-              # A short line by its words too ("Issued by AWS, 2021" folded
-              # into its certificate); a long one's words are in any big
-              # skills list, so it's read only by its word pairs.
-              and (len(text.split()) > 6 or _words_read(text, list_words) < 0.6)
-              # Read word for word somewhere else (a project made of it).
-              and len(pairs & read) / len(pairs) < 0.8):
-            groups.setdefault(heading, []).append(text)
+                groups.setdefault(under, []).append(text)
+        elif (_home_of(under) in _LIST_HOMES or _AFFILIATIONS.search(under)) and (
+                len(pairs & list_read) / len(pairs) < 0.5
+                # A short line by its words too ("Issued by AWS, 2021" folded
+                # into its certificate); a long one's words are in any big
+                # skills list, so it's read only by its word pairs.
+                and (len(text.split()) > 6 or _words_read(text, list_words) < 0.6)
+                # Read word for word somewhere else (a project made of it).
+                and len(pairs & read) / len(pairs) < 0.8):
+            groups.setdefault(under, []).append(text)
 
-    for raw in raw_text.split("Hyperlinks found in this document")[0].splitlines():
-        line = raw.strip()
-        if not line or _is_heading(line) or _SECTION_NAME.match(line.strip(" :.")):
-            close()
-            point = None
+    for i, line in enumerate(lines):
+        if not line:
+            continue
+        if i in layout.headers and not is_section_name(line):
+            # A job's title printed where no Experience heading was (a page
+            # read column by column): the list above it has ended.
+            if not in_jobs:
+                heading, since = "Experience", i
+            elif labelled:
+                heading = "Experience"
+            in_jobs, labelled = True, False
+            if layout.breaks_at(i):
+                continue
+        elif layout.breaks_at(i):
+            name = heading_name(line)
+            name = name.title() if line.isupper() else name
+            known = is_section_name(line)
             # "Project Management:" inside "Core Accomplishments" is a group
             # of that section's points, not a section of its own.
-            sub = (line.endswith(":") and not line.isupper() and not _SECTION_NAME.match(line.strip(" :."))
-                   and not _RESPONSIBILITY_HEADING.search(line) and _home_of(heading) in _LIST_HOMES)
-            if line and not sub:
-                heading = line.strip(" :.").title() if line.isupper() else line.strip(" :.")
+            if (line.endswith(":") and not line.isupper() and not known and not in_jobs
+                    and not _RESPONSIBILITY_HEADING.search(line) and _home_of(heading) in _LIST_HOMES):
+                continue
+            # "Training" over "Successfully trained the staff…" is a group too;
+            # over courses it's the training section.
+            if (_TRAINING_LABEL.match(name) and not line.isupper() and not in_jobs and _ENTRY_LABEL.search(heading)
+                    and (under := points_under.get(i)) and _DID.match(under[0].text)):
+                continue
+            if in_jobs and (
+                (_ENTRY_LABEL.search(name) and is_label(i, name))
+                or (not known and not _ENTRY_LABEL.search(name) and (
+                    line.endswith(":") or _home_of(name) == "unplaced"
+                    or any(p.entry is not None for p in points_under.get(i, []))))
+            ):
+                labels.add(name.lower())
+                heading, labelled = name, True
+                continue
+            heading, since, labelled = name, i, False
+            in_jobs = bool(_JOBS_HEADING.search(name)) and _home_of(name) is None
             continue
-        if _LIST_MARK.match(line):
-            close()
-            point, marked = _LIST_MARK.sub("", line, count=1), True
-        elif point is not None and (marked or _wraps(previous, line)):
-            point += " " + line
-        elif _home_of(heading) in _LIST_HOMES or _EDUCATION_HEADING.search(heading):
-            close()
-            point, marked = line, False
-        else:
-            close()
-            point = None
-        previous = line
-    close()
+        if (point := layout.point_at.get(i)) is not None:
+            file(point)
+    for entry, new in to_entries.values():
+        layout.insert(entry, new)
     return [
         {"heading": h or RESPONSIBILITIES_HEADING, "points": _clean_points(p), **({"home": homes[h]} if h in homes else {})}
         for h, p in groups.items()
-    ]
-
-
-def _wraps(previous: str, line: str) -> bool:
-    """Whether `line` carries on the unbulleted point printed on the line
-    before it: that one ran to the page's edge without finishing, or this
-    one opens in lower case."""
-    return not previous.rstrip().endswith((".", "!", "?", ";")) and (len(previous) > 80 or line[:1].islower())
+    ] + [{"heading": h, "points": _clean_points(p), "home": "unplaced"} for h, p in sentences.items()]
 
 
 # Where the jobs are printed, and the headings that end that part.
 _EXPERIENCE_HEADING = re.compile(
-    r"^(professional |work |relevant |employment |career )?(experience|employment( history)?|work history|career history)$",
+    r"^(professional |work |relevant |employment |career |industry |it |industrial |job |corporate )?"
+    r"(experiences?|employment( history| details)?|work history|career history|experience (details|summary))$",
     re.I,
 )
 _SECTION_AFTER_JOBS = re.compile(
-    r"^((professional |executive |career )?(summary|profile|objective)|about me|education|academic.*|qualifications?|"
-    r"(technical |key |core )?skills.*|projects?|certifications?.*|licen[cs]es.*|awards?.*|hono(u)?rs.*|"
-    r"achievements?|publications?|languages?|interests|hobbies.*|volunteer.*|leadership.*|references?|"
-    r"personal (details|information)|declaration)$",
+    r"^((professional |executive |career )?(summary|profile|objective)|about me|education(al)?( .{1,20})?|academic.*|qualifications?|"
+    r"(technical |key |core )?skills.*|((academic|personal|key|major) )*projects?|(professional )?certifications?.*|licen[cs]es.*|awards?.*|"
+    r"hono(u)?rs.*|achievements?|publications?|languages?( known)?|interests|hobbies.*|volunteer.*|leadership.*|references?|"
+    r"personal (details|information|profile|data|particulars)|declaration|strengths?)$",
     re.I,
 )
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
@@ -946,16 +1144,6 @@ def _return_job_text(raw_text: str, data: dict, key: str) -> None:
     moved = [s.strip() for s in _SENTENCE_END.split(text) if s.strip() and s.strip().lower() not in have]
     job["bullets"] = _clean_points(moved + list(job.get("bullets") or []))
     data[key] = None
-
-
-def _strings(value) -> list[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [s for v in value.values() for s in _strings(v)]
-    if isinstance(value, list):
-        return [s for v in value for s in _strings(v)]
-    return []
 
 
 def _clean_unplaced(value) -> list[dict]:
@@ -1101,9 +1289,20 @@ def _skill_items(line: str) -> list[str]:
     return out
 
 
+# "Core Areas:", "AI/ML Stack:", "Developer Tools:": a label by its last word.
+_GROUP_ENDING = re.compile(r"\b(stack|areas?|tools?|languages|databases?|technologies|skills?|domains?|proficienc(?:y|ies))$", re.I)
+
+
 def _is_group_name(text: str) -> bool:
     words = re.findall(r"[a-z]+|&|/", text.lower())
-    return not words or all(w in _GROUP_WORDS for w in words)
+    return not words or all(w in _GROUP_WORDS for w in words) or bool(_GROUP_ENDING.search(text.strip()))
+
+
+# What a bracket says about a skill rather than names: a level, a length of
+# time, a colour of belt.
+_SKILL_QUALIFIER = re.compile(
+    r"\d|\b(belts?|basics?|beginner|intermediate|advanced|expert|proficient|certified|certification|level|years?|yrs?|months?|"
+    r"familiar|working|knowledge|fluent|native|fundamentals?|hands.?on|learning|strong|good)\b", re.I)
 
 
 def _clean_skills(value) -> list[str]:
@@ -1118,12 +1317,28 @@ def _clean_skills(value) -> list[str]:
             skill = skill.rstrip(".").strip() if not skill.endswith("..") else skill
             # "Lean Six Sigma (Green Belt)" is too long for a chip; the name
             # before the bracket isn't.
+            names = [skill]
             if not _looks_like_a_skill(skill) and "(" in skill:
-                skill = skill.split("(", 1)[0].strip()
-            key = skill.lower()
-            if key not in seen and _looks_like_a_skill(skill):
+                names = [skill.split("(", 1)[0].strip()]
+                # "…Ticket Management (ServiceNow)": the tool is a skill too.
+                inside = re.search(r"\(([^()]+)\)\s*$", skill)
+                if inside and not _SKILL_QUALIFIER.search(inside[1]) and names[0]:
+                    names.append(inside[1].strip())
+            for name in names:
+                key = name.lower()
+                if key in seen or not _looks_like_a_skill(name):
+                    continue
                 seen.add(key)
-                out.append(skill)
+                # "Python" and "Python (Basic)" are one skill, as printed.
+                base = re.sub(r"\s*\([^()]*\)$", "", key)
+                if base != key and base in seen:
+                    at = next((k for k, s in enumerate(out) if s.lower() == base), None)
+                    if at is not None:
+                        out[at] = name
+                    continue
+                if base != key:
+                    seen.add(base)
+                out.append(name)
     return out
 
 
@@ -1156,7 +1371,7 @@ def _skills_sections(raw_text: str) -> tuple[list[list[str]], list[str]]:
     current: list[str] | None = None
     for raw in raw_text.split(_LINKS_MARK)[0].splitlines():
         line = raw.strip()
-        if line and (_is_heading(line) or _SECTION_NAME.match(line.strip(" :."))):
+        if line and (_is_heading(line) or is_section_name(line)):
             current = [] if _home_of(line.strip(" :.")) == "skills" else None
             if current is not None:
                 sections.append(current)
@@ -1220,11 +1435,6 @@ def _without_scraped_words(raw_text: str, skills: list[str]) -> list[str]:
                 and first.endswith("s") and not first.endswith("ss") and skill.lower() in flat)
 
     return [s for s in skills if not scraped_word(s)]
-
-
-# A list marker opening a line: a bullet symbol (➢, •), a dash or star, or
-# "1." / "1)".
-_LIST_MARK = re.compile(rf"^[ \t]*(?:[{_BULLETS}][ \t]*|(?:[-*]|\d{{1,2}}[.)])[ \t]+)", re.MULTILINE)
 
 
 def _as_paragraph(text: str) -> str:

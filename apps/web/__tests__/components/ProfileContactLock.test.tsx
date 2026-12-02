@@ -25,7 +25,7 @@ vi.mock("@/lib/career-profile-client", async (importOriginal) => {
 });
 vi.mock("@/lib/photo-upload", () => ({ uploadProfilePhoto: vi.fn(), uploadResumePhoto: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { getResume: vi.fn(), readResumeFile: vi.fn(), getOriginalResumeFile: vi.fn() },
+  apiClient: { getResume: vi.fn(), readResumeFile: vi.fn(), getOriginalResumeFile: vi.fn(), checkSummary: vi.fn(() => Promise.resolve({ problems: [] })) },
   ApiError: class ApiError extends Error { status = 0; },
 }));
 

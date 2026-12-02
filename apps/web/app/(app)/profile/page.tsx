@@ -60,6 +60,7 @@ import {
   type CertEntry,
   type ExpType,
   type RoleStatus,
+  uploadedEnd,
 } from "@/lib/career-profile-client";
 import { apiClient, ApiError } from "@/lib/api-client";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
@@ -92,7 +93,7 @@ import { SuggestInput } from "@/components/ui/SuggestInput";
 import { DegreeFullName } from "@/components/profile/DegreeFullName";
 import { MonthYearField } from "@/components/ui/MonthYearPicker";
 import { WorkProjects } from "@/components/profile/WorkProjects";
-import { endsBeforeStart, isPresent, tidyDate } from "@/lib/month-year";
+import { endsBeforeStart, tidyDate } from "@/lib/month-year";
 import { canonicalFor, findRepeat } from "@/lib/suggest/client";
 import { repeatedAt } from "@/lib/duplicates";
 import { SOCIAL_HINT, isSocialLinkOk, tidySocialLink } from "@/lib/social-links";
@@ -539,8 +540,7 @@ export default function ProfilePage() {
             id: newId(), type: inferExpType(e.title, e.company),
             company: e.company, title: e.title,
             location: e.location ?? "",
-            start: tidyDate(e.start), end: tidyDate(e.end) || "Present",
-            current: !e.end || isPresent(e.end),
+            start: tidyDate(e.start), ...uploadedEnd(e),
             responsibilities: pointLines(e.bullets),
             achievements: "", projects: "", impact: "",
             workProjects: (e.projects ?? []).map(resumeProjectToWork),
@@ -901,7 +901,7 @@ export default function ProfilePage() {
                               <p className="text-label-md text-on-surface font-bold truncate">{exp.title || "Untitled Role"}</p>
                               <p className="text-caption text-on-surface-variant mt-0.5 truncate">
                                 <Buildings size={12} className="inline -mt-0.5 mr-xs text-primary/60" />
-                                {exp.company}{(exp.start || exp.end) ? ` · ${exp.start}${exp.current ? " - Present" : exp.end ? ` - ${exp.end}` : ""}` : ""}
+                                {exp.company}{(exp.start || exp.end) ? ` · ${exp.start}${exp.current ? " - Present" : exp.end && exp.end !== exp.start ? ` - ${exp.end}` : ""}` : ""}
                                 {roleDuration ? ` · ${roleDuration}` : ""}
                               </p>
                             </>

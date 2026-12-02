@@ -105,7 +105,12 @@
 {%- endmacro %}
 
 {% macro dates(S, base, start, end) -%}
+{#- One date printed ("Dec 2024", its own start and end) is one date; none at all is no dates, not "Present". -#}
+{%- if start and start == end -%}
+<span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.start">{{ start }}</span></span>
+{%- elif start or end -%}
 <span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.start">{{ start }}</span>{{ S.dash | safe }}<span data-field="{{ base }}.end">{{ end or "Present" }}</span></span>
+{%- endif -%}
 {%- endmacro %}
 
 {% macro company(S, base, value) -%}

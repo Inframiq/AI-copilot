@@ -61,7 +61,7 @@ export function WorkProjects({ entryId, projects, onChange }: {
                 <span className="truncate text-label-sm font-semibold text-on-surface">{line || `Project ${i + 1}`}</span>
                 {(p.start || p.end) && (
                   <span className="shrink-0 text-caption text-on-surface-variant">
-                    {p.start}{p.start ? " – " : ""}{p.end || (p.start ? "Present" : "")}
+                    {p.start && p.start === p.end ? p.start : <>{p.start}{p.start ? " – " : ""}{p.end || (p.start ? "Present" : "")}</>}
                   </span>
                 )}
               </button>

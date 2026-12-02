@@ -24,6 +24,8 @@ vi.mock("@/lib/photo-upload", () => ({ uploadProfilePhoto, uploadResumePhoto: vi
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
+    // The summary guide asks 600 ms after a render: a slow test outlives that.
+    checkSummary: vi.fn(() => Promise.resolve({ problems: [] })),
     getResume: vi.fn(),
     readResumeFile: vi.fn(),
     saveUploadedResume: vi.fn(),

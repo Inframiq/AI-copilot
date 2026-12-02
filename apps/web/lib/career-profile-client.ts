@@ -358,8 +358,7 @@ export function resumeContentToCareerProfileInput(
           title: e.title,
           location: e.location ?? "",
           start: tidyDate(e.start),
-          end: tidyDate(e.end) || "Present",
-          current: !e.end || saysPresent(e.end),
+          ...uploadedEnd(e),
           responsibilities: pointLines(e.bullets),
           achievements: "",
           projects: "",
@@ -420,7 +419,8 @@ export function profileToResumeContent(profile: CareerProfileInput | CareerProfi
       title: internTitle(e),
       ...(e.location?.trim() ? { location: e.location.trim() } : {}),
       start: e.start,
-      end: e.current ? "Present" : e.end || "Present",
+      // No dates at all is no dates, not a role held today.
+      end: e.current ? "Present" : e.end || (e.start ? "Present" : ""),
       // Standard résumé points: one per item, no "Responsibilities:" label.
       bullets: [...resumePoints(e.responsibilities), ...resumePoints(e.achievements), ...resumePoints(e.impact)],
       ...(e.workProjects?.length ? { projects: e.workProjects.map(workToResumeProject) } : {}),
@@ -641,6 +641,14 @@ function parseResumeDate(raw: string | undefined): { year: number; month: number
   const yearOnly = s.match(/^(\d{4})$/);
   if (yearOnly) return { year: parseInt(yearOnly[1], 10), month: 0 };
   return null;
+}
+
+/** An uploaded role's end: "Present" where the read says so, or left open
+ * after a start date. A role with no dates printed isn't a current one. */
+export function uploadedEnd(e: { start?: string; end?: string | null }): { end: string; current: boolean } {
+  const end = tidyDate(e.end ?? "");
+  const open = !end && !!tidyDate(e.start ?? "");
+  return { end: open ? "Present" : end, current: open || saysPresent(end) };
 }
 
 function isPresent(end: string | undefined, current: boolean): boolean {

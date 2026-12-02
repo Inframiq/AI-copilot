@@ -89,3 +89,18 @@ def test_the_professional_twin_keeps_its_own_order():
 def test_a_resumes_own_order_still_wins():
     ordered = {**STUDENT, "section_order": ["skills", "summary_or_objective", "education"]}
     assert [h.lower() for h in _headings(render_resume_html(ordered, "student_clean"))] == ["skills", "objective", "education"]
+
+
+@pytest.mark.parametrize("template_id", sorted(set(ALLOWED_TEMPLATES) - set(TEMPLATES_REQUIRING_PHOTO)))
+@pytest.mark.parametrize("start, end, printed", [
+    ("Dec 2024", "Dec 2024", "Dec 2024"),   # one date printed is one date
+    ("Jan 2022", "", "Present"),            # left open after a start: still held
+    ("", "", None),                         # no dates is no dates
+])
+def test_a_role_prints_only_the_dates_it_has(template_id, start, end, printed):
+    content = {**CONTENT, "contact": {"name": "Jane Doe", "email": "j@x.com"}, "projects": [],
+               "experience": [{**CONTENT["experience"][0], "start": start, "end": end}]}
+    text = re.sub(r"<[^>]+>", " ", render_resume_html(content, template_id).split("<body", 1)[1])
+    assert ("Present" in text) == (printed == "Present")
+    if printed:
+        assert text.count(start) == 1
