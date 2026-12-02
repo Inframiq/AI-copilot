@@ -8,7 +8,7 @@ import Image from "next/image";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
-import { UPLOAD_SUMMARY_COST, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
+import { UPLOAD_COST, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE, TEMPLATE_SET_LABELS, startingFontFor, templatesInSet, type TemplateSet } from "@/lib/resume-templates";
 import { TemplatePreviewSheet } from "@/components/studio/TemplatePreviewSheet";
 import { fileUnplacedPoints, getCareerProfile, profileToResumeContent } from "@/lib/career-profile-client";
@@ -491,7 +491,7 @@ export default function StudioIndexPage() {
       <div className="flex flex-col items-center gap-sm">
         {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
         {mode === "upload" && (
-          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_SUMMARY_COST}</p>
+          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_COST}</p>
         )}
         <button
           onClick={handleCreate}

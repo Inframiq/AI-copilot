@@ -64,7 +64,7 @@ import {
 } from "@/lib/career-profile-client";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
-import { UPLOAD_SUMMARY_COST, WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
+import { UPLOAD_COST, WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
 import { useRouter } from "next/navigation";
@@ -1448,7 +1448,7 @@ export default function ProfilePage() {
           </div>
         )}
         {/* For the drop zone, Re-parse and Replace alike. */}
-        <p className="mt-sm text-caption text-on-surface-variant">{UPLOAD_SUMMARY_COST}</p>
+        <p className="mt-sm text-caption text-on-surface-variant">{UPLOAD_COST}</p>
       </section>
 
       {/* ── Profile photo ────────────────────────────────────────────────── */}

@@ -6,7 +6,7 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { writeSummary } }));
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { summaryWillBeWritten, writeMissingSummary } from "../lib/missing-summary";
+import { READ_RESUME_CREDITS, UPLOAD_COST, summaryWillBeWritten, writeMissingSummary } from "../lib/missing-summary";
 
 const content = {
   contact: { name: "Jane", email: "j@x.com" }, skills: [], education: [],
@@ -51,13 +51,19 @@ describe("the cost is shown before it is charged", () => {
     expect(summaryWillBeWritten("h", { ...content, experience: [] })).toBe(false);
   });
 
+  it("an upload says what the server charges for reading and for a summary", () => {
+    const credits = readFileSync(join(process.cwd(), "../api/app/core/credits.py"), "utf8");
+    expect(Number(/"parse_resume": (\d+)/.exec(credits)?.[1])).toBe(READ_RESUME_CREDITS);
+    expect(UPLOAD_COST).toBe("Reading uses 1 credit. Writing a missing summary uses 3 more.");
+  });
+
   // Every page that can spend the credits carries the notice; a new one has
   // to be listed here with its own.
   const PAGES: Record<string, string[]> = {
-    "app/(app)/jd/page.tsx": ["{UPLOAD_SUMMARY_COST}"],
-    "app/(app)/onboarding/page.tsx": ["{UPLOAD_SUMMARY_COST}"],
-    "app/(app)/profile/page.tsx": ["{UPLOAD_SUMMARY_COST}", "<SummaryCostNote"],
-    "app/(app)/studio/page.tsx": ["{UPLOAD_SUMMARY_COST}", "<SummaryCostNote"],
+    "app/(app)/jd/page.tsx": ["{UPLOAD_COST}"],
+    "app/(app)/onboarding/page.tsx": ["{UPLOAD_COST}"],
+    "app/(app)/profile/page.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],
+    "app/(app)/studio/page.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],
     "app/(builder)/studio/[resumeId]/preview/page.tsx": ["<SummaryCostNote"],
   };
 

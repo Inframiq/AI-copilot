@@ -4,9 +4,12 @@ import { apiClient } from "@/lib/api-client";
 /** CREDIT_COSTS["write_summary"] in apps/api/app/core/credits.py. */
 export const WRITE_SUMMARY_CREDITS = 3;
 
+/** CREDIT_COSTS["parse_resume"]: reading an uploaded résumé. */
+export const READ_RESUME_CREDITS = 1;
+
 /** Beside every upload: whether the file has a summary is known only once
  * it is read. */
-export const UPLOAD_SUMMARY_COST = `A missing summary is written: uses ${WRITE_SUMMARY_CREDITS} credits`;
+export const UPLOAD_COST = `Reading uses ${READ_RESUME_CREDITS} credit. Writing a missing summary uses ${WRITE_SUMMARY_CREDITS} more.`;
 
 /** Asked once per résumé (or profile) while the app is open: a summary the
  * user then clears is theirs to leave out. */
