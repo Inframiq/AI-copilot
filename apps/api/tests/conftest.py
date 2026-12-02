@@ -138,6 +138,19 @@ class Ledger:
 
 
 @pytest.fixture(autouse=True)
+def no_summary_for_uploads(monkeypatch):
+    """An upload with no summary gets one from the model; here nothing is
+    written unless a test sets its own writer (test_upload_summary.py)."""
+    from app.routers import resumes
+    from app.services.summary_writer import SummaryResult, summary_facts
+
+    async def _none(content, provider, *args, **kwargs):
+        return SummaryResult(text="", problems=[], facts=summary_facts(content))
+
+    monkeypatch.setattr(resumes, "write_summary", _none)
+
+
+@pytest.fixture(autouse=True)
 def ledger(monkeypatch):
     import importlib
     book = Ledger()

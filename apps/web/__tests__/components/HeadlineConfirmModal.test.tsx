@@ -149,4 +149,39 @@ describe("an upload with text kept out of the read", () => {
     act(() => { void confirmHeadline({ ...resume("Analyst"), left_out: [] }); });
     expect(screen.queryByRole("note", { name: "Left out of the read" })).toBeNull();
   });
+
+  it("shows the summary KripaX wrote, and saves it as edited", async () => {
+    vi.mocked(apiClient.updateResume).mockImplementation(async (_id, body) => ({ ...resume("Analyst"), ...body }) as Resume);
+    render(<HeadlineConfirmModal />);
+    const r = resume("Analyst");
+    r.content.summary = "Analyst in supply chains.";
+    act(() => { void confirmHeadline({ ...r, summary_written: true }); });
+
+    const box = screen.getByLabelText("Professional summary") as HTMLTextAreaElement;
+    expect(box.value).toBe("Analyst in supply chains.");
+    await userEvent.type(box, " Uses SAP.");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const sent = vi.mocked(apiClient.updateResume).mock.calls[0][1].content!;
+    expect(sent.summary).toBe("Analyst in supply chains. Uses SAP.");
+    expect(sent.headline).toBe("Analyst");
+  });
+
+  it("keeps the written summary with no headline found, and clears it when emptied", async () => {
+    render(<HeadlineConfirmModal />);
+    const read = { id: "", content: { ...resume().content, summary: "Analyst." }, summary_written: true };
+    let result: Promise<typeof read>;
+    act(() => { result = confirmHeadline(read); });
+    expect((screen.getByRole("button", { name: "Looks right" }) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.clear(screen.getByLabelText("Professional summary"));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect((await result!).content.summary).toBeUndefined();
+  });
+
+  it("asks nothing about a summary the résumé already had", () => {
+    render(<HeadlineConfirmModal />);
+    const r = resume("Analyst");
+    r.content.summary = "My own.";
+    act(() => { void confirmHeadline(r); });
+    expect(screen.queryByLabelText("Professional summary")).toBeNull();
+  });
 });

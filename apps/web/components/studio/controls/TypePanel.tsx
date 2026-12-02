@@ -18,6 +18,7 @@ export const FONT_CHOICES = [
 // used so the color picker shows the template's actual current accent
 // instead of an arbitrary color when the user hasn't overridden it yet.
 export const TEMPLATE_DEFAULT_ACCENT: Record<string, string> = {
+  ats_standard: "#111111",
   ats_clean: "#111111",
   ats_modern: "#5c6bc0",
   ats_sidebar: "#4c6178",

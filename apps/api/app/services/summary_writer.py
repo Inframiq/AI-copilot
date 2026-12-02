@@ -367,7 +367,7 @@ def _payload(
     content: dict, facts: SummaryFacts, jd, problems: list[str] | None, previous: str,
     rework: Rework | None = None,
 ) -> str:
-    resume = {k: v for k, v in content.items() if k not in ("contact", "photo_url")}
+    resume = {k: v for k, v in content.items() if k not in ("contact", "photo_url", "skill_groups")}
     body: dict = {
         "resume": resume,
         "stage": facts.stage,
@@ -407,6 +407,12 @@ class SummaryResult:
     text: str
     problems: list[str]
     facts: SummaryFacts
+
+
+def facts_hold(result: SummaryResult) -> bool:
+    """Whether a draft may be added without the candidate asking for it: it
+    says nothing the résumé doesn't. Its wording is theirs to polish."""
+    return bool(result.text) and not set(result.problems) - set(style_problems(result.text, result.facts))
 
 
 async def write_summary(

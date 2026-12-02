@@ -14,6 +14,7 @@ from app.core.security import get_current_user
 from app.core.rate_limit import ai_global_limit, limiter
 from app.core.credits import spend_credits, refund_credits
 from app.core.nul_chars import _without_nul
+from app.core.usage import record_ai_usage
 from app.schemas.resume import (
     ResumeCreate, ResumeUpdate, ResumeOut, UploadedResumeOut, UnplacedSection, PdfGenerateRequest,
     OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText,
@@ -21,6 +22,7 @@ from app.schemas.resume import (
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
 from app.services import account_contact
 from app.services.pdf import (
+    UPLOAD_FONT,
     generate_pdf, generate_pdf_with_meta, upload_pdf, get_signed_url,
     render_resume_html_with_meta, PhotoRequiredError, photo_owned_by, ALLOWED_TEMPLATES,
 )
@@ -30,6 +32,7 @@ from app.services.tailoring import JDAnalysis
 from app.services.resume_parser import ResumeUnreadable, parse_resume_text, without_instructions
 from app.services import sandbox
 from app.services.resume_generator import generate_resume
+from app.services.summary_writer import facts_hold, write_summary
 from app.services.ai_engine.factory import get_ai_provider
 from supabase import create_client
 from app.core.config import settings
@@ -796,11 +799,13 @@ def _uploaded(
     unplaced: list[dict],
     other: account_contact.OtherPerson | None = None,
     left_out: list[LeftOutText] | None = None,
+    summary_written: bool = False,
 ) -> UploadedResumeOut:
     out = UploadedResumeOut.model_validate(resume)
     out.unplaced = [UnplacedSection(**g) for g in unplaced]
     out.other_person = _other_person_out(other)
     out.left_out = list(left_out or [])
+    out.summary_written = summary_written
     return out
 
 
@@ -891,6 +896,38 @@ async def _read_with_model(raw_text: str) -> dict:
         )
 
 
+# A slow summary never holds up the upload: the Builder offers one.
+_SUMMARY_WAIT_S = 30
+
+
+async def _with_summary(db: AsyncSession, user: dict, parsed: dict) -> bool:
+    """A professional summary for an upload that has none, put in *parsed*;
+    whether one was. Written, checked and charged (write_summary) as the
+    Builder's "Generate with KripaX"; a draft that says anything the résumé
+    doesn't is left off. Nothing here fails the upload: without the credits,
+    or on any failure, it goes on as it was read and nothing is charged."""
+    if parsed.get("summary") or not any(parsed.get(k) for k in ("experience", "projects", "education")):
+        return False
+    user_id = uuid.UUID(user["sub"])
+    try:
+        await spend_credits(db, user_id, "write_summary", email=user.get("email"))
+    except HTTPException:
+        return False
+    await db.commit()
+    result = None
+    try:
+        async with record_ai_usage(user_id, "write_summary"):
+            result = await asyncio.wait_for(write_summary(parsed, get_ai_provider()), _SUMMARY_WAIT_S)
+    except Exception:
+        logger.warning("no summary written for the upload", exc_info=True)
+    if result is None or not facts_hold(result):
+        await refund_credits(db, user_id, "write_summary", email=user.get("email"))
+        await db.commit()
+        return False
+    parsed["summary"] = result.text
+    return True
+
+
 def _upload_title(content: dict, file_name: str | None) -> str:
     """From the candidate's name, else the file's."""
     contact = content.get("contact")
@@ -966,6 +1003,7 @@ async def parse_and_create_resume(
     # commit the upload has happened; nothing is undone or refunded.
     stored_path: str | None = None
     saved = False
+    summary_written = False
     try:
 
         # Fixed up front (rather than left to the DB default) so the original file
@@ -984,6 +1022,7 @@ async def parse_and_create_resume(
         # Miscellaneous; the résumé keeps only what it printed in place.
         unplaced = parsed.pop("unplaced", [])
         parsed, other = await _as_the_accounts(db, user, parsed)
+        summary_written = await _with_summary(db, user, parsed)
 
         title = _upload_title(parsed, file_name)
 
@@ -1000,7 +1039,7 @@ async def parse_and_create_resume(
                 _remove_stored_file(previous_path)
             await db.refresh(existing_resume)
             response.status_code = status.HTTP_200_OK
-            return _uploaded(existing_resume, unplaced, other, left_out)
+            return _uploaded(existing_resume, unplaced, other, left_out, summary_written)
 
         await _claim_room_for_a_new_resume(db, uuid.UUID(user["sub"]))
         title = await _dedupe_title(db, uuid.UUID(user["sub"]), title)
@@ -1009,6 +1048,7 @@ async def parse_and_create_resume(
             user_id=uuid.UUID(user["sub"]),
             title=title[:255],
             template_id=template_id,
+            font_choice=UPLOAD_FONT.get(template_id, "sans"),
             content=parsed,
             original_file_path=original_path,
             original_file_name=file_name,
@@ -1017,7 +1057,7 @@ async def parse_and_create_resume(
         await db.commit()
         saved = True
         await db.refresh(resume)
-        return _uploaded(resume, unplaced, other, left_out)
+        return _uploaded(resume, unplaced, other, left_out, summary_written)
     except Exception:
         if saved:
             raise
@@ -1027,6 +1067,8 @@ async def parse_and_create_resume(
         if stored_path:
             _remove_stored_file(stored_path)
         await refund_credits(db, uuid.UUID(user["sub"]), "parse_resume", email=user.get("email"))
+        if summary_written:
+            await refund_credits(db, uuid.UUID(user["sub"]), "write_summary", email=user.get("email"))
         await db.commit()
         raise
 
@@ -1068,12 +1110,14 @@ async def read_uploaded_resume(
         raise
     unplaced = parsed.pop("unplaced", [])
     parsed, other = await _as_the_accounts(db, user, parsed)
+    summary_written = await _with_summary(db, user, parsed)
     return ReadUploadOut(
         title=_upload_title(parsed, file_name),
         content=parsed,
         unplaced=[UnplacedSection(**g) for g in unplaced],
         other_person=_other_person_out(other),
         left_out=left_out,
+        summary_written=summary_written,
     )
 
 
@@ -1134,6 +1178,7 @@ async def save_uploaded_resume(
                 id=new_id, user_id=user_id,
                 title=await _dedupe_title(db, user_id, title),
                 template_id=template_id, content=fields,
+                font_choice=UPLOAD_FONT.get(template_id, "sans"),
                 original_file_path=stored_path, original_file_name=file_name,
             )
             db.add(resume)

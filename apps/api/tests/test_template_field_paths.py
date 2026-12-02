@@ -168,6 +168,13 @@ def test_a_role_without_a_location_leaves_no_separator_behind(template_id):
     """
     located = _visible_text(render_resume_html(LOCATED, template_id))
     bare = _visible_text(render_resume_html(UNLOCATED, template_id))
+    if template_id == "ats_standard":
+        # A comma after the employer, as the reference prints it; the
+        # locations hold commas of their own.
+        own = sum(str(job["location"]).count(",") for job in LOCATED["experience"])
+        assert located.count(",") - bare.count(",") - own == 3
+        assert "None" not in bare
+        return
     assert located.count("·") - bare.count("·") == 3, (
         f"{template_id}: {bare.count(chr(0xb7))} separators without a location, "
         f"{located.count(chr(0xb7))} with three"

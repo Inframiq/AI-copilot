@@ -8,11 +8,14 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { useHeadlineConfirmStore, type HeadlineSubject } from "@/stores/headline-confirm-store";
 
 const MAX_LENGTH = 120;
+const SUMMARY_MAX_LENGTH = 1200;
 
 /**
  * Right after a résumé upload: "is this your headline?" — the line under the
  * name, which the parser misreads most often. The person keeps it, fixes it
  * or adds one; Skip (or closing) leaves the résumé exactly as it was read.
+ * With no professional summary on the résumé, the one KripaX wrote shows
+ * here too, to keep, edit or clear.
  * Mounted once, app-wide, in app/providers.tsx.
  */
 export function HeadlineConfirmModal() {
@@ -31,11 +34,21 @@ export function HeadlineConfirmModal() {
 function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve: (resume: HeadlineSubject) => void }) {
   const read = (resume.content.headline ?? "").trim();
   const [value, setValue] = useState(read);
+  const written = resume.summary_written ? (resume.content.summary ?? "").trim() : "";
+  const [summary, setSummary] = useState(written);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const found = read.length > 0;
   const next = value.trim();
+  const nextSummary = summary.trim();
+  const unchanged = next === read && nextSummary === written;
+  // Only what was changed here: the rest goes back as it was read.
+  const content = {
+    ...resume.content,
+    ...(next === read ? {} : { headline: next || undefined }),
+    ...(nextSummary === written ? {} : { summary: nextSummary || undefined }),
+  };
   // An upload not saved yet: the headline goes back with it, saved later.
   const draft = !resume.id;
 
@@ -44,13 +57,13 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
   }, []);
 
   async function confirm() {
-    if (next === read) return resolve(resume);
-    if (draft) return resolve({ ...resume, content: { ...resume.content, headline: next || undefined } });
+    if (unchanged) return resolve(resume);
+    if (draft) return resolve({ ...resume, content });
     setSaving(true);
     setError(null);
     try {
       const saved = await apiClient.updateResume(resume.id, {
-        content: { ...resume.content, headline: next || undefined },
+        content,
         expected_updated_at: resume.updated_at,
       });
       resolve(saved);
@@ -97,8 +110,25 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
               placeholder="e.g. Supply Chain Analyst | SAP · Power BI"
               className="w-full rounded-lg border border-outline-variant/60 bg-surface px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-60"
             />
-            {error && <p role="alert" className="text-caption text-error pt-xs">{error}</p>}
+            {!written && error && <p role="alert" className="text-caption text-error pt-xs">{error}</p>}
           </div>
+
+          {written && (
+            <div className="flex flex-col gap-xs">
+              <label htmlFor="headline-confirm-summary" className="text-label-md font-semibold text-on-surface">Professional summary</label>
+              <p className="text-caption text-on-surface-variant">Your résumé had none, so KripaX wrote one (3 credits). Edit or clear it.</p>
+              <textarea
+                id="headline-confirm-summary"
+                value={summary}
+                onChange={(e) => { setSummary(e.target.value); setError(null); }}
+                maxLength={SUMMARY_MAX_LENGTH}
+                disabled={saving}
+                rows={5}
+                className="w-full resize-y rounded-lg border border-outline-variant/60 bg-surface px-md py-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-60"
+              />
+              {error && <p role="alert" className="text-caption text-error">{error}</p>}
+            </div>
+          )}
 
           <div className="flex gap-sm">
             <button
@@ -111,11 +141,11 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
             </button>
             <button
               type="submit"
-              disabled={saving || (!found && !next)}
+              disabled={saving || (!found && !next && !written)}
               className={`flex-[1.4] inline-flex items-center justify-center gap-xs py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container disabled:opacity-50 ${FOCUS_RING}`}
             >
               {saving && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" />}
-              {saving ? "Saving…" : next === read ? "Looks right" : draft ? "Use headline" : "Save headline"}
+              {saving ? "Saving…" : unchanged ? "Looks right" : nextSummary !== written ? "Save changes" : draft ? "Use headline" : "Save headline"}
             </button>
           </div>
         </SheetBody>

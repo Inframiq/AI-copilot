@@ -31,7 +31,7 @@ from app.services.prep_questions import (
     answer_followup_for_user, followups_by_question, latest_with_questions_per_jd, resume_fingerprint,
 )
 from app.services.misc_notes import NOTES_SYSTEM, NotesDraft, clean_points
-from app.services.summary_writer import Rework, rework_request, style_problems, summary_facts, write_summary
+from app.services.summary_writer import facts_hold, Rework, rework_request, style_problems, summary_facts, write_summary
 from app.services.ats import (
     credited_fixes, fix_deltas, bullet_deltas,
     build_resume_text, score_content, apply_fixes, verdicts_with_fixes, AtsFix,
@@ -628,7 +628,7 @@ async def write_resume_summary(
 
     async with record_ai_usage(uid, "write_summary"):
         result = await write_summary(content, get_ai_provider(), jd, rework=rework)
-    if not result.text:
+    if not result.text or (body.auto and not facts_hold(result)):
         # write_summary never raises; an empty result means the model failed.
         await refund_credits(db, uid, "write_summary", email=user.get("email"))
         await db.commit()

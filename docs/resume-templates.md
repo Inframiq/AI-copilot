@@ -21,6 +21,20 @@ A **student twin** (`student_clean`, …) is a professional design drawn in the
 student order: it renders from its twin's file (`TEMPLATE_FILES`), because
 the sections come from the shared blocks and only their order differs.
 
+**Standard** (`ats_standard`, 2026-12-03) is the template a new résumé
+starts in (`STANDARD_TEMPLATE` in `apps/web/lib/resume-templates.ts`), built
+to the user's reference résumé: name, headline and contact centred, then
+Professional Summary, Skills, Work Experience, Projects, Education,
+Certifications. Its style table sets `stacked`: the title on its own line
+with the employer and dates under it, skills in the groups the résumé gives
+them (`skill_groups`, read from an upload's page), certifications on one
+line. The dates follow the employer instead of sitting at the right margin,
+because pushed text is read out of order (below).
+
+Every template heads the summary *Professional Summary*, and prints it first
+when a résumé's `section_order` was worked out before it had one. An upload
+with no summary gets one written from it (`routers/resumes._with_summary`).
+
 ## How a template is built
 
 ```

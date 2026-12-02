@@ -21,6 +21,7 @@ const TEXT_ONLY = [
   "student_placement",
   "ats_corporate",
   "ats_impact",
+  "ats_standard",
 ];
 
 describe("templateRequiresPhoto", () => {
@@ -50,7 +51,7 @@ describe("the gallery itself", () => {
       "student_clean", "student_modern", "student_minimal", "student_technical",
       "student_collegiate", "student_placement",
     ]);
-    expect(templatesInSet("professional")).toHaveLength(12);
+    expect(templatesInSet("professional")).toHaveLength(13);
     // No photo template among the student ones: they are meant for portals.
     expect(templatesInSet("student").some((t) => "photo" in t)).toBe(false);
     expect(setOfTemplate("student_clean")).toBe("student");

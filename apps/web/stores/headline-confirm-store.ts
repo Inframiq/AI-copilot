@@ -23,6 +23,8 @@ export type HeadlineSubject = Pick<Resume, "id" | "content"> & Partial<Pick<Resu
   other_person?: OtherPerson | null;
   /** Text the upload carried that was kept out of the read: the popup lists it. */
   left_out?: LeftOutText[];
+  /** The résumé had no summary and KripaX wrote one: the popup shows it to edit. */
+  summary_written?: boolean;
 };
 
 interface State {

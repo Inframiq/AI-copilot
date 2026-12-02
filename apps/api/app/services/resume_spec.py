@@ -138,6 +138,12 @@ _SECTION_CONTENT_KEYS: dict[str, list[str]] = {
 }
 
 
+def for_model(content: dict) -> dict:
+    """The résumé as a model is given it: without skill_groups, which only
+    says how the skills list is laid out on the page."""
+    return {k: v for k, v in (content or {}).items() if k != "skill_groups"}
+
+
 def resolve_section_order(candidate_type: CandidateType, resume_content: dict) -> list[str]:
     """Return the final, content-aware section order for this resume.
 

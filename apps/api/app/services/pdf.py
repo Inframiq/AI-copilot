@@ -38,7 +38,12 @@ TEMPLATE_SETS = {
     # docs/resume-templates.md for why each, and how to add the next).
     "student_collegiate": "student", "student_placement": "student",
     "ats_corporate": "professional", "ats_impact": "professional",
+    "ats_standard": "professional",
 }
+# The font a template is drawn for, for a résumé an upload makes. (The Builder
+# sends its own: startingFontFor in apps/web/lib/resume-templates.ts.)
+UPLOAD_FONT = {"ats_standard": "serif"}
+
 TEMPLATE_FILES = {
     "student_clean": "ats_clean", "student_modern": "ats_modern",
     "student_minimal": "ats_minimal", "student_technical": "ats_technical",
@@ -257,6 +262,7 @@ def _contact_sep(sep: str, index: int) -> Markup:
     return Markup(f'<span class="contact-sep" data-contact-sep="{int(index)}">{escape(body)}</span>')
 
 
+_jinja_env.filters["list_sep"] = lambda items: _list_sep(items)
 _jinja_env.filters["contact_sep"] = _contact_sep
 
 
@@ -520,6 +526,7 @@ TEMPLATE_DEFAULT_ACCENT = {
     "student_collegiate": "#1f2a44",
     "student_placement": "#0b5c8a",
     "ats_corporate": "#1d3a5f",
+    "ats_standard": "#111111",
     "ats_impact": "#8a2a3b",
 }
 # A student template keeps its twin's colour.
@@ -616,6 +623,42 @@ def _experience_entries(experience: list) -> list[dict]:
     stored résumé data. The Studio addresses bullets by that index.
     """
     return [{**entry, "_index": index} for index, entry in enumerate(experience or [])]
+
+
+def _list_sep(items: list) -> str:
+    """What parts a list printed on one line: a comma, unless an item holds
+    one of its own ("AWS Solutions Architect, Associate")."""
+    return " | " if any("," in re.sub(r"\([^()]*\)", "", str(i)) for i in items) else ", "
+
+
+def _skill_lines(content: dict) -> list[dict] | None:
+    """The skills as the résumé groups them ("Tools: Power BI, SQL"), one
+    line per group; None without groups, and the skills print as one line.
+
+    `skills` stays the list of what is claimed and `skill_groups` only says
+    how it is laid out: a skill removed is gone from its group, and one added
+    since (a tailoring run's) prints on a last line of its own."""
+    skills, groups = content.get("skills"), content.get("skill_groups")
+    if not isinstance(skills, list) or not isinstance(groups, list):
+        return None
+    left = {s.lower(): s for s in skills if isinstance(s, str)}
+    lines = []
+    for i, group in enumerate(groups):
+        if not isinstance(group, dict) or not isinstance(group.get("skills"), list):
+            continue
+        own = [left.pop(s.lower()) for s in group["skills"] if isinstance(s, str) and s.lower() in left]
+        name = str(group.get("name") or "").strip()
+        if own and name:
+            lines.append({"name": name, "skills": own, "path": f"skill_groups.{i}.skills"})
+        else:
+            left.update({s.lower(): s for s in own})
+    if not lines:
+        return None
+    # A group's own name read as a skill is already printed, as its label.
+    left = {k: v for k, v in left.items() if k not in {line["name"].lower() for line in lines}}
+    if left:
+        lines.append({"name": "Other", "skills": list(left.values()), "path": "skill_groups.other.skills"})
+    return lines
 
 
 # One point either side of each template's own sizes. Those sizes already sit
@@ -726,6 +769,7 @@ def _render_html_meta(
         font_family=Markup(FONT_STACKS.get(font_choice, FONT_STACKS["sans"])),
         accent_color=Markup(resolved_accent),
         experience_entries=_experience_entries(resume_content.get("experience") or []),
+        skill_lines=_skill_lines(resume_content),
         template_set=TEMPLATE_SETS[template_id],
         all_internships=_all_internships(resume_content.get("experience")),
         # Applied per declaration by the templates, so the step and its floor

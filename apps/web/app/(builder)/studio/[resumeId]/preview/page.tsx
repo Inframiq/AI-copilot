@@ -10,6 +10,8 @@ import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { readField, writeField } from "@/lib/field-path";
+import { writeMissingSummary } from "@/lib/missing-summary";
+import { writeSkillGroup } from "@/lib/skill-groups";
 import { downloadFile, resumeFileName } from "@/lib/download";
 import { ResumeCanvas, type DateTarget, type LinkTarget } from "@/components/studio/ResumeCanvas";
 import { AtsView } from "@/components/studio/AtsView";
@@ -70,6 +72,7 @@ export default function StudioPreviewPage({
   const [mode, setMode] = useState<StudioMode>("edit");
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [summaryAdded, setSummaryAdded] = useState(false);
   const [pages, setPages] = useState(1);
   const [saveError, setSaveError] = useState<string | null>(null);
   // After Save to JD or Export: the cover letter and interview questions as
@@ -203,7 +206,7 @@ export default function StudioPreviewPage({
       if (!current) return;
       // writeField ignores a path that no longer resolves, so a stale
       // data-field from an earlier render cannot corrupt the résumé.
-      updateContent(writeField(current, path, value));
+      updateContent(writeSkillGroup(current, path, value) ?? writeField(current, path, value));
     },
     [updateContent],
   );
@@ -240,7 +243,18 @@ export default function StudioPreviewPage({
   async function handleExport() {
     setIsExporting(true);
     setExportError(null);
+    setSummaryAdded(false);
     try {
+      // A résumé goes out with a professional summary: a missing one is
+      // written and shown first, and the next Export sends it.
+      const now = useResumeStore.getState().content;
+      const summary = now ? await writeMissingSummary(resumeId, now) : null;
+      if (summary) {
+        updateContent({ summary });
+        setSummaryAdded(true);
+        queryClient.invalidateQueries({ queryKey: ["subscription"] });
+        return;
+      }
       const s = useResumeStore.getState();
       // Exporting an unsaved tailored draft means it is the version going
       // out — save it to its JD first (then, once the PDF is down, offer the
@@ -444,6 +458,14 @@ export default function StudioPreviewPage({
           <WarningCircle size={14} weight="fill" />
           We couldn&apos;t load your photo, so this shows a placeholder. Re-upload it before you
           export.
+        </p>
+      )}
+      {summaryAdded && (
+        <p
+          role="status"
+          className="flex shrink-0 items-center gap-xs border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
+        >
+          KripaX wrote the missing professional summary (3 credits). Check it, then export.
         </p>
       )}
       {exportError && (

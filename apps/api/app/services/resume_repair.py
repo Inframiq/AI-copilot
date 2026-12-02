@@ -223,6 +223,49 @@ def left_out_project_subtitles(layout: Layout, data: dict) -> None:
         entry.data["name"] = f"{name} - {line}"
 
 
+# ── How the skills are grouped ───────────────────────────────────────────────
+
+_GROUP_LINE = re.compile(r"^(?P<name>[^\W\d_][^:,;]{0,48}?)\s*:\s*(?P<rest>\S.*)$")
+
+
+def skill_groups(layout: Layout, data: dict, is_skills, clean) -> list[dict]:
+    """The groups the page prints its skills in ("Tools: Power BI, SQL"), as
+    [{name, skills}], each skill one of data["skills"]. Empty unless the page
+    groups nearly all of them, in two groups or more. Only how the list is
+    laid out: `skills` itself stays the list of what is claimed.
+
+    *is_skills* tells a skills section by its heading; *clean* reads a line's
+    skills."""
+    printed: list[tuple[str, list[str]]] = []
+    current: list[str] | None = None
+    for i, line in enumerate(layout.lines):
+        heading, at = layout.section_at(i)
+        if not heading or i == at or not is_skills(heading):
+            current = None
+            continue
+        text = LIST_MARK.sub("", line).strip()
+        label = _GROUP_LINE.match(text)
+        if label and len(label["name"].split()) <= 6:
+            current = [label["rest"]]
+            printed.append((label["name"].strip(), current))
+        elif not text:
+            continue
+        elif LIST_MARK.match(line):
+            current = None
+        elif current is not None:
+            current.append(text)
+    left = {s.lower(): s for s in data.get("skills") or []}
+    groups: list[dict] = []
+    for name, lines in printed:
+        own = [left.pop(s.lower()) for s in clean([" ".join(lines)]) if s.lower() in left]
+        if own:
+            groups.append({"name": plain_text(name), "skills": own})
+    total = len(data.get("skills") or [])
+    # The groups' own names, read as skills, are printed as labels.
+    stray = len(set(left) - {g["name"].lower() for g in groups})
+    return groups if len(groups) >= 2 and stray <= 0.25 * total else []
+
+
 # ── Personal details ────────────────────────────────────────────────────────
 
 _PERSONAL = re.compile(

@@ -47,7 +47,13 @@ STUDENT = {
 }
 # Designs drawn for a serif are shown in the font the Builder starts them in
 # (startingFontFor in apps/web/lib/resume-templates.ts — keep in step).
-STARTING_FONT = {"student_collegiate": "classic_serif", "ats_corporate": "serif"}
+STARTING_FONT = {"student_collegiate": "classic_serif", "ats_corporate": "serif", "ats_standard": "serif"}
+# What only this design prints: the headline it leads with, skills in groups.
+OWN = {"ats_standard": {
+    "headline": "Staff Engineer, Compilers and Developer Tooling",
+    "skill_groups": [{"name": "Languages", "skills": ["Python", "C++", "Rust", "Node.js"]},
+                     {"name": "Systems", "skills": ["Distributed Systems", "Compilers", "Kubernetes"]}],
+}}
 # A neutral grey square for the photo templates' portrait.
 # Encoded here rather than pasted as base64: the secrets scan reads a long
 # base64 literal as a possible key.
@@ -55,6 +61,7 @@ _SQUARE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect wid
 PHOTO = "data:image/svg+xml;base64," + __import__("base64").b64encode(_SQUARE.encode()).decode()
 for tid in sorted(P.ALLOWED_TEMPLATES):
     base = STUDENT if P.TEMPLATE_SETS[tid] == "student" else SAMPLE
+    base = {**base, **OWN.get(tid, {})}
     content = {**base, "contact": {**base["contact"], "photo_url": PHOTO}} if tid in P.TEMPLATES_REQUIRING_PHOTO else base
     with patch.object(P, "_sanitize_resume_content", lambda c: (c, P.PHOTO_EMBEDDED if c["contact"].get("photo_url") else P.PHOTO_NONE)):
         html = P.render_resume_html(content, tid, font_choice=STARTING_FONT.get(tid, "sans"))

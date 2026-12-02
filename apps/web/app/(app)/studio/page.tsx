@@ -7,7 +7,8 @@ import { CheckCircle, UploadSimple, FilePdf, FileDoc, Spinner, Trash, Magnifying
 import Image from "next/image";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
-import { TEMPLATE_SET_LABELS, startingFontFor, templatesInSet, type TemplateSet } from "@/lib/resume-templates";
+import { writeMissingSummary } from "@/lib/missing-summary";
+import { STANDARD_TEMPLATE, TEMPLATE_SET_LABELS, startingFontFor, templatesInSet, type TemplateSet } from "@/lib/resume-templates";
 import { TemplatePreviewSheet } from "@/components/studio/TemplatePreviewSheet";
 import { fileUnplacedPoints, getCareerProfile, profileToResumeContent } from "@/lib/career-profile-client";
 import { usePageReady } from "@/lib/reveal";
@@ -31,7 +32,7 @@ export default function StudioIndexPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string>("ats_clean");
+  const [selected, setSelected] = useState<string>(STANDARD_TEMPLATE);
   // The picker's tab. Starts on the set that matches the status in the
   // Profile (Student → Student / fresher); the user can switch either way.
   const [templateSet, setTemplateSet] = useState<TemplateSet>("professional");
@@ -158,11 +159,13 @@ export default function StudioIndexPage() {
         const content = profile
           ? profileToResumeContent(profile)
           : { contact: { name: "", email: "" }, experience: [], education: [], skills: [] };
+        const summary = profile ? await writeMissingSummary(`new-resume-${crypto.randomUUID()}`, content) : null;
+        if (summary) queryClient.invalidateQueries({ queryKey: ["subscription"] });
         const font = startingFontFor(selected);
         resume = await apiClient.createResume({
           title: "Untitled Resume",
           template_id: selected,
-          content,
+          content: summary ? { ...content, summary } : content,
           // A design drawn in serif starts in it; the Type panel can change it.
           ...(font ? { font_choice: font } : {}),
         });
@@ -364,7 +367,7 @@ export default function StudioIndexPage() {
                     {isDragging ? "Release to upload" : "Drop your resume here"}
                   </p>
                   <p className="text-body-sm text-on-surface-variant mt-xs">
-                    PDF up to 10 MB · AI parses every section automatically
+                    PDF up to 10 MB · AI parses every section · a missing summary is written (3 credits)
                   </p>
                 </div>
 

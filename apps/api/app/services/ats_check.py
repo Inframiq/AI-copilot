@@ -351,6 +351,8 @@ def _quality_findings(content: dict, page_count: int | None, template_id: str | 
     if page_count and limit and page_count > limit:
         norm = "One page is the norm for a student or fresher." if limit == 1 else "Keep it to two."
         findings.append(Finding("too-long", "warning", f"{page_count} pages. {norm}"))
+    if not content.get("summary"):
+        findings.append(Finding("summary-missing", "warning", "Add a professional summary: it is the first thing a recruiter reads.", "summary"))
     skills = content.get("skills")
     if not skills or (isinstance(skills, dict) and not any(skills.values())):
         findings.append(Finding("skills-missing", "warning", "Add a Skills section: parsers and recruiters look there first for keywords.", "skills"))

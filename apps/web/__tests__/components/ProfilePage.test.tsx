@@ -183,7 +183,7 @@ describe("My Profile — resume re-parse & unsaved-changes guard", () => {
     await userEvent.click(screen.getByRole("button", { name: /save profile/i }));
     await waitFor(() => expect(upsertCareerProfile).toHaveBeenCalled());
     expect(apiClient.saveUploadedResume).toHaveBeenCalledWith(
-      file, expect.objectContaining({ skills: ["Python"] }), "ats_clean", "r1",
+      file, expect.objectContaining({ skills: ["Python"] }), "ats_standard", "r1",
     );
     expect(upsertCareerProfile.mock.calls[0][0].master_resume_id).toBe("r1");
     expect(await screen.findByText("Jane Parsed's Resume")).toBeInTheDocument();
@@ -210,7 +210,7 @@ describe("My Profile — resume re-parse & unsaved-changes guard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /save profile/i }));
     await waitFor(() => expect(upsertCareerProfile).toHaveBeenCalled());
-    expect(apiClient.saveUploadedResume).toHaveBeenCalledWith(file, expect.any(Object), "ats_clean", undefined);
+    expect(apiClient.saveUploadedResume).toHaveBeenCalledWith(file, expect.any(Object), "ats_standard", undefined);
     expect(upsertCareerProfile.mock.calls[0][0].master_resume_id).toBe("new1");
   });
 

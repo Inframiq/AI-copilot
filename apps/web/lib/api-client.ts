@@ -170,6 +170,8 @@ export interface ReadUpload {
   unplaced: UnplacedSection[];
   other_person?: OtherPerson | null;
   left_out?: LeftOutText[];
+  /** The résumé had no professional summary and KripaX wrote this one. */
+  summary_written?: boolean;
 }
 
 export interface PolicyAcceptance {
@@ -375,7 +377,7 @@ export const apiClient = {
      * creating a new, orphaned one — used by the Profile page's "Replace"
      * flow so re-uploading doesn't leave the old resume dangling around. */
     resumeId?: string
-  ): Promise<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[] }> =>
+  ): Promise<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[]; summary_written?: boolean }> =>
     // A new résumé (no resumeId) can hit the limit — same ask-and-retry as
     // createResume. Replacing one in place never does.
     withResumeRoom(() => {
@@ -383,7 +385,7 @@ export const apiClient = {
       form.append("file", file);
       form.append("template_id", templateId);
       if (resumeId) form.append("resume_id", resumeId);
-      return postForm<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[] }>(
+      return postForm<Resume & { unplaced?: UnplacedSection[]; other_person?: OtherPerson | null; left_out?: LeftOutText[]; summary_written?: boolean }>(
         "/resumes/parse-upload", form, "Upload failed",
       );
     }).then(
@@ -406,7 +408,7 @@ export const apiClient = {
     }).then(async (read) => ({
       ...read,
       content: (
-        await confirmHeadline({ id: "", content: read.content, other_person: read.other_person, left_out: read.left_out })
+        await confirmHeadline({ id: "", content: read.content, other_person: read.other_person, left_out: read.left_out, summary_written: read.summary_written })
       ).content,
     })),
 
@@ -579,10 +581,14 @@ export const apiClient = {
     /** The review's Humanize / "tell the AI how to rewrite it": rework the
      * summary on the card under the same rules and checks (3 credits). */
     rework?: SummaryRework,
+    /** The page adds the draft itself (lib/missing-summary): one that fails
+     * its facts isn't returned or charged. */
+    auto = false,
   ): Promise<{ summary: string; problems: string[] }> =>
     request("POST", "/ai/write-summary", {
       content,
       ...(sessionId ? { session_id: sessionId } : {}),
+      ...(auto ? { auto: true } : {}),
       ...(rework
         ? {
             rework: rework.mode,

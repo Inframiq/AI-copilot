@@ -20,6 +20,10 @@
                  .section with a .section-body, two-line job entries and
                  language bars)
     row          class of a job/project title line
+    stacked      true (Standard): title on its own line with the employer and
+                 dates under it, degree then school | grade | year, skills
+                 in the groups the résumé gives them, certifications on one
+                 line, points without the skills bolded
     wrap_title   true: title, company and location sit inside one
                  span.job-title (each still its own data-field)
     title_sep    between a job title and its company
@@ -51,7 +55,7 @@
 {% from "_job_projects.html" import job_projects with context %}
 
 {% set DEFAULTS = {
-  "layout": "standard", "row": "job-row", "wrap_title": false,
+  "layout": "standard", "stacked": false, "row": "job-row", "wrap_title": false,
   "title_sep": ", ", "company": "b", "date_cls": "dates", "date_lead": "&nbsp;|&nbsp; ",
   "dash": " – ", "link_cls": "company", "tech_sep": " — ", "tech_tag": "span", "tech_cls": "",
   "edu": "inline", "edu_sep": ", ", "inst_cls": "", "skills_cls": "skills", "line_cls": "",
@@ -76,7 +80,7 @@
 {% set KEEP = "break-after: avoid; page-break-after: avoid;" %}
 
 {% set HEADINGS = {
-  "summary": "Summary", "objective": "Objective", "experience": "Experience",
+  "summary": "Professional Summary", "objective": "Objective", "experience": "Experience",
   "internships": "Internships", "projects": "Projects", "education": "Education", "skills": "Skills",
   "languages": "Languages", "certifications": "Certifications", "coursework": "Coursework",
   "awards": "Awards", "achievements": "Achievements", "leadership": "Leadership",
@@ -100,8 +104,8 @@
   {%- endif %}
 {%- endmacro %}
 
-{% macro bullets(base, items) -%}
-<table class="bullets">{% for b in items or [] %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ loop.index0 }}" data-field-rich>{{ b | highlight(skills) }}</td></tr>{% endfor %}</table>
+{% macro bullets(base, items, plain=false) -%}
+<table class="bullets">{% for b in items or [] %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ loop.index0 }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
 {%- endmacro %}
 
 {% macro dates(S, base, start, end) -%}
@@ -158,6 +162,11 @@
         {{ bullets(base, job.bullets) }}
     {{- job_projects(job) }}
       </div>
+    {% elif S.stacked %}
+    {% if job.title %}<div class="{{ S.row }}" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span></div>{% endif %}
+    <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if job.location %}, <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
+    {% if job.bullets %}{{ bullets(base, job.bullets, plain=true) }}{% endif %}
+    {{- job_projects(job, plain=true) }}
     {% else %}
     <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
     {{ bullets(base, job.bullets) }}
@@ -184,7 +193,7 @@
     {% else %}
     {% set tech %}{% if p.tech_stack %}{{ S.tech_sep | safe }}<{{ S.tech_tag }}{% if S.tech_cls %} class="{{ S.tech_cls }}"{% endif %} data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</{{ S.tech_tag }}>{% endif %}{% endset %}
   <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}</span>{% else %}<span class="job-title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}{% endif %}{% if p.start %} {{ dates(S, base, p.start, p.end) }}{% endif %}</div>
-  {{ bullets(base, p.bullets) }}
+  {{ bullets(base, p.bullets, plain=S.stacked) }}
     {% endif %}
   {% endfor %}
   {% endcall %}
@@ -206,6 +215,10 @@
         <span class="school"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if edu.year %}, <span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}</span>{% if edu.gpa or edu.honors %}
         <span class="degree">{{ grade }}{% if edu.gpa and edu.honors %} &middot; {% endif %}{% if edu.honors %}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</span>{% endif %}
       </div>
+    {% elif S.stacked %}
+    {% set sep = joiner(" | ") %}
+  <div class="edu-row" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.degree">{{ edu.degree }}</span></div>
+  <div class="edu-sub">{% if edu.institution %}{{ sep() }}<span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% endif %}{% if edu.gpa %}{{ sep() }}{{ grade }}{% endif %}{% if edu.year %}{{ sep() }}<span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}{% if edu.honors %}{{ sep() }}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>
     {% elif S.edu == "stacked" %}
   <div class="edu-row" style="{{ KEEP }}"><span class="edu-degree" data-field="{{ base }}.degree">{{ edu.degree }}</span>{% if edu.year %} <span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.year">{{ edu.year }}</span></span>{% endif %}</div>
   {% if edu.gpa or edu.honors %}<div class="edu-institution"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if edu.gpa %} &middot; {{ grade }}{% endif %}{% if edu.honors %} &middot; <span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>{% else %}<div class="edu-institution" data-field="{{ base }}.institution">{{ edu.institution }}</div>{% endif %}
@@ -222,7 +235,11 @@
   {% if skills %}
   {% call section(S, "skills") %}
   {% set cls = "skills-line" if S.layout == "sidebar" else S.skills_cls %}
-  {% if skills is mapping %}
+  {% if S.stacked and skill_lines %}
+    {% for line in skill_lines %}
+    <div class="{{ cls }} skill-line"><b>{{ line.name }}:</b> <span data-field="{{ line.path }}" data-field-split=", ">{{ line.skills | join(", ") }}</span></div>
+    {% endfor %}
+  {% elif skills is mapping %}
     {% for category, items in skills.items() %}
     <div class="{{ cls }}"><b>{{ category }}:</b> {{ items | join(S.join) }}</div>
     {% endfor %}
@@ -260,16 +277,19 @@
 
 {# ── One-line-per-item lists: certifications, awards, achievements… ──────── #}
 {% macro list_block(S, key, items) %}
-  {% if items %}
+  {% if S.stacked and items and key == "certifications" and (items | map("string") | map("length") | max) <= 60 %}
+  {# On one line; parted by a bar when one of them holds a comma of its own. #}
+  {{ line_block(S, key, items, items | list_sep) }}
+  {% elif items %}
   {% call section(S, key) %}<ul class="{{ S.list_cls }}">{% for it in items %}<li data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</li>{% endfor %}</ul>{% endcall %}
   {% endif %}
 {% endmacro %}
 
 {# ── Comma lines: interests, coursework ──────────────────────────────────── #}
-{% macro line_block(S, key, items) %}
+{% macro line_block(S, key, items, join=", ") %}
   {% if items %}
   {% call section(S, key) %}{% if S.layout == "sidebar" %}{% for it in items %}<span data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}
-  <div class="{{ S.line_cls or S.skills_cls }}">{% for it in items %}<span data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+  <div class="{{ S.line_cls or S.skills_cls }}">{% for it in items %}<span data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</span>{% if not loop.last %}{{ join }}{% endif %}{% endfor %}</div>
   {% endif %}{% endcall %}
   {% endif %}
 {% endmacro %}
@@ -280,7 +300,11 @@
 {% set lists = {"certifications": certifications, "awards": awards, "achievements": achievements,
                 "leadership": leadership, "volunteer": volunteer, "interests": interests,
                 "coursework": coursework} %}
-{% for key in (section_order or (STUDENT_ORDER if template_set == "student" else S.order)) %}
+{% set order = section_order or (STUDENT_ORDER if template_set == "student" else S.order) %}
+{# An order worked out while the résumé had no summary leaves it out; one
+   added since still opens the page. #}
+{% if summary and "summary_or_objective" not in order %}{{ summary_or_objective(S) }}{% endif %}
+{% for key in order %}
   {% if key == "summary_or_objective" %}{{ summary_or_objective(S) }}
   {% elif key == "experience" %}{{ experience_block(S) }}
   {% elif key == "projects" %}{{ projects_block(S) }}

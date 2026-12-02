@@ -27,6 +27,7 @@ import {
   FileText,
 } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
+import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { SaveAnalysisModal } from "@/components/jd/SaveAnalysisModal";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -285,7 +286,7 @@ export default function JDIndexPage() {
     if (!overrideFile) return;
     setOverrideUploading(true); setOverrideError(null);
     try {
-      const resume = await apiClient.parseResumeFile(overrideFile, "ats_clean");
+      const resume = await apiClient.parseResumeFile(overrideFile, STANDARD_TEMPLATE);
       // Reading the PDF is a model call: it costs a credit.
       queryClient.invalidateQueries({ queryKey: ["subscription"] });
       // Points the résumé printed under no job wait in the profile's

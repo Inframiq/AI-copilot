@@ -141,6 +141,9 @@ class WriteSummaryRequest(BaseModel):
     # The review's "Rewrite for this job": the tailoring run whose job the
     # summary is written for. Absent in the Builder and Profile.
     session_id: uuid.UUID | None = None
+    # A résumé or profile with no summary: the page adds the draft itself, so
+    # one that fails its facts isn't returned (and isn't charged).
+    auto: bool = False
     # The review's Humanize and "tell the AI how to rewrite it": rework the
     # summary on the card (`current`) instead of writing a new one, under
     # the same rules and checks. Absent for a fresh summary.

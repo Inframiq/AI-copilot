@@ -572,3 +572,24 @@ async def test_check_summary_uses_the_softer_threshold(ledger):
     assert r.status_code == 200 and r.json()["problems"] == []
     r, _ = await _check(ledger, {"content": DA, "summary": _words(112)})
     assert r.json()["problems"][0].startswith("is 112 words, over the standard: a professional summary")
+
+
+# ── A summary the page adds itself (auto): held to its facts, or not charged ──
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text, status, left", [(GOOD, 200, 47), (GOOD.replace("400 stores", "450 stores"), 503, 50)])
+async def test_an_added_summary_must_hold_its_facts(ledger, text, status, left):
+    from app.core.rate_limit import limiter
+
+    limiter.reset()
+    ledger.set(TEST_USER_ID, 50)
+    override, _ = make_mock_db()
+    app.dependency_overrides[get_db] = override
+    draft = SummaryDraft(summary=text)
+    try:
+        with patch("app.routers.ai.get_ai_provider", return_value=_provider(draft, draft)):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                r = await client.post("/ai/write-summary", json={"content": JAVA, "auto": True}, headers=make_auth_header())
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+    assert (r.status_code, ledger.balance(TEST_USER_ID)) == (status, left)

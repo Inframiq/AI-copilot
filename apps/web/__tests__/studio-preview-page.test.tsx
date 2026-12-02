@@ -319,6 +319,33 @@ describe("Studio preview page", () => {
     expect(apiClient.renderResumeHtml).not.toHaveBeenCalled();
   });
 
+  it("writes a missing summary and shows it before the export goes out", async () => {
+    const before = useResumeStore.getState();
+    const writeSummary = vi.fn(async () => ({ summary: "Engineer at Acme.", problems: [] }));
+    (apiClient as unknown as Record<string, unknown>).writeSummary = writeSummary;
+    try {
+      useResumeStore.setState({
+        isDirty: false,
+        content: {
+          contact: { name: "Jane", email: "j@x.com" }, education: [], skills: [],
+          experience: [{ company: "Acme", title: "Engineer", start: "2020", bullets: [] }],
+        },
+      });
+      await renderPage();
+      await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
+      fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
+      await screen.findByText(/wrote the missing professional summary/i);
+      expect(useResumeStore.getState().content?.summary).toBe("Engineer at Acme.");
+      expect(apiClient.generatePdf).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
+      await waitFor(() => expect(apiClient.generatePdf).toHaveBeenCalled());
+      expect(writeSummary).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (apiClient as unknown as Record<string, unknown>).writeSummary;
+      useResumeStore.setState(before);
+    }
+  });
+
   it("surfaces an export failure rather than swallowing it", async () => {
     vi.mocked(apiClient.generatePdf).mockRejectedValueOnce(new Error("no credits"));
     await renderPage();

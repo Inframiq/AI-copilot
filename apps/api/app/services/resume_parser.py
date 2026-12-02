@@ -14,7 +14,7 @@ from app.services.resume_layout import (
     is_heading as _is_heading, is_section_name, padded, squash, strings_of as _strings, tidy_bullets,
 )
 from app.services.resume_repair import (
-    drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph,
+    drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph, skill_groups,
     left_out_project_names, left_out_project_subtitles,
 )
 from app.services.tailoring import _looks_like_a_skill
@@ -679,6 +679,9 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
     drop_personal(data, _LINE_LISTS)
     # After filing: the net above files a skills section's lines too.
     data["skills"] = _without_scraped_words(raw_text, data["skills"])
+    groups = skill_groups(layout, data, _SKILL_HEADING.search, _clean_skills)
+    if groups:
+        data["skill_groups"] = groups
     # Last, so the points filed from the text are tidied too.
     return _tidy_spaces_deep(data)
 

@@ -36,6 +36,10 @@ export interface ResumeContent {
   };
   headline?: string;
   summary?: string;
+  /** How the skills list is laid out, when the résumé groups it ("Tools:
+   *  Power BI, SQL"): `skills` is still the list of what is claimed. A skill
+   *  in no group prints on a last line, one not in `skills` not at all. */
+  skill_groups?: Array<{ name: string; skills: string[] }>;
   objective?: string;
   experience: Array<{
     company: string;

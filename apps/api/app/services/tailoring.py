@@ -31,7 +31,7 @@ from app.services.ats import (
     bullet_already_present, verdicts_with_rewrites, lost_jd_terms, with_carried_terms,
     credited_terms, new_jd_terms, headline_rewrite_ok, honest_headline, same_role_by_wording,
 )
-from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS
+from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS, for_model
 from app.services.bullet_guard import guard_rewrite, invented_numbers
 from app.services.jd_requirements import JdRequirements, with_requirements
 from app.services.summary_writer import write_summary
@@ -1077,7 +1077,7 @@ async def _agent_gap_filler(
     if not gaps:
         return GapFillerOutput()
     payload = json.dumps({
-        "resume": tailored_content,
+        "resume": for_model(tailored_content),
         "jd_themes": {
             "tools": jd_analysis.exact_technical_tools,
             "methodologies": jd_analysis.methodologies_and_frameworks,
@@ -1337,7 +1337,7 @@ async def _agent2_semantic_map(
 ) -> MappingPlan:
     payload = {
         "jd_analysis": jd_analysis.model_dump(),
-        "original_resume": indexed_resume,
+        "original_resume": for_model(indexed_resume),
         "priority_skills_from_user": priority_skills or [],
         # What the résumé does not yet contain is where the ATS points are;
         # naming it is a few dozen tokens and focuses the whole plan (rule 3).
@@ -1744,7 +1744,7 @@ async def write_cover_letter(
         "company_name": company_name or "the company",
         "jd_analysis": jd_analysis.model_dump(),
         "matched_skills": _sanitize_skill_list(matched_skills),
-        "resume_content": resume_content,
+        "resume_content": for_model(resume_content),
     }
     return await provider.complete_structured(
         _build_cover_letter_system(humanize_level),
@@ -1967,7 +1967,7 @@ async def answer_followup(
     payload: dict = {
         "matched_skills": _sanitize_skill_list(matched_skills)[:15],
         "missing_skills": _sanitize_skill_list(missing_skills)[:10],
-        "resume_content": resume_content,
+        "resume_content": for_model(resume_content),
         "original_question": question,
         "original_likely_answer": likely_answer,
         "earlier_follow_ups": [
@@ -2018,7 +2018,7 @@ async def _agent4_generate_interview_questions(
         "jd_methodologies_and_frameworks": jd_analysis.methodologies_and_frameworks,
         "matched_skills": matched_skills[:15],
         "missing_skills": missing_skills[:10],
-        "resume_content": resume_content,
+        "resume_content": for_model(resume_content),
     }
     wrapper = await provider.complete_structured(
         _build_interview_prep_system(jd_analysis.seniority_indicators),
@@ -2182,7 +2182,7 @@ async def _agent4_write_answers(
         "jd_core_responsibilities": jd_analysis.core_responsibilities,
         "matched_skills": matched_skills[:15],
         "missing_skills": missing_skills[:10],
-        "resume_content": resume_content,
+        "resume_content": for_model(resume_content),
         "questions": [
             {
                 "id": i,

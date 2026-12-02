@@ -63,6 +63,8 @@ import {
   uploadedEnd,
 } from "@/lib/career-profile-client";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { writeMissingSummary } from "@/lib/missing-summary";
+import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
 import { useRouter } from "next/navigation";
 import { ResumePreviewModal } from "@/components/resume/ResumePreviewModal";
@@ -132,6 +134,7 @@ export default function ProfilePage() {
   const [downloading, setDownloading] = useState(false);
   const [reparsing, setReparsing] = useState(false);
   const [saveOk, setSaveOk] = useState(false);
+  const [summaryAdded, setSummaryAdded] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
   // The message sits at the top of the page; each one shown (the same one
   // again too, after a second Save) scrolls up to it.
@@ -197,7 +200,7 @@ export default function ProfilePage() {
   // lib/kept-summary): later saves don't refuse that version again.
   const [keptSummary, setKeptSummary] = useState<string | null>(null);
   const [masterResumeTitle, setMasterResumeTitle] = useState<string | null>(null);
-  const [masterResumeTemplateId, setMasterResumeTemplateId] = useState<string>("ats_clean");
+  const [masterResumeTemplateId, setMasterResumeTemplateId] = useState<string>(STANDARD_TEMPLATE);
   // An upload read into the form and not saved yet: the résumé is written
   // (replacing the master in place, or a new one) only with Save Profile,
   // so leaving without saving leaves the old résumé as it was.
@@ -399,13 +402,24 @@ export default function ProfilePage() {
       setError(`An end date comes before its start${backwards ? ` (${backwards})` : ""}. Fix it before saving.`);
       return false;
     }
-    setSaving(true);
+    setSaving(true); setSummaryAdded(false);
     try {
+      // A profile always has a professional summary: one is written when
+      // there's none, and shows in the form with the save.
+      const summary = await writeMissingSummary("profile", summarySource());
+      const savedSections = summary ? { ...sections, summary } : sections;
+      if (summary) {
+        setSections((prev) => (prev.summary?.trim() ? prev : { ...prev, summary }));
+        setSummaryAdded(true);
+        queryClient.invalidateQueries({ queryKey: ["subscription"] });
+      }
       // A new upload is saved first, so the profile points at it.
       let resumeId = masterResumeId;
       if (pendingUpload) {
         const saved = await apiClient.saveUploadedResume(
-          pendingUpload.file, pendingUpload.content, pendingUpload.templateId, liveMasterId() ?? undefined,
+          pendingUpload.file,
+          summary && !pendingUpload.content.summary ? { ...pendingUpload.content, summary } : pendingUpload.content,
+          pendingUpload.templateId, liveMasterId() ?? undefined,
         );
         resumeId = saved.id;
         setMasterResumeId(saved.id);
@@ -430,7 +444,7 @@ export default function ProfilePage() {
         role_status: roleStatus || null,
         photo_url: photoUrl,
         photo_path: photoPath,
-        ...sections,
+        ...savedSections,
       };
       const savedRow = await upsertCareerProfile(profileInput);
       if (longSummary) { keepSummary(sections.summary); setKeptSummary(sections.summary); }
@@ -446,7 +460,7 @@ export default function ProfilePage() {
       }
       // Everything in the form now matches the DB — clear the dirty flag so
       // the unsaved-changes guards stand down.
-      savedSnapshotRef.current = JSON.stringify({ ...formFields, masterResumeId: resumeId, upload: null });
+      savedSnapshotRef.current = JSON.stringify({ ...formFields, sections: savedSections, masterResumeId: resumeId, upload: null });
       rememberSavedLinks(contact);
       // An offer left unanswered was kept as the profile's own.
       setContactOffers([]);
@@ -511,7 +525,7 @@ export default function ProfilePage() {
     handleUpload(f);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handleUpload(file: File, templateId: string = "ats_clean") {
+  async function handleUpload(file: File, templateId: string = STANDARD_TEMPLATE) {
     setUploading(true); setError(null);
     try {
       // Read only: nothing is stored until Save Profile (pendingUpload).
@@ -1428,7 +1442,7 @@ export default function ProfilePage() {
               {uploading ? "Parsing resume…" : dragging ? "Release to upload" : "Drag & drop your new resume here"}
             </p>
             <p className="text-caption text-on-surface-variant">
-              PDF only · AI extracts contact, experience, education, and skills automatically
+              PDF only · AI reads every section · a missing summary is written (3 credits)
             </p>
           </div>
         )}
@@ -1579,6 +1593,12 @@ export default function ProfilePage() {
         writeFrom={summarySource}
         placeholder={layout.summaryPlaceholder}
       />
+
+      {summaryAdded && (
+        <p role="status" className="rounded-xl bg-primary/5 px-md py-sm text-body-sm text-on-surface">
+          KripaX wrote the missing professional summary (3 credits). Edit it here if needed.
+        </p>
+      )}
 
       {layout.main.map((key) => <Fragment key={key}>{mainSections[key]}</Fragment>)}
 

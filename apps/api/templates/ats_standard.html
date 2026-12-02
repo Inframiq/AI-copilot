@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ document_title }}</title>
+<style>
+{#
+  Standard: the résumé every new one starts in (the user's reference,
+  2026-12-03). Name, headline and contact centred; Professional Summary
+  first; each section opened by a hairline and headed over a black rule;
+  the title on its own line, employer and dates under it. Drawn for serif.
+#}
+{% set page_margin = "0.55in" %}
+{% include "_base_style.html" %}
+  body { font-size: {{ body_size(10.5) }}pt; }
+  h1 { font-size: {{ heading_size(18, 18) }}pt; font-weight: 700; text-align: center; text-transform: uppercase;
+       margin: 0 0 6px; line-height: 1.1; }
+  .headline { font-size: {{ body_size(12) }}pt; text-align: center; color: #111; margin: 0 0 6px; }
+  .contact { font-size: {{ body_size(10) }}pt; text-align: center; color: #222; margin: 0 0 14px; }
+  .contact a { color: inherit; text-decoration: none; }
+  h2 { font-size: {{ heading_size(13) }}pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+       color: {{ accent_color }}; border-top: 0.6pt solid #d5d8dc; border-bottom: 1pt solid {{ accent_color }};
+       margin: {{ [section_gap - 4, 8] | max }}px 0 6px; padding: 9px 0 4px; }
+  .contact + h2 { margin-top: 0; }
+  p.summary { margin: 0 0 {{ paragraph_spacing }}px; }
+  .skills { margin: 0; }
+  .skill-line + .skill-line { margin-top: {{ [paragraph_spacing - 5, 4] | max }}px; }
+  /* Points close under one another, hung tight on their bullet. */
+  table.bullets { margin: 5px 0 {{ paragraph_spacing }}px; }
+  .bdot { width: 7px; padding: 0 4px {{ [bullet_gap - 1.5, 1.5] | max }}px 0; font-weight: 400; }
+  .btxt { padding-bottom: {{ [bullet_gap - 1.5, 1.5] | max }}px; }
+  .job-row { margin-top: 0; }
+  .job-title { font-weight: 700; font-size: {{ body_size(11.5) }}pt; }
+  .entry-sub { font-weight: 700; }
+  .entry-sub .company, .entry-sub .dates { font-weight: 700; color: #111; }
+  .dates { color: #222; }
+  .edu-row { margin-top: {{ [paragraph_spacing - 2, 4] | max }}px; }
+  h2 + .edu-row, h2 + .job-row { margin-top: 0; }
+  .company { color: #222; }
+</style>
+</head>
+<body>
+{% import "_blocks.html" as blocks with context %}
+<h1 data-field="contact.name">{{ contact.name }}</h1>
+{% if headline %}<div class="headline" data-field="headline">{{ headline }}</div>{% endif %}
+{{ blocks.contact_line(" | ") }}
+{{ blocks.sections({
+  "stacked": true,
+  "headings": {"experience": "Work Experience"},
+  "order": ["summary_or_objective", "skills", "experience", "projects", "education", "certifications",
+            "languages", "coursework", "awards", "achievements", "leadership", "volunteer", "interests"],
+}) }}
+</body>
+</html>

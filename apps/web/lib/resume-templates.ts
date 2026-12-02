@@ -18,6 +18,7 @@ export const RESUME_TEMPLATES = [
   { id: "student_technical", set: "student" as TemplateSet, label: "Campus Technical", description: "Education first, skills on an accent rail, for engineering roles." },
   { id: "student_collegiate", set: "student" as TemplateSet, label: "Campus Collegiate", description: "The career-centre classic: small-caps headings over hairlines, set in serif.", font: "classic_serif" },
   { id: "student_placement", set: "student" as TemplateSet, label: "Campus Placement", description: "Dense one page for campus drives: CGPA, internships, projects, coursework." },
+  { id: "ats_standard", set: "professional" as TemplateSet, label: "Standard", description: "The standard résumé: centred header, professional summary first, ruled sections.", font: "serif" },
   { id: "ats_clean", set: "professional" as TemplateSet, label: "ATS Clean", description: "Simple single-column layout, maximum ATS compatibility." },
   { id: "ats_modern", set: "professional" as TemplateSet, label: "ATS Modern", description: "Clean sans-serif with subtle color accents." },
   { id: "ats_sidebar", set: "professional" as TemplateSet, label: "Sidebar", description: "Banner header with photo and language bars.", photo: { shape: "square" as PhotoShape } },
@@ -31,6 +32,9 @@ export const RESUME_TEMPLATES = [
   { id: "ats_corporate", set: "professional" as TemplateSet, label: "Corporate", description: "Traditional chronological, set in serif, for an established career.", font: "serif" },
   { id: "ats_impact", set: "professional" as TemplateSet, label: "Impact", description: "Hybrid: summary, skills and achievements first, then your work history." },
 ] as const;
+
+/** The template a new résumé starts in. */
+export const STANDARD_TEMPLATE = "ats_standard";
 
 /** The font a résumé starts in when this template is chosen in the Builder:
  * the serif the design was drawn for, else the app's default. Only a
