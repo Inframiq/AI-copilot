@@ -272,6 +272,30 @@ def printed_items(items: list | None) -> list[tuple[int, object]]:
     return [(i, v) for i, v in enumerate(items or []) if v is not None and _BLANK.sub("", str(v))]
 
 
+def complete_order(saved: list | None, usual: list[str]) -> list[str]:
+    """A résumé's saved section order with the sections it leaves out put in.
+
+    The order is worked out when a résumé is tailored and leaves out whatever
+    was empty then (resume_spec.resolve_section_order), so a section filled
+    since was never printed. Each goes after the nearest section that comes
+    before it in the template's usual order, or first when there is none.
+    Sections with nothing in them print nothing.
+    """
+    order = [str(key) for key in saved or []]
+    if not order:
+        return list(usual)
+    for n, key in enumerate(usual):
+        # Awards and achievements are one section: either places both.
+        if key in order or (key in _AWARDS and any(k in order for k in _AWARDS)):
+            continue
+        before = [k for k in usual[:n] if k in order]
+        order.insert(order.index(before[-1]) + 1 if before else 0, key)
+    return order
+
+
+_AWARDS = ("awards", "achievements")
+
+_jinja_env.filters["complete_order"] = complete_order
 _jinja_env.filters["printed"] = printed_items
 _jinja_env.filters["list_sep"] = lambda items: _list_sep(items)
 _jinja_env.filters["contact_sep"] = _contact_sep

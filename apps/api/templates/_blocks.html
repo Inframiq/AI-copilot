@@ -319,10 +319,9 @@
 {% set lists = {"certifications": certifications, "awards": awards, "achievements": achievements,
                 "leadership": leadership, "volunteer": volunteer, "interests": interests,
                 "coursework": coursework} %}
-{% set order = section_order or (STUDENT_ORDER if template_set == "student" else S.order) %}
-{# An order worked out while the résumé had no summary leaves it out; one
-   added since still opens the page. #}
-{% if summary and "summary_or_objective" not in order %}{{ summary_or_objective(S) }}{% endif %}
+{# A saved order leaves out what was empty when it was worked out; a section
+   filled since still prints (pdf.complete_order). #}
+{% set order = section_order | complete_order(STUDENT_ORDER if template_set == "student" else S.order) %}
 {# Awards and achievements are one section, where the first of them stands. #}
 {% set awards_at = order | select("in", ("awards", "achievements")) | first %}
 {% for key in order %}

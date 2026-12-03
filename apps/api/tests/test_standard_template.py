@@ -67,4 +67,5 @@ def test_a_summary_added_after_the_order_was_set_still_prints_first(template_id)
     content = {**CONTENT, "section_order": ["skills", "experience"]}
     assert _headings(render_resume_html(content, template_id))[0] == "Professional Summary"
     placed = {**CONTENT, "section_order": ["skills", "summary_or_objective"]}
-    assert _headings(render_resume_html(placed, template_id))[-1] == "Professional Summary"
+    heads = _headings(render_resume_html(placed, template_id))
+    assert heads.index("Professional Summary") > next(i for i, h in enumerate(heads) if "Skills" in h)

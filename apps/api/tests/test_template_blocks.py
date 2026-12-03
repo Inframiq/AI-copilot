@@ -88,7 +88,10 @@ def test_the_professional_twin_keeps_its_own_order():
 
 def test_a_resumes_own_order_still_wins():
     ordered = {**STUDENT, "section_order": ["skills", "summary_or_objective", "education"]}
-    assert [h.lower() for h in _headings(render_resume_html(ordered, "student_clean"))] == ["skills", "objective", "education"]
+    heads = [h.lower() for h in _headings(render_resume_html(ordered, "student_clean"))]
+    assert [h for h in heads if h in ("skills", "objective", "education")] == ["skills", "objective", "education"]
+    # What the order leaves out but the résumé holds still prints.
+    assert {"internships", "projects", "coursework", "leadership", "awards"} <= set(heads)
 
 
 @pytest.mark.parametrize("template_id", sorted(set(ALLOWED_TEMPLATES) - set(TEMPLATES_REQUIRING_PHOTO)))
