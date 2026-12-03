@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { AtsView } from "../../components/studio/AtsView";
 import { SpacingPanel } from "../../components/studio/controls/SpacingPanel";
 import { TypePanel } from "../../components/studio/controls/TypePanel";
 import { TemplateGallery } from "../../components/studio/controls/TemplateGallery";
 import { useResumeStore } from "../../stores/resume-store";
-import { accentReadsOnWhite, contrastOnWhite } from "../../lib/accent-contrast";
+import { accentReadsOnWhite, accentShowsOnWhite, contrastOnWhite } from "../../lib/accent-contrast";
 import { ensureResumeFonts, resumeFontFaceCss, RESUME_FONT_FILES } from "../../lib/resume-fonts";
 import { RESUME_TEMPLATES } from "../../lib/resume-templates";
 
@@ -85,11 +85,53 @@ describe("accent colour", () => {
     expect(contrastOnWhite("not a colour")).toBe(0);
   });
 
-  it("says when a colour is too light to be used", () => {
+  it("matches what the server renders", () => {
+    for (const shown of ["#c1581f", "#c1c128", "#37c235", "#42c3be", "#4b79c3"]) expect(accentShowsOnWhite(shown)).toBe(true);
+    for (const unseen of ["#ffffff", "#f5f5f5", "#ffee88", "#ffff00"]) expect(accentShowsOnWhite(unseen)).toBe(false);
+  });
+
+  const open = (color: string | null) => {
     useResumeStore.getState().resetStore();
-    useResumeStore.getState().setAccentColor("#f5f5f5");
+    // A draft: no autosave timer.
+    useResumeStore.setState({ resumeId: "r1", draftJdId: "jd1", accentColor: color, acceptedAccent: null } as never);
+    return render(<TypePanel />);
+  };
+  const accent = () => useResumeStore.getState().accentColor;
+  const use = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("warns about a light colour, and gives it up for the template's", () => {
+    open("#37c235");
+    expect(screen.getByRole("status").textContent).toMatch(/may be hard to read/);
+    use("Use template colour");
+    expect(accent()).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps a light colour when told to, panel reopened included, and asks again for another", () => {
+    const { unmount } = open("#37c235");
+    use("Use this colour");
+    expect(accent()).toBe("#37c235");
+    expect(screen.queryByRole("status")).toBeNull();
+    unmount();
     render(<TypePanel />);
-    expect(screen.getByRole("status").textContent).toMatch(/too light/i);
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => useResumeStore.setState({ accentColor: "#c1c128" }));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("offers only the template's colour for one that can't be seen", () => {
+    open("#f5f5f5");
+    expect(screen.getByRole("status").textContent).toMatch(/too light to see/i);
+    expect(screen.queryByRole("button", { name: "Use this colour" })).toBeNull();
+    use("Use template colour");
+    expect(accent()).toBeNull();
+  });
+
+  it("says nothing of a colour that reads, or the template's own", () => {
+    open("#0b6e3a");
+    expect(screen.queryByRole("status")).toBeNull();
+    act(() => useResumeStore.setState({ accentColor: null }));
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
 

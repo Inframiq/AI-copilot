@@ -1,14 +1,14 @@
 /**
  * Whether an accent colour reads on the white page.
  *
- * The PDF refuses an accent below 4.5:1 against white and renders the
- * template's own colour instead (MIN_ACCENT_CONTRAST / resolve_accent in
- * apps/api/app/services/pdf.py): near-white headings are hidden text to a
- * recruiter's parsed view. The picker uses this to say so instead of showing
- * a colour the export will not use.
+ * Mirrors apps/api/app/services/pdf.py. Below READABLE_ACCENT_CONTRAST the
+ * colour renders and the picker warns. Below MIN_ACCENT_CONTRAST it can't be
+ * seen, and the PDF uses the template's own (resolve_accent): near-white
+ * headings are hidden text to a recruiter's parsed view.
  */
 
-export const MIN_ACCENT_CONTRAST = 4.5;
+export const READABLE_ACCENT_CONTRAST = 4.5;
+export const MIN_ACCENT_CONTRAST = 1.5;
 
 function channel(c: number): number {
   const v = c / 255;
@@ -24,5 +24,10 @@ export function contrastOnWhite(hex: string): number {
 }
 
 export function accentReadsOnWhite(hex: string): boolean {
+  return contrastOnWhite(hex) >= READABLE_ACCENT_CONTRAST;
+}
+
+/** Whether the page renders it at all. */
+export function accentShowsOnWhite(hex: string): boolean {
   return contrastOnWhite(hex) >= MIN_ACCENT_CONTRAST;
 }

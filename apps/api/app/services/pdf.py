@@ -600,11 +600,14 @@ def _all_internships(experience) -> bool:
 # default (India, Europe); Letter is for US applications.
 PAGE_SIZES = {"A4": "A4", "Letter": "letter"}
 
-# Headings and rules in the accent colour must read as text, never vanish:
-# near-white text is hidden text to a recruiter's parsed view, and the ATS
-# reference has the builder block it. 4.5:1 against the white page is the
-# WCAG body-text bar; every template default clears it.
-MIN_ACCENT_CONTRAST = 4.5
+# 4.5:1 against the white page is the WCAG body-text bar, and every template
+# default clears it. A lighter accent is the user's to choose: it renders, and
+# the picker and the ATS check warn (the user's decision, 2026-12-04).
+READABLE_ACCENT_CONTRAST = 4.5
+# Headings must never vanish: near-white text is hidden text to a recruiter's
+# parsed view, and the ATS reference has the builder block it. Below this the
+# template's own colour is used, whatever was chosen.
+MIN_ACCENT_CONTRAST = 1.5
 
 
 def _luminance(hex_color: str) -> float:
@@ -622,7 +625,7 @@ def contrast_on_white(hex_color: str) -> float:
 
 def resolve_accent(accent_color: str | None, template_id: str) -> str:
     """The accent the template renders with: the user's, when it is a
-    #RRGGBB colour dark enough to read on white, else the template's own."""
+    #RRGGBB colour that can be seen on white, else the template's own."""
     if (
         accent_color
         and re.fullmatch(r"#[0-9a-fA-F]{6}", accent_color)

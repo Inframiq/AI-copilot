@@ -143,6 +143,9 @@ interface ResumeState {
    *  which are what a résumé is generated at. */
   setTextSize: (which: "heading" | "body", delta: number) => void;
   setAccentColor: (accentColor: string | null) => void;
+  /** The light accent kept after the picker's warning, as "résumé:colour". */
+  acceptedAccent: string | null;
+  acceptAccent: (choice: string) => void;
   setPageSize: (pageSize: PageSize) => void;
   setPdfSignedUrl: (url: string | null) => void;
   setPreviewUnderfilled: (underfilled: boolean) => void;
@@ -193,6 +196,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
   bodySizeDelta: 0,
   pageSize: DEFAULT_PAGE_SIZE,
   accentColor: null,
+  acceptedAccent: null,
   isDirty: false,
   isSaving: false,
   saveError: null,
@@ -344,6 +348,8 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set({ accentColor, isDirty: true, saveError: null });
     get()._triggerAutoSave();
   },
+
+  acceptAccent: (choice) => set({ acceptedAccent: choice }),
 
   setPageSize: (pageSize) => {
     set({ pageSize, isDirty: true, saveError: null });

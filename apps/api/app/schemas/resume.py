@@ -102,7 +102,8 @@ class PdfGenerateRequest(BaseModel):
     # Optional spacing/font/color overrides — like template_id, persisted
     # onto the resume when this isn't a content-override preview (see
     # generate_resume_pdf). Omitted (None) means "use the resume's saved
-    # value", not "reset to the template default".
+    # value", not "reset to the template default" — except accent_color, where
+    # an explicit null is the template's own colour (routers _given_accent).
     line_spacing: float | None = Field(default=None, ge=1.0, le=1.6)
     paragraph_spacing: int | None = Field(default=None, ge=0, le=24)
     font_choice: FontChoice | None = None

@@ -26,7 +26,7 @@ from app.services.pdf import (
     generate_pdf, generate_pdf_with_meta, upload_pdf, get_signed_url,
     render_resume_html_with_meta, PhotoRequiredError, photo_owned_by, ALLOWED_TEMPLATES,
 )
-from app.services.ats_check import check_against_jd, check_pdf
+from app.services.ats_check import check_accent, check_against_jd, check_pdf
 from app.services.jd_requirements import with_requirements
 from app.services.tailoring import JDAnalysis
 from app.services.resume_parser import ResumeUnreadable, parse_resume_text, without_instructions
@@ -364,6 +364,7 @@ async def update_resume(
             )
     for field, value in body.model_dump(exclude_none=True, exclude={"expected_updated_at"}).items():
         setattr(resume, field, value)
+    resume.accent_color = _given_accent(body, resume.accent_color)
     await db.commit()
     await db.refresh(resume)
     return resume
@@ -495,8 +496,9 @@ async def generate_resume_pdf(
         if body and body.font_choice is not None and body.font_choice != resume.font_choice:
             resume.font_choice = body.font_choice
             changed = True
-        if body and body.accent_color is not None and body.accent_color != resume.accent_color:
-            resume.accent_color = body.accent_color
+        accent_color = _given_accent(body, resume.accent_color)
+        if accent_color != resume.accent_color:
+            resume.accent_color = accent_color
             changed = True
         if body and body.page_size is not None and body.page_size != resume.page_size:
             resume.page_size = body.page_size
@@ -523,7 +525,7 @@ async def generate_resume_pdf(
             _given(body, "line_spacing", resume.line_spacing),
             _given(body, "paragraph_spacing", resume.paragraph_spacing),
             _given(body, "font_choice", resume.font_choice),
-            _given(body, "accent_color", resume.accent_color),
+            _given_accent(body, resume.accent_color),
             _given(body, "heading_size_delta", resume.heading_size_delta) or 0,
             _given(body, "body_size_delta", resume.body_size_delta) or 0,
             _given(body, "page_size", resume.page_size),
@@ -564,6 +566,14 @@ def _given(body, field: str, saved):
     request omitted it. An explicit 0 or "" is a value, not an omission."""
     value = getattr(body, field, None) if body else None
     return saved if value is None else value
+
+
+def _given_accent(body, saved: str | None) -> str | None:
+    """The accent asked for. An explicit null is the template's own colour,
+    which is a choice like any other; only leaving it out keeps the saved one."""
+    if body is None or "accent_color" not in body.model_fields_set:
+        return saved
+    return body.accent_color
 
 
 @router.post("/{resume_id}/html")
@@ -607,7 +617,7 @@ async def render_resume_html_endpoint(
             _given(body, "line_spacing", resume.line_spacing),
             _given(body, "paragraph_spacing", resume.paragraph_spacing),
             _given(body, "font_choice", resume.font_choice),
-            _given(body, "accent_color", resume.accent_color),
+            _given_accent(body, resume.accent_color),
             _given(body, "heading_size_delta", resume.heading_size_delta),
             _given(body, "body_size_delta", resume.body_size_delta),
             _given(body, "page_size", resume.page_size),
@@ -678,12 +688,13 @@ async def ats_check_endpoint(
             _given(body, "line_spacing", resume.line_spacing),
             _given(body, "paragraph_spacing", resume.paragraph_spacing),
             _given(body, "font_choice", resume.font_choice),
-            _given(body, "accent_color", resume.accent_color),
+            _given_accent(body, resume.accent_color),
             _given(body, "heading_size_delta", resume.heading_size_delta) or 0,
             _given(body, "body_size_delta", resume.body_size_delta) or 0,
             _given(body, "page_size", resume.page_size),
         )
         text, findings = check_pdf(content, pdf_bytes, template_id)
+        findings += check_accent(_given_accent(body, resume.accent_color), template_id)
         if jd_analysis is not None:
             findings += check_against_jd(content, jd_analysis)
         return text, findings, page_meta

@@ -19,7 +19,10 @@ import io
 import re
 from dataclasses import asdict, dataclass
 
-from app.services.pdf import TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, display_url, entry_prints, printed_items
+from app.services.pdf import (
+    READABLE_ACCENT_CONTRAST, TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, contrast_on_white, display_url,
+    entry_prints, printed_items, resolve_accent,
+)
 from app.services.degree_names import full_degree_name
 from app.services.plain_text import plain_deep
 from app.services.phone import tidy_phone
@@ -569,6 +572,16 @@ def check_pdf(content: dict, pdf_bytes: bytes, template_id: str | None = None) -
     text = extract_text(pdf_bytes)
     page_count = len(PdfReader(io.BytesIO(pdf_bytes)).pages)
     return text, check_text(content, text, template_id, page_count)
+
+
+def check_accent(accent_color: str | None, template_id: str) -> list[Finding]:
+    """A light accent renders as chosen; this is the warning that goes with it."""
+    if contrast_on_white(resolve_accent(accent_color, template_id)) >= READABLE_ACCENT_CONTRAST:
+        return []
+    return [Finding(
+        "accent-light", "warning",
+        "The accent colour is light and may be hard to read. The template's own colour is recommended.",
+    )]
 
 
 # ── Against a job post ──────────────────────────────────────────────────────

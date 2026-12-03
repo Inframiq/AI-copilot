@@ -292,20 +292,49 @@ def test_accent_color_override_appears_instead_of_default(template_id, avatar_st
 
 
 @pytest.mark.parametrize("template_id", sorted(ALLOWED_TEMPLATES))
-def test_an_accent_too_light_to_read_falls_back_to_the_templates_own(template_id, avatar_store, trusted_settings):
+def test_an_accent_that_cannot_be_seen_falls_back_to_the_templates_own(template_id, avatar_store, trusted_settings):
     """Near-white headings are hidden text to a recruiter's parsed view — the
-    ATS reference has the builder block them. A light accent renders as the
-    template's default instead."""
+    ATS reference has the builder block them. One renders as the template's
+    default instead."""
     resume = _resume_for_template(template_id, SAMPLE_RESUME, avatar_store)
     default_html = _render_html(resume, template_id)
-    for light in ("#ffffff", "#f5f5f5", "#ffee88", "#00aa55"):
+    for light in ("#ffffff", "#f5f5f5", "#ffee88", "#ffff00", "#d8d8d8"):
         assert _render_html(resume, template_id, accent_color=light) == default_html, light
 
 
 def test_every_template_default_accent_reads_on_white():
-    from app.services.pdf import MIN_ACCENT_CONTRAST, TEMPLATE_DEFAULT_ACCENT, contrast_on_white
+    from app.services.pdf import READABLE_ACCENT_CONTRAST, TEMPLATE_DEFAULT_ACCENT, contrast_on_white
     for template_id, accent in TEMPLATE_DEFAULT_ACCENT.items():
-        assert contrast_on_white(accent) >= MIN_ACCENT_CONTRAST, template_id
+        assert contrast_on_white(accent) >= READABLE_ACCENT_CONTRAST, template_id
+
+
+# The wheel from 193,88,31 to 75,121,195, reported as not showing (2026-12-04):
+# all of it is lighter than 4.5:1, and was replaced by the template's colour.
+WHEEL = ["#c1581f", "#c18e23", "#c1c128", "#90c22c", "#37c235", "#39c264", "#42c3be", "#479fc3", "#4b79c3"]
+
+
+@pytest.mark.parametrize("template_id", sorted(ALLOWED_TEMPLATES))
+def test_a_light_accent_renders_as_chosen(template_id):
+    from app.services.pdf import READABLE_ACCENT_CONTRAST, contrast_on_white, resolve_accent
+    for shade in WHEEL:
+        assert contrast_on_white(shade) < READABLE_ACCENT_CONTRAST
+        assert resolve_accent(shade, template_id) == shade
+
+
+@pytest.mark.parametrize("template_id", ["ats_clean", "ats_banner", "ats_standard"])
+def test_a_light_accent_reaches_the_page(template_id):
+    assert "#37c235" in _render_html(SAMPLE_RESUME, template_id, accent_color="#37c235")
+
+
+def test_the_picker_starts_on_the_templates_own_colour():
+    """The Studio's copy of these (TypePanel.tsx) had fallen behind: the newer
+    templates showed black."""
+    import pathlib
+    import re as _re
+    from app.services.pdf import TEMPLATE_DEFAULT_ACCENT
+    source = (pathlib.Path(__file__).parents[2] / "web/components/studio/controls/TypePanel.tsx").read_text("utf8")
+    table = source[source.index("TEMPLATE_DEFAULT_ACCENT"):source.index("};")]
+    assert dict(_re.findall(r'(\w+): "(#[0-9a-f]{6})"', table)) == TEMPLATE_DEFAULT_ACCENT
 
 
 def test_unknown_font_choice_falls_back_to_sans():

@@ -172,3 +172,18 @@ async def test_someone_elses_jd_is_a_404():
     # The query filters on the caller's id, so another user's JD reads as none.
     r = await _post_with_jd(None)
     assert r.status_code == 404
+
+
+@pytest.mark.parametrize("accent,warned", [
+    ("#37c235", True), ("#c1581f", True), ("#0b6e3a", False), (None, False),
+    ("#ffffff", False),  # can't be seen: the template's own is used, which reads
+])
+def test_a_light_accent_is_a_warning(accent, warned):
+    from app.services.ats_check import check_accent
+    assert [(f.id, f.level) for f in check_accent(accent, "ats_clean")] == ([("accent-light", "warning")] if warned else [])
+
+
+@pytest.mark.asyncio
+async def test_the_accent_warning_is_returned():
+    r, _ = await _post({"accent_color": "#37c235"})
+    assert "accent-light" in {f["id"] for f in r.json()["findings"]}
