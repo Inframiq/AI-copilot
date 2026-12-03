@@ -95,7 +95,7 @@ import { useLeaveWarning } from "@/lib/use-leave-warning";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { DegreeFullName } from "@/components/profile/DegreeFullName";
 import { MonthYearField } from "@/components/ui/MonthYearPicker";
-import { WorkProjects } from "@/components/profile/WorkProjects";
+import { ProjectsInJobs, WorkProjects } from "@/components/profile/WorkProjects";
 import { endsBeforeStart, tidyDate } from "@/lib/month-year";
 import { canonicalFor, findRepeat } from "@/lib/suggest/client";
 import { repeatedAt } from "@/lib/duplicates";
@@ -223,6 +223,8 @@ export default function ProfilePage() {
 
   // collapsed state per entry
   const [collapsedExp, setCollapsedExp] = useState<Record<string, boolean>>({});
+  // The project cards an upload filled in, inside jobs: shown open.
+  const [uploadedWork, setUploadedWork] = useState<ReadonlySet<string>>(new Set());
   const [collapsedProj, setCollapsedProj] = useState<Record<string, boolean>>({});
   const [collapsedEdu, setCollapsedEdu] = useState<Record<string, boolean>>({});
   const [collapsedCert, setCollapsedCert] = useState<Record<string, boolean>>({});
@@ -603,6 +605,7 @@ export default function ProfilePage() {
       setHeadline(newHeadline);
       setSkills(newSkills);
       setExperiences(newExperiences);
+      setUploadedWork(new Set(newExperiences.flatMap(e => (e.workProjects ?? []).map(p => p.id))));
       setProjects(newProjects);
       setEducation(newEducation);
       setCertifications(newCertifications);
@@ -1011,6 +1014,7 @@ export default function ProfilePage() {
                           <WorkProjects
                             entryId={exp.id}
                             projects={exp.workProjects ?? []}
+                            startOpen={uploadedWork}
                             onChange={workProjects => setExperiences(prev => prev.map(e => e.id === exp.id ? { ...e, workProjects } : e))}
                           />
                         </div>
@@ -1041,11 +1045,17 @@ export default function ProfilePage() {
                 ? "Since you may not have work experience yet, this is often the most important section on your resume."
                 : "Personal, open-source, or side projects worth showing alongside your work experience."}
             </p>
+            <ProjectsInJobs
+              experiences={experiences}
+              onShow={id => setCollapsedExp(prev => ({ ...prev, [id]: false }))}
+            />
             {projects.length === 0 ? (
               <button type="button" onClick={addProj}
                 className="w-full py-xl flex flex-col items-center gap-sm rounded-xl border-2 border-dashed border-outline-variant/40 hover:border-primary/40 hover:bg-surface-container/30 transition-all text-on-surface-variant/60 hover:text-primary">
                 <Plus size={24} weight="bold" />
-                <span className="text-label-sm">Add your first project</span>
+                <span className="text-label-sm">
+                  {experiences.some(e => e.workProjects?.length) ? "Add a project outside your jobs" : "Add your first project"}
+                </span>
               </button>
             ) : (
               <div className="grid grid-cols-2 gap-sm sm:gap-md">

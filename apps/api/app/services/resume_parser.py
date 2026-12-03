@@ -15,7 +15,7 @@ from app.services.resume_layout import (
 )
 from app.services.resume_repair import (
     drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph, skill_groups,
-    left_out_project_names, left_out_project_subtitles,
+    left_out_project_names, left_out_project_subtitles, technologies_stay_together,
 )
 from app.services.tailoring import _looks_like_a_skill
 # PDF text extraction lives apart so the sandbox can load it without the app
@@ -673,6 +673,7 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
     # What the page settles about what was read (resume_repair).
     left_out_project_names(layout, data)
     left_out_project_subtitles(layout, data)
+    technologies_stay_together(layout)
     fix_dates(layout)
     fix_location(layout, data)
     fix_grades(layout, data)

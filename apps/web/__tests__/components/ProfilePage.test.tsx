@@ -158,6 +158,59 @@ describe("My Profile — resume re-parse & unsaved-changes guard", () => {
     expect(screen.getByPlaceholderText(/Magna Cum Laude/)).toHaveValue("Dean's List");
   });
 
+  it("shows a job's uploaded projects open, and says in Projects where they are", async () => {
+    const project = (name: string, bullets: string[]) => ({ name, role: "Security Analyst", bullets });
+    (apiClient.readResumeFile as ReturnType<typeof vi.fn>).mockResolvedValue({
+      title: "Jane's Resume", unplaced: [],
+      content: {
+        contact: { name: "Jane" }, skills: [], education: [], projects: [],
+        experience: [
+          { company: "Examplecorp", title: "Security Engineer", start: "Jul 2021", end: "Present", bullets: [],
+            projects: [project("Store Security", ["Examined extensions.", "Wrote rules."]), project("Malware Lab", ["Ran samples."])] },
+          { company: "Othercorp", title: "Analyst", start: "Jan 2020", end: "Jun 2021", bullets: ["Did work."], projects: [] },
+        ],
+      },
+    });
+    renderPage();
+    await screen.findByText("Jane's Resume");
+    expect(screen.queryByText("Listed under Experience:")).toBeNull();
+    await userEvent.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"][accept=".pdf"]')!,
+      new File(["%PDF"], "new.pdf", { type: "application/pdf" }),
+    );
+
+    // Both cards open, each with its points and how many it has.
+    const first = await screen.findByRole("button", { name: /Store Security · Security Analyst.*2 points/ });
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /Malware Lab · Security Analyst.*1 point$/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByDisplayValue(/Examined extensions\./)).toBeInTheDocument();
+    await userEvent.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+
+    // The Projects section names the job they're under, and goes there.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const links = screen.getAllByRole("button", { name: /· \d+ projects?$/ });
+    expect(links.map((l) => l.textContent)).toEqual(["Examplecorp · 2 projects"]);
+    await userEvent.click(links[0]);
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+    expect((scrolled.mock.contexts[0] as Element).id).toMatch(/^exp-projects-/);
+  });
+
+  it("keeps a saved profile's filled project cards folded", async () => {
+    getCareerProfile.mockResolvedValue({
+      ...withMasterResume,
+      experience: [{
+        id: "e1", type: "full-time", company: "Examplecorp", title: "Engineer", location: "", start: "Jul 2021", end: "", current: true,
+        responsibilities: "", achievements: "", projects: "", impact: "",
+        workProjects: [{ id: "p1", client: "", name: "Store Security", role: "", domain: "", start: "", end: "", techStack: "", responsibilities: "• One.", achievements: "", impact: "" }],
+      }],
+    });
+    renderPage();
+    expect(await screen.findByRole("button", { name: /Store Security.*1 point/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Examplecorp · 1 project" })).toBeInTheDocument();
+  });
+
   it("stores a Replace only with Save Profile; leaving unsaved keeps the old résumé", async () => {
     (apiClient.readResumeFile as ReturnType<typeof vi.fn>).mockResolvedValue({
       title: "Jane Parsed's Resume",
@@ -842,8 +895,12 @@ describe("My Profile — projects inside a role", () => {
     getCareerProfile.mockResolvedValue(profile([role()]));
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Add project" }));
-    await userEvent.type(screen.getByLabelText("Client"), "Barclays");
-    await userEvent.type(screen.getByLabelText("Responsibilities"), "Led the payments module");
+    // Pasted: each key typed redraws the whole page, seconds of it here.
+    // PointsTextarea's own tests type.
+    await userEvent.click(screen.getByLabelText("Client"));
+    await userEvent.paste("Barclays");
+    await userEvent.click(screen.getByLabelText("Responsibilities"));
+    await userEvent.paste("Led the payments module");
     await userEvent.click(screen.getByRole("button", { name: /save profile/i }));
     await waitFor(() => expect(upsertCareerProfile).toHaveBeenCalled());
     expect(upsertCareerProfile.mock.calls[0][0].experience[0].workProjects).toEqual([

@@ -5,6 +5,7 @@ Every résumé here is made up, shaped like ones that came back wrong
 a college's city as an address, a date left open as "Present".
 """
 import json
+import re
 import time
 from unittest.mock import AsyncMock, MagicMock
 
@@ -195,6 +196,56 @@ async def test_a_projects_overview_and_achievements_stay_with_the_project():
     again = await _parse(_projects_resume(), **{**_projects_read(), "achievements": [
         f"Cut review time on platform {n} by writing reusable signatures." for n in (1, 2)]})
     assert again["achievements"] == [] and again["experience"] == result["experience"]
+
+
+@pytest.mark.asyncio
+async def test_the_first_technology_is_not_the_projects_domain():
+    read = _projects_read()
+    read["experience"][0]["projects"][0] |= {"domain": "YARA", "tech_stack": "Burp Suite 1"}
+    read["experience"][0]["projects"][1] |= {"client": "YARA", "tech_stack": None}
+    first, second = (await _parse(_projects_resume(), **read))["experience"][0]["projects"]
+    assert first["domain"] is None and first["tech_stack"] == "YARA, Burp Suite 1"
+    assert second["client"] is None and second["tech_stack"] == "YARA, Burp Suite 2"
+    # Printed after the points, or wrapped onto a second line.
+    moved = _projects_resume().replace("Environment: YARA, Burp Suite 1", "Duties").replace(
+        "Project 2:", "Environment: YARA, Burp Suite 1, Wireshark,\nKali Linux\nProject 2:")
+    first = (await _parse(moved, **read))["experience"][0]["projects"][0]
+    assert first["domain"] is None and first["tech_stack"] == "YARA, Burp Suite 1, Wireshark, Kali Linux"
+
+
+@pytest.mark.asyncio
+async def test_blank_lines_do_not_hide_a_projects_header():
+    # Printed as many PDFs read: "Project 1:" far above its first point.
+    text = re.sub(r"\n(Role|Environment|Project Overview|Protected|Roles)", r"\n\n \n\1", _projects_resume())
+    read = _projects_read()
+    read["experience"][0]["projects"][0] |= {"domain": "YARA", "tech_stack": "Burp Suite 1"}
+    result = await _parse(text, **read)
+    first = result["experience"][0]["projects"][0]
+    assert first["domain"] is None and first["tech_stack"] == "YARA, Burp Suite 1"
+    plain = (await _parse(_projects_resume(), **read))["experience"]
+    assert result["experience"] == plain and result["unplaced"] == []
+
+
+@pytest.mark.asyncio
+async def test_a_moved_technology_is_never_lost():
+    # The model read more technologies than the line found prints.
+    read = _projects_read()
+    read["experience"][0]["projects"][0] |= {"domain": "YARA", "tech_stack": "Burp Suite 1, Ghidra"}
+    first = (await _parse(_projects_resume(), **read))["experience"][0]["projects"][0]
+    assert first["domain"] is None and first["tech_stack"] == "YARA, Burp Suite 1, Ghidra"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("printed", ["Domain: YARA", "Store Security | YARA"])
+async def test_a_domain_the_page_prints_stays(printed):
+    read = _projects_read()
+    read["experience"][0]["projects"][0] |= {"domain": "YARA", "tech_stack": "Burp Suite 1"}
+    text = _projects_resume().replace("Role: Security Analyst", f"Role: Security Analyst\n{printed}", 1)
+    first = (await _parse(text, **read))["experience"][0]["projects"][0]
+    assert first["domain"] == "YARA" and first["tech_stack"] == "Burp Suite 1"
+    # And one no technologies line prints is left as read.
+    read["experience"][0]["projects"][0]["domain"] = "Banking"
+    assert (await _parse(text, **read))["experience"][0]["projects"][0]["domain"] == "Banking"
 
 
 @pytest.mark.asyncio

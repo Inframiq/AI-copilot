@@ -3,14 +3,62 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, CaretDown, Plus, Trash } from "@phosphor-icons/react";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { MonthYearField } from "@/components/ui/MonthYearPicker";
-import { blankWorkProject, workToResumeProject, type WorkProjectEntry } from "@/lib/career-profile-client";
-import { projectLine } from "@/lib/work-projects";
+import { blankWorkProject, workToResumeProject, type ExperienceEntry, type WorkProjectEntry } from "@/lib/career-profile-client";
+import { allRolePoints, projectLine } from "@/lib/work-projects";
 import { inputCls } from "./ProfileFormParts";
 import { PointsTextarea } from "./PointsTextarea";
 
 const iconBtn =
   "w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 const labelCls = "text-caption text-on-surface-variant";
+
+const workProjectsId = (entryId: string) => `exp-projects-${entryId}`;
+
+/**
+ * Under the Projects heading: the projects kept inside jobs, which that
+ * section doesn't list. Work done for an employer is read into the job it
+ * was done at, and an empty Projects section looked like it was lost. Each
+ * link opens the job and goes to its projects.
+ */
+export function ProjectsInJobs({ experiences, onShow }: {
+  experiences: ExperienceEntry[];
+  onShow: (entryId: string) => void;
+}) {
+  const jobs = experiences
+    .map((e) => ({
+      id: e.id,
+      title: e.title?.trim(),
+      company: e.company?.trim(),
+      count: (e.workProjects ?? []).map(workToResumeProject).filter((p) => projectLine(p) || allRolePoints(p).length > 0).length,
+    }))
+    .filter((j) => j.count > 0);
+  if (jobs.length === 0) return null;
+  // The company names the job, unless two jobs share it.
+  const name = (j: (typeof jobs)[number]) => {
+    const shared = jobs.filter((o) => o.company === j.company).length > 1;
+    return (shared ? [j.title, j.company].filter(Boolean).join(", ") : j.company || j.title) || "Untitled role";
+  };
+  const counted = (n: number) => `${n} ${n === 1 ? "project" : "projects"}`;
+  const go = (id: string) => {
+    onShow(id);
+    // After the job has opened.
+    requestAnimationFrame(() =>
+      document.getElementById(workProjectsId(id))?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-xs mb-md">
+      <span className="text-caption text-on-surface-variant">Listed under Experience:</span>
+      {jobs.map((j) => (
+        <button key={j.id} type="button" onClick={() => go(j.id)} aria-label={`${name(j)} · ${counted(j.count)}`}
+          className="max-w-full flex items-center px-sm py-xs rounded-full text-caption font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-colors">
+          {/* A long name gives way; the count always shows. */}
+          <span className="min-w-0 truncate">{name(j)}</span>
+          <span className="shrink-0 whitespace-pre"> · {counted(j.count)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * The projects inside one experience entry on the Profile: one card per
@@ -19,9 +67,11 @@ const labelCls = "text-caption text-on-surface-variant";
  * The Profile keeps all of it; a résumé prints the short line (client, or
  * else name · domain · role), the dates and the points.
  */
-export function WorkProjects({ entryId, projects, onChange }: {
+export function WorkProjects({ entryId, projects, startOpen, onChange }: {
   entryId: string;
   projects: WorkProjectEntry[];
+  /** Cards that start open: an upload's, so what was read is in view. */
+  startOpen?: ReadonlySet<string>;
   onChange: (projects: WorkProjectEntry[]) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -39,7 +89,7 @@ export function WorkProjects({ entryId, projects, onChange }: {
   };
 
   return (
-    <div className="flex flex-col gap-sm">
+    <div id={workProjectsId(entryId)} className="flex flex-col gap-sm scroll-mt-[72px]">
       <div className="flex items-baseline justify-between gap-sm">
         <span className="text-label-sm text-on-surface-variant/90 font-semibold">Projects</span>
         <span className="text-caption text-on-surface-variant text-right">
@@ -49,8 +99,10 @@ export function WorkProjects({ entryId, projects, onChange }: {
       {projects.map((p, i) => {
         const id = `${entryId}-project-${p.id}`;
         // A new card opens; a filled one starts folded to its line.
-        const expanded = open[p.id] ?? !projectLine(workToResumeProject(p));
-        const line = projectLine(workToResumeProject(p));
+        const asResume = workToResumeProject(p);
+        const line = projectLine(asResume);
+        const expanded = open[p.id] ?? (startOpen?.has(p.id) || !line);
+        const points = asResume.bullets.length;
         return (
           <div key={p.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-low/40">
             <div className="flex items-center gap-xs px-sm py-xs">
@@ -58,7 +110,12 @@ export function WorkProjects({ entryId, projects, onChange }: {
                 aria-expanded={expanded} aria-controls={`${id}-body`}
                 className="flex-1 min-w-0 flex items-center gap-xs text-left py-xs">
                 <CaretDown size={14} className={`shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`} />
-                <span className="truncate text-label-sm font-semibold text-on-surface">{line || `Project ${i + 1}`}</span>
+                <span className="min-w-0 flex flex-col">
+                  <span className="truncate text-label-sm font-semibold text-on-surface">{line || `Project ${i + 1}`}</span>
+                  {points > 0 && (
+                    <span className="text-caption text-on-surface-variant">{points} {points === 1 ? "point" : "points"}</span>
+                  )}
+                </span>
                 {(p.start || p.end) && (
                   <span className="shrink-0 text-caption text-on-surface-variant">
                     {p.start && p.start === p.end ? p.start : <>{p.start}{p.start ? " – " : ""}{p.end || (p.start ? "Present" : "")}</>}

@@ -223,6 +223,85 @@ def left_out_project_subtitles(layout: Layout, data: dict) -> None:
         entry.data["name"] = f"{name} - {line}"
 
 
+# ── A project's technologies ─────────────────────────────────────────────────
+
+_TECH_LABEL = re.compile(
+    r"^(?:(?:technical |project |development |working )?environments?(?: (?:used|details))?|"
+    r"(?:tools?|technolog(?:y|ies)|tech|technical|software)(?: ?(?:&|and|,|/) ?(?:tools?|technolog(?:y|ies)|software))?"
+    r"(?: (?:stack|used|environment|skills))?|platforms?|skills? used)\s*[:\-–]\s*(?P<rest>.*)$", re.I)
+_DOMAIN_LABEL = re.compile(r"\b(?:domain|industry|sector|vertical|client|customer)\b[^:]{0,20}:\s*(?P<rest>.+)$", re.I)
+_CELLS = re.compile(r"\s*[|•·;]\s*|\s+[-–—]\s+|\s{3,}|\t")
+
+
+def _tech_line(layout: Layout, block: range) -> str | None:
+    """The technologies a project's lines print, joined where they wrap."""
+    for i in block:
+        label = _TECH_LABEL.match(LIST_MARK.sub("", layout.lines[i]))
+        if not label:
+            continue
+        first = i if label["rest"].strip() else next((k for k in range(i + 1, min(i + 4, block.stop)) if layout.lines[k]), None)
+        point = layout.point_at.get(first) if first is not None else None
+        if point is None:
+            return label["rest"].strip() or None
+        text, last = point.text, point.last
+        while text.endswith(",") and last + 1 < block.stop and (below := layout.point_at.get(last + 1)):
+            if below.marked or LABELLED.match(below.text):
+                break
+            text, last = f"{text} {below.text}", below.last
+        whole = _TECH_LABEL.match(text) if first == i else None
+        return (whole["rest"] if whole else text).strip() or None
+    return None
+
+
+def technologies_stay_together(layout: Layout) -> None:
+    """The first name on a project's "Environment:" line isn't its domain or
+    client: "Environment: Chrome Web Store, SAST, DAST" came back as work in
+    the domain "Chrome Web Store", and printed as such. The technologies read
+    as the line prints them. A domain the page prints as one stays."""
+    for entry in layout.entries:
+        project = entry.data
+        if entry.kind != "job_project" or entry.header is None:
+            continue
+        lifted = [k for k in ("domain", "client") if isinstance(project.get(k), str) and project[k].strip()]
+        if not lifted:
+            continue
+        # Its lines: to the next entry's header, or the next section.
+        stop = min([h for h in layout.headers if h > entry.header] + [len(layout.lines)])
+        section = layout.section_at(entry.header)[1]
+        stop = next((i for i in range(entry.header, stop) if layout.section_at(i)[1] > max(section, entry.header)), stop)
+        tech = _tech_line(layout, range(entry.header, stop))
+        if not tech:
+            continue
+        items = {padded(t) for t in re.split(r"[,;|/]", tech)}
+        for key in lifted:
+            value = padded(project[key])
+            if value not in items or _printed_as_its_own(layout, value, entry.header, stop):
+                continue
+            lifted_value, project[key] = project[key].strip(), None
+            read = project.get("tech_stack")
+            read = read.strip() if isinstance(read, str) else ""
+            if padded(read) in padded(tech):
+                project["tech_stack"] = plain_text(tech).strip(" .,;")
+            elif value not in padded(read):
+                # Read with more than the line found: never less than both.
+                project["tech_stack"] = f"{lifted_value}, {read}"
+
+
+def _printed_as_its_own(layout: Layout, value: str, header: int, stop: int) -> bool:
+    """Whether the page prints *value* as a domain or a client: labelled so,
+    or alone in a cell of the project's heading ("Barclays | Banking")."""
+    for i, line in enumerate(layout.lines):
+        if value not in layout.padded[i]:
+            continue
+        label = _DOMAIN_LABEL.search(line)
+        if label and value in padded(label["rest"]):
+            return True
+        if max(0, header - 2) <= i < stop and len(line) <= 300 and not _TECH_LABEL.match(LIST_MARK.sub("", line)):
+            if any(padded(cell) == value for cell in _CELLS.split(LIST_MARK.sub("", line))):
+                return True
+    return False
+
+
 # ── How the skills are grouped ───────────────────────────────────────────────
 
 _GROUP_LINE = re.compile(r"^(?P<name>[^\W\d_][^:,;]{0,48}?)\s*:\s*(?P<rest>\S.*)$")

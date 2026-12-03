@@ -429,8 +429,14 @@ class Layout:
 
     def _header_above(self, first: int, entry: Entry, own: set[int], owner_at: dict) -> int | None:
         found = None
-        # A few lines up: a blank line, a tech line or a date may sit between.
-        for i in range(first, max(-1, first - 12), -1):
+        # A few lines up: a tech line or a date may sit between. Blank lines
+        # aren't counted: a PDF can print one after every line ("Project 1:"
+        # stood fourteen above its points), up to a limit of their own.
+        printed = 0
+        for i in range(first, max(-1, first - 30), -1):
+            printed += bool(self.lines[i])
+            if printed > 12:
+                break
             other = owner_at.get(i)
             if other is not None and id(other) not in own:
                 break
