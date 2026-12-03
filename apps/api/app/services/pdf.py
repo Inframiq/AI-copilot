@@ -262,6 +262,17 @@ def _contact_sep(sep: str, index: int) -> Markup:
     return Markup(f'<span class="contact-sep" data-contact-sep="{int(index)}">{escape(body)}</span>')
 
 
+_BLANK = re.compile(r"<[^>]*>|[\s\u200b\ufeff]")
+
+
+def _printed(items: list | None) -> list[tuple[int, object]]:
+    """A list's items that print, each with its place in the list: a point
+    left empty prints no bullet and takes no space. The place is kept because
+    the Studio edits points by it (data-field)."""
+    return [(i, v) for i, v in enumerate(items or []) if v is not None and _BLANK.sub("", str(v))]
+
+
+_jinja_env.filters["printed"] = _printed
 _jinja_env.filters["list_sep"] = lambda items: _list_sep(items)
 _jinja_env.filters["contact_sep"] = _contact_sep
 

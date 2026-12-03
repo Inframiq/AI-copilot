@@ -105,7 +105,7 @@
 {%- endmacro %}
 
 {% macro bullets(base, items, plain=false) -%}
-<table class="bullets">{% for b in items or [] %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ loop.index0 }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
+<table class="bullets">{% for i, b in items | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
 {%- endmacro %}
 
 {% macro dates(S, base, start, end) -%}
@@ -155,21 +155,24 @@
   {% call section(S, "experience") %}
   {% for job in experience_entries %}
     {% set base = "experience." ~ job._index %}
+    {# With no points the empty list still parts this entry from the next —
+       unless its projects do, and then it was only a gap above them. #}
+    {% set has_points = (job.bullets | printed) or not job.projects %}
     {% if S.layout == "sidebar" %}
       <div class="job">
         <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.title">{{ job.title }}</span> {{ dates(S, base, job.start, job.end) }}</div>
         <div class="job-company" style="{{ KEEP }}"><span data-field="{{ base }}.company">{{ job.company }}</span>{% if job.location %} &middot; <span data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</div>
-        {{ bullets(base, job.bullets) }}
+        {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
     {{- job_projects(job) }}
       </div>
     {% elif S.stacked %}
     {% if job.title %}<div class="{{ S.row }}" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span></div>{% endif %}
     <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if job.location %}, <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
-    {% if job.bullets %}{{ bullets(base, job.bullets, plain=true) }}{% endif %}
+    {% if job.bullets | printed %}{{ bullets(base, job.bullets, plain=true) }}{% endif %}
     {{- job_projects(job, plain=true) }}
     {% else %}
     <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
-    {{ bullets(base, job.bullets) }}
+    {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
     {{- job_projects(job) }}
     {% endif %}
   {% endfor %}
@@ -277,19 +280,21 @@
 
 {# ── One-line-per-item lists: certifications, awards, achievements… ──────── #}
 {% macro list_block(S, key, items) %}
-  {% if S.stacked and items and key == "certifications" and (items | map("string") | map("length") | max) <= 60 %}
+  {% set shown = items | printed %}
+  {% if S.stacked and shown and key == "certifications" and (shown | map(attribute=1) | map("string") | map("length") | max) <= 60 %}
   {# On one line; parted by a bar when one of them holds a comma of its own. #}
-  {{ line_block(S, key, items, items | list_sep) }}
-  {% elif items %}
-  {% call section(S, key) %}<ul class="{{ S.list_cls }}">{% for it in items %}<li data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</li>{% endfor %}</ul>{% endcall %}
+  {{ line_block(S, key, items, shown | map(attribute=1) | list | list_sep) }}
+  {% elif shown %}
+  {% call section(S, key) %}<ul class="{{ S.list_cls }}">{% for i, it in shown %}<li data-field="{{ key }}.{{ i }}">{{ it }}</li>{% endfor %}</ul>{% endcall %}
   {% endif %}
 {% endmacro %}
 
 {# ── Comma lines: interests, coursework ──────────────────────────────────── #}
 {% macro line_block(S, key, items, join=", ") %}
-  {% if items %}
-  {% call section(S, key) %}{% if S.layout == "sidebar" %}{% for it in items %}<span data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}
-  <div class="{{ S.line_cls or S.skills_cls }}">{% for it in items %}<span data-field="{{ key }}.{{ loop.index0 }}">{{ it }}</span>{% if not loop.last %}{{ join }}{% endif %}{% endfor %}</div>
+  {% set shown = items | printed %}
+  {% if shown %}
+  {% call section(S, key) %}{% if S.layout == "sidebar" %}{% for i, it in shown %}<span data-field="{{ key }}.{{ i }}">{{ it }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}
+  <div class="{{ S.line_cls or S.skills_cls }}">{% for i, it in shown %}<span data-field="{{ key }}.{{ i }}">{{ it }}</span>{% if not loop.last %}{{ join }}{% endif %}{% endfor %}</div>
   {% endif %}{% endcall %}
   {% endif %}
 {% endmacro %}

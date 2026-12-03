@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { MonthYearField } from "@/components/ui/MonthYearPicker";
+import { isBlankText } from "@/lib/field-path";
 import { JobProjects } from "./JobProjects";
 import { useResumeStore } from "@/stores/resume-store";
 import { sameCompany } from "@/lib/career-profile-client";
@@ -161,6 +162,15 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                     ...updated[i],
                     bullets: e.target.value.split("\n"),
                   };
+                  updateContent({ experience: updated });
+                }}
+                // Blank lines go on leaving the box, not while typing: Enter
+                // makes one on the way to the next point.
+                onBlur={() => {
+                  const kept = job.bullets.filter((b) => !isBlankText(b));
+                  if (kept.length === job.bullets.length) return;
+                  const updated = [...content.experience];
+                  updated[i] = { ...updated[i], bullets: kept };
                   updateContent({ experience: updated });
                 }}
                 rows={4}

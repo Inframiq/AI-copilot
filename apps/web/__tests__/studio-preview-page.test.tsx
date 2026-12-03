@@ -107,6 +107,30 @@ describe("Studio preview page", () => {
     );
   });
 
+  it("removes a point emptied on the résumé, instead of leaving its bullet", async () => {
+    useResumeStore.setState({
+      content: {
+        contact: {}, summary: "", education: [], skills: [],
+        experience: [{ company: "Acme", title: "Engineer", start: "", end: "", bullets: ["One", "Two", "Three"] }],
+      },
+    } as never);
+    vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({
+      html: '<table class="bullets"><tr><td data-field="experience.0.bullets.1" data-field-rich>Two</td></tr></table>',
+    } as never);
+    const { container } = await renderPage();
+    const node = await waitFor(() => {
+      const el = container.querySelector("[data-canvas]")?.shadowRoot?.querySelector<HTMLElement>("[data-field]");
+      if (!el) throw new Error("not yet");
+      return el;
+    });
+    // What a browser leaves in an emptied editable line.
+    node.innerHTML = "<br>";
+    fireEvent.blur(node);
+    await waitFor(() =>
+      expect(useResumeStore.getState().content?.experience[0].bullets).toEqual(["One", "Three"]),
+    );
+  });
+
   it("exports through the existing PDF path", async () => {
     await renderPage();
     await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));

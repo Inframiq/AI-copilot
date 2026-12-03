@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readField, writeField } from "../lib/field-path";
+import { editField, isBlankText, readField, writeField } from "../lib/field-path";
 import type { ResumeContent } from "@career-copilot/types";
 
 const CONTENT = {
@@ -30,6 +30,45 @@ describe("readField", () => {
   });
   it("returns undefined for a malformed path", () => {
     expect(readField(CONTENT, "")).toBeUndefined();
+  });
+});
+
+describe("editField", () => {
+  const FULL = {
+    ...CONTENT,
+    experience: [{
+      ...CONTENT.experience[0],
+      projects: [{ name: "Hub", bullets: ["One", "Two"] }],
+    }],
+    awards: ["Spot Award", "Dean's List"],
+    languages: [{ name: "Hindi", level: "Native" }, { name: "English", level: "" }],
+  } as unknown as ResumeContent;
+
+  it("removes a point that was emptied, and leaves the others in order", () => {
+    expect(editField(FULL, "experience.0.bullets.0", "").experience[0].bullets).toEqual(["Second"]);
+    expect(editField(FULL, "experience.0.projects.0.bullets.1", "").experience[0].projects![0].bullets).toEqual(["One"]);
+    expect(editField(FULL, "awards.0", "").awards).toEqual(["Dean's List"]);
+    expect(editField(FULL, "languages.0.name", "").languages).toEqual([{ name: "English", level: "" }]);
+    expect(FULL.experience[0].bullets).toEqual(["First", "Second"]);
+  });
+  it.each([" ", "\u00a0", "\n", "\u200b", "<b></b>", "<b> </b>\u00a0"])("counts %j as emptied", (left) => {
+    expect(isBlankText(left)).toBe(true);
+    expect(editField(FULL, "experience.0.bullets.1", left).experience[0].bullets).toEqual(["First"]);
+  });
+  it("keeps a point with any text", () => {
+    expect(editField(FULL, "experience.0.bullets.1", "<b>x</b>").experience[0].bullets).toEqual(["First", "<b>x</b>"]);
+    expect(isBlankText("0")).toBe(false);
+  });
+  it("blanks a field that isn't in a list, and ignores a stale path", () => {
+    expect(editField(FULL, "summary", "\u00a0").summary).toBe("");
+    expect(editField(FULL, "experience.0.title", "").experience).toHaveLength(1);
+    expect(editField(FULL, "languages.0.level", "").languages![0]).toEqual({ name: "Hindi", level: "" });
+    expect(editField(FULL, "experience.0.bullets.9", "")).toEqual(FULL);
+    expect(editField(FULL, "experience.9.bullets.0", "")).toEqual(FULL);
+    expect(editField(FULL, "", "")).toEqual(FULL);
+  });
+  it("leaves a joined list to its own split", () => {
+    expect(editField(FULL, "skills", ["Go"]).skills).toEqual(["Go"]);
   });
 });
 

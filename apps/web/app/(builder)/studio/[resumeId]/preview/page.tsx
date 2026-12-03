@@ -9,7 +9,7 @@ import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { readField, writeField } from "@/lib/field-path";
+import { editField, readField, writeField } from "@/lib/field-path";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { writeSkillGroup } from "@/lib/skill-groups";
@@ -207,7 +207,7 @@ export default function StudioPreviewPage({
       if (!current) return;
       // writeField ignores a path that no longer resolves, so a stale
       // data-field from an earlier render cannot corrupt the résumé.
-      updateContent(writeSkillGroup(current, path, value) ?? writeField(current, path, value));
+      updateContent(writeSkillGroup(current, path, value) ?? editField(current, path, value));
     },
     [updateContent],
   );

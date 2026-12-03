@@ -61,6 +61,16 @@ describe("projects inside a role in the Builder", () => {
     expect(screen.getByText("Barclays")).toBeInTheDocument();
   });
 
+  it("drops the blank lines of a role's points on leaving the box", async () => {
+    useResumeStore.setState({ content: content([role({ bullets: ["One", "", "Two"] })]) } as never);
+    renderSection();
+    const box = screen.getByDisplayValue(/One/);
+    await userEvent.click(box);
+    expect(experience()[0].bullets).toEqual(["One", "", "Two"]);
+    await userEvent.tab();
+    expect(experience()[0].bullets).toEqual(["One", "Two"]);
+  });
+
   it("moves and removes them", async () => {
     useResumeStore.setState({ content: content([role({ projects: [BARCLAYS, { name: "Order Tracker", bullets: [] }] })]) } as never);
     renderSection();

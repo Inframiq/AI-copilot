@@ -37,6 +37,30 @@ export function readField(content: ResumeContent, path: string): string | undefi
   return typeof node === "string" ? node : undefined;
 }
 
+/** Nothing a résumé would print: no text once tags and spaces — a no-break
+ *  or zero-width one, as an emptied editable line leaves — are gone. */
+export function isBlankText(value: string): boolean {
+  return value.replace(/<[^>]*>/g, "").replace(/[\s\u200b\ufeff]/g, "") === "";
+}
+
+/**
+ * An edit made on the résumé itself. Emptying a point (or any item of a
+ * list, such as an award or a language) removes it: kept as an empty string
+ * it still printed its bullet and its space. Any other field emptied is "".
+ */
+export function editField(content: ResumeContent, path: string, value: string | string[]): ResumeContent {
+  if (typeof value !== "string" || !isBlankText(value)) return writeField(content, path, value);
+  const keys = segments(path);
+  // A language is its name and level; with no name there's nothing to print.
+  if (keys[0] === "languages" && keys[2] === "name") keys.pop();
+  const index = Number(keys.pop());
+  let list: unknown = content;
+  for (const key of keys) list = get(list, key);
+  if (!Array.isArray(list) || !Number.isInteger(index) || list[index] === undefined) return writeField(content, path, "");
+  const rest = list.filter((_, i) => i !== index);
+  return writeField(content, keys.join("."), rest as string[]);
+}
+
 export function writeField(
   content: ResumeContent,
   path: string,
