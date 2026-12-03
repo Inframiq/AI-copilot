@@ -7,7 +7,7 @@
   /* @page margin applies uniformly to every page — body margin: 0 so
      page 2+ also gets proper whitespace, not just the first page. */
   @page { size: {{ page_size }}; margin: 0.5in; }
-  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; }
+  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; overflow-wrap: anywhere; }
   /* No justify-content / float / right-aligned cell — .header-main takes
      flex:1 and stays in normal flow, so every piece of header TEXT is
      emitted in DOM order; only the photo (a bare <img>, no text content
@@ -80,7 +80,7 @@
   ('contact.github', contact.github | url_link(contact.github_label, 'contact.github')),
   ('contact.website', contact.website | url_link(contact.website_label, 'contact.website'))
 ] %}
-      {% for path, value in contact_parts if value %}{% if not loop.first %}{{ " | " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}">{{ value }}</span>{% endfor %}
+      {% for path, value in contact_parts if value %}{% if not loop.first %}{{ " | " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}
     </div>
   </div>
   {% if contact.photo_url %}<img class="photo" src="{{ contact.photo_url }}">{% endif %}

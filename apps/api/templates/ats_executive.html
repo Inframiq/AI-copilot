@@ -7,7 +7,7 @@
   /* @page margin applies uniformly to every page — body margin: 0 so
      page 2+ also gets proper whitespace, not just the first page. */
   @page { size: {{ page_size }}; margin: 0.6in; }
-  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; margin: 0; color: #14171a; }
+  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; margin: 0; overflow-wrap: anywhere; color: #14171a; }
 
   /* A centred masthead: the one place this template spends its space. The
      name is letterspaced wide and sits between two rules of different
@@ -69,7 +69,7 @@
     ('contact.github', contact.github | url_link(contact.github_label, 'contact.github')),
   ('contact.website', contact.website | url_link(contact.website_label, 'contact.website'))
   ] %}
-  <div class="contact">{% for path, value in contact_parts if value %}{% if not loop.first %}{{ " &nbsp;·&nbsp; " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}">{{ value }}</span>{% endfor %}</div>
+  <div class="contact">{% for path, value in contact_parts if value %}{% if not loop.first %}{{ " &nbsp;·&nbsp; " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}</div>
 </div>
 <div class="rule-under"></div>
 

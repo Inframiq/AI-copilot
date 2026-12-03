@@ -62,8 +62,12 @@ function flowBlocks(root: ShadowRoot, originTop: number, scale: number): FlowBlo
   return blocks;
 }
 
+// overflow-wrap: the browser's own style for editable text is "break-word",
+// which overrides the template's "anywhere" and lets a list's table grow to a
+// long word, pushing every point of the list past the margin.
 const AFFORDANCE_CSS = `
 [data-field] {
+  overflow-wrap: anywhere;
   cursor: text;
   border-radius: 3px;
   transition: background-color 120ms ease, box-shadow 120ms ease;

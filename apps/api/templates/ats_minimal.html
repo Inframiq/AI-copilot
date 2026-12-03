@@ -7,7 +7,7 @@
   /* @page margin applies uniformly to every page — body margin: 0 so
      page 2+ also gets proper whitespace, not just the first page. */
   @page { size: {{ page_size }}; margin: 0.5in; }
-  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; }
+  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; overflow-wrap: anywhere; }
   .name { text-transform: uppercase; font-size: {{ heading_size(18, 18) }}pt; font-weight: 800; text-align: center; letter-spacing: 0.04em; margin: 0 0 3px; color: #1a1a1a; line-height: 1.1; }
   .contact-line { font-size: {{ body_size(10) }}pt; text-align: center; color: #444; margin-bottom: 6px; }
   hr { border: none; border-top: 1.5pt solid #333; margin: 4px 0 6px; }
@@ -73,7 +73,7 @@
     ('contact.github', contact.github | url_link(contact.github_label, 'contact.github')),
   ('contact.website', contact.website | url_link(contact.website_label, 'contact.website'))
   ] %}
-  {% for path, value in contact_parts if value %}{% if not loop.first %}{{ " • " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}">{{ value }}</span>{% endfor %}
+  {% for path, value in contact_parts if value %}{% if not loop.first %}{{ " • " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}
 </div>
 <hr>
 

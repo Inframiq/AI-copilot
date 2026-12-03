@@ -82,6 +82,14 @@ describe("ResumeCanvas", () => {
     expect(style?.textContent).toContain("[data-field]:hover");
   });
 
+  // The browser gives editable text "break-word", which beats the template's
+  // inherited rule and lets one long word widen the whole list of points.
+  it("wraps a long word in a point being edited", () => {
+    const { container } = render(<ResumeCanvas html={HTML} editable onEdit={() => {}} />);
+    const style = shadow(container).querySelector("style[data-studio-affordance]");
+    expect(style!.textContent).toMatch(/\[data-field\] \{[^}]*overflow-wrap: anywhere;/);
+  });
+
   it("adds no affordance styling in preview mode", () => {
     const { container } = render(<ResumeCanvas html={HTML} editable={false} onEdit={() => {}} />);
     expect(shadow(container).querySelector("style[data-studio-affordance]")).toBeNull();

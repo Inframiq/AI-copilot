@@ -9,7 +9,7 @@
      (Previously @page margin:0 with manual .header/.body padding left
      every overflow page's content flush to the paper's top edge.) */
   @page { size: {{ page_size }}; margin: 0.5in; }
-  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; }
+  body { font-family: {{ font_family }}; font-size: {{ body_size(11) }}pt; line-height: {{ line_spacing }}; color: #1a1a1a; margin: 0; overflow-wrap: anywhere; }
   /* flex:start + gap, never justify-content/float — the text block stays in
      normal flow (DOM order preserved for ATS extraction); only the photo,
      a bare <img>, sits beside it. */
@@ -96,7 +96,7 @@
   ('contact.github', contact.github | url_link(contact.github_label, 'contact.github')),
   ('contact.website', contact.website | url_link(contact.website_label, 'contact.website'))
 ] %}
-    <div class="contact-line">{% for path, value in contact_parts if value %}{% if not loop.first %}{{ "  ·  " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}">{{ value }}</span>{% endfor %}</div>
+    <div class="contact-line">{% for path, value in contact_parts if value %}{% if not loop.first %}{{ "  ·  " | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}</div>
   </div>
 </div>
 

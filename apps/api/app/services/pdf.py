@@ -295,7 +295,21 @@ def complete_order(saved: list | None, usual: list[str]) -> list[str]:
 
 _AWARDS = ("awards", "achievements")
 
+
+# More characters than a line of any template holds at its largest text.
+_CONTACT_WHOLE = 80
+
+
+def _contact_wrap(value: object) -> Markup:
+    """The style that lets one contact item wrap. Contact items are kept whole
+    (a link on two lines reaches a parser as two broken pieces), but one longer
+    than a line has nowhere to go but past the margin."""
+    text = re.sub(r"<[^>]*>", "", str(value or ""))
+    return Markup(' style="white-space: normal"' if len(text) > _CONTACT_WHOLE else "")
+
+
 _jinja_env.filters["complete_order"] = complete_order
+_jinja_env.filters["contact_wrap"] = _contact_wrap
 _jinja_env.filters["printed"] = printed_items
 _jinja_env.filters["list_sep"] = lambda items: _list_sep(items)
 _jinja_env.filters["contact_sep"] = _contact_sep
