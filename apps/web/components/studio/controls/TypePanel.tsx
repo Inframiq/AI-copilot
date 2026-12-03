@@ -1,9 +1,10 @@
 "use client";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { Check } from "@phosphor-icons/react";
 import { useResumeStore } from "@/stores/resume-store";
 import { RESUME_FONT_STACKS, ensureResumeFonts } from "@/lib/resume-fonts";
 import { accentReadsOnWhite } from "@/lib/accent-contrast";
+import { useAtRest } from "@/lib/use-at-rest";
 
 // Keys must match FONT_STACKS in apps/api/app/services/pdf.py; each draws
 // with the font bundled for the PDF (lib/resume-fonts).
@@ -38,9 +39,20 @@ export const TEMPLATE_DEFAULT_ACCENT: Record<string, string> = {
 export function TypePanel() {
   const templateId = useResumeStore((s) => s.templateId);
   const fontChoice = useResumeStore((s) => s.fontChoice);
-  const accentColor = useResumeStore((s) => s.accentColor);
+  const resumeId = useResumeStore((s) => s.resumeId);
+  const savedAccent = useResumeStore((s) => s.accentColor);
   const setFontChoice = useResumeStore((s) => s.setFontChoice);
   const setAccentColor = useResumeStore((s) => s.setAccentColor);
+  // The picker reports every pixel of a drag, and each colour the résumé is
+  // given is a render on the server: it gets the one the picker stops on.
+  const applyAccent = useCallback(
+    (next: string | null) => {
+      // Never onto another résumé opened meanwhile.
+      if (useResumeStore.getState().resumeId === resumeId) setAccentColor(next);
+    },
+    [resumeId, setAccentColor],
+  );
+  const [accentColor, moveAccent, settleAccent] = useAtRest(savedAccent, applyAccent);
   // The specimens draw in the résumé's own fonts.
   useEffect(ensureResumeFonts, []);
   const tooLight = accentColor !== null && !accentReadsOnWhite(accentColor);
@@ -79,7 +91,8 @@ export function TypePanel() {
         aria-label="Accent color"
         type="color"
         value={accentColor ?? TEMPLATE_DEFAULT_ACCENT[templateId] ?? "#111111"}
-        onChange={(e) => setAccentColor(e.target.value)}
+        onChange={(e) => moveAccent(e.target.value)}
+        onBlur={settleAccent}
         className="h-8 w-8 cursor-pointer rounded-md border border-outline-variant/40 bg-transparent p-0"
       />
     </label>
