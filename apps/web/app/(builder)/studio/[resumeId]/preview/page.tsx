@@ -9,7 +9,7 @@ import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { editField, readField, writeField } from "@/lib/field-path";
+import { editEntryField, readField, removeEntry, restoreEntry, writeField, type RemovedEntry } from "@/lib/field-path";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { writeSkillGroup } from "@/lib/skill-groups";
@@ -28,6 +28,9 @@ import { NextSteps } from "@/components/studio/NextSteps";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";
 import { confirmLeave, releaseLeaveWarning, useLeaveWarning } from "@/lib/use-leave-warning";
+
+const UNDO_MS = 10_000;
+const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Project", education: "Education entry" };
 
 const DRAFT_LEAVE = "This tailored résumé isn't saved. Leave without saving? Save to JD keeps it with the job.";
 
@@ -201,13 +204,47 @@ export default function StudioPreviewPage({
     enabled: !!content && mode === "ats",
   });
 
+  // The job, project or degree last taken off, for Undo; the timer is the
+  // notice's, so a later one is never cut short by an earlier.
+  const [removed, setRemoved] = useState<RemovedEntry | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [removed]);
+
+  const handleRemoveEntry = useCallback(
+    (path: string) => {
+      const current = useResumeStore.getState().content;
+      if (!current) return;
+      const result = removeEntry(current, path);
+      if (!result.removed) return;
+      updateContent(result.content);
+      setRemoved(result.removed);
+    },
+    [updateContent],
+  );
+
+  function handleUndoRemove() {
+    const current = useResumeStore.getState().content;
+    if (current && removed) updateContent(restoreEntry(current, removed));
+    setRemoved(null);
+  }
+
   const handleEdit = useCallback(
     (path: string, value: string | string[]) => {
       const current = useResumeStore.getState().content;
       if (!current) return;
       // writeField ignores a path that no longer resolves, so a stale
       // data-field from an earlier render cannot corrupt the résumé.
-      updateContent(writeSkillGroup(current, path, value) ?? editField(current, path, value));
+      const skills = writeSkillGroup(current, path, value);
+      if (skills) {
+        updateContent(skills);
+        return;
+      }
+      const result = editEntryField(current, path, value);
+      updateContent(result.content);
+      if (result.removed) setRemoved(result.removed);
     },
     [updateContent],
   );
@@ -382,6 +419,7 @@ export default function StudioPreviewPage({
         onEdit={handleEdit}
         onEditLink={setEditingLink}
         onEditDate={setEditingDate}
+        onRemoveEntry={handleRemoveEntry}
         pageCount={pages}
         onPageCount={setPages}
       />
@@ -470,6 +508,21 @@ export default function StudioPreviewPage({
           className="flex shrink-0 items-center gap-xs border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
         >
           KripaX wrote the missing professional summary ({WRITE_SUMMARY_CREDITS} credits). Check it, then export.
+        </p>
+      )}
+      {removed && mode === "edit" && (
+        <p
+          role="status"
+          className="flex shrink-0 items-center gap-sm border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
+        >
+          {REMOVED_LABEL[removed.path.split(".").at(-2) ?? ""] ?? "Entry"} removed.
+          <button
+            type="button"
+            onClick={handleUndoRemove}
+            className={`rounded-sm font-semibold text-primary hover:underline ${FOCUS_RING}`}
+          >
+            Undo
+          </button>
         </p>
       )}
       {exportError && (

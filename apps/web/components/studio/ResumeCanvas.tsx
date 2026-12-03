@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { sanitizeInline } from "@/lib/rich-text";
 import { pageGeometry, pageStarts, type FlowBlock } from "@/lib/page-geometry";
 import { scopeBodyToHost } from "@/lib/shadow-document";
+import { entryPath } from "@/lib/field-path";
 import { ensureResumeFonts } from "@/lib/resume-fonts";
 import { hideLineEndSeparators } from "@/lib/contact-separators";
 
@@ -155,10 +156,60 @@ const AFFORDANCE_CSS = `
   background: rgba(59, 91, 219, 0.1);
   border-style: solid;
 }
+/* In the page's right margin, level with the entry's first line: above the
+   line it covered the entry before, and took the tap meant for it. */
+[data-studio-remove] {
+  position: absolute;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: rgb(186, 26, 26);
+  background: #fff;
+  border: 1px solid rgba(186, 26, 26, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+[data-studio-remove][data-on], [data-studio-remove]:focus-visible { opacity: 1; visibility: visible; }
+[data-studio-remove]:hover, [data-studio-remove]:focus-visible { outline: none; background: rgb(255, 237, 234); }
+[data-studio-remove] svg { width: 15px; height: 15px; }
+/* A phone shows the sheet at about half size. */
+@media (pointer: coarse) {
+  [data-studio-remove] { right: 2px; width: 44px; height: 44px; }
+  [data-studio-remove] svg { width: 24px; height: 24px; }
+  [data-studio-remove]::after { content: ""; position: absolute; inset: -20px 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-field], [data-link], [data-studio-add-links] > span { transition: none; }
+  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove] { transition: none; }
 }
 `;
+
+/** Phosphor's Trash, drawn here: the canvas is plain DOM, not React. */
+const TRASH_PATH =
+  "M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z";
+
+function trashIcon(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 256 256");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", TRASH_PATH);
+  svg.appendChild(path);
+  return svg;
+}
+
+/** How long the button stays once the pointer is in no entry: long enough to
+ *  cross the gap to it. */
+const REMOVE_LINGER_MS = 600;
 
 /** The links a project can carry, in the order the templates show them. A
  *  missing one has nothing in the document to click, so the canvas offers
@@ -230,6 +281,7 @@ export function ResumeCanvas({
   onPageCount,
   onEditLink,
   onEditDate,
+  onRemoveEntry,
 }: {
   html: string;
   editable: boolean;
@@ -242,6 +294,9 @@ export function ResumeCanvas({
    *  are picked, not typed, so they keep the one form durations and the
    *  templates read (lib/month-year). */
   onEditDate?: (date: DateTarget) => void;
+  /** Remove was chosen on a job, a project or a degree: its path in the
+   *  résumé ("education.1"). */
+  onRemoveEntry?: (path: string) => void;
   /** Pages to mark boundaries for. Measured here when not supplied. */
   pageCount?: number;
   /** How many pages the document currently takes, reported as it changes. */
@@ -492,6 +547,91 @@ export function ResumeCanvas({
       }
     }
 
+    // The entry being removed. Typing left in it must not be saved once it is
+    // gone: its path then belongs to the entry that followed it.
+    let removing: string | undefined;
+    if (editable && onRemoveEntry) {
+      const entries = new Map<string, HTMLElement[]>();
+      for (const node of nodes) {
+        const entry = entryPath(node.dataset.field ?? "");
+        if (entry) entries.set(entry, [...(entries.get(entry) ?? []), node]);
+      }
+      const buttons = new Map<string, HTMLButtonElement>();
+      for (const [entry, own] of entries) {
+        const named = own.find((n) => n.textContent?.trim()) ?? own[0];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-studio-remove", entry);
+        button.setAttribute("aria-label", `Remove ${named.textContent?.trim() || "entry"}`);
+        button.title = "Remove";
+        button.appendChild(trashIcon());
+        // Keeps the caret where it is, so pressing Remove isn't first an edit
+        // that reloads the page from under the click.
+        button.addEventListener("mousedown", (event) => {
+          const caret = (root.activeElement as HTMLElement | null)?.dataset?.field;
+          if (caret?.startsWith(`${entry}.`)) event.preventDefault();
+        });
+        button.addEventListener("click", (event) => {
+          event.preventDefault();
+          removing = entry;
+          onRemoveEntry(entry);
+        });
+        root.appendChild(button);
+        buttons.set(entry, button);
+        cleanups.push(() => button.remove());
+      }
+
+      // Shown for the entry the pointer or the caret is in. An entry is
+      // several lines with no element around them, so its fields tell it.
+      const host = hostRef.current;
+      let shown: HTMLButtonElement | undefined;
+      let hiding: ReturnType<typeof setTimeout> | undefined;
+      const show = (entry: string | undefined) => {
+        clearTimeout(hiding);
+        const button = entry ? buttons.get(entry) : undefined;
+        if (shown !== button) shown?.removeAttribute("data-on");
+        shown = button;
+        if (!button || !host) return;
+        // Placed as it is shown: typing above may have moved the line.
+        const named = (entries.get(entry!) ?? []).find((n) => n.textContent?.trim());
+        const line = named?.getClientRects()[0];
+        const sheet = host.getBoundingClientRect();
+        const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
+        if (line) button.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
+        button.setAttribute("data-on", "");
+      };
+      const entryAt = (target: EventTarget | null): string | undefined => {
+        if (!(target instanceof Element)) return undefined;
+        const button = target.closest("[data-studio-remove]");
+        if (button) return button.getAttribute("data-studio-remove") ?? undefined;
+        const field = target.closest<HTMLElement>("[data-field]");
+        if (field) return entryPath(field.dataset.field ?? "");
+        // A line between fields is its entry's; a whole section is no one's.
+        const within = new Set(
+          Array.from(target.querySelectorAll<HTMLElement>("[data-field]"), (n) => entryPath(n.dataset.field ?? "")),
+        );
+        return within.size === 1 ? [...within][0] : undefined;
+      };
+      const hideSoon = () => {
+        clearTimeout(hiding);
+        hiding = setTimeout(() => show(undefined), REMOVE_LINGER_MS);
+      };
+      const onOver = (event: Event) => {
+        const entry = entryAt(event.target);
+        if (entry) show(entry);
+        else hideSoon();
+      };
+      root.addEventListener("pointerover", onOver);
+      root.addEventListener("focusin", onOver);
+      host?.addEventListener("pointerleave", hideSoon);
+      cleanups.push(() => {
+        clearTimeout(hiding);
+        root.removeEventListener("pointerover", onOver);
+        root.removeEventListener("focusin", onOver);
+        host?.removeEventListener("pointerleave", hideSoon);
+      });
+    }
+
     for (const node of nodes) {
       const path = node.dataset.field ?? "";
       if (ACCOUNT_FIELD.test(path)) {
@@ -557,7 +697,7 @@ export function ResumeCanvas({
         if (next === committed) return;
         committed = next;
         const path = node.dataset.field;
-        if (!path) return;
+        if (!path || (removing && path.startsWith(`${removing}.`))) return;
         // A joined list (skills, rendered as one comma-separated line) is one
         // field on screen but an array in the résumé, so it splits back on the
         // separator the template used. Blanks from a trailing or doubled
@@ -588,7 +728,7 @@ export function ResumeCanvas({
       });
     }
     return () => cleanups.forEach((fn) => fn());
-  }, [html, editable, onEdit, onEditLink, onEditDate]);
+  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry]);
 
   return (
     <div ref={frameRef} className="mx-auto">

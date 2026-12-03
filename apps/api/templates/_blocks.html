@@ -109,12 +109,12 @@
 <table class="bullets">{% for i, b in items | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
 {%- endmacro %}
 
-{% macro dates(S, base, start, end) -%}
+{% macro dates(S, base, start, end, lead=true) -%}
 {#- One date printed ("Dec 2024", its own start and end) is one date; none at all is no dates, not "Present". -#}
 {%- if start and start == end -%}
-<span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.start">{{ start }}</span></span>
+<span class="{{ S.date_cls }}">{% if lead %}{{ S.date_lead | safe }}{% endif %}<span data-field="{{ base }}.start">{{ start }}</span></span>
 {%- elif start or end -%}
-<span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.start">{{ start }}</span>{{ S.dash | safe }}<span data-field="{{ base }}.end">{{ end or "Present" }}</span></span>
+<span class="{{ S.date_cls }}">{% if lead %}{{ S.date_lead | safe }}{% endif %}<span data-field="{{ base }}.start">{{ start }}</span>{{ S.dash | safe }}<span data-field="{{ base }}.end">{{ end or "Present" }}</span></span>
 {%- endif -%}
 {%- endmacro %}
 
@@ -138,7 +138,7 @@
   ('contact.github', contact.github | url_link(contact.github_label, 'contact.github')),
   ('contact.website', contact.website | url_link(contact.website_label, 'contact.website'))
 ] %}
-<div class="{{ cls }}">{% for path, value in contact_parts if value %}{% if not loop.first %}{{ sep | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}</div>
+<div class="{{ cls }}">{% for path, value in contact_parts if value | text %}{% if not loop.first %}{{ sep | contact_sep(loop.index) }}{% endif %}<span class="contact-item" data-field="{{ path }}"{{ value | contact_wrap }}>{{ value }}</span>{% endfor %}</div>
 {%- endmacro %}
 
 {# ── Summary / objective ─────────────────────────────────────────────────── #}
@@ -152,27 +152,30 @@
 
 {# ── Experience ──────────────────────────────────────────────────────────── #}
 {% macro experience_block(S) %}
-  {% if experience %}
+  {% if experience_entries %}
   {% call section(S, "experience") %}
   {% for job in experience_entries %}
     {% set base = "experience." ~ job._index %}
     {# With no points the empty list still parts this entry from the next —
        unless its projects do, and then it was only a gap above them. #}
     {% set has_points = (job.bullets | printed) or not job.projects %}
+    {# The mark between two parts prints only when both are there. #}
+    {% set has_title = job.title | text %}{% set has_company = job.company | text %}{% set has_place = job.location | text %}
+    {% set place_lead = has_title or has_company %}
     {% if S.layout == "sidebar" %}
       <div class="job">
-        <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.title">{{ job.title }}</span> {{ dates(S, base, job.start, job.end) }}</div>
-        <div class="job-company" style="{{ KEEP }}"><span data-field="{{ base }}.company">{{ job.company }}</span>{% if job.location %} &middot; <span data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</div>
+        <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.title">{{ job.title }}</span> {{ dates(S, base, job.start, job.end, has_title) }}</div>
+        <div class="job-company" style="{{ KEEP }}"><span data-field="{{ base }}.company">{{ job.company }}</span>{% if has_place %}{% if has_company %} &middot; {% endif %}<span data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</div>
         {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
     {{- job_projects(job) }}
       </div>
     {% elif S.stacked %}
     {% if job.title %}<div class="{{ S.row }}" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span></div>{% endif %}
-    <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if job.location %}, <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
+    <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if has_place %}{% if has_company %}, {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end, has_company or has_place) }}</div>
     {% if job.bullets | printed %}{{ bullets(base, job.bullets, plain=true) }}{% endif %}
     {{- job_projects(job, plain=true) }}
     {% else %}
-    <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{{ S.title_sep | safe }}{{ company(S, base, job.company) }}{% if job.location %} &middot; <span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end) }}</div>
+    <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end, place_lead or has_place) }}</div>
     {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
     {{- job_projects(job) }}
     {% endif %}
@@ -183,20 +186,21 @@
 
 {# ── Projects ────────────────────────────────────────────────────────────── #}
 {% macro projects_block(S) %}
-  {% if projects %}
+  {% if project_entries %}
   {% call section(S, "projects") %}
-  {% for p in projects %}
-    {% set base = "projects." ~ loop.index0 %}
-    {% set links %}{% if p.link %} &middot; <span class="{{ S.link_cls }}">{{ p.link | url_link(p.link_label, base ~ '.link') }}</span>{% endif %}{% if p.live_link %} &middot; <span class="{{ S.link_cls }}">{{ p.live_link | url_link(p.live_link_label, base ~ '.live_link') }}</span>{% endif %}{% endset %}
+  {% for p in project_entries %}
+    {% set base = "projects." ~ p._index %}
+    {% set has_name = p.name | text %}{% set has_tech = p.tech_stack | text %}
+    {% set links %}{% if p.link %}{% if has_name %} &middot; {% endif %}<span class="{{ S.link_cls }}">{{ p.link | url_link(p.link_label, base ~ '.link') }}</span>{% endif %}{% if p.live_link %}{% if has_name or p.link %} &middot; {% endif %}<span class="{{ S.link_cls }}">{{ p.live_link | url_link(p.live_link_label, base ~ '.live_link') }}</span>{% endif %}{% endset %}
     {% if S.layout == "sidebar" %}
       <div class="job">
-        <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{% if p.start %} {{ dates(S, base, p.start, p.end) }}{% endif %}</div>
-        {% if p.tech_stack %}<div class="job-company" style="{{ KEEP }}" data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</div>{% endif %}
+        <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{% if p.start %} {{ dates(S, base, p.start, p.end, has_name or p.link or p.live_link) }}{% endif %}</div>
+        {% if has_tech %}<div class="job-company" style="{{ KEEP }}" data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</div>{% endif %}
         {{ bullets(base, p.bullets) }}
       </div>
     {% else %}
-    {% set tech %}{% if p.tech_stack %}{{ S.tech_sep | safe }}<{{ S.tech_tag }}{% if S.tech_cls %} class="{{ S.tech_cls }}"{% endif %} data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</{{ S.tech_tag }}>{% endif %}{% endset %}
-  <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}</span>{% else %}<span class="job-title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}{% endif %}{% if p.start %} {{ dates(S, base, p.start, p.end) }}{% endif %}</div>
+    {% set tech %}{% if has_tech %}{% if has_name or p.link or p.live_link %}{{ S.tech_sep | safe }}{% endif %}<{{ S.tech_tag }}{% if S.tech_cls %} class="{{ S.tech_cls }}"{% endif %} data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</{{ S.tech_tag }}>{% endif %}{% endset %}
+  <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}</span>{% else %}<span class="job-title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}{% endif %}{% if p.start %} {{ dates(S, base, p.start, p.end, has_name or has_tech or p.link or p.live_link) }}{% endif %}</div>
   {{ bullets(base, p.bullets, plain=S.stacked) }}
     {% endif %}
   {% endfor %}
@@ -206,28 +210,30 @@
 
 {# ── Education ───────────────────────────────────────────────────────────── #}
 {% macro education_block(S) %}
-  {% if education %}
+  {% if education_entries %}
   {% call section(S, "education") %}
-  {% for edu in education %}
-    {% set base = "education." ~ loop.index0 %}
-    {% set grade %}{% if edu.gpa %}{{ edu.gpa | gpa_label }}<span data-field="{{ base }}.gpa">{{ edu.gpa }}</span>{% endif %}{% endset %}
+  {% for edu in education_entries %}
+    {% set base = "education." ~ edu._index %}
+    {% set has_degree = edu.degree | text %}{% set has_school = edu.institution | text %}{% set has_year = edu.year | text %}
+    {% set has_gpa = edu.gpa | text %}{% set has_honors = edu.honors | text %}
+    {% set grade %}{% if has_gpa %}{{ edu.gpa | gpa_label }}<span data-field="{{ base }}.gpa">{{ edu.gpa }}</span>{% endif %}{% endset %}
     {% if S.layout == "sidebar" %}
       <div class="edu-item">
         {# Degree first, then the school: the order the ATS reference's
            education entry uses, and the one parsers expect. #}
         <span class="degree" data-field="{{ base }}.degree">{{ edu.degree }}</span>
-        <span class="school"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if edu.year %}, <span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}</span>{% if edu.gpa or edu.honors %}
-        <span class="degree">{{ grade }}{% if edu.gpa and edu.honors %} &middot; {% endif %}{% if edu.honors %}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</span>{% endif %}
+        <span class="school"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if has_year %}{% if has_school %}, {% endif %}<span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}</span>{% if has_gpa or has_honors %}
+        <span class="degree">{{ grade }}{% if has_gpa and has_honors %} &middot; {% endif %}{% if has_honors %}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</span>{% endif %}
       </div>
     {% elif S.stacked %}
     {% set sep = joiner(" | ") %}
-  <div class="edu-row" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.degree">{{ edu.degree }}</span></div>
-  <div class="edu-sub">{% if edu.institution %}{{ sep() }}<span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% endif %}{% if edu.gpa %}{{ sep() }}{{ grade }}{% endif %}{% if edu.year %}{{ sep() }}<span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}{% if edu.honors %}{{ sep() }}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>
+  {% if has_degree %}<div class="edu-row" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.degree">{{ edu.degree }}</span></div>{% endif %}
+  <div class="edu-sub">{% if has_school %}{{ sep() }}<span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% endif %}{% if has_gpa %}{{ sep() }}{{ grade }}{% endif %}{% if has_year %}{{ sep() }}<span data-field="{{ base }}.year">{{ edu.year }}</span>{% endif %}{% if has_honors %}{{ sep() }}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>
     {% elif S.edu == "stacked" %}
-  <div class="edu-row" style="{{ KEEP }}"><span class="edu-degree" data-field="{{ base }}.degree">{{ edu.degree }}</span>{% if edu.year %} <span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.year">{{ edu.year }}</span></span>{% endif %}</div>
-  {% if edu.gpa or edu.honors %}<div class="edu-institution"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if edu.gpa %} &middot; {{ grade }}{% endif %}{% if edu.honors %} &middot; <span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>{% else %}<div class="edu-institution" data-field="{{ base }}.institution">{{ edu.institution }}</div>{% endif %}
+  <div class="edu-row" style="{{ KEEP }}"><span class="edu-degree" data-field="{{ base }}.degree">{{ edu.degree }}</span>{% if has_year %} <span class="{{ S.date_cls }}">{% if has_degree %}{{ S.date_lead | safe }}{% endif %}<span data-field="{{ base }}.year">{{ edu.year }}</span></span>{% endif %}</div>
+  {% if has_gpa or has_honors %}<div class="edu-institution"><span data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if has_gpa %}{% if has_school %} &middot; {% endif %}{{ grade }}{% endif %}{% if has_honors %}{% if has_school or has_gpa %} &middot; {% endif %}<span data-field="{{ base }}.honors">{{ edu.honors }}</span>{% endif %}</div>{% else %}<div class="edu-institution" data-field="{{ base }}.institution">{{ edu.institution }}</div>{% endif %}
     {% else %}
-  <div class="edu-row"><span class="job-title" data-field="{{ base }}.degree">{{ edu.degree }}</span>{{ S.edu_sep | safe }}<span{% if S.inst_cls %} class="{{ S.inst_cls }}"{% endif %} data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if edu.year %} <span class="{{ S.date_cls }}">{{ S.date_lead | safe }}<span data-field="{{ base }}.year">{{ edu.year }}</span></span>{% endif %}{% if edu.gpa %} <span class="{{ S.date_cls }}">&nbsp;·&nbsp; {{ grade }}</span>{% endif %}{% if edu.honors %} <span class="{{ S.date_cls }}">&nbsp;·&nbsp; <span data-field="{{ base }}.honors">{{ edu.honors }}</span></span>{% endif %}</div>
+  <div class="edu-row"><span class="job-title" data-field="{{ base }}.degree">{{ edu.degree }}</span>{% if has_degree and has_school %}{{ S.edu_sep | safe }}{% endif %}<span{% if S.inst_cls %} class="{{ S.inst_cls }}"{% endif %} data-field="{{ base }}.institution">{{ edu.institution }}</span>{% if has_year %} <span class="{{ S.date_cls }}">{% if has_degree or has_school %}{{ S.date_lead | safe }}{% endif %}<span data-field="{{ base }}.year">{{ edu.year }}</span></span>{% endif %}{% if has_gpa %} <span class="{{ S.date_cls }}">{% if has_degree or has_school or has_year %}&nbsp;·&nbsp; {% endif %}{{ grade }}</span>{% endif %}{% if has_honors %} <span class="{{ S.date_cls }}">{% if has_degree or has_school or has_year or has_gpa %}&nbsp;·&nbsp; {% endif %}<span data-field="{{ base }}.honors">{{ edu.honors }}</span></span>{% endif %}</div>
     {% endif %}
   {% endfor %}
   {% endcall %}
@@ -236,19 +242,19 @@
 
 {# ── Skills ──────────────────────────────────────────────────────────────── #}
 {% macro skills_block(S) %}
-  {% if skills %}
+  {% if skills is mapping or (skills | printed) %}
   {% call section(S, "skills") %}
   {% set cls = "skills-line" if S.layout == "sidebar" else S.skills_cls %}
   {% if S.stacked and skill_lines %}
     {% for line in skill_lines %}
-    <div class="{{ cls }} skill-line"><b>{{ line.name }}:</b> <span data-field="{{ line.path }}" data-field-split=", ">{{ line.skills | join(", ") }}</span></div>
+    <div class="{{ cls }} skill-line"><b>{{ line.name }}:</b> <span data-field="{{ line.path }}" data-field-split=", ">{{ line.skills | printed | map(attribute=1) | join(", ") }}</span></div>
     {% endfor %}
   {% elif skills is mapping %}
     {% for category, items in skills.items() %}
-    <div class="{{ cls }}"><b>{{ category }}:</b> {{ items | join(S.join) }}</div>
+    <div class="{{ cls }}"><b>{{ category }}:</b> {{ items | printed | map(attribute=1) | join(S.join) }}</div>
     {% endfor %}
   {% else %}
-  <div class="{{ cls }}" data-field="skills" data-field-split="{{ S.join }}">{{ skills | join(S.join) }}</div>
+  <div class="{{ cls }}" data-field="skills" data-field-split="{{ S.join }}">{{ skills | printed | map(attribute=1) | join(S.join) }}</div>
   {% endif %}
   {% endcall %}
   {% endif %}
@@ -256,24 +262,24 @@
 
 {# ── Languages ───────────────────────────────────────────────────────────── #}
 {% macro languages_block(S) %}
-  {% if languages %}
+  {% if language_entries %}
   {% call section(S, "languages") %}
   {% if S.layout == "sidebar" %}
       {% set levels = {"native": 98, "c2": 95, "c1": 85, "proficient": 85, "fluent": 90,
                         "b2": 70, "upper-intermediate": 70, "b1": 55, "intermediate": 55,
                         "a2": 35, "basic": 35, "a1": 20, "beginner": 20} %}
-      {% for l in languages %}
+      {% for l in language_entries %}
       <div class="lang-row">
         {# The level is written beside the name as words, so it is read with
            its language; the bar after it is decoration only. No stated
            level means no bar: a default-width one would invent the
            proficiency in picture form. #}
-        <div class="lang-name"><b data-field="languages.{{ loop.index0 }}.name">{{ l.name }}</b>{% if l.level %} (<span data-field="languages.{{ loop.index0 }}.level">{{ l.level }}</span>){% endif %}</div>
-        {% if l.level %}<div class="lang-bar-track"><div class="lang-bar-fill" style="width: {{ levels.get(l.level | lower, 60) }}%;"></div></div>{% endif %}
+        <div class="lang-name"><b data-field="languages.{{ l._index }}.name">{{ l.name }}</b>{% if l.level | text %} (<span data-field="languages.{{ l._index }}.level">{{ l.level }}</span>){% endif %}</div>
+        {% if l.level | text %}<div class="lang-bar-track"><div class="lang-bar-fill" style="width: {{ levels.get(l.level | lower, 60) }}%;"></div></div>{% endif %}
       </div>
       {% endfor %}
   {% else %}
-  <div class="{{ S.line_cls or S.skills_cls }}">{% for l in languages %}<span data-field="languages.{{ loop.index0 }}.name">{{ l.name }}</span>{% if l.level %} (<span data-field="languages.{{ loop.index0 }}.level">{{ l.level }}</span>){% endif %}{% if not loop.last %}{{ S.lang_join | safe }}{% endif %}{% endfor %}</div>
+  <div class="{{ S.line_cls or S.skills_cls }}">{% for l in language_entries %}<span data-field="languages.{{ l._index }}.name">{{ l.name }}</span>{% if l.level | text %} (<span data-field="languages.{{ l._index }}.level">{{ l.level }}</span>){% endif %}{% if not loop.last %}{{ S.lang_join | safe }}{% endif %}{% endfor %}</div>
   {% endif %}
   {% endcall %}
   {% endif %}

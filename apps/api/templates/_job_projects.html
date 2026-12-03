@@ -16,13 +16,13 @@
 #}
 {% macro job_projects(job, plain=false) -%}
   {%- for p in job.projects or [] %}
-    {% set base = "experience." ~ job._index ~ ".projects." ~ loop.index0 %}
-    {% set head = p.client or p.name %}
-    {% set head_key = "client" if p.client else "name" %}
+    {% set base = "experience." ~ job._index ~ ".projects." ~ p._index %}
+    {% set head = p.client | text or p.name | text %}
+    {% set head_key = "client" if p.client | text else "name" %}
     {% set parts = [] %}
     {% if head %}{% set _ = parts.append((head_key, head)) %}{% endif %}
-    {% if p.domain %}{% set _ = parts.append(("domain", p.domain)) %}{% endif %}
-    {% if p.role %}{% set _ = parts.append(("role", p.role)) %}{% endif %}
+    {% if p.domain | text %}{% set _ = parts.append(("domain", p.domain)) %}{% endif %}
+    {% if p.role | text %}{% set _ = parts.append(("role", p.role)) %}{% endif %}
     <div class="job-project" style="margin: {{ "6pt 0 0" if plain else "3pt 0 0 8pt" }};">
       {% if parts or p.start %}
       <div class="project-row" style="font-size: {{ body_size(10) }}pt; break-after: avoid; page-break-after: avoid;">

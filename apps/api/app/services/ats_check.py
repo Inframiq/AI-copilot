@@ -19,7 +19,7 @@ import io
 import re
 from dataclasses import asdict, dataclass
 
-from app.services.pdf import TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, display_url, printed_items
+from app.services.pdf import TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, display_url, entry_prints, printed_items
 from app.services.degree_names import full_degree_name
 from app.services.plain_text import plain_deep
 from app.services.phone import tidy_phone
@@ -164,12 +164,12 @@ def _content_words(content: dict) -> list[str]:
             parts.append(display_url(str(contact[key])))
     parts.append(str(content.get("summary") or content.get("objective") or ""))
     for exp in content.get("experience") or []:
-        if not isinstance(exp, dict):
+        if not entry_prints(exp):
             continue
         parts += [str(exp.get(k) or "") for k in ("title", "company", "location", "start", "end")]
         parts += [str(b) for b in exp.get("bullets") or []]
     for proj in content.get("projects") or []:
-        if not isinstance(proj, dict):
+        if not entry_prints(proj):
             continue
         parts += [str(proj.get(k) or "") for k in ("name", "tech_stack", "start", "end")]
         for key in ("link", "live_link"):
@@ -194,8 +194,11 @@ def _content_words(content: dict) -> list[str]:
     return _words(" ".join(strip_inline_tags(p) for p in parts))
 
 
-def _is_blank(item: str) -> bool:
-    return not printed_items([item])
+def _prints(section: str, item: object) -> bool:
+    """Whether one item of a section prints (pdf.entry_prints, printed_items)."""
+    if not isinstance(item, dict):
+        return bool(printed_items([item]))
+    return bool(printed_items([item.get("name")])) if section == "languages" else entry_prints(item)
 
 
 def _sections_present(content: dict) -> list[str]:
@@ -209,7 +212,7 @@ def _sections_present(content: dict) -> list[str]:
         value = content.get(key)
         # A list of emptied items prints nothing, heading included.
         if isinstance(value, list):
-            value = [v for v in value if not isinstance(v, str) or not _is_blank(v)]
+            value = [v for v in value if _prints(key, v)]
         if value:
             present.append(key)
     return present
@@ -223,8 +226,8 @@ def _first_item(content: dict, section: str) -> str:
         return " ".join(strip_inline_tags(str(value or "")).split()[:6])
     if section == "skills":
         items = [i for items in value.values() for i in items] if isinstance(value, dict) else list(value or [])
-        return str(items[0]) if items else ""
-    first = next((v for v in value or [] if not isinstance(v, str) or not _is_blank(v)), None)
+        return next((str(i) for _, i in printed_items(items)), "")
+    first = next((v for v in value or [] if _prints(section, v)), None)
     if isinstance(first, dict):
         for key in ("title", "name", "degree"):
             if first.get(key):
@@ -249,7 +252,7 @@ def _points(content: dict) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for section in ("experience", "projects"):
         for i, entry in enumerate(content.get(section) or []):
-            if not isinstance(entry, dict):
+            if not entry_prints(entry):
                 continue
             for j, b in enumerate(entry.get("bullets") or []):
                 out.append((f"{section}.{i}.bullets.{j}", strip_inline_tags(str(b)).strip()))
@@ -364,9 +367,9 @@ def _quality_findings(content: dict, page_count: int | None, template_id: str | 
     skills = content.get("skills")
     if not skills or (isinstance(skills, dict) and not any(skills.values())):
         findings.append(Finding("skills-missing", "warning", "Add a Skills section: parsers and recruiters look there first for keywords.", "skills"))
-    if not content.get("education"):
+    if not any(map(entry_prints, content.get("education") or [])):
         findings.append(Finding("education-missing", "warning", "Add Education: most applications filter on it.", "education"))
-    if not content.get("experience") and not content.get("projects"):
+    if not any(map(entry_prints, [*(content.get("experience") or []), *(content.get("projects") or [])])):
         findings.append(Finding("work-missing", "warning", "Add experience or projects: they are what the résumé is judged on.", "experience"))
     return findings
 
@@ -464,7 +467,7 @@ def check_text(
     # A job without a title reaches the ATS as a company and dates alone, and
     # the title is what recruiters search and the match tools weigh.
     for i, job in enumerate(content.get("experience") or []):
-        if not isinstance(job, dict):
+        if not entry_prints(job):
             continue
         if not str(job.get("title") or "").strip():
             findings.append(Finding(
@@ -506,7 +509,7 @@ def check_text(
     # lead with twelve years…" is not where the role is.
     cursor = next((i for i, line in enumerate(lines_norm) if line in APPROVED_HEADINGS["experience"]), 0)
     for i, job in enumerate(content.get("experience") or []):
-        if not isinstance(job, dict):
+        if not entry_prints(job):
             continue
         at_title = _line_of(lines_norm, str(job.get("title") or ""), cursor)
         if at_title is None:

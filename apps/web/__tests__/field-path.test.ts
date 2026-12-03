@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { editField, isBlankText, readField, writeField } from "../lib/field-path";
+import { editEntryField, editField, entryPath, isBlankText, readField, removeEntry, restoreEntry, writeField } from "../lib/field-path";
 import type { ResumeContent } from "@career-copilot/types";
 
 const CONTENT = {
@@ -101,5 +101,68 @@ describe("writeField", () => {
   });
   it("never invents structure for a key that is absent", () => {
     expect(writeField(CONTENT, "contact.nickname", "Janey")).toEqual(CONTENT);
+  });
+});
+
+describe("entries", () => {
+  const DOC = {
+    contact: { name: "Jane" },
+    experience: [
+      { company: "Acme", title: "Engineer", start: "Jun 2020", end: "Present", bullets: ["First"] },
+      { company: "", title: "", start: "Jan 2019", end: "May 2020", bullets: [], projects: [{ client: "Bank", start: "Jan 2019", bullets: [] }] },
+    ],
+    projects: [{ name: "Ledger", bullets: ["Wrote it."] }],
+    education: [{ institution: "State", degree: "BS", year: "" }, { institution: "", degree: "XII", year: "" }],
+    skills: ["Go"],
+  } as unknown as ResumeContent;
+
+  it("knows which entry a field belongs to", () => {
+    expect(entryPath("education.1.degree")).toBe("education.1");
+    expect(entryPath("experience.10.bullets.2")).toBe("experience.10");
+    expect(entryPath("experience.0.projects.12.bullets.1")).toBe("experience.0.projects.12");
+    for (const none of ["summary", "awards.0", "languages.0.name", "contact.email", "education", "education.1"]) {
+      expect(entryPath(none)).toBeUndefined();
+    }
+  });
+
+  it("removes an entry when the last of its text goes, and keeps it while any is left", () => {
+    expect(editEntryField(DOC, "education.0.degree", "").content.education).toHaveLength(2);
+    const out = editEntryField(DOC, "education.1.degree", "\u00a0");
+    expect(out.content.education).toEqual([DOC.education[0]]);
+    expect(out.removed).toEqual({ path: "education.1", entry: DOC.education[1] });
+  });
+
+  it("takes a job left with dates alone, with the project that was its last text", () => {
+    const out = editEntryField(DOC, "experience.1.projects.0.client", "");
+    expect(out.content.experience).toEqual([DOC.experience[0]]);
+    expect(out.removed).toEqual({ path: "experience.1", entry: DOC.experience[1] });
+  });
+
+  it("takes a project with its last point", () => {
+    const only = { ...DOC, projects: [{ name: "", bullets: ["Wrote it."] }] } as unknown as ResumeContent;
+    expect(editEntryField(only, "projects.0.bullets.0", "").content.projects).toEqual([]);
+  });
+
+  it("removes nothing on any other edit", () => {
+    const blank = { ...DOC, education: [{ degree: "", institution: "" }] } as unknown as ResumeContent;
+    expect(editEntryField(blank, "education.0.degree", "BS").content.education).toEqual([{ degree: "BS", institution: "" }]);
+    expect(editEntryField(DOC, "summary", "").removed).toBeUndefined();
+    expect(editEntryField(DOC, "skills", ["Go"]).removed).toBeUndefined();
+    expect(editEntryField(DOC, "education.9.degree", "").content).toEqual(DOC);
+  });
+
+  it("removes an entry on request, and puts it back where it was with later edits kept", () => {
+    const { content, removed } = removeEntry(DOC, "education.0");
+    expect(content.education).toEqual([DOC.education[1]]);
+    const edited = writeField(content, "education.0.degree", "Class XII");
+    const back = restoreEntry(edited, removed!);
+    expect(back.education.map((e) => e.degree)).toEqual(["BS", "Class XII"]);
+    expect(restoreEntry(removeEntry(DOC, "experience.1.projects.0").content, removeEntry(DOC, "experience.1.projects.0").removed!)).toEqual(DOC);
+  });
+
+  it("ignores a path that isn't an entry, or is stale", () => {
+    for (const path of ["education.9", "skills.0", "education", "experience.0.bullets.0", ""]) {
+      expect(removeEntry(DOC, path)).toEqual({ content: DOC });
+    }
   });
 });

@@ -286,3 +286,66 @@ describe("ResumeCanvas", () => {
   });
 });
 
+describe("ResumeCanvas: removing an entry", () => {
+  const ENTRIES = `<div class="section">
+<div id="e0"><span data-field="education.0.degree">BS</span>, <span data-field="education.0.institution">State</span></div>
+<div id="e1"><span data-field="education.1.degree"></span><span data-field="education.1.institution">School</span></div>
+<table><tr><td class="bdot">•</td><td class="btxt" data-field="experience.0.bullets.0" data-field-rich>Ran it.</td></tr></table>
+<p data-field="summary">Summary.</p></div>`;
+  const open = (props: Partial<Parameters<typeof ResumeCanvas>[0]> = {}) => {
+    const { container } = render(<ResumeCanvas html={ENTRIES} editable onEdit={() => {}} {...props} />);
+    return shadow(container) as ShadowRoot;
+  };
+  const removes = (root: ShadowRoot) => Array.from(root.querySelectorAll<HTMLElement>("[data-studio-remove]"));
+  const q = (root: ShadowRoot, path: string) => root.querySelector<HTMLElement>(`[data-field="${path}"]`)!;
+
+  it("offers Remove on each entry, and names the one it removes", () => {
+    const onRemoveEntry = vi.fn();
+    const root = open({ onRemoveEntry });
+    expect(removes(root).map((b) => b.getAttribute("aria-label"))).toEqual(["Remove BS", "Remove School", "Remove Ran it."]);
+    removes(root)[1].click();
+    expect(onRemoveEntry).toHaveBeenCalledExactlyOnceWith("education.1");
+    // None of it is in the text that gets saved.
+    expect(q(root, "education.0.degree").textContent).toBe("BS");
+    expect(q(root, "experience.0.bullets.0").textContent).toBe("Ran it.");
+  });
+
+  it("offers nothing in preview", () => {
+    expect(removes(open({ editable: false, onRemoveEntry: () => {} }))).toHaveLength(0);
+  });
+
+  it("shows the button of the entry the pointer or the caret is in, and no other", () => {
+    const root = open({ onRemoveEntry: () => {} });
+    const on = () => removes(root).map((button) => button.hasAttribute("data-on"));
+    fireEvent.pointerOver(q(root, "education.0.institution"));
+    expect(on()).toEqual([true, false, false]);
+    fireEvent.pointerOver(root.querySelector("#e1")!);
+    expect(on()).toEqual([false, true, false]);
+    fireEvent.focusIn(q(root, "experience.0.bullets.0"));
+    expect(on()).toEqual([false, false, true]);
+  });
+
+  it("hides it soon after the pointer is in no entry", () => {
+    vi.useFakeTimers();
+    try {
+      const root = open({ onRemoveEntry: () => {} });
+      fireEvent.pointerOver(q(root, "education.0.degree"));
+      // The whole section holds several entries: it is none of them.
+      fireEvent.pointerOver(root.querySelector(".section")!);
+      vi.advanceTimersByTime(700);
+      expect(removes(root).some((button) => button.hasAttribute("data-on"))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops typing left in the removed entry, which would land on the next one", () => {
+    const onEdit = vi.fn();
+    const root = open({ onEdit, onRemoveEntry: () => {} });
+    const field = q(root, "education.0.degree");
+    field.textContent = "BSc";
+    removes(root)[0].click();
+    fireEvent.blur(field);
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+});

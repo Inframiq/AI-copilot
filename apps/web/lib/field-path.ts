@@ -43,6 +43,89 @@ export function isBlankText(value: string): boolean {
   return value.replace(/<[^>]*>/g, "").replace(/[\s\u200b\ufeff]/g, "") === "";
 }
 
+/** A job, a project (its own or inside a job) or a degree: the whole of it. */
+const ENTRY = /^(?:experience|projects|education)\.\d+(?:\.projects\.\d+)?(?=\.)/;
+
+/** The entry a field belongs to ("education.1.degree" → "education.1"). */
+export function entryPath(path: string): string | undefined {
+  return ENTRY.exec(path)?.[0];
+}
+
+/** What makes an entry worth printing (apps/api pdf.py entry_prints). Not its
+ *  dates: a job left with dates alone is one that was emptied. */
+const ENTRY_TEXT = [
+  "title", "company", "location", "bullets", "projects",
+  "name", "client", "domain", "role", "tech_stack", "link", "live_link",
+  "degree", "institution", "year", "gpa", "honors",
+];
+
+function entryPrints(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (Array.isArray(value)) return value.some(entryPrints);
+  if (typeof value === "object") return ENTRY_TEXT.some((key) => entryPrints(get(value, key)));
+  return !isBlankText(String(value));
+}
+
+/** An entry taken off the résumé, kept for Undo. */
+export interface RemovedEntry {
+  /** Where it was: "education.1". */
+  path: string;
+  entry: unknown;
+}
+
+function at(content: ResumeContent, keys: string[]): unknown {
+  return keys.reduce<unknown>((node, key) => get(node, key), content);
+}
+
+/** The résumé without an entry; the same résumé if the path is stale. */
+export function removeEntry(
+  content: ResumeContent,
+  path: string,
+): { content: ResumeContent; removed?: RemovedEntry } {
+  const keys = segments(path);
+  const index = Number(keys.pop());
+  const list = at(content, keys);
+  if (entryPath(`${path}.`) !== path || !Array.isArray(list) || list[index] === undefined) return { content };
+  const rest = list.filter((_, i) => i !== index);
+  return {
+    content: writeField(content, keys.join("."), rest as string[]),
+    removed: { path, entry: list[index] },
+  };
+}
+
+/** Puts a removed entry back where it was, leaving every edit made since. */
+export function restoreEntry(content: ResumeContent, { path, entry }: RemovedEntry): ResumeContent {
+  const keys = segments(path);
+  const index = Number(keys.pop());
+  const list = at(content, keys);
+  if (!Array.isArray(list)) return content;
+  return writeField(content, keys.join("."), [...list.slice(0, index), entry, ...list.slice(index)] as string[]);
+}
+
+/**
+ * editField, and then the entry itself when the edit took the last of its
+ * text: what was left printed as a stray mark and a gap, or as dates alone.
+ * `removed` is the entry as it was before the edit.
+ */
+export function editEntryField(
+  content: ResumeContent,
+  path: string,
+  value: string | string[],
+): { content: ResumeContent; removed?: RemovedEntry } {
+  const edited = editField(content, path, value);
+  let entry = entryPath(path);
+  if (!entry || edited === content || typeof value !== "string" || !isBlankText(value)) return { content: edited };
+  // A project inside a job: the project, then the job if that was all it had.
+  let gone: string | undefined;
+  let next = edited;
+  while (entry && at(next, segments(entry)) !== undefined && !entryPrints(at(next, segments(entry)))) {
+    gone = entry;
+    next = removeEntry(next, entry).content;
+    entry = entryPath(entry);
+  }
+  return gone ? { content: next, removed: { path: gone, entry: at(content, segments(gone)) } } : { content: edited };
+}
+
 /**
  * An edit made on the résumé itself. Emptying a point (or any item of a
  * list, such as an award or a language) removes it: kept as an empty string

@@ -310,6 +310,7 @@ def _contact_wrap(value: object) -> Markup:
 
 _jinja_env.filters["complete_order"] = complete_order
 _jinja_env.filters["contact_wrap"] = _contact_wrap
+_jinja_env.filters["text"] = lambda value: value if printed_items([value]) else ""
 _jinja_env.filters["printed"] = printed_items
 _jinja_env.filters["list_sep"] = lambda items: _list_sep(items)
 _jinja_env.filters["contact_sep"] = _contact_sep
@@ -671,7 +672,45 @@ def _experience_entries(experience: list) -> list[dict]:
     resume_content's own dicts, and a render detail must not leak into
     stored résumé data. The Studio addresses bullets by that index.
     """
-    return [{**entry, "_index": index} for index, entry in enumerate(experience or [])]
+    return [
+        {**entry, "projects": [
+            {**p, "_index": n} for n, p in enumerate(entry.get("projects") or []) if entry_prints(p)
+        ], "_index": index}
+        for index, entry in enumerate(experience or []) if entry_prints(entry)
+    ]
+
+
+# What makes an entry worth printing. Not its dates: a job left with dates alone
+# is one that was emptied.
+_ENTRY_TEXT = {
+    "title", "company", "location", "bullets", "projects",  # a job
+    "name", "client", "domain", "role", "tech_stack", "link", "live_link",  # a project
+    "degree", "institution", "year", "gpa", "honors",  # a degree
+}
+
+
+def entry_prints(entry: object) -> bool:
+    """Whether a job, a project or a degree has any text to print. One left
+    empty printed the mark between its parts: a comma on a line of its own."""
+    if not isinstance(entry, dict):
+        return False
+    for key in _ENTRY_TEXT:
+        value = entry.get(key)
+        if key == "projects":
+            if any(entry_prints(p) for p in value or [] if isinstance(value, list)):
+                return True
+        elif isinstance(value, list):
+            if printed_items(value):
+                return True
+        elif printed_items([value]):
+            return True
+    return False
+
+
+def _entries(entries: list | None) -> list[dict]:
+    """The entries that print, each with its place in the résumé's own list,
+    which is what the Studio edits by."""
+    return [{**e, "_index": n} for n, e in enumerate(entries or []) if entry_prints(e)]
 
 
 def _list_sep(items: list) -> str:
@@ -818,9 +857,15 @@ def _render_html_meta(
         font_family=Markup(FONT_STACKS.get(font_choice, FONT_STACKS["sans"])),
         accent_color=Markup(resolved_accent),
         experience_entries=_experience_entries(resume_content.get("experience") or []),
+        project_entries=_entries(resume_content.get("projects")),
+        education_entries=_entries(resume_content.get("education")),
+        language_entries=[
+            {**l, "_index": n} for n, l in enumerate(resume_content.get("languages") or [])
+            if isinstance(l, dict) and printed_items([l.get("name")])
+        ],
         skill_lines=_skill_lines(resume_content),
         template_set=TEMPLATE_SETS[template_id],
-        all_internships=_all_internships(resume_content.get("experience")),
+        all_internships=_all_internships(_entries(resume_content.get("experience"))),
         # Applied per declaration by the templates, so the step and its floor
         # are decided in one place. Clamped rather than trusted.
         heading_size=_size_stepper(heading_size_delta),

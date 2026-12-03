@@ -131,6 +131,31 @@ describe("Studio preview page", () => {
     );
   });
 
+  it("removes an entry from the résumé, and Undo puts it back", async () => {
+    const education = [
+      { degree: "BS", institution: "State", year: "1990" },
+      { degree: "", institution: "", year: "" },
+    ];
+    useResumeStore.setState({
+      content: { contact: {}, summary: "Old summary.", experience: [], education, skills: [] },
+    } as never);
+    vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({
+      html: '<div><span data-field="education.0.degree">BS</span></div>',
+    } as never);
+    const { container } = await renderPage();
+    const remove = await waitFor(() => {
+      const el = container.querySelector("[data-canvas]")?.shadowRoot?.querySelector<HTMLElement>("button[data-studio-remove]");
+      if (!el) throw new Error("not yet");
+      return el;
+    });
+    act(() => remove.click());
+    expect(useResumeStore.getState().content?.education).toEqual([education[1]]);
+    expect(screen.getByText(/Education entry removed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(useResumeStore.getState().content?.education).toEqual(education);
+    expect(screen.queryByText(/Education entry removed/)).toBeNull();
+  });
+
   it("exports through the existing PDF path", async () => {
     await renderPage();
     await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
