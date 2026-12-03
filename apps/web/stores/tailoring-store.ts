@@ -487,6 +487,18 @@ export function scoreStepDeltas(
   }));
 }
 
+/** The numbers shown, after a re-score: kept as they are, except a point not
+ * measured yet, or whose text changed since. */
+export function holdDeltas(
+  shown: Record<string, number>,
+  live: Record<string, number>,
+  edited: Record<string, true>,
+): Record<string, number> {
+  const out = { ...live, ...shown };
+  for (const key of Object.keys(live)) if (key in edited) out[key] = live[key]!;
+  return out;
+}
+
 /** The current review's Miscellaneous state, for buildMergedContent. */
 function miscMerge(s: { miscPoints: MiscPoint[]; miscDestinations: Record<string, MiscDestination> }): MiscMerge {
   return { points: s.miscPoints, destinations: s.miscDestinations };
@@ -534,6 +546,16 @@ interface TailoringState {
    * state, so with other rewrites off it understates what this one is worth —
    * a bullet badged +8 moved the score +18. */
   bulletDeltas: Record<string, number>;
+  /** The "+N pts" on each card, by fix id and by review id: the values the
+   * first re-score of the run measured, held from then on. Recomputing them
+   * on every tick changed the numbers on points nobody had touched. The live
+   * values above still rank, auto-select and say when a point's gap has been
+   * covered by another. A point whose text changes is measured again. */
+  shownFixDeltas: Record<string, number>;
+  shownBulletDeltas: Record<string, number>;
+  /** Points whose text changed since their number was measured, by the same
+   * ids: the next re-score gives them a new one. */
+  deltasToRefresh: Record<string, true>;
   /** True from the moment a re-score is scheduled until it lands or fails —
    * the review shows the number as updating rather than settled. */
   isProjecting: boolean;
@@ -691,6 +713,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   projectedScoreStale: false,
   fixDeltas: {},
   bulletDeltas: {},
+  shownFixDeltas: {},
+  shownBulletDeltas: {},
+  deltasToRefresh: {},
   projectedAtsScore: null,
   scoreBreakdown: null,
   fixExperienceIndex: {},
@@ -806,6 +831,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     set({ isProjecting: true });
     _projectScoreTimer = setTimeout(async () => {
       const seq = ++_projectScoreSeq;
+      // As they stand when this is sent: a point edited while it is out
+      // waits for the next.
+      const edited = get().deltasToRefresh;
       try {
         const changes =
           pendingContent && originalContent
@@ -833,7 +861,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           sessionId, acceptedIds, merged, acceptedBulletIds, originalBullets, steps,
         );
         if (seq !== _projectScoreSeq) return;
-        set({
+        set((s) => ({
           projectedAtsScore: projected_score,
           projectedScoreStale: false,
           isProjecting: false,
@@ -841,8 +869,13 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           // the badges fall back to the pipeline values rather than to zero.
           ...(fix_deltas ? { fixDeltas: fix_deltas } : {}),
           ...(bullet_deltas ? { bulletDeltas: bullet_deltas } : {}),
+          ...(fix_deltas ? { shownFixDeltas: holdDeltas(s.shownFixDeltas, fix_deltas, edited) } : {}),
+          ...(bullet_deltas ? { shownBulletDeltas: holdDeltas(s.shownBulletDeltas, bullet_deltas, edited) } : {}),
+          deltasToRefresh: s.deltasToRefresh === edited
+            ? {}
+            : Object.fromEntries(Object.entries(s.deltasToRefresh).filter(([k]) => !(k in edited))),
           scoreBreakdown: scoreStepDeltas(part_scores ?? {}, atsScoreBefore ?? atsScore),
-        });
+        }));
       } catch (e) {
         // Keep the last number (better than blanking the UI) but mark it stale
         // so the screen can say so. Swallowing this is what made a failing
@@ -891,10 +924,11 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     if (!pendingContent) return;
     const updated = withBulletText(pendingContent, key, text);
     if (updated === pendingContent) return;
-    set({
+    set((s) => ({
       pendingContent: updated,
       previewPdfUrl: null,
-    });
+      deltasToRefresh: { ...s.deltasToRefresh, [key]: true },
+    }));
     useResumeStore.getState().setPdfSignedUrl(null);
     get().refreshProjectedScore();
   },
@@ -903,6 +937,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     set((s) => ({
       atsFixes: s.atsFixes.map((f) => (f.id === id ? { ...f, text } : f)),
       previewPdfUrl: null,
+      deltasToRefresh: { ...s.deltasToRefresh, [id]: true },
     }));
     useResumeStore.getState().setPdfSignedUrl(null);
     get().refreshProjectedScore();
@@ -1049,6 +1084,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   projectedScoreStale: false,
   fixDeltas: {},
   bulletDeltas: {},
+  shownFixDeltas: {},
+  shownBulletDeltas: {},
+  deltasToRefresh: {},
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},
@@ -1195,6 +1233,12 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           bulletRationale: session.bullet_rationale ?? {},
           quantifyPrompts: session.quantify_prompts ?? {},
           projectedAtsScore: session.ats_score ?? null,
+          // Another run's numbers: the points keep their ids across runs.
+          fixDeltas: {},
+          bulletDeltas: {},
+          shownFixDeltas: {},
+          shownBulletDeltas: {},
+          deltasToRefresh: {},
           scoreBreakdown: null,
           pendingContent: session.tailored_content,
           bulletDecisions: initialDecisions,
@@ -1417,6 +1461,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   projectedScoreStale: false,
   fixDeltas: {},
   bulletDeltas: {},
+  shownFixDeltas: {},
+  shownBulletDeltas: {},
+  deltasToRefresh: {},
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},
@@ -1452,6 +1499,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   projectedScoreStale: false,
   fixDeltas: {},
   bulletDeltas: {},
+  shownFixDeltas: {},
+  shownBulletDeltas: {},
+  deltasToRefresh: {},
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},

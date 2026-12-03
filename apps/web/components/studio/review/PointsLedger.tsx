@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowsClockwise,
   CaretRight,
@@ -118,9 +118,10 @@ export function countPointsOn(
  *   Written by AI  not in your résumé at all          → off until you
  *                                                       confirm you did it
  *
- * Within a group the points that move the score most come first. Each card
- * has its own switch and "+N pts"; one that is on lifts off the page, one
- * that is off sits flat and faded.
+ * Within a group the points that move the score most come first, in an order
+ * set by the run: selecting a point never moves it or any other, nor changes
+ * a card's "+N pts". One that is on is lifted by its shadow, one that is off
+ * sits flat and faded.
  */
 export function PointsLedger({
   changes,
@@ -134,6 +135,8 @@ export function PointsLedger({
   fixExperienceIndex,
   liveDeltas,
   liveBulletDeltas,
+  shownDeltas,
+  shownBulletDeltas,
   reverted = [],
   busy,
   rewriteErrors,
@@ -177,6 +180,11 @@ export function PointsLedger({
    * a rewrite as a leave-one-out from the all-accepted state, so with other
    * rewrites off it understates what this one is worth. */
   liveBulletDeltas?: Record<string, number>;
+  /** The number each card shows, held while points are selected: by fix id,
+   * and by review key. The live ones above say when a point that is off has
+   * been covered by another. */
+  shownDeltas?: Record<string, number>;
+  shownBulletDeltas?: Record<string, number>;
   /** Rewrites the fact-lock flagged during tailoring (a number the original
    * lacks, an invented ending…). Kept, started unticked, and shown with the
    * reasons so the candidate decides. Stored under its old name. */
@@ -218,8 +226,7 @@ export function PointsLedger({
   const [vouched, setVouched] = useState<Record<string, boolean>>({});
 
   const { reworded, addsTerms } = useMemo(() => {
-    const pts = (c: BulletChange) =>
-      liveBulletDeltas?.[c.key] ?? rationale[c.key]?.score_delta ?? 0;
+    const pts = (c: BulletChange) => rationale[c.key]?.score_delta ?? 0;
     const reworded: BulletChange[] = [];
     const addsTerms: { change: BulletChange; newTerms: string[] }[] = [];
     for (const change of changes) {
@@ -232,14 +239,10 @@ export function PointsLedger({
     return { reworded, addsTerms };
   }, [changes, rationale, original, jdTerms]);
 
-  const fixPoints = useCallback(
-    (f: AtsFix) => liveDeltas?.[f.id] ?? f.score_delta,
-    [liveDeltas],
-  );
   const renames = useMemo(() => aiFixes.filter(isHeadlineRename), [aiFixes]);
   const sortedAi = useMemo(
-    () => aiFixes.filter((f) => !isHeadlineRename(f)).sort((a, b) => fixPoints(b) - fixPoints(a)),
-    [aiFixes, fixPoints],
+    () => aiFixes.filter((f) => !isHeadlineRename(f)).sort((a, b) => b.score_delta - a.score_delta),
+    [aiFixes],
   );
 
   const total = reworded.length + addsTerms.length + aiFixes.length;
@@ -278,7 +281,8 @@ export function PointsLedger({
       provenance={provenance}
       newTerms={newTerms}
       inSkills={newTerms?.filter((t) => skills.some((s) => s.trim().toLowerCase() === t.trim().toLowerCase()))}
-      points={liveBulletDeltas?.[change.key] ?? rationale[change.key]?.score_delta}
+      points={shownBulletDeltas?.[change.key] ?? rationale[change.key]?.score_delta}
+      covered={decisions[change.key] === "reject" && liveBulletDeltas?.[change.key] === 0}
       // Same rule as buildMergedContent: a rewrite with no decision yet is
       // applied, so it must show as on (runTailoring seeds every key).
       on={decisions[change.key] !== "reject"}
@@ -346,7 +350,8 @@ export function PointsLedger({
               key={fix.id}
               fix={fix}
               was={original.headline ?? ""}
-              points={liveDeltas?.[fix.id]}
+              points={shownDeltas?.[fix.id]}
+              covered={decisions[`fix:${fix.id}`] !== "accept" && liveDeltas?.[fix.id] === 0}
               on={decisions[`fix:${fix.id}`] === "accept"}
               onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
             />
@@ -373,7 +378,8 @@ export function PointsLedger({
             <AiCard
               key={fix.id}
               fix={fix}
-              points={liveDeltas?.[fix.id]}
+              points={shownDeltas?.[fix.id]}
+              covered={decisions[`fix:${fix.id}`] !== "accept" && liveDeltas?.[fix.id] === 0}
               roles={roles}
               role={fixExperienceIndex[fix.id] ?? fix.experience_index ?? 0}
               on={decisions[`fix:${fix.id}`] === "accept"}
@@ -428,6 +434,8 @@ const PROVENANCE: Record<Provenance, { label: string; dot: string; bar: string }
   profile: { label: "From your profile", dot: "bg-secondary", bar: "bg-secondary" },
 };
 
+const COVERED = "Already covered by something else you have selected";
+
 /** True for a moment after `on` changes — the card's switch flash. */
 function useFlash(on: boolean): boolean {
   const first = useRef(true);
@@ -466,9 +474,9 @@ export function Card({
         flashing ? "point-flash" : ""
       } ${
         draft
-          ? "border-2 border-dashed border-outline-variant bg-transparent"
+          ? "border border-dashed border-outline-variant bg-transparent"
           : on
-            ? "-translate-y-0.5 border border-primary/30 bg-surface-container-lowest shadow-[0_10px_30px_-14px_rgba(27,58,143,0.45)] ring-1 ring-primary/20 motion-reduce:translate-y-0"
+            ? "border border-primary/30 bg-surface-container-lowest shadow-[0_10px_30px_-14px_rgba(27,58,143,0.45)] ring-1 ring-primary/20"
             : "border border-outline-variant/40 bg-surface-container-low/60 shadow-none"
       }`}
     >
@@ -484,12 +492,16 @@ export function CardHeader({
   provenance,
   where,
   points,
+  covered = false,
   zeroHint = "Wording only — this point doesn't change the score",
   children,
 }: {
   provenance: Provenance;
   where?: string;
   points?: number;
+  /** Off, and worth nothing now: another selected point covers it. Its
+   * number stays, struck through, so nothing on the card moves. */
+  covered?: boolean;
   /** Why this is worth nothing. A rewrite scoring zero is wording; a fix
    * scoring zero is redundant, and saying "wording only" about a whole new
    * bullet is simply false. */
@@ -509,8 +521,14 @@ export function CardHeader({
       <div className="flex shrink-0 items-center gap-sm">
         {points !== undefined && (
           points > 0 ? (
-            <span className="tabular rounded-full bg-primary/10 px-sm py-0.5 text-label-sm font-semibold text-primary">
+            <span
+              title={covered ? COVERED : undefined}
+              className={`tabular rounded-full px-sm py-0.5 text-label-sm font-semibold ${
+                covered ? "bg-surface-container text-on-surface-variant line-through" : "bg-primary/10 text-primary"
+              }`}
+            >
               +{points} pts
+              {covered && <span className="sr-only"> ({COVERED})</span>}
             </span>
           ) : points < 0 ? (
             // A rewrite can cost points — usually it dropped a keyword from
@@ -578,6 +596,7 @@ function ChangeCard({
   newTerms = [],
   inSkills = [],
   points,
+  covered,
   on,
   busy,
   error,
@@ -594,6 +613,7 @@ function ChangeCard({
   /** Of newTerms, the ones the skills list already carries. */
   inSkills?: string[];
   points?: number;
+  covered?: boolean;
   on: boolean;
   busy: PointBusy;
   error?: string;
@@ -619,7 +639,7 @@ function ChangeCard({
 
   return (
     <Card on={on} provenance={provenance}>
-      <CardHeader provenance={provenance} where={where} points={points}>
+      <CardHeader provenance={provenance} where={where} points={points} covered={covered}>
         <Switch on={on} label={`Use this rewrite: ${change.tailored}`} onChange={onToggle} />
       </CardHeader>
 
@@ -775,12 +795,14 @@ function HeadlineRenameCard({
   fix,
   was,
   points,
+  covered,
   on,
   onToggle,
 }: {
   fix: AtsFix;
   was: string;
   points?: number;
+  covered?: boolean;
   on: boolean;
   onToggle: (on: boolean) => void;
 }) {
@@ -790,7 +812,7 @@ function HeadlineRenameCard({
       <CardHeader
         provenance="reworded"
         where="Headline · rewritten for this job"
-        points={points ?? fix.score_delta}
+        points={points ?? fix.score_delta} covered={covered}
         zeroHint="Wording only — this headline doesn't change the score"
       >
         <Switch on={on} label={`Use this headline: ${fix.text}`} onChange={onToggle} />
@@ -823,6 +845,7 @@ function HeadlineRenameCard({
 function AiCard({
   fix,
   points,
+  covered,
   roles,
   role,
   on,
@@ -839,6 +862,7 @@ function AiCard({
   fix: AtsFix;
   /** Live value; falls back to the pipeline one when no score has landed. */
   points?: number;
+  covered?: boolean;
   roles: string[];
   role: number;
   on: boolean;
@@ -861,7 +885,7 @@ function AiCard({
       <CardHeader
         provenance="ai"
         where={`${label} for “${fix.gap}”`}
-        points={points ?? fix.score_delta}
+        points={points ?? fix.score_delta} covered={covered}
         zeroHint={`Already covered — “${fix.gap}” is met by something else you have selected`}
       >
         <Switch
@@ -873,7 +897,7 @@ function AiCard({
       </CardHeader>
       <p
         className={`text-body-md leading-relaxed transition-opacity ${
-          vouched ? "text-on-surface" : "italic text-on-surface-variant"
+          vouched ? "text-on-surface" : "text-on-surface-variant"
         } ${busy ? "opacity-50" : ""}`}
       >
         {fix.text}

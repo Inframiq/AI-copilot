@@ -59,6 +59,42 @@ describe("live fix deltas", () => {
     expect(useTailoringStore.getState().fixDeltas.f2).toBe(9);
   });
 
+  it("holds the numbers shown from the first re-score on", async () => {
+    const s = () => useTailoringStore.getState();
+    s().refreshProjectedScore();
+    await vi.waitFor(() => expect(s().shownFixDeltas).toEqual({ f1: 0, f2: 9 }));
+    projectScore.mockResolvedValueOnce({ projected_score: 72, fix_deltas: { f1: 4, f2: 1, f3: 5 }, bullet_deltas: { exp0_b0: 2 } } as never);
+    s().setFixDecision("f1", "accept");
+    await vi.waitFor(() => expect(s().fixDeltas).toEqual({ f1: 4, f2: 1, f3: 5 }));
+    // The live values moved; what is on the cards did not (a new one joins).
+    expect(s().shownFixDeltas).toEqual({ f1: 0, f2: 9, f3: 5 });
+    expect(s().shownBulletDeltas).toEqual({ exp0_b0: 18 });
+    expect(s().projectedAtsScore).toBe(72);
+  });
+
+  it("measures a point again once its text changes, and only that point", async () => {
+    const s = () => useTailoringStore.getState();
+    s().refreshProjectedScore();
+    await vi.waitFor(() => expect(s().shownFixDeltas.f2).toBe(9));
+    projectScore.mockResolvedValueOnce({ projected_score: 72, fix_deltas: { f1: 4, f2: 1 }, bullet_deltas: { exp0_b0: 2 } } as never);
+    s().updateFixText("f2", "Terraform, 40 modules");
+    await vi.waitFor(() => expect(s().shownFixDeltas).toEqual({ f1: 0, f2: 1 }));
+    expect(s().shownBulletDeltas).toEqual({ exp0_b0: 18 });
+    expect(s().deltasToRefresh).toEqual({});
+    projectScore.mockResolvedValueOnce({ projected_score: 72, fix_deltas: { f1: 4, f2: 1 }, bullet_deltas: { exp0_b0: 2 } } as never);
+    s().updatePendingBullet("exp0_b0", "rewritten");
+    await vi.waitFor(() => expect(s().shownBulletDeltas).toEqual({ exp0_b0: 2 }));
+    expect(s().shownFixDeltas).toEqual({ f1: 0, f2: 1 });
+  });
+
+  it("drops the numbers with the run", async () => {
+    useTailoringStore.getState().refreshProjectedScore();
+    await vi.waitFor(() => expect(useTailoringStore.getState().shownFixDeltas.f2).toBe(9));
+    useTailoringStore.getState().resetStore();
+    expect(useTailoringStore.getState().shownFixDeltas).toEqual({});
+    expect(useTailoringStore.getState().shownBulletDeltas).toEqual({});
+  });
+
   it("starts empty, so the pipeline value is what shows until the first tick lands", () => {
     expect(useTailoringStore.getState().fixDeltas).toEqual({});
   });

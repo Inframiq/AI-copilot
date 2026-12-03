@@ -84,6 +84,8 @@ export function ReviewShell({
   const atsFixes = useTailoringStore((s) => s.atsFixes);
   const fixDeltas = useTailoringStore((s) => s.fixDeltas);
   const bulletDeltas = useTailoringStore((s) => s.bulletDeltas);
+  const shownFixDeltas = useTailoringStore((s) => s.shownFixDeltas);
+  const shownBulletDeltas = useTailoringStore((s) => s.shownBulletDeltas);
   const humanizeLevel = useTailoringStore((s) => s.humanizeLevel);
   const quantifyPrompts = useTailoringStore((s) => s.quantifyPrompts);
   // Subscribed, not read via getState(): SourcePanel creates the JD row and
@@ -428,10 +430,14 @@ export function ReviewShell({
             {reviewing && (
               <>
                 {/* Phones have no rail: the breakdown folds above the points. */}
-                {scoreBreakdown && before !== null && after !== null && after !== before && (
+                {scoreBreakdown && before !== null && after !== null && (
                   <details className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-md py-sm lg:hidden">
                     <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
-                      Where the {after - before > 0 ? `+${after - before}` : `−${before - after}`} comes from
+                      {/* There from the first score on: shown only once the score
+                          moved, it pushed every point down on the first tick. */}
+                      {after === before
+                        ? "Where the score comes from"
+                        : `Where the ${after > before ? `+${after - before}` : `−${before - after}`} comes from`}
                     </summary>
                     <ScoreBreakdown rows={scoreBreakdown} className="mt-sm" />
                   </details>
@@ -449,6 +455,8 @@ export function ReviewShell({
                     fixExperienceIndex={fixExperienceIndex}
                     liveDeltas={fixDeltas}
                     liveBulletDeltas={bulletDeltas}
+                    shownDeltas={shownFixDeltas}
+                    shownBulletDeltas={shownBulletDeltas}
                     reverted={revertedBullets}
                     busy={bulletLoading}
                     rewriteErrors={rewriteErrors}
@@ -497,6 +505,7 @@ export function ReviewShell({
                   suggestedSkills={dedupedSuggestedSkills}
                   skillFixes={skillFixes}
                   liveDeltas={fixDeltas}
+                  shownDeltas={shownFixDeltas}
                   matchedSkills={matchedSkills}
                   decisions={bulletDecisions}
                   onDecide={setBulletDecision}

@@ -69,23 +69,30 @@ describe("SkillsCard", () => {
   // Same fault as the points ledger: score_delta is measured once at pipeline
   // time, so a skill whose gap another selection already closed still
   // advertised its full value and delivered none of it.
-  it("shows what a skill is worth now, not what it was worth at pipeline time", () => {
-    setup({ liveDeltas: { "skill:kubernetes": 2 } });
+  it("shows what a skill was worth to this review, not what it was worth at pipeline time", () => {
+    setup({ shownDeltas: { "skill:kubernetes": 2 } });
     expect(screen.getByText("+2 pts")).toBeTruthy();
   });
 
-  it("orders the additions by their live value", () => {
+  it("orders the additions by the number each shows", () => {
     setup({
       skillFixes: [fix("Kubernetes", 9, "high"), fix("Go", 1, "high")],
-      liveDeltas: { "skill:kubernetes": 1, "skill:go": 9 },
+      shownDeltas: { "skill:kubernetes": 1, "skill:go": 9 },
+      liveDeltas: { "skill:kubernetes": 20, "skill:go": 1 },
     });
     const list = screen.getByRole("list", { name: /suggested additions/i });
     const names = within(list).getAllByRole("switch").map((s) => s.getAttribute("aria-label"));
     expect(names[0]).toMatch(/^Add Go/);
   });
 
+  it("keeps a covered skill's number in place, struck through", () => {
+    setup({ shownDeltas: { "skill:kubernetes": 7 }, liveDeltas: { "skill:kubernetes": 0 } });
+    const chip = screen.getByRole("switch", { name: "Add Kubernetes (already covered)" });
+    expect(within(chip).getByText("+7 pts").className).toContain("line-through");
+  });
+
   it("falls back to the pipeline value before a live score lands", () => {
-    setup({ liveDeltas: {} });
+    setup({ shownDeltas: {} });
     expect(screen.getByText("+7 pts")).toBeTruthy();
   });
   // The card read as two unrelated widgets: switches in a list for additions,

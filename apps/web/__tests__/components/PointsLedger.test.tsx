@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import { PointsLedger, numberQuestion } from "@/components/studio/review/PointsLedger";
 import type { AtsFix } from "@/lib/api-client";
 import type { BulletChange } from "@/stores/tailoring-store";
@@ -219,19 +219,19 @@ describe("PointsLedger", () => {
   // rewrite accepted and no fixes applied. It stops being true the moment the
   // user changes anything, which is why two fixes closing the same gap each
   // advertised the full points and only the first delivered.
-  it("shows what a fix is worth now, not what it was worth at pipeline time", () => {
-    setup({ liveDeltas: { "bullet:terraform": 3 } });
+  it("shows what a fix was worth to this review, not what it was worth at pipeline time", () => {
+    setup({ shownDeltas: { "bullet:terraform": 3 } });
     expect(screen.getByText("+3 pts")).toBeTruthy();
     expect(screen.queryByText("+6 pts")).toBeNull();
   });
 
   it("falls back to the pipeline value before the first live score lands", () => {
-    setup({ liveDeltas: {} });
+    setup({ shownDeltas: {} });
     expect(screen.getByText("+6 pts")).toBeTruthy();
   });
 
   it("says a fix is already covered rather than showing a bare zero", () => {
-    setup({ liveDeltas: { "bullet:terraform": 0 } });
+    setup({ shownDeltas: { "bullet:terraform": 0 } });
     const zero = screen.getByText("±0");
     expect(zero.getAttribute("title")).toMatch(/already covered/i);
   });
@@ -244,18 +244,67 @@ describe("PointsLedger", () => {
     expect(zeros.some((z) => /wording only/i.test(z.getAttribute("title") ?? ""))).toBe(true);
   });
 
-  it("orders the AI fixes by what they are worth now", () => {
-    const second: AtsFix = { ...aiBullet, id: "bullet:go", gap: "Go", text: "Wrote Go services.", score_delta: 1 };
-    setup({ aiFixes: [aiBullet, second], liveDeltas: { "bullet:terraform": 1, "bullet:go": 9 } });
-    const shown = screen.getAllByText(/pts$/).map((n) => n.textContent);
-    expect(shown.indexOf("+9 pts")).toBeLessThan(shown.indexOf("+1 pts"));
+  // Ticking a point re-scored the résumé, re-sorted the AI points by the new
+  // values and changed every badge: the list jumped under the pointer.
+  it("keeps every point and number in place while points are selected", () => {
+    const go: AtsFix = { ...aiBullet, id: "bullet:go", gap: "Go", text: "Wrote Go services.", score_delta: 1 };
+    const kafka: AtsFix = { ...aiBullet, id: "bullet:kafka", gap: "Kafka", text: "Ran Kafka.", score_delta: 4 };
+    const base: Parameters<typeof PointsLedger>[0] = {
+      changes: [reworded, addsTerm], rationale: { exp0_b1: { responsibility: "", keywords: ["Python"], score_delta: 4 } },
+      decisions: { exp0_b1: "accept", exp0_b0: "reject" }, original: ORIGINAL, aiFixes: [go, aiBullet, kafka],
+      roles: ["Engineer · Acme"], fixExperienceIndex: {},
+      shownDeltas: { "bullet:terraform": 6, "bullet:go": 2, "bullet:kafka": 4 }, shownBulletDeltas: { exp0_b1: 5, exp0_b0: 3 },
+      liveDeltas: { "bullet:terraform": 6, "bullet:go": 2, "bullet:kafka": 4 }, liveBulletDeltas: { exp0_b1: 5, exp0_b0: 3 },
+      onDecide: vi.fn(), onBulk: vi.fn(), onFixDecide: vi.fn(), onFixRole: vi.fn(), onRewrite: vi.fn(), onEdit: vi.fn(),
+    };
+    const view = render(<PointsLedger {...base} />);
+    const cards = () => screen.getAllByRole("listitem").map((li) => {
+      const badge = within(li).queryByText(/pts/);
+      return [li.textContent!.match(/Built Python|Managed Kubernetes|Provisioned|Wrote Go|Ran Kafka/)?.[0], badge?.firstChild?.textContent && badge.textContent!.match(/[+−]\d+ pts/)?.[0]];
+    });
+    const before = cards();
+    expect(before.slice(-3).map((c) => c[0])).toEqual(["Provisioned", "Ran Kafka", "Wrote Go"]);
+    // Every mix of what selecting can do to the live values.
+    for (const live of [
+      { "bullet:terraform": 0, "bullet:go": 9, "bullet:kafka": 1 },
+      { "bullet:terraform": -2, "bullet:go": 0, "bullet:kafka": 30 },
+    ]) {
+      view.rerender(<PointsLedger {...base} liveDeltas={live} liveBulletDeltas={{ exp0_b1: 0, exp0_b0: 40 }}
+        decisions={{ ...base.decisions, "fix:bullet:go": "accept" }} />);
+      expect(cards()).toEqual(before);
+    }
+  });
+
+  it("strikes through the number of a point another selection covers, until it is selected itself", () => {
+    const covered = { shownDeltas: { "bullet:terraform": 6 }, liveDeltas: { "bullet:terraform": 0 } };
+    setup(covered);
+    const badge = screen.getByText(/\+6 pts/);
+    expect(badge.className).toContain("line-through");
+    expect(badge.getAttribute("title")).toMatch(/already covered/i);
+    cleanup();
+    setup({ ...covered, decisions: { exp0_b1: "accept", exp0_b0: "reject", "fix:bullet:terraform": "accept" } });
+    expect(screen.getByText(/\+6 pts/).className).not.toContain("line-through");
+  });
+
+  it("gives a card the same box whether it is selected or not", () => {
+    // A lift, a wider dashed edge or italics moved the card, or re-wrapped
+    // it and moved everything under it.
+    for (const decision of ["accept", "reject"] as const) {
+      setup({ decisions: { exp0_b1: decision, exp0_b0: "reject", "fix:bullet:terraform": decision } });
+      for (const li of screen.getAllByRole("listitem")) {
+        expect(li.className).not.toMatch(/translate|border-2/);
+        expect(li.className).toMatch(/(^| )border /);
+        expect(li.querySelector(".italic")).toBeNull();
+      }
+      cleanup();
+    }
   });
 
   // The rewrite badges were the half left frozen: the pipeline measures each
   // as a leave-one-out from the all-accepted state, so with other rewrites
   // off it understates — a bullet badged +8 moved the score +18.
-  it("shows what a rewrite is worth now, not its leave-one-out value", () => {
-    setup({ liveBulletDeltas: { exp0_b1: 18 } });
+  it("shows what a rewrite was worth to this review, not its leave-one-out value", () => {
+    setup({ shownBulletDeltas: { exp0_b1: 18 } });
     expect(screen.getByText("+18 pts")).toBeTruthy();
     expect(screen.queryByText("+4 pts")).toBeNull();
   });
@@ -287,7 +336,7 @@ describe("PointsLedger", () => {
   // Testers: three rewrites on, each badged ±0, score down 4 — each rewrite
   // dropped a keyword from the job that the original had.
   it("shows a rewrite that costs points as a minus, not ±0", () => {
-    setup({ liveBulletDeltas: { exp0_b1: -3, exp0_b0: 0 } });
+    setup({ shownBulletDeltas: { exp0_b1: -3, exp0_b0: 0 } });
     const cost = screen.getByText("−3 pts");
     expect(cost.getAttribute("title")).toMatch(/lowers your score/i);
     expect(screen.queryByText("+-3 pts")).toBeNull();

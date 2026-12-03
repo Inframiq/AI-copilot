@@ -50,6 +50,7 @@ export function SkillsCard({
   suggestedSkills,
   skillFixes,
   liveDeltas,
+  shownDeltas,
   matchedSkills,
   decisions,
   onDecide,
@@ -66,6 +67,9 @@ export function SkillsCard({
    * hypothetical, so a skill whose gap another selection already closed still
    * advertised its full value. Absent until the first live score lands. */
   liveDeltas?: Record<string, number>;
+  /** The number each skill shows and is ordered by, held while skills are
+   * picked: a tap never moves a chip or changes another's number. */
+  shownDeltas?: Record<string, number>;
   /** JD phrases the résumé already covers. */
   matchedSkills: string[];
   decisions: Record<string, string>;
@@ -80,7 +84,9 @@ export function SkillsCard({
 
   // Every candidate to add, best ATS gain first. A fix carries its own
   // estimate; a plain suggestion has none and goes last.
-  const liveDelta = (f: AtsFix) => liveDeltas?.[f.id] ?? f.score_delta;
+  const shownDelta = (f: AtsFix) => shownDeltas?.[f.id] ?? f.score_delta;
+  // What adding it would do now, for "Add in ATS order".
+  const liveDelta = (f: AtsFix) => liveDeltas?.[f.id] ?? shownDelta(f);
   // Nothing already on the résumé is an "addition", and a name arriving from
   // both a fix and a plain suggestion is still one skill. The server filters
   // the same way; this is the belt to its braces, and it also covers sessions
@@ -97,16 +103,16 @@ export function SkillsCard({
     ...[...skillFixes]
       .sort(
         (a, b) =>
-          liveDelta(b) - liveDelta(a) ||
+          shownDelta(b) - shownDelta(a) ||
           IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance] ||
           Number(b.default_accept) - Number(a.default_accept) ||
           a.text.localeCompare(b.text),
       )
       .filter((f) => unseen(f.text))
-      .map((f) => ({ name: f.text, key: `fix:${f.id}`, fix: f as AtsFix | null, delta: liveDelta(f) })),
+      .map((f) => ({ name: f.text, key: `fix:${f.id}`, fix: f as AtsFix | null, delta: shownDelta(f), live: liveDelta(f) })),
     ...suggestedSkills
       .filter(unseen)
-      .map((k) => ({ name: k, key: `skill_add:${k}`, fix: null as AtsFix | null, delta: 0 })),
+      .map((k) => ({ name: k, key: `skill_add:${k}`, fix: null as AtsFix | null, delta: 0, live: 0 })),
   ];
 
   const isMatched = new Set(matchedSkills.map((m) => m.toLowerCase()));
@@ -133,7 +139,7 @@ export function SkillsCard({
       rankForAts({
         original: originalSkills,
         matched: matchedSkills,
-        candidates: toAdd.map((c) => ({ name: c.name, delta: c.delta })),
+        candidates: toAdd.map((c) => ({ name: c.name, delta: c.live })),
       }),
     );
     const next: Record<string, Decision> = {};
@@ -255,21 +261,25 @@ export function SkillsCard({
               const on = isAdded(c.key);
               const blocked = !on && atCap;
               const evidenced = c.fix?.default_accept;
+              // Off, and worth nothing now: something selected covers it. The
+              // number stays, struck through, so no chip moves.
+              const covered = !on && c.delta > 0 && c.live === 0;
+              const gains = c.delta > 0 && !covered;
               return (
                 <li key={c.key}>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={on}
-                    aria-label={`Add ${c.name}${c.delta > 0 ? ` (+${c.delta} pts)` : ""}`}
+                    aria-label={`Add ${c.name}${gains ? ` (+${c.delta} pts)` : covered ? " (already covered)" : ""}`}
                     data-origin="suggested"
                     disabled={blocked}
                     title={
                       blocked
                         ? `All ${MAX_MERGED_SKILLS} skill slots are used — turn one off first`
                         : !evidenced
-                          ? `Only if you have it. ${c.delta > 0 ? `Adds ${c.delta} points.` : "Already covered."}`
-                          : c.delta > 0
+                          ? `Only if you have it. ${gains ? `Adds ${c.delta} points.` : "Already covered."}`
+                          : gains
                             ? `Adds ${c.delta} points to your match for this job`
                             : "Already covered — adding it changes nothing"
                     }
@@ -296,7 +306,7 @@ export function SkillsCard({
                         <span className="sr-only">only if you have it</span>
                       ))}
                     {c.delta > 0 && (
-                      <span className={`tabular text-caption font-semibold ${on ? "text-primary" : "text-on-surface-variant"}`}>
+                      <span className={`tabular text-caption font-semibold ${on ? "text-primary" : "text-on-surface-variant"} ${covered ? "line-through" : ""}`}>
                         +{c.delta} pts
                       </span>
                     )}
