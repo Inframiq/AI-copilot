@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { CaretDown, CaretRight } from "@phosphor-icons/react";
 import type { PageSize } from "@career-copilot/types";
 import { useResumeStore } from "@/stores/resume-store";
+import { useAtRest } from "@/lib/use-at-rest";
 
 // A4 for India and Europe, Letter for the US — the ATS reference's rule.
 export const PAGE_SIZES: { value: PageSize; label: string; hint: string }[] = [
@@ -44,9 +45,24 @@ function DensityGlyph({ lineSpacing }: { lineSpacing: number }) {
 // straight through resume-store. The panel body only: StudioControls owns the
 // trigger and the popover around it.
 export function SpacingPanel() {
-  const lineSpacing = useResumeStore((s) => s.lineSpacing);
-  const paragraphSpacing = useResumeStore((s) => s.paragraphSpacing);
+  const resumeId = useResumeStore((s) => s.resumeId);
+  const savedLine = useResumeStore((s) => s.lineSpacing);
+  const savedParagraph = useResumeStore((s) => s.paragraphSpacing);
   const setSpacing = useResumeStore((s) => s.setSpacing);
+  // Each spacing the résumé is given is a render on the server: a drag gives
+  // it the position it stops on. The two go together, so moving one slider
+  // and then the other never drops the first.
+  const applySpacing = useCallback(
+    (next: { line: number; paragraph: number }) => {
+      // Never onto another résumé opened meanwhile.
+      if (useResumeStore.getState().resumeId === resumeId) setSpacing(next.line, next.paragraph);
+    },
+    [resumeId, setSpacing],
+  );
+  const [{ line: lineSpacing, paragraph: paragraphSpacing }, moveSpacing, settleSpacing] = useAtRest(
+    { line: savedLine, paragraph: savedParagraph },
+    applySpacing,
+  );
   const pageSize = useResumeStore((s) => s.pageSize);
   const setPageSize = useResumeStore((s) => s.setPageSize);
   const [customOpen, setCustomOpen] = useState(false);
@@ -65,7 +81,11 @@ export function SpacingPanel() {
           <button
             key={p.label}
             type="button"
-            onClick={() => setSpacing(p.lineSpacing, p.paragraphSpacing)}
+            onClick={() => {
+              // In place of a slider's waiting position, and at once.
+              moveSpacing({ line: p.lineSpacing, paragraph: p.paragraphSpacing });
+              settleSpacing();
+            }}
             className={`flex flex-col items-center gap-xs rounded-xl border p-sm transition-colors ${
               selected ? "border-primary bg-primary/10" : "border-outline-variant/40 hover:border-primary/40"
             }`}
@@ -103,7 +123,9 @@ export function SpacingPanel() {
             max={1.6}
             step={0.05}
             value={lineSpacing}
-            onChange={(e) => setSpacing(parseFloat(e.target.value), paragraphSpacing)}
+            onChange={(e) => moveSpacing({ line: parseFloat(e.target.value), paragraph: paragraphSpacing })}
+            onPointerUp={settleSpacing}
+            onBlur={settleSpacing}
             className="w-full accent-primary"
           />
         </label>
@@ -119,7 +141,9 @@ export function SpacingPanel() {
             max={24}
             step={2}
             value={paragraphSpacing}
-            onChange={(e) => setSpacing(lineSpacing, parseInt(e.target.value, 10))}
+            onChange={(e) => moveSpacing({ line: lineSpacing, paragraph: parseInt(e.target.value, 10) })}
+            onPointerUp={settleSpacing}
+            onBlur={settleSpacing}
             className="w-full accent-primary"
           />
         </label>

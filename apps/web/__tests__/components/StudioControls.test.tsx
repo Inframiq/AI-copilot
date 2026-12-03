@@ -129,3 +129,71 @@ describe("the accent colour, applied when the picker is at rest", () => {
     expect(accent()).toBeNull();
   });
 });
+
+describe("the spacing sliders, applied when they are at rest", () => {
+  const given: string[] = [];
+  let stop = () => {};
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useResumeStore.setState({ resumeId: "r1", draftJdId: "jd1", lineSpacing: 1.15, paragraphSpacing: 12 } as never);
+    given.length = 0;
+    stop = useResumeStore.subscribe((s, p) => {
+      if (s.lineSpacing !== p.lineSpacing || s.paragraphSpacing !== p.paragraphSpacing) given.push(`${s.lineSpacing}/${s.paragraphSpacing}`);
+    });
+  });
+  afterEach(() => { stop(); vi.useRealTimers(); });
+
+  function sliders() {
+    render(<StudioControls />);
+    fireEvent.click(screen.getByRole("button", { name: /^spacing$/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Custom" }));
+    return { line: screen.getByLabelText("Line spacing"), paragraph: screen.getByLabelText("Paragraph spacing") };
+  }
+  const drag = (input: HTMLElement, values: string[]) => {
+    for (const value of values) {
+      fireEvent.change(input, { target: { value } });
+      act(() => { vi.advanceTimersByTime(80); });
+    }
+  };
+
+  it("gives the résumé one spacing for a drag, the one it stops on", () => {
+    const { line } = sliders();
+    drag(line, ["1.2", "1.25", "1.3", "1.35", "1.4"]);
+    expect(screen.getByText("1.40")).toBeTruthy();
+    expect(given).toEqual([]);
+    act(() => { vi.advanceTimersByTime(REST_MS); });
+    expect(given).toEqual(["1.4/12"]);
+  });
+
+  it("applies it at once when the slider is let go", () => {
+    const { paragraph } = sliders();
+    drag(paragraph, ["14", "16", "18"]);
+    fireEvent.pointerUp(paragraph);
+    expect(given).toEqual(["1.15/18"]);
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(given).toHaveLength(1);
+  });
+
+  it("keeps both sliders when one is moved straight after the other", () => {
+    const { line, paragraph } = sliders();
+    drag(line, ["1.2", "1.25"]);
+    drag(paragraph, ["14", "16"]);
+    act(() => { vi.advanceTimersByTime(REST_MS); });
+    expect(given).toEqual(["1.25/16"]);
+  });
+
+  it("applies a preset at once, over a position still waiting", () => {
+    const { line } = sliders();
+    drag(line, ["1.2", "1.25"]);
+    fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(given).toEqual(["1/8"]);
+  });
+
+  it("applies a waiting position when the panel closes", () => {
+    const { line } = sliders();
+    drag(line, ["1.2"]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(given).toEqual(["1.2/12"]);
+  });
+});
