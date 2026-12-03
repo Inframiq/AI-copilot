@@ -11,7 +11,7 @@ import {
   capEdit,
   summaryCapNote,
   wordCapNote,
-  type ExtraSection,
+  AWARD_SECTIONS,
   type LanguageEntry,
   type LineSection,
   type ProfileSections,
@@ -222,15 +222,15 @@ function LinesEditor({ section, value, onChange }: {
 /** One added section: its editor, and Remove to take it off the Profile.
  * Without onRemove it is pinned. */
 export function ExtraSectionCard({ section, sections, onChange, onRemove, title }: {
-  section: ExtraSection;
+  section: OptionalSection;
   sections: ProfileSections;
   onChange: (patch: Partial<ProfileSections>) => void;
   onRemove?: () => void;
   /** The heading, when the Profile names the section its own way. */
   title?: string;
 }) {
-  const { hint, placeholder } = SECTION_INFO[section];
-  const label = title ?? SECTION_INFO[section].label;
+  const { hint } = OPTIONAL_INFO[section];
+  const label = title ?? OPTIONAL_INFO[section].label;
   return (
     <section id={`profile-section-${section}`} className={cardCls}>
       <SectionHeader
@@ -251,8 +251,20 @@ export function ExtraSectionCard({ section, sections, onChange, onRemove, title 
           maxWords={L.objectiveWords}
           maxChars={L.objectiveChars}
           rows={3}
-          placeholder={placeholder}
+          placeholder={SECTION_INFO.objective.placeholder}
         />
+      ) : section === "awards_achievements" ? (
+        <div className="flex flex-col gap-lg">
+          {AWARD_SECTIONS.map((key) => (
+            <div key={key} role="group" aria-labelledby={`profile-${key}-label`} className="flex flex-col gap-sm">
+              <div>
+                <h3 id={`profile-${key}-label`} className="text-label-md font-semibold text-on-surface">{SECTION_INFO[key].label}</h3>
+                <p className="text-caption text-on-surface-variant">{SECTION_INFO[key].hint}</p>
+              </div>
+              <LinesEditor section={key} value={sections[key]} onChange={(v) => onChange({ [key]: v })} />
+            </div>
+          ))}
+        </div>
       ) : section === "languages" ? (
         <LanguagesEditor value={sections.languages} onChange={(languages) => onChange({ languages })} />
       ) : (

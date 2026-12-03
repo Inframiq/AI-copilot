@@ -15,13 +15,13 @@
  * "+ Add section", and one already written stays on the page.
  */
 import type { RoleStatus } from "@/lib/career-profile-client";
-import { SECTION_INFO, type ExtraSection } from "@/lib/profile-sections";
+import { SECTION_INFO, type CardSection } from "@/lib/profile-sections";
 
 /** The sections that are always on the Profile, in the order they show. */
 export type MainSection = "skills" | "experience" | "projects" | "education" | "certifications";
 
 /** What "+ Add section" can offer. */
-export type OptionalSection = ExtraSection;
+export type OptionalSection = CardSection;
 
 export interface ProfileLayout {
   student: boolean;
@@ -36,7 +36,13 @@ export interface ProfileLayout {
   firstExperienceLabel: string;
 }
 
-export const OPTIONAL_INFO: Record<OptionalSection, { label: string; hint: string }> = SECTION_INFO;
+export const OPTIONAL_INFO: Record<OptionalSection, { label: string; hint: string }> = {
+  ...SECTION_INFO,
+  awards_achievements: {
+    label: "Awards & Achievements",
+    hint: "Prizes, scholarships and honours; ranks, scores, publications and results worth naming.",
+  },
+};
 
 export function profileLayout(status: RoleStatus | "" | null | undefined): ProfileLayout {
   if (status === "student") {
@@ -45,7 +51,7 @@ export function profileLayout(status: RoleStatus | "" | null | undefined): Profi
       summaryPlaceholder:
         "Computer Science student (Bachelor of Technology) who built a campus marketplace app in React and Node.js…",
       main: ["education", "projects", "experience", "skills", "certifications"],
-      optional: ["coursework", "leadership", "awards", "achievements", "volunteer", "languages", "interests", "objective"],
+      optional: ["coursework", "leadership", "awards_achievements", "volunteer", "languages", "interests", "objective"],
       addExperienceLabel: "Add Internship",
       firstExperienceLabel: "Add your first internship",
     };
@@ -54,7 +60,7 @@ export function profileLayout(status: RoleStatus | "" | null | undefined): Profi
     student: false,
     summaryPlaceholder: "Backend engineer with four years building payment APIs in Go and PostgreSQL…",
     main: ["skills", "experience", "projects", "education", "certifications"],
-    optional: ["languages", "awards", "achievements", "leadership", "volunteer", "interests", "coursework", "objective"],
+    optional: ["languages", "awards_achievements", "leadership", "volunteer", "interests", "coursework", "objective"],
     addExperienceLabel: "Add Experience",
     firstExperienceLabel: "Add your first experience",
   };

@@ -1,7 +1,8 @@
 "use client";
 import { useResumeStore } from "@/stores/resume-store";
 import { Trash } from "@phosphor-icons/react";
-import { LINE_SECTIONS, SECTION_INFO } from "@/lib/profile-sections";
+import { LINE_SECTIONS, SECTION_INFO, cardFields, cardsFor, type LineSection } from "@/lib/profile-sections";
+import { OPTIONAL_INFO } from "@/lib/profile-layout";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { LinesTextarea } from "./LinesTextarea";
 import { repeatedAt } from "@/lib/duplicates";
@@ -130,24 +131,26 @@ export function ExtrasSection() {
         </button>
       </div>
 
-      {/* Awards, Achievements, Leadership, Volunteer, Interests — the same
+      {/* Awards & Achievements, Leadership, Volunteer, Interests — the same
           sections the Profile holds (lib/profile-sections.ts). */}
-      {LINE_SECTIONS.map((key) => (
-        <div key={key} className="flex flex-col gap-md">
-          <h3 className="text-label-caps text-on-surface-variant">{SECTION_INFO[key].label}</h3>
-          <ProfileDifference field={key} />
+      {cardsFor(LINE_SECTIONS).map((card) => (
+        <div key={card} className="flex flex-col gap-md">
+          <h3 className="text-label-caps text-on-surface-variant">{OPTIONAL_INFO[card].label}</h3>
+          {(cardFields(card) as readonly LineSection[]).map((key) => <ProfileDifference key={key} field={key} />)}
           <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/20 flex flex-col gap-md">
-            <div className="flex flex-col gap-xs">
-              <label htmlFor={`extras-${key}`} className="text-label-sm text-on-surface-variant">
-                {SECTION_INFO[key].label} <span className="font-normal">(one per line)</span>
-              </label>
-              <LinesTextarea
-                id={`extras-${key}`}
-                lines={content[key] ?? []}
-                onChange={(lines) => updateContent({ [key]: lines })}
-                placeholder={SECTION_INFO[key].placeholder}
-              />
-            </div>
+            {(cardFields(card) as readonly LineSection[]).map((key) => (
+              <div key={key} className="flex flex-col gap-xs">
+                <label htmlFor={`extras-${key}`} className="text-label-sm text-on-surface-variant">
+                  {SECTION_INFO[key].label} <span className="font-normal">(one per line)</span>
+                </label>
+                <LinesTextarea
+                  id={`extras-${key}`}
+                  lines={content[key] ?? []}
+                  onChange={(lines) => updateContent({ [key]: lines })}
+                  placeholder={SECTION_INFO[key].placeholder}
+                />
+              </div>
+            ))}
           </div>
         </div>
       ))}

@@ -5,7 +5,7 @@
 <title>{{ document_title }}</title>
 {#
   Impact — the hybrid résumé for a senior candidate: Summary, Skills and
-  Achievements up top so the strongest evidence is read first, then the
+  Awards & Achievements up top so the strongest evidence is read first, then the
   reverse-chronological work history. Still one column and plain text: the
   hybrid is an order, not a layout. A short accent bar under the name is a
   border, not an image.
@@ -31,8 +31,8 @@
 {{ blocks.contact_line(" | ") }}
 {{ blocks.sections({
   "company": "b.company",
-  "order": ["summary_or_objective", "skills", "achievements", "experience", "projects", "education",
-            "certifications", "awards", "leadership", "languages", "volunteer", "coursework", "interests"],
+  "order": ["summary_or_objective", "skills", "awards", "achievements", "experience", "projects", "education",
+            "certifications", "leadership", "languages", "volunteer", "coursework", "interests"],
 }) }}
 </body>
 </html>

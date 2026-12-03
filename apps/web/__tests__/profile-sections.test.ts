@@ -28,6 +28,7 @@ import {
   LINE_SECTIONS,
   PROFILE_LIMITS,
   SECTION_INFO,
+  cardsFor,
   capEdit,
   summaryCapError,
   emptyProfileSections,
@@ -44,6 +45,7 @@ import {
 } from "@/lib/career-profile-client";
 import type { ResumeContent } from "@career-copilot/types";
 import { useResumeStore } from "@/stores/resume-store";
+import { OPTIONAL_INFO, profileLayout } from "../lib/profile-layout";
 import { ExtrasSection } from "@/components/studio/canvas/ExtrasSection";
 import { SummarySection } from "@/components/studio/canvas/SummarySection";
 
@@ -112,6 +114,12 @@ describe("every Profile section is a résumé section", () => {
     }
   });
 
+  it("is a card on the Profile for a student and a working professional", () => {
+    for (const status of ["student", "working"] as const) {
+      expect([...profileLayout(status).optional].sort(), status).toEqual([...cardsFor(EXTRA_SECTIONS)].sort());
+    }
+  });
+
   it("is read from an uploaded résumé", () => {
     const parser = readFileSync(join(API, "app/services/resume_parser.py"), "utf8");
     for (const key of ["summary", ...EXTRA_SECTIONS]) expect(parser, key).toContain(`"${key}"`);
@@ -120,9 +128,15 @@ describe("every Profile section is a résumé section", () => {
   it("can be edited in the Résumé Builder", () => {
     useResumeStore.setState({ content: RESUME } as never);
     render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ExtrasSection)));
-    for (const key of ["languages", ...LINE_SECTIONS] as const) {
-      expect(screen.getByRole("heading", { name: SECTION_INFO[key].label }), key).toBeInTheDocument();
+    for (const card of cardsFor(["languages", ...LINE_SECTIONS])) {
+      expect(screen.getByRole("heading", { name: OPTIONAL_INFO[card].label }), card).toBeInTheDocument();
     }
+    for (const key of LINE_SECTIONS) {
+      expect(screen.getByLabelText(`${SECTION_INFO[key].label} (one per line)`), key).toBeInTheDocument();
+    }
+    // Awards and achievements: one heading, a box each.
+    expect(screen.queryByRole("heading", { name: "Awards" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Achievements" })).toBeNull();
     expect(screen.getByLabelText(/^Interests/)).toHaveValue("Chess\nTrekking");
     // Its Write summary button refreshes the credit balance (react-query).
     render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(SummarySection)));

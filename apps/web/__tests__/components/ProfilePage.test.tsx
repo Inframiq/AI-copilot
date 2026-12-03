@@ -545,9 +545,11 @@ describe("My Profile — every résumé section", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /add section/i }));
     const sheet = screen.getByRole("dialog", { name: "Add a section" });
-    for (const label of ["Objective", "Languages", "Awards", "Achievements", "Leadership", "Volunteer", "Interests"]) {
+    for (const label of ["Objective", "Languages", "Awards & Achievements", "Leadership", "Volunteer", "Interests"]) {
       expect(sheet).toHaveTextContent(label);
     }
+    // One section: never offered apart.
+    expect(screen.queryByRole("button", { name: /^(Awards|Achievements)\b(?! &)/ })).toBeNull();
     expect(sheet).toHaveTextContent("Clubs, class rep, team lead, event organiser.");
   });
 
@@ -570,13 +572,28 @@ describe("My Profile — every résumé section", () => {
     expect(screen.getByRole("dialog", { name: "Add a section" })).not.toHaveTextContent("Interests");
   });
 
-  it("removing a section clears it on Save", async () => {
-    getCareerProfile.mockResolvedValue(profile({ awards: ["Dean's List"], summary: "Engineer." }));
+  it("keeps awards and achievements in one card, each in its own list", async () => {
+    getCareerProfile.mockResolvedValue(profile({ achievements: ["98.6 percentile, CAT 2024"] }));
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Awards section" }));
-    expect(screen.queryByRole("heading", { name: "Awards" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Awards & Achievements" })).toBeInTheDocument();
+    const awards = screen.getByRole("group", { name: "Awards" });
+    const achievements = screen.getByRole("group", { name: "Achievements" });
+    expect(within(achievements).getByRole("textbox", { name: "Achievements 1" })).toHaveValue("98.6 percentile, CAT 2024");
+    await userEvent.click(within(awards).getByRole("button", { name: "Add award" }));
+    await userEvent.type(within(awards).getByRole("textbox", { name: "Awards 1" }), "Dean's List");
+    const saved = await save();
+    expect(saved.awards).toEqual(["Dean's List"]);
+    expect(saved.achievements).toEqual(["98.6 percentile, CAT 2024"]);
+  });
+
+  it("removing a section clears it on Save", async () => {
+    getCareerProfile.mockResolvedValue(profile({ awards: ["Dean's List"], achievements: ["Rank 12"], summary: "Engineer." }));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Awards & Achievements section" }));
+    expect(screen.queryByRole("heading", { name: "Awards & Achievements" })).toBeNull();
     const saved = await save();
     expect(saved.awards).toEqual([]);
+    expect(saved.achievements).toEqual([]);
     expect(saved.summary).toBe("Engineer.");
   });
 

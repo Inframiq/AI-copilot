@@ -17,6 +17,24 @@ export type LineSection = (typeof LINE_SECTIONS)[number];
 export const EXTRA_SECTIONS = ["objective", "languages", ...LINE_SECTIONS] as const;
 export type ExtraSection = (typeof EXTRA_SECTIONS)[number];
 
+/** Awards and achievements are two lists — a result at work isn't an award —
+ * kept, edited and printed as one section. */
+export const AWARD_SECTIONS = ["awards", "achievements"] as const;
+
+/** The sections as they are laid out: one card each on the Profile, one
+ * heading each in the Builder. */
+export type CardSection = Exclude<ExtraSection, (typeof AWARD_SECTIONS)[number]> | "awards_achievements";
+
+/** The lists a card edits. */
+export function cardFields(card: CardSection): readonly ExtraSection[] {
+  return card === "awards_achievements" ? AWARD_SECTIONS : [card];
+}
+
+/** `keys`, in their order, as the cards they are edited in. */
+export function cardsFor(keys: readonly ExtraSection[]): CardSection[] {
+  return [...new Set(keys.map((k): CardSection => (k === "awards" || k === "achievements" ? "awards_achievements" : k)))];
+}
+
 export const SECTION_INFO: Record<ExtraSection, { label: string; hint: string; placeholder: string; item: string }> = {
   objective: {
     item: "objective",

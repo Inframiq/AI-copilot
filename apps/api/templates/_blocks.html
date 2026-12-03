@@ -83,7 +83,8 @@
   "summary": "Professional Summary", "objective": "Objective", "experience": "Experience",
   "internships": "Internships", "projects": "Projects", "education": "Education", "skills": "Skills",
   "languages": "Languages", "certifications": "Certifications", "coursework": "Coursework",
-  "awards": "Awards", "achievements": "Achievements", "leadership": "Leadership",
+  "awards": "Awards", "achievements": "Achievements", "awards_achievements": "Awards & Achievements",
+  "leadership": "Leadership",
   "volunteer": "Volunteer Experience", "interests": "Interests",
 } %}
 
@@ -289,6 +290,19 @@
   {% endif %}
 {% endmacro %}
 
+{# ── Awards and achievements: one section ────────────────────────────────── #}
+{# Two lists, kept apart in the résumé's data, printed under one heading that
+   names only what is there: most achievements are results at work, and a
+   résumé without an award never says it has one. #}
+{% macro awards_block(S, awards, achievements) %}
+  {% set a = awards | printed %}{% set c = achievements | printed %}
+  {% if a and c %}
+  {% call section(S, "awards_achievements") %}<ul class="{{ S.list_cls }}">{% for i, it in a %}<li data-field="awards.{{ i }}">{{ it }}</li>{% endfor %}{% for i, it in c %}<li data-field="achievements.{{ i }}">{{ it }}</li>{% endfor %}</ul>{% endcall %}
+  {% elif a %}{{ list_block(S, "awards", awards) }}
+  {% else %}{{ list_block(S, "achievements", achievements) }}
+  {% endif %}
+{% endmacro %}
+
 {# ── Comma lines: interests, coursework ──────────────────────────────────── #}
 {% macro line_block(S, key, items, join=", ") %}
   {% set shown = items | printed %}
@@ -309,6 +323,8 @@
 {# An order worked out while the résumé had no summary leaves it out; one
    added since still opens the page. #}
 {% if summary and "summary_or_objective" not in order %}{{ summary_or_objective(S) }}{% endif %}
+{# Awards and achievements are one section, where the first of them stands. #}
+{% set awards_at = order | select("in", ("awards", "achievements")) | first %}
 {% for key in order %}
   {% if key == "summary_or_objective" %}{{ summary_or_objective(S) }}
   {% elif key == "experience" %}{{ experience_block(S) }}
@@ -316,7 +332,8 @@
   {% elif key == "education" %}{{ education_block(S) }}
   {% elif key == "skills" %}{{ skills_block(S) }}
   {% elif key == "languages" %}{{ languages_block(S) }}
-  {% elif key in ("certifications", "awards", "achievements", "leadership", "volunteer") %}{{ list_block(S, key, lists[key]) }}
+  {% elif key in ("awards", "achievements") %}{% if key == awards_at %}{{ awards_block(S, awards, achievements) }}{% endif %}
+  {% elif key in ("certifications", "leadership", "volunteer") %}{{ list_block(S, key, lists[key]) }}
   {% elif key in ("interests", "coursework") %}{{ line_block(S, key, lists[key]) }}
   {% endif %}
 {% endfor %}

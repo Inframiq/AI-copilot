@@ -19,7 +19,7 @@ import io
 import re
 from dataclasses import asdict, dataclass
 
-from app.services.pdf import TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, display_url
+from app.services.pdf import TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, display_url, printed_items
 from app.services.degree_names import full_degree_name
 from app.services.plain_text import plain_deep
 from app.services.phone import tidy_phone
@@ -37,8 +37,8 @@ APPROVED_HEADINGS: dict[str, set[str]] = {
     "education": {"education"},
     "skills": {"skills", "technical skills"},
     "certifications": {"certifications"},
-    "awards": {"awards"},
-    "achievements": {"achievements"},
+    "awards": {"awards", "awards & achievements"},
+    "achievements": {"achievements", "awards & achievements"},
     "leadership": {"leadership"},
     "volunteer": {"volunteer experience"},
     "languages": {"languages"},
@@ -194,6 +194,10 @@ def _content_words(content: dict) -> list[str]:
     return _words(" ".join(strip_inline_tags(p) for p in parts))
 
 
+def _is_blank(item: str) -> bool:
+    return not printed_items([item])
+
+
 def _sections_present(content: dict) -> list[str]:
     present = []
     if content.get("summary"):
@@ -202,7 +206,11 @@ def _sections_present(content: dict) -> list[str]:
         present.append("objective")
     for key in ("experience", "projects", "education", "skills", "certifications", "awards",
                 "achievements", "leadership", "volunteer", "languages", "interests", "coursework"):
-        if content.get(key):
+        value = content.get(key)
+        # A list of emptied items prints nothing, heading included.
+        if isinstance(value, list):
+            value = [v for v in value if not isinstance(v, str) or not _is_blank(v)]
+        if value:
             present.append(key)
     return present
 
@@ -216,7 +224,7 @@ def _first_item(content: dict, section: str) -> str:
     if section == "skills":
         items = [i for items in value.values() for i in items] if isinstance(value, dict) else list(value or [])
         return str(items[0]) if items else ""
-    first = (value or [None])[0]
+    first = next((v for v in value or [] if not isinstance(v, str) or not _is_blank(v)), None)
     if isinstance(first, dict):
         for key in ("title", "name", "degree"):
             if first.get(key):

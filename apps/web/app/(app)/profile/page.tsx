@@ -74,7 +74,7 @@ import { PointsTextarea } from "@/components/profile/PointsTextarea";
 import { MiscellaneousPoints } from "@/components/profile/MiscellaneousPoints";
 import { AddSectionButton, ExtraSectionCard, SummaryCard } from "@/components/profile/ProfileSections";
 import {
-  EXTRA_SECTIONS,
+  EXTRA_SECTIONS, cardFields, cardsFor,
   emptyProfileSections,
   fitProfileSections,
   resumeSectionsToProfile,
@@ -315,7 +315,7 @@ export default function ProfilePage() {
   /** Fill the sections, showing each optional one that holds something. */
   function showSections(next: ProfileSections) {
     setSections(next);
-    setShownSections(EXTRA_SECTIONS.filter((k) => sectionHasContent(next, k)));
+    setShownSections(cardsFor(EXTRA_SECTIONS.filter((k) => sectionHasContent(next, k))));
   }
 
   const updateSections = (patch: Partial<ProfileSections>) => setSections((prev) => ({ ...prev, ...patch }));
@@ -332,8 +332,9 @@ export default function ProfilePage() {
   function addSection(section: OptionalSection) {
     setShownSections((prev) => [...prev, section]);
     // A list opens with a line to type in.
-    if (section !== "objective" && sections[section].length === 0) {
-      updateSections(section === "languages" ? { languages: [{ name: "", level: "" }] } : { [section]: [""] });
+    const field = cardFields(section)[0]!;
+    if (field !== "objective" && sections[field].length === 0) {
+      updateSections(field === "languages" ? { languages: [{ name: "", level: "" }] } : { [field]: [""] });
     }
     requestAnimationFrame(() => {
       const card = document.getElementById(`profile-section-${section}`);
@@ -344,7 +345,8 @@ export default function ProfilePage() {
 
   function removeSection(section: OptionalSection) {
     setShownSections((prev) => prev.filter((s) => s !== section));
-    updateSections({ [section]: emptyProfileSections()[section] });
+    const empty = emptyProfileSections();
+    updateSections(Object.fromEntries(cardFields(section).map((k) => [k, empty[k]])));
   }
 
   // ── load master resume title ───────────────────────────────────────────────
