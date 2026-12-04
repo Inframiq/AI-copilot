@@ -35,10 +35,12 @@ TeX Gyre Heros: GUST Font License, GUST-FONT-LICENSE.txt):
   Caladea (Cambria's widths)      github.com/google/fonts  ofl/caladea
   EB Garamond                     github.com/google/fonts  ofl/ebgaramond
   TeX Gyre Heros (Helvetica)      ctan.org/pkg/tex-gyre  opentype/texgyreheros-*.otf
+  Inter ("Aptos-style")           github.com/google/fonts  ofl/inter
 
 The Studio names each after the font it stands in for (Calibri, Cambria…):
 those are licensed fonts that can't be embedded or served, and these are
-the free ones made to match them.
+the free ones made to match them. Aptos has none; "Aptos-style" is Inter,
+a free sans of the same build (tall lowercase, squared curves), and says so.
 """
 import sys
 from pathlib import Path
@@ -93,6 +95,11 @@ FACES = [
     ("TeXGyreHeros-Bold.ttf", "texgyreheros-bold.otf", None),
     ("TeXGyreHeros-Italic.ttf", "texgyreheros-italic.otf", None),
     ("TeXGyreHeros-BoldItalic.ttf", "texgyreheros-bolditalic.otf", None),
+    # Inter also varies by optical size: pinned to its text size, 14.
+    ("Inter-Regular.ttf", "Inter[opsz,wght].ttf", {"wght": 400, "opsz": 14}),
+    ("Inter-Bold.ttf", "Inter[opsz,wght].ttf", {"wght": 700, "opsz": 14}),
+    ("Inter-Italic.ttf", "Inter-Italic[opsz,wght].ttf", {"wght": 400, "opsz": 14}),
+    ("Inter-BoldItalic.ttf", "Inter-Italic[opsz,wght].ttf", {"wght": 700, "opsz": 14}),
 ]
 
 
@@ -146,7 +153,8 @@ def build(src: Path) -> None:
     for out_name, src_name, wght in FACES:
         font = TTFont(src / src_name)
         if wght is not None:
-            font = instancer.instantiateVariableFont(font, {"wght": wght}, updateFontNames=True)
+            axes = wght if isinstance(wght, dict) else {"wght": wght}
+            font = instancer.instantiateVariableFont(font, axes, updateFontNames=True)
         if "CFF " in font:
             font = _cff_to_truetype(font)
         subsetter = subset.Subsetter(options)

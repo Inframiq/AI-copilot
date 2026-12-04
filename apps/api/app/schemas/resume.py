@@ -15,6 +15,7 @@ ValidTemplateId = Literal[
 
 FontChoice = Literal[
     "sans", "modern_sans", "serif", "classic_serif", "helvetica", "calibri", "cambria", "garamond",
+    "aptos",
 ]
 
 # The paper the PDF renders on: A4 for India and Europe, Letter for the US.

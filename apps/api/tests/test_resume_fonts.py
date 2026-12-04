@@ -28,7 +28,7 @@ def test_every_bundled_face_exists_with_its_licence():
     licences = {p.name for p in FONTS_DIR.glob("*.txt")}
     assert licences == {
         "OFL-Lato.txt", "OFL-Gelasio.txt", "OFL-Liberation.txt", "OFL-Carlito.txt",
-        "OFL-Caladea.txt", "OFL-EBGaramond.txt", "GUST-FONT-LICENSE.txt",
+        "OFL-Caladea.txt", "OFL-EBGaramond.txt", "OFL-Inter.txt", "GUST-FONT-LICENSE.txt",
     }
 
 

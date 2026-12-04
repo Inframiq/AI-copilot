@@ -434,6 +434,8 @@ FONT_STACKS = {
     "calibri": '"Resume Calibri", Calibri, Carlito, sans-serif',
     "cambria": '"Resume Cambria", "Resume Georgia", Cambria, serif',
     "garamond": '"Resume Garamond", Garamond, "EB Garamond", serif',
+    # Aptos has no free equivalent: "Aptos-style" is Inter, and says so.
+    "aptos": '"Resume Aptos", Inter, sans-serif',
 }
 
 FONTS_DIR = Path(__file__).parent.parent.parent / "fonts"
@@ -449,6 +451,7 @@ BUNDLED_FONTS = {
     "Resume Calibri": "Carlito",
     "Resume Cambria": "Caladea",
     "Resume Garamond": "EBGaramond",
+    "Resume Aptos": "Inter",
 }
 _FONT_FACES = (("Regular", 400, "normal"), ("Bold", 700, "normal"),
                ("Italic", 400, "italic"), ("BoldItalic", 700, "italic"))

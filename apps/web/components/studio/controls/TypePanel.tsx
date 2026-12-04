@@ -15,6 +15,8 @@ export const FONT_CHOICES = [
   { value: "sans", label: "Arial", face: "Liberation Sans" },
   { value: "helvetica", label: "Helvetica", face: "TeX Gyre Heros" },
   { value: "calibri", label: "Calibri", face: "Carlito" },
+  // Aptos has no free equivalent, so this one is named for its look.
+  { value: "aptos", label: "Aptos-style", face: "Inter" },
   { value: "modern_sans", label: "Modern Sans", face: "Lato" },
   { value: "serif", label: "Georgia", face: "Gelasio" },
   { value: "cambria", label: "Cambria", face: "Caladea" },

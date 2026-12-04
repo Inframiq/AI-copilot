@@ -21,6 +21,7 @@ export const RESUME_FONT_STACKS = {
   calibri: '"Resume Calibri", Calibri, Carlito, sans-serif',
   cambria: '"Resume Cambria", "Resume Georgia", Cambria, serif',
   garamond: '"Resume Garamond", Garamond, "EB Garamond", serif',
+  aptos: '"Resume Aptos", Inter, sans-serif',
 } as const;
 
 export type FontChoice = keyof typeof RESUME_FONT_STACKS;
@@ -35,6 +36,7 @@ export const RESUME_FONT_FILES: Record<string, string> = {
   "Resume Calibri": "Carlito",
   "Resume Cambria": "Caladea",
   "Resume Garamond": "EBGaramond",
+  "Resume Aptos": "Inter",
 };
 
 const FACES = [
