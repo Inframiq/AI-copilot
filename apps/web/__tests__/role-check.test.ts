@@ -28,7 +28,7 @@ describe("role checks", () => {
 
   it("clears a Profile entry's mark", () => {
     expect(withoutRoleCheck({ title: "Lead", titleCheck: true })).toEqual({ title: "Lead" });
-    const entry = { title: "Lead" };
+    const entry: { title: string; titleCheck?: boolean } = { title: "Lead" };
     expect(withoutRoleCheck(entry)).toBe(entry);
   });
 
