@@ -23,7 +23,7 @@
     stacked      true (Standard): title on its own line with the employer and
                  dates under it, degree then school | grade | year, skills
                  in the groups the résumé gives them, certifications on one
-                 line, points without the skills bolded
+                 line
     wrap_title   true: title, company and location sit inside one
                  span.job-title (each still its own data-field)
     title_sep    between a job title and its company
@@ -105,8 +105,11 @@
   {%- endif %}
 {%- endmacro %}
 
-{% macro bullets(base, items, plain=false) -%}
-<table class="bullets">{% for i, b in items | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
+{# A point prints as written: no word in it is bolded for the person (it
+   read as stray bold words in the middle of a line). Only bold they added
+   themselves, in the Studio, shows; see rich_text.py. #}
+{% macro bullets(base, items) -%}
+<table class="bullets">{% for i, b in items | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ b | rich }}</td></tr>{% endfor %}</table>
 {%- endmacro %}
 
 {% macro dates(S, base, start, end, lead=true) -%}
@@ -172,8 +175,8 @@
     {% elif S.stacked %}
     {% if job.title %}<div class="{{ S.row }}" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span></div>{% endif %}
     <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if has_place %}{% if has_company %}, {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end, has_company or has_place) }}</div>
-    {% if job.bullets | printed %}{{ bullets(base, job.bullets, plain=true) }}{% endif %}
-    {{- job_projects(job, plain=true) }}
+    {% if job.bullets | printed %}{{ bullets(base, job.bullets) }}{% endif %}
+    {{- job_projects(job, stacked=true) }}
     {% else %}
     <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end, place_lead or has_place) }}</div>
     {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
@@ -201,7 +204,7 @@
     {% else %}
     {% set tech %}{% if has_tech %}{% if has_name or p.link or p.live_link %}{{ S.tech_sep | safe }}{% endif %}<{{ S.tech_tag }}{% if S.tech_cls %} class="{{ S.tech_cls }}"{% endif %} data-field="{{ base }}.tech_stack">{{ p.tech_stack }}</{{ S.tech_tag }}>{% endif %}{% endset %}
   <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}</span>{% else %}<span class="job-title" data-field="{{ base }}.name">{{ p.name }}</span>{{ links }}{{ tech }}{% endif %}{% if p.start %} {{ dates(S, base, p.start, p.end, has_name or has_tech or p.link or p.live_link) }}{% endif %}</div>
-  {{ bullets(base, p.bullets, plain=S.stacked) }}
+  {{ bullets(base, p.bullets) }}
     {% endif %}
   {% endfor %}
   {% endcall %}

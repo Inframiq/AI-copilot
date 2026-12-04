@@ -31,7 +31,13 @@ describe("sanitizeInline", () => {
   });
 
   it("normalises the tags execCommand may emit to the same shape", () => {
-    expect(sanitizeInline("<strong>a</strong><em>b</em>")).toBe("<strong>a</strong><em>b</em>");
+    expect(sanitizeInline("<b>a</b><em>b</em>")).toBe("<b>a</b><em>b</em>");
+  });
+
+  // <strong> was the renderer's bold on skills in a point, saved back by an
+  // edit; Bold writes <b>. Its words stay, its bold doesn't (rich_text.py).
+  it("keeps the words of a <strong>, not its bold", () => {
+    expect(sanitizeInline('Moved <strong class="kw">SQL</strong> reports')).toBe("Moved SQL reports");
   });
 
   it("offers exactly the three commands the toolbar exposes", () => {

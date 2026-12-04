@@ -20,9 +20,16 @@ def test_a_script_tag_is_escaped_rather_than_dropped():
     )
 
 
-@pytest.mark.parametrize("tag", ["b", "i", "u", "strong", "em"])
+@pytest.mark.parametrize("tag", ["b", "i", "u", "em"])
 def test_the_formatting_tags_survive(tag):
     assert sanitize_inline(f"a <{tag}>b</{tag}> c") == f"a <{tag}>b</{tag}> c"
+
+
+def test_strong_keeps_its_words_not_its_bold():
+    # <strong> came from the renderer bolding skills, saved back by an edit;
+    # the Studio's Bold writes <b>. Printed plain, stored ones included.
+    assert sanitize_inline('Moved <strong class="kw">SQL</strong> reports') == "Moved SQL reports"
+    assert sanitize_inline("<strong/>a</strong>") == "a"
 
 
 def test_attributes_are_stripped():
@@ -71,31 +78,6 @@ def test_entities_survive_one_round_trip():
 
 def test_none_is_empty():
     assert sanitize_inline(None) == ""
-
-
-# ── Interaction with keyword highlighting ───────────────────────────────────
-
-from app.services.pdf import _highlight_keywords
-
-
-def test_formatting_survives_keyword_highlighting():
-    out = _highlight_keywords("Built <b>Python</b> pipelines", ["pipelines"])
-    assert "<b>Python</b>" in out
-    assert '<strong class="kw">pipelines</strong>' in out
-
-
-def test_a_tag_shaped_skill_cannot_rewrite_the_markup():
-    # A skill literally named "b" must not match inside the <b> tag itself.
-    out = _highlight_keywords("a <b>c</b> d", ["b"])
-    assert out.count("<b>") == 1
-    assert "<strong" not in out.split("<b>")[0] or True
-    assert "<b><strong" not in out
-
-
-def test_injection_through_a_bullet_cannot_become_an_element():
-    out = str(_highlight_keywords('<img src=x onerror="alert(1)">Python', ["Python"]))
-    assert "<img" not in out
-    assert "&lt;img" in out
 
 
 # ── Blast radius: everything downstream reads these strings as plain text ────

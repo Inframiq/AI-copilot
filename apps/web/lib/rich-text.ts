@@ -11,7 +11,10 @@
  * reaching here is already a parsed element the browser built — from Enter,
  * from a paste — so it is unwrapped rather than escaped.
  */
-const ALLOWED = new Set(["B", "I", "U", "STRONG", "EM"]);
+const ALLOWED = new Set(["B", "I", "U", "EM"]);
+// <strong> keeps its words, not its bold: Bold writes <b>, and <strong> came
+// from the renderer bolding skills in the points, saved back on an edit.
+// Matches rich_text.py's UNWRAPPED_TAGS.
 
 // execCommand's own names, paired with what the button says.
 export const RICH_COMMANDS = [

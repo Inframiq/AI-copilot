@@ -5,7 +5,7 @@ stores strings that may contain tags. Everything that renders them has to
 treat them as hostile input: this is the one place that decides what a tag is
 allowed to be, and it is used on both the render path and the write path.
 
-The policy is deliberately tiny — five tags, no attributes. `execCommand`
+The policy is deliberately tiny — four tags, no attributes. `execCommand`
 emits `style=""` unprompted, and a style attribute alone is enough to break a
 page's layout or pull a remote resource through url(), so attributes are
 dropped wholesale rather than filtered.
@@ -15,7 +15,12 @@ from html.parser import HTMLParser
 
 from markupsafe import Markup, escape
 
-ALLOWED_TAGS = ("b", "i", "u", "strong", "em")
+ALLOWED_TAGS = ("b", "i", "u", "em")
+# Kept as plain words, the tag itself dropped. The Studio's Bold writes <b>;
+# <strong> came from the renderer bolding the person's skills in their
+# points, which the Studio saved back when a point was edited. Those words
+# read as stray bold mid-line, so they print plain, stored ones included.
+UNWRAPPED_TAGS = ("strong",)
 
 
 class _InlineSanitizer(HTMLParser):
@@ -29,6 +34,8 @@ class _InlineSanitizer(HTMLParser):
         self.open: list[str] = []
 
     def handle_starttag(self, tag: str, attrs) -> None:
+        if tag in UNWRAPPED_TAGS:
+            return
         if tag in ALLOWED_TAGS:
             self.parts.append(f"<{tag}>")
             self.open.append(tag)
@@ -41,10 +48,12 @@ class _InlineSanitizer(HTMLParser):
     def handle_startendtag(self, tag: str, attrs) -> None:
         # <b/> opens nothing and closes nothing, so an allowed tag in this
         # form contributes no output; anything else is escaped like any tag.
-        if tag not in ALLOWED_TAGS:
+        if tag not in ALLOWED_TAGS and tag not in UNWRAPPED_TAGS:
             self.parts.append(str(escape(self.get_starttag_text() or "")))
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in UNWRAPPED_TAGS:
+            return
         if tag not in ALLOWED_TAGS:
             self.parts.append(str(escape(f"</{tag}>")))
             return
@@ -68,7 +77,8 @@ class _InlineSanitizer(HTMLParser):
 
 
 def sanitize_inline(raw: str | None) -> Markup:
-    """Return *raw* with only ALLOWED_TAGS surviving, everything else escaped.
+    """Return *raw* with only ALLOWED_TAGS surviving, UNWRAPPED_TAGS reduced
+    to their words, everything else escaped.
 
     Returns Markup, so Jinja renders it without a second escaping pass. Any
     caller handing this to a template is asserting that this function — not

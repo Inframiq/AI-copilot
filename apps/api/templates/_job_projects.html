@@ -1,8 +1,7 @@
 {#
   Projects inside one experience entry — one per client engagement at a
   services company, or any project a role was made of. Shared by every
-  résumé template (imported "with context" for body_size, accent and the
-  skills the highlight filter marks).
+  résumé template (imported "with context" for body_size and accent).
 
   Each project prints one compact line from the parts it has, in this
   order: client (or the project's name when there's no client) · domain ·
@@ -14,7 +13,7 @@
   Field paths address the project inside its role ("experience.2.projects.0
   .bullets.1"), so the Studio edits them in place like any other text.
 #}
-{% macro job_projects(job, plain=false) -%}
+{% macro job_projects(job, stacked=false) -%}
   {%- for p in job.projects or [] %}
     {% set base = "experience." ~ job._index ~ ".projects." ~ p._index %}
     {% set head = p.client | text or p.name | text %}
@@ -23,7 +22,7 @@
     {% if head %}{% set _ = parts.append((head_key, head)) %}{% endif %}
     {% if p.domain | text %}{% set _ = parts.append(("domain", p.domain)) %}{% endif %}
     {% if p.role | text %}{% set _ = parts.append(("role", p.role)) %}{% endif %}
-    <div class="job-project" style="margin: {{ "6pt 0 0" if plain else "3pt 0 0 8pt" }};">
+    <div class="job-project" style="margin: {{ "6pt 0 0" if stacked else "3pt 0 0 8pt" }};">
       {% if parts or p.start %}
       <div class="project-row" style="font-size: {{ body_size(10) }}pt; break-after: avoid; page-break-after: avoid;">
         {%- for key, value in parts -%}
@@ -34,7 +33,7 @@
       </div>
       {% endif %}
       {% if p.bullets | printed %}
-      <table class="bullets">{% for i, b in p.bullets | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ (b | rich) if plain else (b | highlight(skills)) }}</td></tr>{% endfor %}</table>
+      <table class="bullets">{% for i, b in p.bullets | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ b | rich }}</td></tr>{% endfor %}</table>
       {% endif %}
     </div>
   {%- endfor %}
