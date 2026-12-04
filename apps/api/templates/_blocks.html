@@ -52,7 +52,7 @@
   section "Internships").
 #}
 
-{% from "_job_projects.html" import job_projects with context %}
+{% from "_job_projects.html" import job_projects, point_table with context %}
 
 {% set DEFAULTS = {
   "layout": "standard", "stacked": false, "row": "job-row", "wrap_title": false,
@@ -161,7 +161,7 @@
     {% set base = "experience." ~ job._index %}
     {# With no points the empty list still parts this entry from the next —
        unless its projects do, and then it was only a gap above them. #}
-    {% set has_points = (job.bullets | printed) or not job.projects %}
+    {% set has_points = job._points or not job._project_groups %}
     {# The mark between two parts prints only when both are there. #}
     {% set has_title = job.title | text %}{% set has_company = job.company | text %}{% set has_place = job.location | text %}
     {% set place_lead = has_title or has_company %}
@@ -169,17 +169,17 @@
       <div class="job">
         <div class="job-title-line" style="{{ KEEP }}"><span class="title" data-field="{{ base }}.title">{{ job.title }}</span> {{ dates(S, base, job.start, job.end, has_title) }}</div>
         <div class="job-company" style="{{ KEEP }}"><span data-field="{{ base }}.company">{{ job.company }}</span>{% if has_place %}{% if has_company %} &middot; {% endif %}<span data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</div>
-        {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
+        {% if has_points %}{{ point_table(job._points) }}{% endif %}
     {{- job_projects(job) }}
       </div>
     {% elif S.stacked %}
     {% if job.title %}<div class="{{ S.row }}" style="{{ KEEP }}"><span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span></div>{% endif %}
     <div class="entry-sub" style="{{ KEEP }}">{{ company(S, base, job.company) }}{% if has_place %}{% if has_company %}, {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %} {{ dates(S, base, job.start, job.end, has_company or has_place) }}</div>
-    {% if job.bullets | printed %}{{ bullets(base, job.bullets) }}{% endif %}
+    {% if job._points %}{{ point_table(job._points) }}{% endif %}
     {{- job_projects(job, stacked=true) }}
     {% else %}
     <div class="{{ S.row }}" style="{{ KEEP }}">{% if S.wrap_title %}<span class="job-title"><span data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}</span>{% else %}<span class="job-title" data-field="{{ base }}.title">{{ job.title }}</span>{% if has_title and has_company %}{{ S.title_sep | safe }}{% endif %}{{ company(S, base, job.company) }}{% if has_place %}{% if place_lead %} &middot; {% endif %}<span class="company" data-field="{{ base }}.location">{{ job.location }}</span>{% endif %}{% endif %} {{ dates(S, base, job.start, job.end, place_lead or has_place) }}</div>
-    {% if has_points %}{{ bullets(base, job.bullets) }}{% endif %}
+    {% if has_points %}{{ point_table(job._points) }}{% endif %}
     {{- job_projects(job) }}
     {% endif %}
   {% endfor %}

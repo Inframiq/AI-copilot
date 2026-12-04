@@ -13,8 +13,15 @@
   Field paths address the project inside its role ("experience.2.projects.0
   .bullets.1"), so the Studio edits them in place like any other text.
 #}
+{# One list of points, each a (data-field path, text) pair: a job's own,
+   or a project's, with any headless project after it joined on
+   (pdf.py _point_groups), so no gap opens mid-list. #}
+{% macro point_table(rows) -%}
+<table class="bullets">{% for path, b in rows %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ path }}" data-field-rich>{{ b | rich }}</td></tr>{% endfor %}</table>
+{%- endmacro %}
+
 {% macro job_projects(job, stacked=false) -%}
-  {%- for p in job.projects or [] %}
+  {%- for p, rows in job._project_groups %}
     {% set base = "experience." ~ job._index ~ ".projects." ~ p._index %}
     {% set head = p.client | text or p.name | text %}
     {% set head_key = "client" if p.client | text else "name" %}
@@ -32,9 +39,7 @@
         {%- if p.start %} <span class="dates">{% if parts %}&nbsp;|&nbsp; {% endif %}<span data-field="{{ base }}.start">{{ p.start }}</span>{% if p.start != p.end %} – <span data-field="{{ base }}.end">{{ p.end or "Present" }}</span>{% endif %}</span>{% endif -%}
       </div>
       {% endif %}
-      {% if p.bullets | printed %}
-      <table class="bullets">{% for i, b in p.bullets | printed %}<tr><td class="bdot">&#8226;</td><td class="btxt" data-field="{{ base }}.bullets.{{ i }}" data-field-rich>{{ b | rich }}</td></tr>{% endfor %}</table>
-      {% endif %}
+      {% if rows %}{{ point_table(rows) }}{% endif %}
     </div>
   {%- endfor %}
 {%- endmacro %}

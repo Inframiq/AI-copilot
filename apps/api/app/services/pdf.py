@@ -640,12 +640,42 @@ def _experience_entries(experience: list) -> list[dict]:
     resume_content's own dicts, and a render detail must not leak into
     stored résumé data. The Studio addresses bullets by that index.
     """
-    return [
-        {**entry, "projects": [
-            {**p, "_index": n} for n, p in enumerate(entry.get("projects") or []) if entry_prints(p)
-        ], "_index": index}
-        for index, entry in enumerate(experience or []) if entry_prints(entry)
-    ]
+    out = []
+    for index, entry in enumerate(experience or []):
+        if not entry_prints(entry):
+            continue
+        projects = [{**p, "_index": n} for n, p in enumerate(entry.get("projects") or []) if entry_prints(p)]
+        points, groups = _point_groups(index, entry, projects)
+        out.append({**entry, "projects": projects, "_index": index, "_points": points, "_project_groups": groups})
+    return out
+
+
+# What a project inside a job prints on its own line (_job_projects.html).
+_PROJECT_HEAD = ("client", "name", "domain", "role", "start")
+
+
+def _point_groups(index: int, entry: dict, projects: list[dict]):
+    """A job's points as the page lists them: (its own points, [(project,
+    that project's points)]), each point a (data-field path, text) pair.
+
+    A project with nothing to head it — no client, name, domain, role or
+    dates — continues the list above it: its points join the job's own, or
+    the project before it. Printed as a block of its own, it opened a gap
+    of about a line in the middle of the job's points with nothing to say
+    why (the user, 2026-12-05): the parser keeps a second run of points
+    under a job as a project. The paths stay the project's, so the Studio
+    edits each point where it is stored.
+    """
+    base = f"experience.{index}"
+    own = [(f"{base}.bullets.{i}", b) for i, b in printed_items(entry.get("bullets"))]
+    groups: list[tuple[dict, list]] = []
+    for p in projects:
+        rows = [(f"{base}.projects.{p['_index']}.bullets.{i}", b) for i, b in printed_items(p.get("bullets"))]
+        if any(printed_items([p.get(k)]) for k in _PROJECT_HEAD):
+            groups.append((p, rows))
+        else:
+            (groups[-1][1] if groups else own).extend(rows)
+    return own, groups
 
 
 # What makes an entry worth printing. Not its dates: a job left with dates alone
