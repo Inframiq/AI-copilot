@@ -81,24 +81,66 @@ export function defaultSkillKeepDecision(originalSkillsCount: number): BulletDec
   return originalSkillsCount <= MAX_MERGED_SKILLS ? "accept" : "reject";
 }
 
-/** The résumé's own skills a review starts with kept, up to the cap: the
- *  ones the job asks for first, then the rest in the résumé's order — the
- *  same order "Add in ATS order" uses (SkillsCard's rankForAts).
+/** The skills a review starts with on, all within MAX_MERGED_SKILLS, in
+ *  this order:
  *
- *  Over the cap, the review used to start with none kept (see
- *  defaultSkillKeepDecision) until the user picked. "Before" is scored with
- *  every skill, so every JD term matched only in the skills list dropped
- *  out and the score fell — 7 of the first 72 runs were on such résumés —
- *  and Apply carried the empty list into the tailored résumé. A skill the
- *  job asks for is never left out, so the cap can't cost points. */
-export function startingSkills(original: string[], matched: string[]): Set<string> {
-  const isMatched = new Set(matched.map((m) => m.toLowerCase()));
-  return new Set(
-    [
-      ...original.filter((s) => isMatched.has(s.toLowerCase())),
-      ...original.filter((s) => !isMatched.has(s.toLowerCase())),
-    ].slice(0, MAX_MERGED_SKILLS),
-  );
+ *   1. the résumé's skills the job asks for;
+ *   2. skills the job asks for that the person has: a skill fix the run
+ *      vouched for (default_accept — evidenced by the résumé, or picked by
+ *      the person), biggest ATS gain first;
+ *   3. the résumé's other skills, in its own order;
+ *   4. the run's other suggestions.
+ *
+ *  So when the 20 slots run out, what is left off is a skill this job
+ *  doesn't ask for — never one it does that the person has (the user,
+ *  2026-12-05). The résumé's own skills used to take every slot first, and
+ *  an evidenced JD skill on an 18-skill résumé started off, or on but
+ *  dropped by the merge. A JD skill nothing evidences starts off whatever
+ *  the room: it waits for the person's yes.
+ *
+ *  Over the cap, the review once started with none kept until the user
+ *  picked; "before" counts every skill, so the score fell. Order 1 keeps
+ *  that from coming back. Returns a decision for every skill_keep, skill
+ *  fix and skill_add it is given. */
+export function startingSkillDecisions({
+  original,
+  matched,
+  fixes,
+  additions,
+}: {
+  original: string[];
+  matched: string[];
+  /** The run's skill fixes (type "skill"). */
+  fixes: AtsFix[];
+  /** Plain suggestions not on the résumé, in the run's order. */
+  additions: string[];
+}): Record<string, BulletDecision> {
+  const isMatched = new Set(matched.map((m) => m.trim().toLowerCase()));
+  const taken = new Set<string>();
+  const out: Record<string, BulletDecision> = {};
+  let room = MAX_MERGED_SKILLS;
+  const offer = (key: string, name: string) => {
+    const k = name.trim().toLowerCase();
+    if (taken.has(k)) {
+      out[key] = "reject";
+      return;
+    }
+    taken.add(k);
+    out[key] = room > 0 ? "accept" : "reject";
+    if (room > 0) room--;
+  };
+  for (const s of original) if (isMatched.has(s.trim().toLowerCase())) offer(`skill_keep:${s}`, s);
+  const vouched = fixes.filter((f) => f.default_accept).sort((a, b) => b.score_delta - a.score_delta);
+  for (const f of vouched) offer(`fix:${f.id}`, f.text);
+  for (const s of original) if (!isMatched.has(s.trim().toLowerCase())) offer(`skill_keep:${s}`, s);
+  // A suggestion that is also a fix is the fix's chip (buildMergedContent).
+  const fixNames = new Set(fixes.map((f) => f.text.trim().toLowerCase()));
+  for (const s of additions) {
+    if (fixNames.has(s.trim().toLowerCase())) out[`skill_add:${s}`] = "reject";
+    else offer(`skill_add:${s}`, s);
+  }
+  for (const f of fixes) if (!(`fix:${f.id}` in out)) out[`fix:${f.id}`] = "reject";
+  return out;
 }
 
 export interface BulletChange {
@@ -1176,28 +1218,23 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
             const originalSkills = originalContent.skills || [];
             const originalSkillsSet = new Set(originalSkills);
             const tailoredSkillsSet = new Set(session.tailored_content.skills || []);
-            // Over the cap, start with the job's skills kept rather than none
-            // — see startingSkills. Under it, every skill stays (the default).
-            if (originalSkills.length > MAX_MERGED_SKILLS) {
-              const kept = startingSkills(originalSkills, session.matched_skills ?? []);
-              for (const s of originalSkills) {
-                initialDecisions[`skill_keep:${s}`] = kept.has(s) ? "accept" : "reject";
-              }
-            }
-            // Additions start on only while there's room: past the cap the
+            // suggested_skills are the skills Agent 2 judged plausible from
+            // the résumé itself: on while there's room, since with them off
+            // the "after" score measured rewording alone. Past the cap the
             // merge drops them anyway, and showing them on misstated the list.
-            let room = MAX_MERGED_SKILLS - Math.min(originalSkills.length, MAX_MERGED_SKILLS);
             const additions = [
               ...(session.tailored_content.skills || []),
               ...(session.suggested_skills || []),
             ].filter((s, i, all) => !originalSkillsSet.has(s) && all.indexOf(s) === i);
-            for (const s of additions) {
-              // suggested_skills are the skills Agent 2 judged plausible from
-              // the résumé itself. They start accepted: with them off, the
-              // "after" score measured rewording alone. The user can untick any.
-              initialDecisions[`skill_add:${s}`] = room > 0 ? "accept" : "reject";
-              if (room > 0) room--;
-            }
+            // The 20 slots go to the job's skills first — the résumé's and
+            // the ones the person has — and a skill this job doesn't ask for
+            // is what's left off (startingSkillDecisions).
+            Object.assign(initialDecisions, startingSkillDecisions({
+              original: originalSkills,
+              matched: session.matched_skills ?? [],
+              fixes: ((session.ats_fixes ?? []) as AtsFix[]).filter((f) => f.type === "skill"),
+              additions,
+            }));
             for (const s of originalSkills) {
               if (!tailoredSkillsSet.has(s)) initialDecisions[`skill_rm:${s}`] = "reject";
             }
@@ -1212,7 +1249,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         // (only grounded bullet fixes pre-accept; everything else starts off).
         const atsFixes = (session.ats_fixes ?? []) as AtsFix[];
         for (const f of atsFixes) {
-          initialDecisions[`fix:${f.id}`] = f.default_accept ? "accept" : "reject";
+          // A skill fix is already decided with the skills' room, above.
+          if (!(`fix:${f.id}` in initialDecisions)) initialDecisions[`fix:${f.id}`] = f.default_accept ? "accept" : "reject";
         }
 
         // A completed tailor just spent credits server-side — refresh the

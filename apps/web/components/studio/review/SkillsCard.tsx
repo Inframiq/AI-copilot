@@ -127,6 +127,8 @@ export function SkillsCard({
   const totalSelected =
     originalSkills.filter(isKept).length + toAdd.filter((c) => isAdded(c.key)).length;
   const atCap = totalSelected >= MAX_MERGED_SKILLS;
+  // The person's own skills this job doesn't ask for, now off.
+  const leftOff = originalSkills.filter((s) => !isKept(s) && !isMatched.has(s.toLowerCase()));
 
   function toggleAdd(c: (typeof toAdd)[number]) {
     const next: Decision = isAdded(c.key) ? "reject" : "accept";
@@ -187,10 +189,14 @@ export function SkillsCard({
             {totalSelected} / {MAX_MERGED_SKILLS} on your résumé{atCap && " — full"}
           </span>
         </div>
-        {originalSkills.length > MAX_MERGED_SKILLS && (
+        {/* The job's skills take the slots first (startingSkillDecisions),
+            so what is off is the person's own skills this job doesn't ask
+            for. Said, so a skill missing from the list isn't a surprise. */}
+        {leftOff.length > 0 && atCap && (
           <p className="rounded-xl bg-tertiary-container/50 px-sm py-xs text-caption text-on-tertiary-container">
-            Your résumé lists {originalSkills.length} skills; only {MAX_MERGED_SKILLS} fit. Use “Add in ATS order”, or
-            pick the ones that matter most for this job.
+            {leftOff.length === 1 ? "1 of your skills is" : `${leftOff.length} of your skills are`} left off to fit{" "}
+            {MAX_MERGED_SKILLS}: {leftOff.length === 1 ? "one" : "ones"} this job doesn&apos;t ask for. Turn another
+            off to bring one back.
           </p>
         )}
       </header>

@@ -26,6 +26,21 @@ function setup(over: Partial<Parameters<typeof SkillsCard>[0]> = {}) {
 }
 
 describe("SkillsCard", () => {
+  it("says when the person's own skills are left off to make room for the job's", () => {
+    const own = ["Python", ...Array.from({ length: 19 }, (_, i) => `Mine ${i}`)];
+    setup({
+      originalSkills: own,
+      skillFixes: [fix("Kubernetes", 7, "high", true)],
+      decisions: { "fix:skill:kubernetes": "accept", "skill_keep:Mine 18": "reject" },
+    });
+    expect(screen.getByText(/1 of your skills is left off to fit 20: one this job doesn.t ask for/)).toBeTruthy();
+  });
+
+  it("says nothing when a skill is turned off with room to spare", () => {
+    setup({ decisions: { "skill_keep:Git": "reject" } });
+    expect(screen.queryByText(/left off to fit/)).toBeNull();
+  });
+
   it("lists the skills to add biggest ATS gain first", () => {
     setup();
     const list = screen.getByRole("list", { name: /suggested additions/i });

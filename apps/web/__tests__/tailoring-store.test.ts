@@ -578,6 +578,56 @@ describe("useTailoringStore", () => {
     expect(d["skill_add:Terraform"]).toBe("reject");
   });
 
+  // The user, 2026-12-05: with 20 slots, a skill the job asks for that the
+  // person has must not be lost to one of theirs the job doesn't need.
+  it("gives the job's skills the slots first, and leaves off the person's skills it doesn't ask for", async () => {
+    const own = ["Python", ...Array.from({ length: MAX_MERGED_SKILLS - 1 }, (_, i) => `Mine ${i}`)];
+    const original: ResumeContent = {
+      ...SAMPLE_CONTENT,
+      skills: own,
+      experience: [{ company: "Acme", title: "Engineer", start: "2020", bullets: ["Did stuff"] }],
+    };
+    const skillFix = (text: string, score_delta: number, default_accept: boolean) => ({
+      id: `skill:${text.toLowerCase()}`, type: "skill", gap: text, importance: "high", grounded: true,
+      text, experience_index: null, score_delta, default_accept,
+    });
+    useResumeStore.getState().setResume("resume-abc", original, "ats_clean");
+    useTailoringStore.getState().setJd("jd-001", "raw text");
+    vi.mocked(apiClient.getSession).mockResolvedValueOnce({
+      ...mockCompletedSession,
+      matched_skills: ["python"],
+      suggested_skills: ["Docker"],
+      ats_fixes: [
+        skillFix("Terraform", 3, true),
+        skillFix("Kubernetes", 5, true),
+        // Asked for, but nothing shows the person has it: waits for a yes.
+        skillFix("Go", 9, false),
+      ],
+      tailored_content: {
+        ...mockCompletedSession.tailored_content,
+        skills: own,
+        experience: [{ company: "Acme", title: "Engineer", start: "2020", bullets: ["Did stuff, tailored"] }],
+      },
+    } as never);
+    await useTailoringStore.getState().runTailoring("resume-abc");
+    const d = useTailoringStore.getState().bulletDecisions;
+    expect(d["skill_keep:Python"]).toBe("accept");
+    expect(d["fix:skill:kubernetes"]).toBe("accept");
+    expect(d["fix:skill:terraform"]).toBe("accept");
+    expect(d["fix:skill:go"]).toBe("reject");
+    expect(d["skill_add:Docker"]).toBe("reject");
+    // Two of theirs the job doesn't ask for make the room: the last listed.
+    expect(d["skill_keep:Mine 17"]).toBe("reject");
+    expect(d["skill_keep:Mine 18"]).toBe("reject");
+    expect(d["skill_keep:Mine 16"]).toBe("accept");
+
+    await useTailoringStore.getState().generatePreview("resume-abc");
+    const merged = vi.mocked(apiClient.generatePdf).mock.calls.at(-1)?.[2];
+    expect(merged?.skills).toHaveLength(MAX_MERGED_SKILLS);
+    expect(merged?.skills).toEqual(expect.arrayContaining(["Python", "Kubernetes", "Terraform"]));
+    expect(merged?.skills).not.toContain("Mine 18");
+  });
+
   it("generatePreview leaves the summary untouched by default, since the tailoring pass never rewrites it", async () => {
     const original: ResumeContent = {
       ...SAMPLE_CONTENT,
