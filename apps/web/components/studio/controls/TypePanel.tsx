@@ -8,12 +8,18 @@ import { useAtRest } from "@/lib/use-at-rest";
 import { FOCUS_RING } from "@/lib/focus";
 
 // Keys must match FONT_STACKS in apps/api/app/services/pdf.py; each draws
-// with the font bundled for the PDF (lib/resume-fonts).
+// with the font bundled for the PDF (lib/resume-fonts). Named after the font
+// it stands in for (the user, 2026-12-05): the licensed ones can't be
+// embedded, so each is a free face made to its widths. `face` says which.
 export const FONT_CHOICES = [
-  { value: "sans", label: "Sans" },
-  { value: "modern_sans", label: "Modern Sans" },
-  { value: "serif", label: "Serif" },
-  { value: "classic_serif", label: "Classic Serif" },
+  { value: "sans", label: "Arial", face: "Liberation Sans" },
+  { value: "helvetica", label: "Helvetica", face: "TeX Gyre Heros" },
+  { value: "calibri", label: "Calibri", face: "Carlito" },
+  { value: "modern_sans", label: "Modern Sans", face: "Lato" },
+  { value: "serif", label: "Georgia", face: "Gelasio" },
+  { value: "cambria", label: "Cambria", face: "Caladea" },
+  { value: "garamond", label: "Garamond", face: "EB Garamond" },
+  { value: "classic_serif", label: "Times New Roman", face: "Liberation Serif" },
 ] as const;
 
 // Mirrors TEMPLATE_DEFAULT_ACCENT in apps/api/app/services/pdf.py — only
@@ -82,6 +88,7 @@ export function TypePanel() {
               type="button"
               aria-pressed={selected}
               onClick={() => setFontChoice(f.value)}
+              title={`Set in ${f.face}`}
               className={`flex w-full items-center justify-between rounded-xl px-sm py-sm transition-colors ${
                 selected ? "bg-primary/20 text-primary" : "text-on-surface-variant hover:bg-surface-container-low"
               }`}

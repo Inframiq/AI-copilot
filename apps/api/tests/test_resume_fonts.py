@@ -25,8 +25,11 @@ def test_every_bundled_face_exists_with_its_licence():
     for prefix in BUNDLED_FONTS.values():
         for face in FACES:
             assert (FONTS_DIR / f"{prefix}-{face}.ttf").is_file(), f"{prefix}-{face}"
-    licences = {p.name for p in FONTS_DIR.glob("OFL-*.txt")}
-    assert licences == {"OFL-Lato.txt", "OFL-Gelasio.txt", "OFL-Liberation.txt"}
+    licences = {p.name for p in FONTS_DIR.glob("*.txt")}
+    assert licences == {
+        "OFL-Lato.txt", "OFL-Gelasio.txt", "OFL-Liberation.txt", "OFL-Carlito.txt",
+        "OFL-Caladea.txt", "OFL-EBGaramond.txt", "GUST-FONT-LICENSE.txt",
+    }
 
 
 def test_the_web_serves_the_same_font_files():
@@ -67,3 +70,33 @@ def test_the_bundled_fonts_carry_no_ligatures_or_kerning():
             pos = {r.FeatureTag for r in font["GPOS"].table.FeatureList.FeatureRecord}
             assert "kern" not in pos, (path.name, pos)
         assert "kern" not in font, path.name
+
+
+# What a résumé prints: ₹ in a salary, dashes in dates, the bullet, quotes.
+PRINTED = "Rs ₹ – — • ’ “ ” @ & % é"
+
+
+def _bundled_in(stack: str) -> list[str]:
+    return [f for f in re.findall(r'"([^"]+)"', stack) if f in BUNDLED_FONTS]
+
+
+def test_every_choice_prints_what_a_resume_uses_from_a_bundled_face():
+    """The render host has no fonts of its own: a character no bundled face
+    in the stack carries prints as a box. Caladea and TeX Gyre Heros have no
+    ₹, so their stacks fall back to one that has."""
+    from fontTools.ttLib import TTFont
+
+    for key, stack in FONT_STACKS.items():
+        cmaps = [TTFont(FONTS_DIR / f"{BUNDLED_FONTS[f]}-{face}.ttf").getBestCmap()
+                 for f in _bundled_in(stack) for face in ("Regular",)]
+        for ch in PRINTED.replace(" ", ""):
+            assert any(ord(ch) in c for c in cmaps), (key, ch)
+
+
+def test_the_pdf_declares_every_bundled_face_its_stack_names():
+    from app.services.pdf import _font_face_css
+
+    for key, stack in FONT_STACKS.items():
+        css = _font_face_css(key)
+        for family in _bundled_in(stack):
+            assert f'font-family: "{family}"; font-weight: 700; font-style: italic;' in css, (key, family)

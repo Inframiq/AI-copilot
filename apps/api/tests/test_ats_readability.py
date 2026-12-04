@@ -17,6 +17,7 @@ Each template is read two ways, because parsers differ:
 Requires pdfminer.six (dev-only) and WeasyPrint's system libraries.
 """
 import io
+import re
 from unittest.mock import patch
 
 import pytest
@@ -137,6 +138,20 @@ def test_every_font_embeds_its_bundled_face_and_keeps_fi_words_whole(font_choice
     for text in (reader.pages[0].extract_text(), pdfminer_high_level.extract_text(io.BytesIO(pdf))):
         for word in ("financial", "workflow", "efficient", "office", "fluent", "offline"):
             assert word in text, word
+
+
+@pytest.mark.parametrize("font_choice", sorted(P.FONT_STACKS))
+def test_every_font_prints_the_rupee_from_a_bundled_face(font_choice):
+    """Liberation Sans/Serif, Caladea and TeX Gyre Heros have no ₹; their
+    stacks fall back to a bundled face that has (Lato, Gelasio), so the sign
+    is never left to whatever the host has, or a box."""
+    content = {**RICH, "experience": [{**RICH["experience"][0], "bullets": ["Cut cloud spend by ₹12 lakh a year"]}]}
+    pdf = _render(content, "ats_clean", font_choice=font_choice)
+    reader = PdfReader(io.BytesIO(pdf))
+    fonts = {str(f.get_object()["/BaseFont"]) for f in reader.pages[0]["/Resources"]["/Font"].values()}
+    bundled = [f for f in re.findall(r'"([^"]+)"', P.FONT_STACKS[font_choice]) if f in P.BUNDLED_FONTS]
+    assert all(any(f.replace(" ", "-") in name for f in bundled) for name in fonts), fonts
+    assert "₹12 lakh" in pdfminer_high_level.extract_text(io.BytesIO(pdf))
 
 
 def test_the_pdf_title_is_the_name_and_resume():

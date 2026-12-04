@@ -23,10 +23,22 @@ What is done to each face:
     glyph back to its letters and lose the word. The templates also turn
     ligatures off in CSS; this makes it true whatever the CSS says.
 
-Upstream sources (all SIL Open Font License 1.1, see the OFL-*.txt files):
+  - TeX Gyre Heros ships with PostScript (CFF) outlines; they are converted
+    to TrueType quadratics, so every bundled face is the same kind of file.
+
+Upstream sources (SIL Open Font License 1.1, see the OFL-*.txt files, except
+TeX Gyre Heros: GUST Font License, GUST-FONT-LICENSE.txt):
   Liberation Sans / Serif 2.1.5  github.com/liberationfonts/liberation-fonts
   Lato 2.015                      github.com/google/fonts  ofl/lato
   Gelasio                         github.com/google/fonts  ofl/gelasio
+  Carlito (Calibri's widths)      github.com/google/fonts  ofl/carlito
+  Caladea (Cambria's widths)      github.com/google/fonts  ofl/caladea
+  EB Garamond                     github.com/google/fonts  ofl/ebgaramond
+  TeX Gyre Heros (Helvetica)      ctan.org/pkg/tex-gyre  opentype/texgyreheros-*.otf
+
+The Studio names each after the font it stands in for (Calibri, Cambria…):
+those are licensed fonts that can't be embedded or served, and these are
+the free ones made to match them.
 """
 import sys
 from pathlib import Path
@@ -65,7 +77,60 @@ FACES = [
     ("Gelasio-Bold.ttf", "Gelasio-VF.ttf", 700),
     ("Gelasio-Italic.ttf", "Gelasio-Italic-VF.ttf", 400),
     ("Gelasio-BoldItalic.ttf", "Gelasio-Italic-VF.ttf", 700),
+    ("Carlito-Regular.ttf", "Carlito-Regular.ttf", None),
+    ("Carlito-Bold.ttf", "Carlito-Bold.ttf", None),
+    ("Carlito-Italic.ttf", "Carlito-Italic.ttf", None),
+    ("Carlito-BoldItalic.ttf", "Carlito-BoldItalic.ttf", None),
+    ("Caladea-Regular.ttf", "Caladea-Regular.ttf", None),
+    ("Caladea-Bold.ttf", "Caladea-Bold.ttf", None),
+    ("Caladea-Italic.ttf", "Caladea-Italic.ttf", None),
+    ("Caladea-BoldItalic.ttf", "Caladea-BoldItalic.ttf", None),
+    ("EBGaramond-Regular.ttf", "EBGaramond[wght].ttf", 400),
+    ("EBGaramond-Bold.ttf", "EBGaramond[wght].ttf", 700),
+    ("EBGaramond-Italic.ttf", "EBGaramond-Italic[wght].ttf", 400),
+    ("EBGaramond-BoldItalic.ttf", "EBGaramond-Italic[wght].ttf", 700),
+    ("TeXGyreHeros-Regular.ttf", "texgyreheros-regular.otf", None),
+    ("TeXGyreHeros-Bold.ttf", "texgyreheros-bold.otf", None),
+    ("TeXGyreHeros-Italic.ttf", "texgyreheros-italic.otf", None),
+    ("TeXGyreHeros-BoldItalic.ttf", "texgyreheros-bolditalic.otf", None),
 ]
+
+
+def _cff_to_truetype(font: TTFont) -> TTFont:
+    """PostScript (CFF) outlines → TrueType, the shape every bundled face has."""
+    from fontTools.pens.cu2quPen import Cu2QuPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import newTable
+
+    glyph_set = font.getGlyphSet()
+    glyphs = {}
+    for name in font.getGlyphOrder():
+        pen = TTGlyphPen(glyph_set)
+        glyph_set[name].draw(Cu2QuPen(pen, max_err=1.0, reverse_direction=True))
+        glyphs[name] = pen.glyph()
+    del font["CFF "]
+    if "VORG" in font:
+        del font["VORG"]
+    glyf = font["glyf"] = newTable("glyf")
+    glyf.glyphOrder = font.getGlyphOrder()
+    glyf.glyphs = glyphs
+    font["loca"] = newTable("loca")
+    maxp = font["maxp"]
+    maxp.tableVersion = 0x00010000
+    for attr in ("maxZones", "maxTwilightPoints", "maxStorage", "maxFunctionDefs",
+                 "maxInstructionDefs", "maxStackElements", "maxSizeOfInstructions",
+                 "maxComponentElements"):
+        setattr(maxp, attr, 0)
+    maxp.maxZones = 1
+    post = font["post"]
+    post.formatType = 2.0
+    post.extraNames = []
+    post.mapping = {}
+    post.glyphOrder = font.getGlyphOrder()
+    head = font["head"]
+    head.glyphDataFormat = 0
+    font.sfntVersion = "\x00\x01\x00\x00"
+    return font
 
 
 def build(src: Path) -> None:
@@ -82,6 +147,8 @@ def build(src: Path) -> None:
         font = TTFont(src / src_name)
         if wght is not None:
             font = instancer.instantiateVariableFont(font, {"wght": wght}, updateFontNames=True)
+        if "CFF " in font:
+            font = _cff_to_truetype(font)
         subsetter = subset.Subsetter(options)
         subsetter.populate(unicodes=UNICODES)
         subsetter.subset(font)

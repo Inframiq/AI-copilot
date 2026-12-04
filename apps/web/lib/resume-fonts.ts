@@ -13,10 +13,14 @@
  */
 
 export const RESUME_FONT_STACKS = {
-  sans: '"Resume Sans", Arial, Helvetica, sans-serif',
+  sans: '"Resume Sans", "Resume Lato", Arial, Helvetica, sans-serif',
   modern_sans: '"Resume Lato", Lato, Arial, sans-serif',
   serif: '"Resume Georgia", Georgia, "Times New Roman", serif',
-  classic_serif: '"Resume Times", "Times New Roman", Times, serif',
+  classic_serif: '"Resume Times", "Resume Georgia", "Times New Roman", Times, serif',
+  helvetica: '"Resume Helvetica", "Resume Lato", Helvetica, Arial, sans-serif',
+  calibri: '"Resume Calibri", Calibri, Carlito, sans-serif',
+  cambria: '"Resume Cambria", "Resume Georgia", Cambria, serif',
+  garamond: '"Resume Garamond", Garamond, "EB Garamond", serif',
 } as const;
 
 export type FontChoice = keyof typeof RESUME_FONT_STACKS;
@@ -27,6 +31,10 @@ export const RESUME_FONT_FILES: Record<string, string> = {
   "Resume Lato": "Lato",
   "Resume Georgia": "Gelasio",
   "Resume Times": "LiberationSerif",
+  "Resume Helvetica": "TeXGyreHeros",
+  "Resume Calibri": "Carlito",
+  "Resume Cambria": "Caladea",
+  "Resume Garamond": "EBGaramond",
 };
 
 const FACES = [

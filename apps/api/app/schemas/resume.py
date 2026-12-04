@@ -13,7 +13,9 @@ ValidTemplateId = Literal[
     "student_collegiate", "student_placement", "ats_corporate", "ats_impact", "ats_standard",
 ]
 
-FontChoice = Literal["sans", "modern_sans", "serif", "classic_serif"]
+FontChoice = Literal[
+    "sans", "modern_sans", "serif", "classic_serif", "helvetica", "calibri", "cambria", "garamond",
+]
 
 # The paper the PDF renders on: A4 for India and Europe, Letter for the US.
 PageSize = Literal["A4", "Letter"]

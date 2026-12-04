@@ -417,11 +417,23 @@ def _as_data_uri(image: bytes | None) -> str | None:
 #
 # apps/web/lib/resume-fonts.ts registers the same faces under the same
 # family names for the Studio; test_resume_fonts.py keeps the two in step.
+#
+# The Studio names each choice after the font it stands in for (Arial,
+# Calibri, Cambria…): those are licensed and can't be embedded or served,
+# and these are the free faces made to their widths — Carlito for Calibri,
+# Caladea for Cambria, TeX Gyre Heros for Helvetica — or, for Garamond, a
+# Garamond (EB Garamond). Liberation Sans and Serif, Caladea and TeX Gyre
+# Heros have no ₹: their stacks fall back to a bundled face of the same kind
+# that has one (Lato, Gelasio), never to whatever the host has, or a box.
 FONT_STACKS = {
-    "sans": '"Resume Sans", Arial, Helvetica, sans-serif',
+    "sans": '"Resume Sans", "Resume Lato", Arial, Helvetica, sans-serif',
     "modern_sans": '"Resume Lato", Lato, Arial, sans-serif',
     "serif": '"Resume Georgia", Georgia, "Times New Roman", serif',
-    "classic_serif": '"Resume Times", "Times New Roman", Times, serif',
+    "classic_serif": '"Resume Times", "Resume Georgia", "Times New Roman", Times, serif',
+    "helvetica": '"Resume Helvetica", "Resume Lato", Helvetica, Arial, sans-serif',
+    "calibri": '"Resume Calibri", Calibri, Carlito, sans-serif',
+    "cambria": '"Resume Cambria", "Resume Georgia", Cambria, serif',
+    "garamond": '"Resume Garamond", Garamond, "EB Garamond", serif',
 }
 
 FONTS_DIR = Path(__file__).parent.parent.parent / "fonts"
@@ -433,6 +445,10 @@ BUNDLED_FONTS = {
     "Resume Lato": "Lato",
     "Resume Georgia": "Gelasio",
     "Resume Times": "LiberationSerif",
+    "Resume Helvetica": "TeXGyreHeros",
+    "Resume Calibri": "Carlito",
+    "Resume Cambria": "Caladea",
+    "Resume Garamond": "EBGaramond",
 }
 _FONT_FACES = (("Regular", 400, "normal"), ("Bold", 700, "normal"),
                ("Italic", 400, "italic"), ("BoldItalic", 700, "italic"))
@@ -454,14 +470,17 @@ def _font_face_css(font_choice: str) -> str:
     import base64
 
     stack = FONT_STACKS.get(font_choice, FONT_STACKS["sans"])
-    family = next(f for f in BUNDLED_FONTS if stack.startswith(f'"{f}"'))
+    # Every bundled family the stack names: the lead, and a fallback that
+    # carries what the lead lacks (₹ for Caladea and TeX Gyre Heros).
+    families = [f for f in re.findall(r'"([^"]+)"', stack) if f in BUNDLED_FONTS]
     rules = []
-    for suffix, weight, style in _FONT_FACES:
-        data = (FONTS_DIR / f"{BUNDLED_FONTS[family]}-{suffix}.ttf").read_bytes()
-        rules.append(
-            f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-style: {style}; '
-            f"src: url(data:font/ttf;base64,{base64.b64encode(data).decode('ascii')}); }}"
-        )
+    for family in families:
+        for suffix, weight, style in _FONT_FACES:
+            data = (FONTS_DIR / f"{BUNDLED_FONTS[family]}-{suffix}.ttf").read_bytes()
+            rules.append(
+                f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-style: {style}; '
+                f"src: url(data:font/ttf;base64,{base64.b64encode(data).decode('ascii')}); }}"
+            )
     rules.append(
         "* { font-variant-ligatures: none; "
         'font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }'
