@@ -93,6 +93,27 @@ export function useLeaveWarning(active: boolean, message: string): void {
   }, [active, message]);
 }
 
+/**
+ * For work that is saved, just not yet: edits waiting out an autosave's
+ * pause. Refresh or close starts the save at once and has the browser ask,
+ * so the pause can't drop them. Links and Back aren't asked about: the
+ * autosave outlives a move inside the app. Stands down on a security exit,
+ * like useLeaveWarning.
+ */
+export function useSaveBeforeUnload(active: boolean, save: () => void): void {
+  useEffect(() => {
+    if (!active) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (leaveWarningsStoodDown()) return;
+      save();
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [active, save]);
+}
+
 /** True while any page on screen holds work a useLeaveWarning guards. */
 export function hasUnsavedWork(): boolean {
   return activeCount > 0;

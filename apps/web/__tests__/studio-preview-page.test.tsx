@@ -19,6 +19,8 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
     generatePdf: vi.fn(async () => ({ signed_url: "u", underfilled: false })),
     generateJdPrepQuestions: vi.fn(async () => ({ session_id: "sess-9", questions_total: 10 })),
     getJd: vi.fn(async () => ({ id: "jd1", title: "Platform Engineer", tailored_resume_id: null })),
+    getJds: vi.fn(async () => []),
+    updateResume: vi.fn(async (id: string) => ({ id, updated_at: "2026-12-05T10:00:00Z" })),
     getJdCoverLetter: vi.fn(async () => ({ cover_letter_id: null, status: null, created_at: null })),
     generateCoverLetter: vi.fn(async () => ({ cover_letter_id: "cl-1" })),
     getJdDetails: vi.fn(async () => ({
@@ -48,6 +50,9 @@ import { useTailoringStore } from "../stores/tailoring-store";
 import { usePrepQuestionsStore } from "../stores/prep-questions-store";
 import { apiClient } from "../lib/api-client";
 
+// Some tests swap these on the store; resetStore leaves functions alone.
+const { saveNow: realSaveNow, saveDraftToJd: realSaveDraftToJd } = useResumeStore.getState();
+
 // The page reads route params with use(), which suspends. Flushing inside
 // act() is how the sibling route test handles the same thing.
 async function renderPage() {
@@ -68,6 +73,7 @@ describe("Studio preview page", () => {
     vi.clearAllMocks();
     searchParams = new URLSearchParams();
     vi.mocked(apiClient.getJd).mockResolvedValue({ id: "jd1", title: "Platform Engineer", tailored_resume_id: null } as never);
+    useResumeStore.setState({ saveNow: realSaveNow, saveDraftToJd: realSaveDraftToJd });
     useResumeStore.getState().resetStore();
     useTailoringStore.getState().resetStore();
     usePrepQuestionsStore.setState({ pending: {}, errors: {}, offer: null });
@@ -322,6 +328,138 @@ describe("Studio preview page", () => {
       click.mockRestore();
       vi.unstubAllGlobals();
     }
+  });
+
+  // Regression (tester, 2026-12-05): "Save to JD works only occasionally".
+  // After the first save it read "Saved to JD" for good, so later edits had
+  // no Save and no sign of whether their autosave landed.
+  describe("Save to JD on the job's saved copy", () => {
+    async function canvasField(container: HTMLElement) {
+      return waitFor(() => {
+        const el = container.querySelector("[data-canvas]")?.shadowRoot?.querySelector<HTMLElement>("[data-field]");
+        if (!el) throw new Error("not yet");
+        return el;
+      });
+    }
+
+    beforeEach(() => {
+      vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({ html: '<p data-field="summary">Old summary.</p>' } as never);
+      useTailoringStore.setState({ jdId: "jd1" } as never);
+      vi.mocked(apiClient.getJd).mockResolvedValue({ id: "jd1", title: "Platform Engineer", tailored_resume_id: "r1" } as never);
+    });
+
+    it("is the button again while an edit isn't saved, and writes it at once", async () => {
+      const { container } = await renderPage();
+      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      const save = await screen.findByRole("button", { name: "Save to JD" });
+      expect(apiClient.updateResume).not.toHaveBeenCalled();
+
+      fireEvent.click(save);
+      await waitFor(() =>
+        expect(apiClient.updateResume).toHaveBeenCalledWith(
+          "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
+        ),
+      );
+      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+    });
+
+    it("says why when the save is refused, instead of reading saved", async () => {
+      vi.mocked(apiClient.updateResume).mockRejectedValueOnce(new Error("offline"));
+      const { container } = await renderPage();
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      fireEvent.click(await screen.findByRole("button", { name: "Save to JD" }));
+      expect(await screen.findByText(/couldn't save: offline/i)).toBeTruthy();
+      expect(screen.queryByText("Saved to JD")).toBeNull();
+      expect(screen.getByRole("button", { name: "Save to JD" })).toBeTruthy();
+    });
+
+    it("finds its job from the résumé when the analyzer holds another", async () => {
+      useTailoringStore.setState({ jdId: "jd-other" } as never);
+      vi.mocked(apiClient.getJds).mockResolvedValueOnce([
+        { id: "jd-other", tailored_resume_id: null },
+        { id: "jd1", tailored_resume_id: "r1" },
+      ] as never);
+      vi.mocked(apiClient.getJd).mockImplementation(async (id: string) =>
+        ({ id, title: "Platform Engineer", tailored_resume_id: id === "jd1" ? "r1" : null }) as never,
+      );
+      await renderPage();
+      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /back to analyzer/i }));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd/jd1"));
+    });
+
+    it("writes the last edit before its Back leaves", async () => {
+      const { container } = await renderPage();
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      fireEvent.click(await screen.findByRole("button", { name: /back to analyzer/i }));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd/jd1"));
+      expect(apiClient.updateResume).toHaveBeenCalledWith(
+        "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
+      );
+    });
+
+    it("writes an edit still waiting on a refresh, and the browser asks", async () => {
+      const { container } = await renderPage();
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      await screen.findByRole("button", { name: "Save to JD" });
+      const leave = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(leave);
+      expect(leave.defaultPrevented).toBe(true);
+      await waitFor(() => expect(apiClient.updateResume).toHaveBeenCalledWith(
+        "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
+      ));
+      // Saved: nothing left to ask about.
+      await screen.findByText("Saved to JD");
+      const again = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(again);
+      expect(again.defaultPrevented).toBe(false);
+    });
+
+    it("writes an edit still waiting when the Studio closes", async () => {
+      const { container, unmount } = await renderPage();
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      expect(apiClient.updateResume).not.toHaveBeenCalled();
+      unmount();
+      await waitFor(() => expect(apiClient.updateResume).toHaveBeenCalledWith(
+        "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
+      ));
+    });
+  });
+
+  // A tap on a button doesn't always take the focus (Safari, iPhones), so a
+  // field still being typed in never reported its edit, and Save to JD wrote
+  // the draft without it.
+  it("saves the draft with the field still being typed in", async () => {
+    const saveDraftToJd = vi.fn(async () => {
+      expect(useResumeStore.getState().content?.summary).toBe("Typed, not left.");
+      return "saved-1";
+    });
+    useResumeStore.setState({ draftJdId: "jd1", saveDraftToJd } as never);
+    vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({ html: '<p data-field="summary">Old summary.</p>' } as never);
+    const { container } = await renderPage();
+    const node = await waitFor(() => {
+      const el = container.querySelector("[data-canvas]")?.shadowRoot?.querySelector<HTMLElement>("[data-field]");
+      if (!el) throw new Error("not yet");
+      return el;
+    });
+    node.setAttribute("tabindex", "0");
+    node.focus();
+    node.textContent = "Typed, not left.";
+    fireEvent.click(await screen.findByRole("button", { name: "Save to JD" }));
+    await waitFor(() => expect(saveDraftToJd).toHaveBeenCalled());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/studio/saved-1/preview?done=saved"));
   });
 
   it("starts in edit mode so the document is immediately editable", async () => {

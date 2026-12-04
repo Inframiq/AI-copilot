@@ -7,7 +7,10 @@ import { FOCUS_RING } from "@/lib/focus";
  * for. Until pressed, the Studio holds an unsaved draft and nothing is
  * written anywhere — least of all over the master résumé it was built from.
  * Once saved, later edits autosave into that JD's own copy, and this reads
- * as a quiet confirmation instead of a button.
+ * as a quiet confirmation only while the server holds every edit: with one
+ * still waiting, being written or refused, it is the button again, and
+ * pressing it writes them now. (It used to read "Saved to JD" for good after
+ * the first save, whatever became of the edits after it.)
  */
 export function SaveToJd({
   saved,

@@ -28,12 +28,18 @@ import { SaveToJd } from "@/components/studio/SaveToJd";
 import { NextSteps } from "@/components/studio/NextSteps";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";
-import { confirmLeave, releaseLeaveWarning, useLeaveWarning } from "@/lib/use-leave-warning";
+import { confirmLeave, releaseLeaveWarning, useLeaveWarning, useSaveBeforeUnload } from "@/lib/use-leave-warning";
+import { commitActiveEdit } from "@/lib/commit-active-edit";
 
 const UNDO_MS = 10_000;
 const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Project", education: "Education entry" };
 
 const DRAFT_LEAVE = "This tailored résumé isn't saved. Leave without saving? Save to JD keeps it with the job.";
+const UNSAVED_LEAVE = "The latest changes couldn't be saved. Leave without them?";
+
+function saveEditsNow() {
+  useResumeStore.getState().saveNow().catch(() => {});
+}
 
 /**
  * The Resume Studio: the document is the interface.
@@ -56,7 +62,11 @@ export default function StudioPreviewPage({
   });
   const queryClient = useQueryClient();
   const draftJdId = useResumeStore((s) => s.draftJdId);
-  const isSavingDraft = useResumeStore((s) => s.isSaving && s.draftJdId !== null);
+  const isSaving = useResumeStore((s) => s.isSaving);
+  // Edits to a saved résumé that the server doesn't hold yet: queued for
+  // autosave, being written, or refused (storeSaveError says why).
+  const unsavedEdits = useResumeStore((s) => s.draftJdId === null && s.isDirty);
+  const storeSaveError = useResumeStore((s) => (s.draftJdId === null ? s.saveError : null));
   const content = useResumeStore((s) => s.content);
   const templateId = useResumeStore((s) => s.templateId);
   const lineSpacing = useResumeStore((s) => s.lineSpacing);
@@ -97,18 +107,42 @@ export default function StudioPreviewPage({
 
   // The JD this Studio is working for: a draft's, or the analyzer's. Its
   // tailored_resume_id says whether the résumé open here is the saved one.
-  const linkedJdId = draftJdId ?? jdId;
+  // The JD whose saved copy this is, found from the résumé itself: opened
+  // from the dashboard or search, or after analyzing another job, the
+  // analyzer's JD is some other job's, and Save to JD went missing.
+  const { data: jds } = useQuery({
+    queryKey: ["jds"],
+    queryFn: () => apiClient.getJds(),
+    enabled: !draftJdId,
+  });
+  const ownJdId = jds?.find((j) => j.tailored_resume_id === resumeId)?.id ?? null;
+  const linkedJdId = draftJdId ?? ownJdId ?? jdId;
   const { data: jd } = useQuery({
     queryKey: ["jd", linkedJdId],
     queryFn: () => apiClient.getJd(linkedJdId!),
     enabled: !!linkedJdId,
   });
-  const savedToJd = !draftJdId && !!jd && jd.tailored_resume_id === resumeId;
+  const savedToJd = !draftJdId && (!!ownJdId || (!!jd && jd.tailored_resume_id === resumeId));
 
   // A draft lives only in memory: ask before anything drops it — a refresh,
   // closing the tab, a link (the sidebar included) or the browser's Back.
   // Only refresh and close used to ask.
   useLeaveWarning(!!draftJdId, DRAFT_LEAVE);
+
+  // A saved résumé's edits autosave after a pause. Closing or refreshing in
+  // that pause dropped them: save at once, and have the browser ask.
+  useSaveBeforeUnload(unsavedEdits, saveEditsNow);
+
+  // Leaving the Studio in that pause, for a page that loads another résumé
+  // into the store, dropped them too: the queued save then wrote the other
+  // one. Written now, while the store still holds this résumé.
+  useEffect(
+    () => () => {
+      const s = useResumeStore.getState();
+      if (s.resumeId === resumeId && s.isDirty && !s.draftJdId) s.saveNow().catch(() => {});
+    },
+    [resumeId],
+  );
 
   /** Saves the tailored draft as the JD's résumé, then offers to make the
    * JD's interview questions from it (they cost credits, so they are no
@@ -145,6 +179,14 @@ export default function StudioPreviewPage({
 
   async function handleSaveToJd() {
     setSaveError(null);
+    commitActiveEdit();
+    if (!useResumeStore.getState().draftJdId) {
+      // The JD's own copy: its edits autosave, and this writes the ones still
+      // waiting now. A refusal shows in the banner (storeSaveError), or as
+      // the other-device question.
+      await useResumeStore.getState().saveNow().catch(() => {});
+      return;
+    }
     const jdForDraft = useResumeStore.getState().draftJdId;
     try {
       const savedId = await saveDraftToJd();
@@ -289,6 +331,7 @@ export default function StudioPreviewPage({
   }
 
   async function handleExport() {
+    commitActiveEdit();
     setIsExporting(true);
     setExportError(null);
     setSummaryAdded(false);
@@ -451,6 +494,13 @@ export default function StudioPreviewPage({
           // The page's own Back asks too: it routes in code, so neither the
           // link guard nor the browser's Back sees it.
           if (!confirmLeave(!!draftJdId, DRAFT_LEAVE)) return;
+          // A saved résumé's last edits are written before leaving, not left
+          // to an autosave the next page may cut off.
+          commitActiveEdit();
+          if (useResumeStore.getState().isDirty && !useResumeStore.getState().draftJdId) {
+            const written = await useResumeStore.getState().saveNow().then(() => true, () => false);
+            if (!written && !confirmLeave(true, UNSAVED_LEAVE)) return;
+          }
           await releaseLeaveWarning();
           router.push(
             savedToJd
@@ -466,7 +516,11 @@ export default function StudioPreviewPage({
         isRefreshing={mode === "ats" ? ats.isFetching : isFetching}
         saveSlot={
           linkedJdId && (draftJdId || savedToJd) ? (
-            <SaveToJd saved={savedToJd} isSaving={isSavingDraft} onSave={handleSaveToJd} />
+            <SaveToJd
+              saved={savedToJd && !unsavedEdits}
+              isSaving={isSaving}
+              onSave={handleSaveToJd}
+            />
           ) : undefined
         }
       />
@@ -489,13 +543,15 @@ export default function StudioPreviewPage({
           changed — Save to JD keeps this version with the job.
         </p>
       )}
-      {saveError && (
+      {/* The autosave's refusals too: they used to show only in the
+          Builder, so here a failed save looked saved. */}
+      {(saveError ?? storeSaveError) && (
         <p
           role="alert"
           className="flex shrink-0 items-center gap-xs border-b border-error/20 bg-error-container px-lg py-sm text-caption text-on-error-container"
         >
           <WarningCircle size={14} weight="fill" />
-          Couldn&apos;t save: {saveError}
+          Couldn&apos;t save: {saveError ?? storeSaveError}
         </p>
       )}
       {/* The server rendered a stand-in because it could not fetch the photo
