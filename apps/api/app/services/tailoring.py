@@ -35,6 +35,7 @@ from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS, for_mo
 from app.services.bullet_guard import guard_rewrite, invented_numbers
 from app.services.jd_requirements import JdRequirements, with_requirements
 from app.services.summary_writer import write_summary
+from app.services.skill_display import suggested_skill
 from app.services.ai_engine.base import AITruncatedError
 
 logger = logging.getLogger("app")
@@ -394,14 +395,30 @@ def skill_candidates(
     Missing first: a gap the JD names outranks one the mapper merely thinks
     plausible.
     """
-    seen = {str(e).strip().lower() for e in existing}
+    seen = {" ".join(str(e).split()).lower() for e in existing}
     out: list[str] = []
     for name in list(missing) + list(plausible):
-        key = str(name).strip().lower()
-        if not key or key in seen or not _looks_like_a_skill(str(name).strip()):
+        raw = str(name).strip()
+        # Four words at most, each capitalised (skill_display): the JD's
+        # phrasing arrives lowercase or shouted.
+        shown = suggested_skill(raw) if raw and _looks_like_a_skill(raw) else None
+        if not shown or shown.lower() in seen:
             continue
-        seen.add(key)
-        out.append(str(name).strip())
+        seen.add(shown.lower())
+        out.append(shown)
+    return out
+
+
+def offered_skills(skills: list[str]) -> list[str]:
+    """*skills* as the review offers them: shape-checked, four words at
+    most, each capitalised (skill_display), no repeats."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for skill in _sanitize_skill_list(list(skills)):
+        shown = suggested_skill(skill)
+        if shown and shown.lower() not in seen:
+            seen.add(shown.lower())
+            out.append(shown)
     return out
 
 
@@ -2809,10 +2826,10 @@ async def run_tailoring_pipeline(
 
     # ── merge in the user's priority skills — a code-level guarantee, not
     #    just a prompt instruction, that they show up for review ─────────────
-    suggested = _sanitize_skill_list(mapping_plan.plausible_skills_to_add)
+    suggested = offered_skills(mapping_plan.plausible_skills_to_add)
     if priority_skills:
         seen_lower = {s.lower() for s in suggested}
-        for skill in _sanitize_skill_list(priority_skills):
+        for skill in offered_skills(priority_skills):
             if skill.lower() not in seen_lower:
                 suggested.append(skill)
                 seen_lower.add(skill.lower())
