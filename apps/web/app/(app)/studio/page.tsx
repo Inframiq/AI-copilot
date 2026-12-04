@@ -395,10 +395,45 @@ export default function StudioIndexPage() {
         </div>
       )}
 
+      {/* CTA — right under the upload, above the templates: after
+          choosing a file it is the next thing to press, not a scroll past
+          every template away. Standard is already picked. */}
+      <div className="flex flex-col items-center gap-sm">
+        {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
+        {mode === "upload" && (
+          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_COST}</p>
+        )}
+        <button
+          onClick={handleCreate}
+          disabled={isWorking || (mode === "upload" && !file)}
+          className="px-xl py-md rounded-xl text-label-md text-on-primary bg-primary shadow-lg shadow-primary/20 hover:shadow-xl hover:scale-[0.98] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 min-w-[240px] flex items-center justify-center gap-sm"
+        >
+          {isWorking ? (
+            <>
+              <Spinner size={18} className="animate-spin" />
+              {mode === "upload" ? "Parsing resume…" : "Creating…"}
+            </>
+          ) : mode === "upload" && file ? (
+            "Parse & Build Resume"
+          ) : (
+            "Create Resume"
+          )}
+        </button>
+        {error && <p className="text-body-sm text-error text-center max-w-[24rem]">{error}</p>}
+        {mode === "upload" && file && (
+          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">
+            AI will extract your contact info, experience, education, and skills — then you can edit everything before exporting.
+          </p>
+        )}
+      </div>
+
       {/* Template picker */}
       <div className="w-full">
-        <p className="text-label-sm text-on-surface-variant uppercase tracking-wider mb-md text-center">
+        <p className="text-label-sm text-on-surface-variant uppercase tracking-wider text-center">
           Choose a template
+        </p>
+        <p className="text-caption text-on-surface-variant mt-xs mb-md text-center">
+          Can be changed later in the Studio.
         </p>
         <div role="tablist" aria-label="Template set" className="mx-auto mb-md flex w-fit gap-xs rounded-full bg-surface-container-low p-0.5">
           {SETS.map((s) => (
@@ -487,35 +522,6 @@ export default function StudioIndexPage() {
         />
       )}
 
-      {/* CTA */}
-      <div className="flex flex-col items-center gap-sm">
-        {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
-        {mode === "upload" && (
-          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_COST}</p>
-        )}
-        <button
-          onClick={handleCreate}
-          disabled={isWorking || (mode === "upload" && !file)}
-          className="px-xl py-md rounded-xl text-label-md text-on-primary bg-primary shadow-lg shadow-primary/20 hover:shadow-xl hover:scale-[0.98] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 min-w-[240px] flex items-center justify-center gap-sm"
-        >
-          {isWorking ? (
-            <>
-              <Spinner size={18} className="animate-spin" />
-              {mode === "upload" ? "Parsing resume…" : "Creating…"}
-            </>
-          ) : mode === "upload" && file ? (
-            "Parse & Build Resume"
-          ) : (
-            "Create Resume"
-          )}
-        </button>
-        {error && <p className="text-body-sm text-error text-center max-w-[24rem]">{error}</p>}
-        {mode === "upload" && file && (
-          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">
-            AI will extract your contact info, experience, education, and skills — then you can edit everything before exporting.
-          </p>
-        )}
-      </div>
     </div>
   );
 }
