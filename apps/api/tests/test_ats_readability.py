@@ -151,7 +151,9 @@ def test_every_font_prints_the_rupee_from_a_bundled_face(font_choice):
     fonts = {str(f.get_object()["/BaseFont"]) for f in reader.pages[0]["/Resources"]["/Font"].values()}
     bundled = [f for f in re.findall(r'"([^"]+)"', P.FONT_STACKS[font_choice]) if f in P.BUNDLED_FONTS]
     assert all(any(f.replace(" ", "-") in name for f in bundled) for name in fonts), fonts
-    assert "₹12 lakh" in pdfminer_high_level.extract_text(io.BytesIO(pdf))
+    # The templates set the spaces in a point as no-break spaces.
+    text = pdfminer_high_level.extract_text(io.BytesIO(pdf)).replace(chr(0xA0), " ")
+    assert "₹12 lakh" in text
 
 
 def test_the_pdf_title_is_the_name_and_resume():
