@@ -51,6 +51,10 @@ export interface ResumeContent {
     start: string;
     end?: string;
     bullets: string[];
+    /** The role was read from the job's points (or from nowhere), not its
+     *  heading, on upload: shown as a check until it is edited or kept.
+     *  Set only by the API's reader (resume_repair.mark_roles_to_check). */
+    title_check?: boolean;
     /** Projects inside this role — a services company's client engagements,
      *  or any project the role was made of. Printed under the role's own
      *  points as one line each (client, or else name · domain · role), its

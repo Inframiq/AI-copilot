@@ -33,6 +33,10 @@ export interface ExperienceEntry {
   type: ExpType;
   company: string;
   title: string;
+  /** The role was read from the job's points on upload, not its heading:
+   *  shown as a check until it is edited or kept (lib/role-check). The
+   *  résumé's `title_check`, carried both ways below. */
+  titleCheck?: boolean;
   /** Where the role was based. Carried through both mappings below —
    *  they rebuild each entry field by field, so anything not named here
    *  is dropped the first time a résumé passes through the profile. */
@@ -356,6 +360,7 @@ export function resumeContentToCareerProfileInput(
           type: inferExpType(e.title, e.company),
           company: e.company,
           title: e.title,
+          ...(e.title_check ? { titleCheck: true } : {}),
           location: e.location ?? "",
           start: tidyDate(e.start),
           ...uploadedEnd(e),
@@ -417,6 +422,7 @@ export function profileToResumeContent(profile: CareerProfileInput | CareerProfi
       // which also came back as part of the company name on an upload.
       company: e.company,
       title: internTitle(e),
+      ...(e.titleCheck && e.title?.trim() ? { title_check: true } : {}),
       ...(e.location?.trim() ? { location: e.location.trim() } : {}),
       start: e.start,
       // No dates at all is no dates, not a role held today.

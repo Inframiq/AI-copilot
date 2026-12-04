@@ -64,6 +64,8 @@ import {
 } from "@/lib/career-profile-client";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
+import { RoleNote } from "@/components/resume/RoleNote";
+import { withoutRoleCheck } from "@/lib/role-check";
 import { UPLOAD_COST, WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
@@ -555,9 +557,10 @@ export default function ProfilePage() {
       const newHeadline = (c.headline as string) ?? "";
       const newSkills = Array.isArray(c.skills) ? (c.skills as string[]) : [];
       const newExperiences: ExperienceEntry[] = Array.isArray(c.experience)
-        ? (c.experience as Array<{company:string;title:string;location?:string;start:string;end?:string;bullets?:string[];projects?:WorkProject[]}>).map(e => ({
+        ? (c.experience as Array<{company:string;title:string;title_check?:boolean;location?:string;start:string;end?:string;bullets?:string[];projects?:WorkProject[]}>).map(e => ({
             id: newId(), type: inferExpType(e.title, e.company),
             company: e.company, title: e.title,
+            ...(e.title_check ? { titleCheck: true } : {}),
             location: e.location ?? "",
             start: tidyDate(e.start), ...uploadedEnd(e),
             responsibilities: pointLines(e.bullets),
@@ -705,8 +708,11 @@ export default function ProfilePage() {
   }
 
   // ── experience helpers ─────────────────────────────────────────────────────
+  // An edited role is a checked one (lib/role-check), as is one kept.
   const updateExp = (id: string, field: keyof ExperienceEntry, value: string | ExpType | boolean) =>
-    setExperiences(prev => prev.map(e => e.id === id ? { ...e, [field]: value } : e));
+    setExperiences(prev => prev.map(e => e.id !== id ? e
+      : field === "title" ? { ...withoutRoleCheck(e), title: value as string } : { ...e, [field]: value }));
+  const keepRole = (id: string) => setExperiences(prev => prev.map(e => e.id === id ? withoutRoleCheck(e) : e));
   const removeExp = (id: string) => setExperiences(prev => prev.filter(e => e.id !== id));
   const addExp = () => {
     // A student's "Add Internship" starts the entry as one; the type can
@@ -963,6 +969,7 @@ export default function ProfilePage() {
                               <label className="text-caption text-on-surface-variant">Role / Title *</label>
                               <SuggestInput kind="jobTitle" value={exp.title ?? ""} onValueChange={v => updateExp(exp.id, "title", v)}
                                 placeholder="Software Engineer" className={inputCls} />
+                              <RoleNote title={exp.title} check={exp.titleCheck} onKeep={() => keepRole(exp.id)} />
                             </div>
                             <div className="flex flex-col gap-xs col-span-2">
                               <label className="text-caption text-on-surface-variant">Location</label>

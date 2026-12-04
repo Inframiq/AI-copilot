@@ -15,7 +15,7 @@ from app.services.resume_layout import (
 )
 from app.services.resume_repair import (
     drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph, skill_groups,
-    left_out_project_names, left_out_project_subtitles, technologies_stay_together,
+    left_out_project_names, mark_roles_to_check, left_out_project_subtitles, technologies_stay_together,
 )
 from app.services.tailoring import _looks_like_a_skill
 # PDF text extraction lives apart so the sandbox can load it without the app
@@ -678,6 +678,9 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
     fix_location(layout, data)
     fix_grades(layout, data)
     drop_personal(data, _LINE_LISTS)
+    # After filing, so every point the page printed is one the role is
+    # looked for outside of.
+    mark_roles_to_check(layout, data)
     # After filing: the net above files a skills section's lines too.
     data["skills"] = _without_scraped_words(raw_text, data["skills"])
     groups = skill_groups(layout, data, _SKILL_HEADING.search, _clean_skills)

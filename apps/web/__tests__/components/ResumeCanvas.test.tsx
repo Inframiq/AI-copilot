@@ -349,3 +349,66 @@ describe("ResumeCanvas: removing an entry", () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 });
+
+describe("ResumeCanvas: a job's role", () => {
+  // The role line as the templates print it: an empty role is an empty
+  // field, except in Standard, which prints no role line at all.
+  const ROW = `<div><span data-field="experience.0.title"></span><b data-field="experience.0.company">Acme</b>
+<span data-field="experience.1.title">Technical Manager</span>, <b data-field="experience.1.company">Globex</b>
+<span data-field="experience.2.title">Engineer</span>, <b data-field="experience.2.company">Initech</b></div>`;
+  const STANDARD = `<div><div class="entry-sub"><b data-field="experience.0.company">Acme</b></div>
+<ul><li data-field="experience.0.bullets.0">Ran it.</li></ul></div>`;
+
+  function q(root: ShadowRoot | HTMLElement, path: string) {
+    return root.querySelector<HTMLElement>(`[data-field="${path}"]`)!;
+  }
+
+  it("warns where an empty role prints, and nowhere else", () => {
+    const { container } = render(<ResumeCanvas html={ROW} editable onEdit={() => {}} />);
+    const root = shadow(container);
+    expect(q(root, "experience.0.title").getAttribute("data-studio-role-missing")).toBe("Add the role");
+    expect(q(root, "experience.0.title").getAttribute("aria-label")).toMatch(/No role given/);
+    expect(root.querySelectorAll("[data-studio-role-missing]")).toHaveLength(1);
+    // It is drawn by the editing styles only, never written into the text.
+    expect(q(root, "experience.0.title").textContent).toBe("");
+  });
+
+  it("gives Standard's empty role a place before the company, where it can be typed", () => {
+    const onEdit = vi.fn();
+    const { container } = render(<ResumeCanvas html={STANDARD} editable onEdit={onEdit} />);
+    const root = shadow(container);
+    const role = q(root, "experience.0.title");
+    expect(role.nextElementSibling).toBe(q(root, "experience.0.company"));
+    expect(role.getAttribute("data-studio-role-missing")).toBe("Add the role");
+    expect(role.getAttribute("contenteditable")).toBe("true");
+    role.textContent = "Engineer";
+    fireEvent.blur(role);
+    expect(onEdit).toHaveBeenCalledWith("experience.0.title", "Engineer");
+  });
+
+  it("marks a role to check, and Looks right keeps it", () => {
+    const onKeepRole = vi.fn();
+    const { container } = render(
+      <ResumeCanvas html={ROW} editable onEdit={() => {}} roleChecks={["experience.1.title"]} onKeepRole={onKeepRole} />,
+    );
+    const root = shadow(container);
+    expect(q(root, "experience.1.title").hasAttribute("data-studio-role-check")).toBe(true);
+    // A role printed in its heading is taken as it is.
+    expect(q(root, "experience.2.title").hasAttribute("data-studio-role-check")).toBe(false);
+    const bars = root.querySelectorAll("[data-studio-role-bar]");
+    expect(bars).toHaveLength(1);
+    expect(bars[0].textContent).toContain("Read from the job's points");
+    bars[0].querySelector("button")!.click();
+    expect(onKeepRole).toHaveBeenCalledExactlyOnceWith("experience.1.title");
+    // The bar is no part of the role's text.
+    expect(q(root, "experience.1.title").textContent).toBe("Technical Manager");
+  });
+
+  it("shows neither in preview", () => {
+    const { container } = render(
+      <ResumeCanvas html={STANDARD + ROW} editable={false} onEdit={() => {}} roleChecks={["experience.1.title"]} />,
+    );
+    const root = shadow(container);
+    expect(root.querySelectorAll("[data-studio-role-missing], [data-studio-role-check], [data-studio-role-bar]")).toHaveLength(0);
+  });
+});

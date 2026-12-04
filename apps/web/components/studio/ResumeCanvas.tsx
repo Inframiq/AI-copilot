@@ -6,6 +6,7 @@ import { scopeBodyToHost } from "@/lib/shadow-document";
 import { entryPath } from "@/lib/field-path";
 import { ensureResumeFonts } from "@/lib/resume-fonts";
 import { hideLineEndSeparators } from "@/lib/contact-separators";
+import { ROLE_ADD, ROLE_CHECK, ROLE_CHECK_SHORT, ROLE_KEEP, ROLE_MISSING, ROLE_PATH } from "@/lib/role-check";
 
 /**
  * Editing affordance, injected into the shadow root rather than written into
@@ -187,8 +188,82 @@ const AFFORDANCE_CSS = `
   [data-studio-remove] svg { width: 24px; height: 24px; }
   [data-studio-remove]::after { content: ""; position: absolute; inset: -20px 0; }
 }
+/* A job with no role: a warning where the role prints, never in the PDF. On
+   the field itself, so a click puts the caret where the role goes. */
+[data-studio-role-missing]:empty::before {
+  content: attr(data-studio-role-missing);
+  font: 600 10.5px/1.4 system-ui, sans-serif;
+  color: rgb(186, 26, 26);
+  background: rgb(255, 237, 234);
+  border: 1px dashed rgba(186, 26, 26, 0.55);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+[data-studio-role-missing]:empty:focus::before { opacity: 0.5; }
+/* A role read from the job's points: marked, no reflow (background and
+   shadow only), with the check above the line on hover or focus. */
+[data-studio-role-check] {
+  background-color: rgba(217, 119, 6, 0.12);
+  box-shadow: inset 0 -2px 0 rgba(217, 119, 6, 0.75);
+}
+[data-studio-role-bar] {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
+}
+[data-studio-role-bar] > span {
+  position: absolute;
+  left: -4px;
+  bottom: calc(100% + 4px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 3px 3px 10px;
+  font: 600 10.5px/1.4 system-ui, sans-serif;
+  color: rgb(146, 64, 14);
+  background: rgb(255, 247, 237);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(217, 119, 6, 0.35);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease 150ms, visibility 0s linear 270ms;
+}
+[data-studio-role-bar] > span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 6px;
+}
+:hover > [data-studio-role-bar] > span,
+:focus-within > [data-studio-role-bar] > span {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+[data-studio-role-bar] button {
+  font: inherit;
+  color: rgb(146, 64, 14);
+  background: #fff;
+  border: 1px solid rgba(217, 119, 6, 0.55);
+  border-radius: 999px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+[data-studio-role-bar] button:hover,
+[data-studio-role-bar] button:focus-visible {
+  outline: none;
+  background: rgba(217, 119, 6, 0.14);
+}
 @media (prefers-reduced-motion: reduce) {
-  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove] { transition: none; }
+  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-role-bar] > span { transition: none; }
 }
 `;
 
@@ -282,6 +357,8 @@ export function ResumeCanvas({
   onEditLink,
   onEditDate,
   onRemoveEntry,
+  roleChecks,
+  onKeepRole,
 }: {
   html: string;
   editable: boolean;
@@ -297,6 +374,11 @@ export function ResumeCanvas({
   /** Remove was chosen on a job, a project or a degree: its path in the
    *  résumé ("education.1"). */
   onRemoveEntry?: (path: string) => void;
+  /** Roles read from a job's points on upload ("experience.1.title"), shown
+   *  as a check while editing (lib/role-check). */
+  roleChecks?: string[];
+  /** "Looks right" was chosen on a role to check. */
+  onKeepRole?: (path: string) => void;
   /** Pages to mark boundaries for. Measured here when not supplied. */
   pageCount?: number;
   /** How many pages the document currently takes, reported as it changes. */
@@ -460,11 +542,80 @@ export function ResumeCanvas({
     };
   }, [html, pages, starts]);
 
+  // Joined, so a new array with the same roles doesn't rebuild the canvas.
+  const checkKey = (roleChecks ?? []).join("|");
+
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-field]"));
     const cleanups: Array<() => void> = [];
+
+    // Every job's role, warned about while empty and marked while it is
+    // still to check. A template that prints no role line for an empty role
+    // (Standard) gets a field put in front of the job's company, so the
+    // warning has a place and the role can be typed there.
+    if (editable) {
+      const checks = new Set(checkKey ? checkKey.split("|") : []);
+      const jobs = new Set<string>();
+      for (const node of Array.from(root.querySelectorAll<HTMLElement>("[data-field^='experience.']"))) {
+        const job = /^experience\.\d+/.exec(node.dataset.field ?? "")?.[0];
+        if (job) jobs.add(job);
+      }
+      for (const job of jobs) {
+        const path = `${job}.title`;
+        let role = root.querySelector<HTMLElement>(`[data-field="${path}"]`);
+        if (!role) {
+          const company = root.querySelector<HTMLElement>(`[data-field="${job}.company"]`);
+          if (!company) continue;
+          role = document.createElement("span");
+          role.setAttribute("data-field", path);
+          company.before(role);
+          const added = role;
+          cleanups.push(() => added.remove());
+        }
+        if (!role.textContent?.trim()) {
+          role.textContent = "";
+          role.setAttribute("data-studio-role-missing", ROLE_ADD);
+          role.setAttribute("aria-label", ROLE_MISSING);
+          const missing = role;
+          cleanups.push(() => {
+            missing.removeAttribute("data-studio-role-missing");
+            missing.removeAttribute("aria-label");
+          });
+          continue;
+        }
+        if (!checks.has(path) || !ROLE_PATH.test(path)) continue;
+        role.setAttribute("data-studio-role-check", "");
+        role.setAttribute("title", ROLE_CHECK);
+        const bar = document.createElement("span");
+        bar.setAttribute("data-studio-role-bar", "");
+        const inner = document.createElement("span");
+        inner.appendChild(document.createTextNode(ROLE_CHECK_SHORT));
+        bar.appendChild(inner);
+        if (onKeepRole) {
+          const keep = document.createElement("button");
+          keep.type = "button";
+          keep.textContent = ROLE_KEEP;
+          keep.setAttribute("aria-label", `${ROLE_KEEP}: keep the role ${role.textContent.trim()}`);
+          keep.addEventListener("mousedown", (event) => event.preventDefault());
+          keep.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onKeepRole(path);
+          });
+          inner.appendChild(keep);
+        }
+        role.before(bar);
+        const checked = role;
+        cleanups.push(() => {
+          bar.remove();
+          checked.removeAttribute("data-studio-role-check");
+          checked.removeAttribute("title");
+        });
+      }
+    }
+
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-field]"));
 
     if (editable) {
       // Appended after the effect above has replaced innerHTML, so it survives
@@ -728,7 +879,7 @@ export function ResumeCanvas({
       });
     }
     return () => cleanups.forEach((fn) => fn());
-  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry]);
+  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, checkKey, onKeepRole]);
 
   return (
     <div ref={frameRef} className="mx-auto">

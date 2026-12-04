@@ -369,3 +369,39 @@ def drop_personal(data: dict, keys: tuple[str, ...]) -> None:
     for group in data["unplaced"]:
         group["points"] = [p for p in group["points"] if not is_personal(p)]
     data["unplaced"] = [g for g in data["unplaced"] if g["points"]]
+
+
+# ── A job's role, as printed ────────────────────────────────────────────────
+
+# A heading line this long is a sentence: a point, not a job's heading.
+_HEADING_WORDS = 20
+
+
+def _prints_role(line: str, pad: str, role: str, texts: list[str]) -> bool:
+    """Whether *line* prints *role* as a job's heading: the role alone, or
+    with its company or dates — never a point, and never a line of a point's
+    text (one that wrapped, or had no bullet)."""
+    if role not in pad or LIST_MARK.match(line) or len(line.split()) > _HEADING_WORDS:
+        return False
+    return pad == role or not any(pad in text for text in texts)
+
+
+def mark_roles_to_check(layout: Layout, data: dict) -> None:
+    """A job whose role ("title") is printed on no heading line — found only
+    inside its points, or nowhere — gets "title_check": the role was taken
+    from the description, and the person checks it before it prints. A role
+    printed in the job's heading is taken as it is; a job with none gets no
+    mark (the Studio and the ATS check ask for one)."""
+    entries = [e for key in ("experience", "projects") for e in data.get(key) or [] if isinstance(e, dict)]
+    entries += [p for e in entries for p in e.get("projects") or [] if isinstance(p, dict)]
+    texts = [padded(s) for e in entries for s in strings_of(e.get("bullets"))]
+    texts += [padded(data[key]) for key in ("summary", "objective") if isinstance(data.get(key), str)]
+    for job in data.get("experience") or []:
+        if not isinstance(job, dict):
+            continue
+        job.pop("title_check", None)
+        role = padded(job.get("title") or "") if isinstance(job.get("title"), str) else " "
+        if not role.strip():
+            continue
+        if not any(_prints_role(line, pad, role, texts) for line, pad in zip(layout.lines, layout.padded)):
+            job["title_check"] = True

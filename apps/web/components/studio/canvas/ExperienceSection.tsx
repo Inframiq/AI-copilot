@@ -7,6 +7,8 @@ import { JobProjects } from "./JobProjects";
 import { useResumeStore } from "@/stores/resume-store";
 import { sameCompany } from "@/lib/career-profile-client";
 import { Trash } from "@phosphor-icons/react";
+import { RoleNote } from "@/components/resume/RoleNote";
+import { roleChecked } from "@/lib/role-check";
 
 // Ported from EditorPanel's "Experience Tab" — same store calls, same
 // merge affordance and helper.
@@ -107,12 +109,18 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                   kind="jobTitle"
                   value={job.title}
                   onValueChange={(title) => {
-                    const updated = [...content.experience];
+                    // An edited role is a checked one (lib/role-check).
+                    const updated = [...roleChecked(content, `experience.${i}.title`).experience];
                     updated[i] = { ...updated[i], title };
                     updateContent({ experience: updated });
                   }}
                   placeholder="Job title"
                   className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                />
+                <RoleNote
+                  title={job.title}
+                  check={job.title_check}
+                  onKeep={() => updateContent({ experience: roleChecked(content, `experience.${i}.title`).experience })}
                 />
               </div>
               <div className="flex flex-col gap-xs">

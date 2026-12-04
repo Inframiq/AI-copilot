@@ -10,6 +10,7 @@ import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { editEntryField, readField, removeEntry, restoreEntry, writeField, type RemovedEntry } from "@/lib/field-path";
+import { roleChecked, roleChecks } from "@/lib/role-check";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { writeSkillGroup } from "@/lib/skill-groups";
@@ -242,9 +243,18 @@ export default function StudioPreviewPage({
         updateContent(skills);
         return;
       }
-      const result = editEntryField(current, path, value);
+      // An edited role is a checked one (lib/role-check).
+      const result = editEntryField(roleChecked(current, path), path, value);
       updateContent(result.content);
       if (result.removed) setRemoved(result.removed);
+    },
+    [updateContent],
+  );
+
+  const handleKeepRole = useCallback(
+    (path: string) => {
+      const current = useResumeStore.getState().content;
+      if (current) updateContent(roleChecked(current, path));
     },
     [updateContent],
   );
@@ -420,6 +430,8 @@ export default function StudioPreviewPage({
         onEditLink={setEditingLink}
         onEditDate={setEditingDate}
         onRemoveEntry={handleRemoveEntry}
+        roleChecks={roleChecks(content)}
+        onKeepRole={handleKeepRole}
         pageCount={pages}
         onPageCount={setPages}
       />

@@ -478,6 +478,15 @@ def check_text(
                 f"Add the job title for {str(job.get('company') or 'this job').strip()}.",
                 f"experience.{i}.title",
             ))
+        elif job.get("title_check"):
+            # Set on upload (resume_repair.mark_roles_to_check), cleared once
+            # the role is edited or kept.
+            findings.append(Finding(
+                "title-check", "warning",
+                f'Check the role "{str(job["title"]).strip()}" at {str(job.get("company") or "this job").strip()}: '
+                "it was read from the job's points, not its heading.",
+                f"experience.{i}.title",
+            ))
         if not [b for b in job.get("bullets") or [] if strip_inline_tags(str(b)).strip()]:
             findings.append(Finding(
                 "no-points", "warning",
