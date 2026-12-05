@@ -81,3 +81,15 @@ describe("ChoosePointsDialog", () => {
     expect(within(dialog).getByRole("alert").textContent).toMatch(/could not be loaded/i);
   });
 });
+
+describe("ChoosePointsDialog — Replace", () => {
+  it("starts with the point being replaced unticked and says so", () => {
+    const { onApply, box } = setup({}, { replacing: "Led the rework." });
+    expect(box(/led the rework/i).checked).toBe(false);
+    expect(screen.getByTestId("replacing").textContent).toMatch(/replacing “led the rework\.”/i);
+    expect(screen.getByRole("status").textContent).toBe("1 of 3 points");
+    fireEvent.click(box(/did the rework/i));
+    fireEvent.click(screen.getByRole("button", { name: /use these points/i }));
+    expect(onApply).toHaveBeenCalledWith(["Mentored two.", "Did the rework."]);
+  });
+});

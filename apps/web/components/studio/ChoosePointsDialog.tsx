@@ -17,12 +17,15 @@ const FROM_LABEL = { profile: "From your profile", original: "Your wording befor
  */
 export function ChoosePointsDialog({
   pool,
+  replacing,
   loadingMore,
   moreFailed,
   onApply,
   onCancel,
 }: {
   pool: PointPool;
+  /** Opened from a point's Replace: that point, starting unticked. */
+  replacing?: string;
   /** The profile, source résumé or run still loading. */
   loadingMore: boolean;
   /** One of them could not be loaded. */
@@ -31,7 +34,9 @@ export function ChoosePointsDialog({
   onApply: (chosen: string[]) => void;
   onCancel: () => void;
 }) {
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set(pool.onResume));
+  const [ticked, setTicked] = useState<Set<string>>(
+    () => new Set(pool.onResume.filter((b) => b !== replacing)),
+  );
   const [confirmed, setConfirmed] = useState(false);
   const { section } = pool;
   const full = ticked.size >= section.max;
@@ -82,8 +87,15 @@ export function ChoosePointsDialog({
       <SheetBody>
         <SheetHeader eyebrow="Choose points" titleId="choose-points-title" title={section.label} descriptionId="choose-points-help">
           Tick the points this {section.kind === "role" ? "job" : "project"} shows, up to {section.max}. To replace one,
-          untick it and tick another. Only this résumé changes; your profile stays as it is.
+          untick it and tick another: the new point takes its place. Only this résumé changes; your profile stays as it
+          is.
         </SheetHeader>
+
+        {replacing && (
+          <p data-testid="replacing" className="rounded-xl bg-surface-container px-sm py-xs text-body-sm text-on-surface-variant">
+            Replacing “{replacing}”. Tick the point to put in its place.
+          </p>
+        )}
 
         <p role="status" className={`text-label-md ${full ? "text-primary" : "text-on-surface-variant"}`}>
           {ticked.size} of {section.max} points

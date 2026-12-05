@@ -145,15 +145,20 @@ export function pointPool(
 }
 
 /** The résumé with the section at `path` holding `chosen`: the points kept
- * stay in their order, new ones go after them. */
+ * stay where they are, a new point takes the place of one taken off (in
+ * order), and any more go after them. */
 export function withChosenPoints(content: ResumeContent, path: string, chosen: string[]): ResumeContent {
   const p = parse(path);
   const at = entryAt(content, path);
   if (!p || !at) return content;
   const current = (at.entry.bullets ?? []).filter((b) => !isBlankText(b));
-  const kept = current.filter((b) => chosen.includes(b));
   const added = chosen.filter((c) => !current.includes(c));
-  const bullets = [...kept, ...added];
+  const bullets: string[] = [];
+  for (const b of current) {
+    if (chosen.includes(b)) bullets.push(b);
+    else if (added.length) bullets.push(added.shift()!);
+  }
+  bullets.push(...added);
   const list = [...((content[p.list] as Named[] | undefined) ?? [])];
   if (p.sub === undefined) {
     list[p.idx] = { ...list[p.idx], bullets };

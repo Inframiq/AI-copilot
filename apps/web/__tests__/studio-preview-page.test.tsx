@@ -1015,8 +1015,41 @@ describe("Studio — Choose points", () => {
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have checked/i }));
     fireEvent.click(within(dialog).getByRole("button", { name: /use these points/i }));
     expect(useResumeStore.getState().content?.experience[0].bullets).toEqual([
-      "Mentored two.", "Ran the on-call rota.", "Ran Kubernetes clusters.",
+      "Ran the on-call rota.", "Mentored two.", "Ran Kubernetes clusters.",
     ]);
     expect(screen.queryByRole("dialog", { name: /engineer · acme/i })).toBeNull();
+  });
+});
+
+describe("Studio — Replace on a point", () => {
+  it("opens the point's section with it unticked, and puts the new point in its place", async () => {
+    const { getCareerProfile } = await import("@/lib/career-profile-client");
+    useResumeStore.setState({
+      resumeId: "r1",
+      content: {
+        contact: {}, summary: "S.", education: [], skills: [],
+        experience: [{ company: "Acme", title: "Engineer", start: "2020", bullets: ["Led the rework.", "Mentored two."] }],
+      },
+    } as never);
+    useTailoringStore.setState({ jdId: null } as never);
+    vi.mocked(getCareerProfile).mockResolvedValue({
+      experience: [{ company: "Acme", title: "Engineer", bullets: ["Ran the on-call rota."] }], projects: [],
+    } as never);
+    vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({
+      html: '<div><span data-field="experience.0.bullets.0">Led the rework.</span><span data-field="experience.0.bullets.1">Mentored two.</span></div>',
+    } as never);
+    const { container } = await renderPage();
+    const root = await waitFor(() => {
+      const r = container.querySelector("[data-canvas]")?.shadowRoot;
+      if (!r?.querySelector("[data-studio-replace]")) throw new Error("not yet");
+      return r;
+    });
+    fireEvent.pointerOver(root.querySelector('[data-field="experience.0.bullets.0"]')!);
+    act(() => root.querySelector<HTMLElement>("[data-studio-replace]")!.click());
+    const dialog = await screen.findByRole("dialog", { name: /engineer · acme/i });
+    expect((within(dialog).getByRole("checkbox", { name: /led the rework/i }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /ran the on-call rota/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /use these points/i }));
+    expect(useResumeStore.getState().content?.experience[0].bullets).toEqual(["Ran the on-call rota.", "Mentored two."]);
   });
 });

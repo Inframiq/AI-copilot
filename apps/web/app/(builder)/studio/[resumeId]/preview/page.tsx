@@ -131,6 +131,18 @@ export default function StudioPreviewPage({
   // pool is the profile, the résumé this was tailored from, and the JD's
   // latest run, loaded only once it is asked for.
   const [choosing, setChoosing] = useState<string | null>(null);
+  // Opened from a point's Replace: that point's text.
+  const [replacing, setReplacing] = useState<string | undefined>(undefined);
+  const chooseFor = useCallback((path: string) => {
+    setReplacing(undefined);
+    setChoosing(path);
+  }, []);
+  const replacePoint = useCallback((path: string) => {
+    const current = useResumeStore.getState().content;
+    const text = current ? readField(current, path) : undefined;
+    setReplacing(typeof text === "string" ? text : undefined);
+    setChoosing(path.replace(/\.bullets\.\d+$/, ""));
+  }, []);
   const profile = useQuery({ ...careerProfileQuery, enabled: !!choosing });
   const run = useQuery({
     queryKey: ["latestSession", linkedJdId],
@@ -504,7 +516,8 @@ export default function StudioPreviewPage({
         onEditLink={setEditingLink}
         onEditDate={setEditingDate}
         onRemoveEntry={handleRemoveEntry}
-        onChoosePoints={setChoosing}
+        onChoosePoints={chooseFor}
+        onReplacePoint={replacePoint}
         roleChecks={roleChecks(content)}
         onKeepRole={handleKeepRole}
         pageCount={pages}
@@ -667,8 +680,9 @@ export default function StudioPreviewPage({
       )}
       {pool && choosing && mode === "edit" && (
         <ChoosePointsDialog
-          key={choosing}
+          key={`${choosing}:${replacing ?? ""}`}
           pool={pool}
+          replacing={replacing}
           loadingMore={profile.isLoading || run.isLoading || source.isLoading}
           moreFailed={profile.isError || run.isError || source.isError}
           onCancel={() => setChoosing(null)}

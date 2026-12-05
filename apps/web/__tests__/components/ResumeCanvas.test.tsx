@@ -465,3 +465,40 @@ describe("ResumeCanvas: choosing points", () => {
     expect(chooses(open({ editable: false, onChoosePoints: () => {} }))).toHaveLength(0);
   });
 });
+
+describe("ResumeCanvas: replacing a point", () => {
+  const ENTRIES = `<div class="section">
+<span data-field="experience.0.title">Engineer</span>
+<span data-field="experience.0.bullets.0">Ran it.</span><span data-field="experience.0.bullets.1">Led it.</span>
+<span data-field="experience.0.projects.0.bullets.0">Shipped.</span>
+<span data-field="education.0.degree">BS</span></div>`;
+  const open = (props: Partial<Parameters<typeof ResumeCanvas>[0]> = {}) => {
+    const { container } = render(<ResumeCanvas html={ENTRIES} editable onEdit={() => {}} {...props} />);
+    return shadow(container) as ShadowRoot;
+  };
+  const replaceButton = (root: ShadowRoot) => root.querySelector<HTMLElement>("[data-studio-replace]");
+
+  it("shows Replace on the point the pointer is in, and names that point", () => {
+    const onReplacePoint = vi.fn();
+    const root = open({ onReplacePoint });
+    const button = replaceButton(root)!;
+    expect(button.hasAttribute("data-on")).toBe(false);
+    fireEvent.pointerOver(root.querySelector('[data-field="experience.0.bullets.1"]')!);
+    expect(button.hasAttribute("data-on")).toBe(true);
+    expect(button.getAttribute("aria-label")).toBe("Replace point: Led it.");
+    button.click();
+    expect(onReplacePoint).toHaveBeenCalledExactlyOnceWith("experience.0.bullets.1");
+    fireEvent.pointerOver(root.querySelector('[data-field="experience.0.projects.0.bullets.0"]')!);
+    button.click();
+    expect(onReplacePoint).toHaveBeenLastCalledWith("experience.0.projects.0.bullets.0");
+  });
+
+  it("is not offered on anything but a point, nor without the handler or in preview", () => {
+    const root = open({ onReplacePoint: () => {} });
+    fireEvent.pointerOver(root.querySelector('[data-field="education.0.degree"]')!);
+    fireEvent.pointerOver(root.querySelector('[data-field="experience.0.title"]')!);
+    expect(root.querySelector('[data-field="experience.0.title"]')!.textContent).toBe("Engineer");
+    expect(replaceButton(open())).toBeNull();
+    expect(replaceButton(open({ editable: false, onReplacePoint: () => {} }))).toBeNull();
+  });
+});

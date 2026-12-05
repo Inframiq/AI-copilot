@@ -227,10 +227,33 @@ const AFFORDANCE_CSS = `
   transition: opacity 120ms ease;
 }
 [data-studio-choose][data-on], [data-studio-choose]:focus-visible { opacity: 1; visibility: visible; }
+/* "Replace" in the right margin, level with the point the pointer or caret
+   is in: one button, moved to each point. */
+[data-studio-replace] {
+  position: absolute;
+  right: 8px;
+  z-index: 2;
+  height: 24px;
+  padding: 0 9px;
+  font: 600 11px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  color: rgb(59, 91, 219);
+  background: #fff;
+  border: 1px solid rgba(59, 91, 219, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+[data-studio-replace][data-on], [data-studio-replace]:focus-visible { opacity: 1; visibility: visible; }
+[data-studio-replace]:hover, [data-studio-replace]:focus-visible { outline: none; background: rgba(59, 91, 219, 0.08); }
 [data-studio-choose]:hover, [data-studio-choose]:focus-visible { outline: none; background: rgba(59, 91, 219, 0.08); }
 /* A phone shows the sheet at about half size. */
 @media (pointer: coarse) {
   [data-studio-choose] { right: 50px; height: 44px; font-size: 20px; padding: 0 16px; }
+  [data-studio-replace] { right: 2px; height: 40px; font-size: 18px; padding: 0 14px; }
   [data-studio-remove] { right: 2px; width: 44px; height: 44px; }
   [data-studio-remove] svg { width: 24px; height: 24px; }
   [data-studio-remove]::after { content: ""; position: absolute; inset: -20px 0; }
@@ -310,7 +333,7 @@ const AFFORDANCE_CSS = `
   background: rgba(217, 119, 6, 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-choose], [data-studio-role-bar] > span { transition: none; }
+  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-choose], [data-studio-replace], [data-studio-role-bar] > span { transition: none; }
 }
 `;
 
@@ -355,6 +378,9 @@ const PROJECT_LINKS = [
   { key: "link", label: "Link" },
   { key: "live_link", label: "Live link" },
 ] as const;
+
+/** A point of a job, a job's project or a project. */
+const POINT_FIELD = /^(experience|projects)\.\d+(\.projects\.\d+)?\.bullets\.\d+$/;
 
 /** A role's or project's start or end date in the document. */
 const DATE_FIELD = /^(experience|projects)\.\d+(\.projects\.\d+)?\.(start|end)$/;
@@ -420,6 +446,7 @@ export function ResumeCanvas({
   onEditDate,
   onRemoveEntry,
   onChoosePoints,
+  onReplacePoint,
   roleChecks,
   onKeepRole,
 }: {
@@ -440,6 +467,8 @@ export function ResumeCanvas({
   /** "Choose points" was chosen on a job or a project: its path
    *  ("experience.0", "experience.0.projects.1", "projects.2"). */
   onChoosePoints?: (path: string) => void;
+  /** "Replace" was chosen on a point: its path ("experience.0.bullets.2"). */
+  onReplacePoint?: (path: string) => void;
   /** Roles read from a job's points on upload ("experience.1.title"), shown
    *  as a check while editing (lib/role-check). */
   roleChecks?: string[];
@@ -892,6 +921,68 @@ export function ResumeCanvas({
       });
     }
 
+    if (editable && onReplacePoint) {
+      const points = nodes.filter((n) => POINT_FIELD.test(n.dataset.field ?? ""));
+      const host = hostRef.current;
+      if (points.length && host) {
+        const replace = document.createElement("button");
+        replace.type = "button";
+        replace.setAttribute("data-studio-replace", "");
+        replace.textContent = "Replace";
+        replace.title = "Swap this point for another of yours or one of this job's AI suggestions";
+        let at: HTMLElement | undefined;
+        let hiding: ReturnType<typeof setTimeout> | undefined;
+        const place = (point: HTMLElement | undefined) => {
+          clearTimeout(hiding);
+          at = point;
+          if (!point) {
+            replace.removeAttribute("data-on");
+            replace.removeAttribute("data-studio-replace-path");
+            return;
+          }
+          const line = point.getClientRects()[0];
+          const sheet = host.getBoundingClientRect();
+          const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
+          if (line) replace.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
+          const path = point.dataset.field ?? "";
+          replace.setAttribute("data-studio-replace-path", path);
+          replace.setAttribute("aria-label", `Replace point: ${point.textContent?.trim().slice(0, 60) ?? ""}`);
+          replace.setAttribute("data-on", "");
+        };
+        const pointAt = (target: EventTarget | null) => {
+          if (!(target instanceof Element)) return undefined;
+          if (target.closest("[data-studio-replace]")) return at;
+          const field = target.closest<HTMLElement>("[data-field]");
+          return field && POINT_FIELD.test(field.dataset.field ?? "") ? field : undefined;
+        };
+        const onOver = (event: Event) => {
+          const point = pointAt(event.target);
+          if (point) place(point);
+          else {
+            clearTimeout(hiding);
+            hiding = setTimeout(() => place(undefined), REMOVE_LINGER_MS);
+          }
+        };
+        replace.addEventListener("mousedown", (event) => {
+          if ((root.activeElement as HTMLElement | null) === at) event.preventDefault();
+        });
+        replace.addEventListener("click", (event) => {
+          event.preventDefault();
+          const path = at?.dataset.field;
+          if (path) onReplacePoint(path);
+        });
+        root.appendChild(replace);
+        root.addEventListener("pointerover", onOver);
+        root.addEventListener("focusin", onOver);
+        cleanups.push(() => {
+          clearTimeout(hiding);
+          replace.remove();
+          root.removeEventListener("pointerover", onOver);
+          root.removeEventListener("focusin", onOver);
+        });
+      }
+    }
+
     for (const node of nodes) {
       const path = node.dataset.field ?? "";
       if (ACCOUNT_FIELD.test(path)) {
@@ -988,7 +1079,7 @@ export function ResumeCanvas({
       });
     }
     return () => cleanups.forEach((fn) => fn());
-  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, onChoosePoints, checkKey, onKeepRole]);
+  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, onChoosePoints, onReplacePoint, checkKey, onKeepRole]);
 
   return (
     <div ref={frameRef} className="mx-auto">
