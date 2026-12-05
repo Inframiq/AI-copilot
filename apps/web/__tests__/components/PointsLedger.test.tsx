@@ -542,6 +542,31 @@ describe("PointsLedger — Not changed", () => {
     expect(screen.queryByRole("region", { name: /reworded from your résumé/i })).toBeNull();
   });
 
+  it("edits a point that was not changed through the same edit as a rewrite", () => {
+    const p = setup({ unchanged: [kept] });
+    fireEvent.click(screen.getByRole("button", { name: /^not changed/i }));
+    const group = screen.getByRole("region", { name: /^not changed$/i });
+    fireEvent.click(within(group).getByRole("button", { name: /^edit$/i }));
+    const box = within(group).getByRole("textbox", { name: /edit point/i });
+    fireEvent.change(box, { target: { value: "Mentored two juniors to promotion." } });
+    fireEvent.blur(box);
+    expect(p.onEdit).toHaveBeenCalledWith(kept, "Mentored two juniors to promotion.");
+  });
+
+  it("leaves it alone when the edit is cancelled or changes nothing", () => {
+    const p = setup({ unchanged: [kept] });
+    fireEvent.click(screen.getByRole("button", { name: /^not changed/i }));
+    const group = screen.getByRole("region", { name: /^not changed$/i });
+    fireEvent.click(within(group).getByRole("button", { name: /^edit$/i }));
+    fireEvent.blur(within(group).getByRole("textbox", { name: /edit point/i }));
+    fireEvent.click(within(group).getByRole("button", { name: /^edit$/i }));
+    const box = within(group).getByRole("textbox", { name: /edit point/i });
+    fireEvent.change(box, { target: { value: "Something else" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(p.onEdit).not.toHaveBeenCalled();
+    expect(within(group).getByText("Mentored two juniors.")).toBeTruthy();
+  });
+
   it("does not count them as points to decide", () => {
     setup({ unchanged: [kept] });
     expect(screen.getByText("1 of 3 on")).toBeTruthy();

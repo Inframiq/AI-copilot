@@ -1895,3 +1895,17 @@ describe("deriveUnchangedBullets", () => {
     expect(deriveUnchangedBullets(null, null)).toEqual([]);
   });
 });
+
+describe("editing a bullet tailoring left alone", () => {
+  it("makes it a changed point, kept on, with the original to go back to", () => {
+    const base = { contact: { name: "J", email: "j@j.com" }, education: [], skills: [] };
+    const original = { ...base, experience: [{ company: "Acme", title: "Eng", start: "2020", bullets: ["Kept this"] }] };
+    useTailoringStore.setState({ pendingContent: structuredClone(original), bulletDecisions: {} } as never);
+    useTailoringStore.getState().updatePendingBullet("exp0_b0", "Kept this, sharper");
+    const pending = useTailoringStore.getState().pendingContent;
+    expect(deriveUnchangedBullets(pending, original as never)).toEqual([]);
+    const [change] = deriveBulletChanges(pending, original as never);
+    expect(change).toMatchObject({ key: "exp0_b0", original: "Kept this", tailored: "Kept this, sharper" });
+    expect(useTailoringStore.getState().bulletDecisions["exp0_b0"] ?? "accept").toBe("accept");
+  });
+});

@@ -504,12 +504,7 @@ export function PointsLedger({
       {show("unchanged") && unchanged.length > 0 && (
         <Group title="Not changed" hint="Kept exactly as you wrote them — nothing to decide">
           {unchanged.map((b) => (
-            <Card key={b.key} on provenance="unchanged">
-              <CardHeader provenance="unchanged" where={[b.company, b.jobTitle].filter(Boolean).join(" · ")}>
-                {null}
-              </CardHeader>
-              <p className="text-body-md leading-relaxed text-on-surface">{b.tailored}</p>
-            </Card>
+            <UnchangedCard key={b.key} bullet={b} onEdit={(t) => onEdit(b, t)} />
           ))}
         </Group>
       )}
@@ -1134,6 +1129,60 @@ function AiCard({
             ))}
           </select>
         )}
+      </div>
+    </Card>
+  );
+}
+
+/** A bullet tailoring left as written. Editing it makes it the candidate's
+ * changed wording: it moves to Reworded, with a switch and Keep original to
+ * go back, and is scored like any other point. */
+function UnchangedCard({ bullet, onEdit }: { bullet: BulletChange; onEdit: (text: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(bullet.tailored);
+
+  function commit() {
+    setEditing(false);
+    const next = draft.trim();
+    if (next && next !== bullet.tailored.trim()) onEdit(next);
+  }
+
+  return (
+    <Card on provenance="unchanged">
+      <CardHeader provenance="unchanged" where={[bullet.company, bullet.jobTitle].filter(Boolean).join(" · ")}>
+        {null}
+      </CardHeader>
+      {editing ? (
+        <textarea
+          autoFocus
+          aria-label="Edit point"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setDraft(bullet.tailored);
+              setEditing(false);
+            }
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur();
+          }}
+          rows={3}
+          className="w-full resize-none rounded-2xl border border-primary/50 bg-surface px-md py-sm text-body-md leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      ) : (
+        <p className="text-body-md leading-relaxed text-on-surface">{bullet.tailored}</p>
+      )}
+      <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-outline-variant/20 pt-xs">
+        <CardAction
+          onClick={() => {
+            setDraft(bullet.tailored);
+            setEditing(true);
+          }}
+          pressed={editing}
+          title="Once edited, this point moves to Reworded, where Keep original brings your wording back"
+        >
+          <PencilSimple size={12} /> Edit
+        </CardAction>
       </div>
     </Card>
   );
