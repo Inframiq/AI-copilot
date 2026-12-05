@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { sanitizeInline } from "@/lib/rich-text";
 import { pageGeometry, pageStarts, type FlowBlock } from "@/lib/page-geometry";
 import { scopeBodyToHost } from "@/lib/shadow-document";
-import { entryPath } from "@/lib/field-path";
+import { UNDO_MS, entryPath } from "@/lib/field-path";
 import { ensureResumeFonts } from "@/lib/resume-fonts";
 import { hideLineEndSeparators } from "@/lib/contact-separators";
 import { ROLE_ADD, ROLE_CHECK, ROLE_CHECK_SHORT, ROLE_KEEP, ROLE_MISSING, ROLE_PATH } from "@/lib/role-check";
@@ -182,6 +182,31 @@ const AFFORDANCE_CSS = `
 [data-studio-remove][data-on], [data-studio-remove]:focus-visible { opacity: 1; visibility: visible; }
 [data-studio-remove]:hover, [data-studio-remove]:focus-visible { outline: none; background: rgb(255, 237, 234); }
 [data-studio-remove] svg { width: 15px; height: 15px; }
+/* The note on the bin: to its left, over the page, so it never runs off the
+   sheet's right edge; it takes no clicks meant for the text beneath. */
+[data-studio-remove] > [role="tooltip"] {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 340px;
+  padding: 6px 10px;
+  font: 400 12px/1.4 Inter, system-ui, sans-serif;
+  text-align: left;
+  color: #fff;
+  background: rgb(33, 37, 41);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+[data-studio-remove]:focus-visible > [role="tooltip"] { display: flex; }
+@media (hover: hover) {
+  [data-studio-remove]:hover > [role="tooltip"] { display: flex; }
+}
 /* A phone shows the sheet at about half size. */
 @media (pointer: coarse) {
   [data-studio-remove] { right: 2px; width: 44px; height: 44px; }
@@ -280,6 +305,21 @@ function trashIcon(): SVGSVGElement {
   path.setAttribute("d", TRASH_PATH);
   svg.appendChild(path);
   return svg;
+}
+
+/** What the bin takes off, by the list its entry sits in. */
+const ENTRY_KIND: Record<string, string> = { experience: "job", projects: "project", education: "education entry" };
+
+/** The note on the bin: what it removes, how to get it back, and, where the
+ *  entry holds points, that a point goes by clearing its text. */
+export function removeHint(entry: string): string[] {
+  const kind = ENTRY_KIND[entry.split(".").at(-2) ?? ""] ?? "entry";
+  const lines = [
+    `Removes this ${kind} with everything in it.`,
+    `Undo appears at the top of the page for ${UNDO_MS / 1000} seconds.`,
+  ];
+  if (kind === "job" || kind === "project") lines.push("To remove a single point, clear its text.");
+  return lines;
 }
 
 /** How long the button stays once the pointer is in no entry: long enough to
@@ -714,8 +754,18 @@ export function ResumeCanvas({
         button.type = "button";
         button.setAttribute("data-studio-remove", entry);
         button.setAttribute("aria-label", `Remove ${named.textContent?.trim() || "entry"}`);
-        button.title = "Remove";
         button.appendChild(trashIcon());
+        // A note beside the bin on hover; read out as the button's description.
+        const hint = document.createElement("span");
+        hint.id = `studio-remove-hint-${entry}`;
+        hint.setAttribute("role", "tooltip");
+        for (const line of removeHint(entry)) {
+          const row = document.createElement("span");
+          row.textContent = line;
+          hint.appendChild(row);
+        }
+        button.appendChild(hint);
+        button.setAttribute("aria-describedby", hint.id);
         // Keeps the caret where it is, so pressing Remove isn't first an edit
         // that reloads the page from under the click.
         button.addEventListener("mousedown", (event) => {

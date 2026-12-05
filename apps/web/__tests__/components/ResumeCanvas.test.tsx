@@ -310,6 +310,20 @@ describe("ResumeCanvas: removing an entry", () => {
     expect(q(root, "experience.0.bullets.0").textContent).toBe("Ran it.");
   });
 
+  it("says on the bin what it removes, where Undo is, and how a point goes", () => {
+    const root = open({ onRemoveEntry: () => {} });
+    const hint = (button: HTMLElement) =>
+      root.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent ?? "";
+    const [school, , job] = removes(root);
+    expect(hint(school)).toContain("Removes this education entry");
+    expect(hint(school)).toContain("Undo appears at the top of the page for 10 seconds.");
+    expect(hint(school)).not.toContain("point");
+    expect(hint(job)).toContain("Removes this job");
+    expect(hint(job)).toContain("To remove a single point, clear its text.");
+    // The hint is the button's description, not its name.
+    expect(job.getAttribute("aria-label")).toBe("Remove Ran it.");
+  });
+
   it("offers nothing in preview", () => {
     expect(removes(open({ editable: false, onRemoveEntry: () => {} }))).toHaveLength(0);
   });

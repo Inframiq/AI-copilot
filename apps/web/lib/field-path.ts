@@ -66,6 +66,9 @@ function entryPrints(value: unknown): boolean {
   return !isBlankText(String(value));
 }
 
+/** How long Undo is offered after an entry is removed. */
+export const UNDO_MS = 10_000;
+
 /** An entry taken off the résumé, kept for Undo. */
 export interface RemovedEntry {
   /** Where it was: "education.1". */

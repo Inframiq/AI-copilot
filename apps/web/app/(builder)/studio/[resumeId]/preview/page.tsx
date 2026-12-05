@@ -9,7 +9,7 @@ import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { FOCUS_RING } from "@/lib/focus";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { editEntryField, readField, removeEntry, restoreEntry, writeField, type RemovedEntry } from "@/lib/field-path";
+import { UNDO_MS, editEntryField, readField, removeEntry, restoreEntry, writeField, type RemovedEntry } from "@/lib/field-path";
 import { roleChecked, roleChecks } from "@/lib/role-check";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
@@ -31,7 +31,6 @@ import { offerPrepQuestions } from "@/stores/prep-questions-store";
 import { confirmLeave, releaseLeaveWarning, useLeaveWarning, useSaveBeforeUnload } from "@/lib/use-leave-warning";
 import { commitActiveEdit } from "@/lib/commit-active-edit";
 
-const UNDO_MS = 10_000;
 const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Project", education: "Education entry" };
 
 const DRAFT_LEAVE = "This tailored résumé isn't saved. Leave without saving? Save to JD keeps it with the job.";
