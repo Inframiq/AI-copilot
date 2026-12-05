@@ -487,6 +487,30 @@ describe("ResumeCanvas: choosing points", () => {
     expect(choose.getAttribute("data-studio-choose")).toBe("experience.0");
   });
 
+  it("counts the whole line: the space after a title, the dates' separators, a bullet's dot", () => {
+    const ROWS = `<div class="section">
+<div class="job-row"><span data-field="experience.0.title">Engineer</span></div>
+<div class="entry-sub"><b data-field="experience.0.company">Acme</b> <span class="dates">&nbsp;|&nbsp; <span data-field="experience.0.start">2021</span></span></div>
+<table><tr><td class="bdot">&#8226;</td><td data-field="experience.0.bullets.0">Ran it.</td></tr>
+<tr><td class="bdot">&#8226;</td><td data-field="experience.0.bullets.1">Shipped it.</td></tr></table>
+<div class="job-row"><span data-field="education.0.degree">BS</span></div></div>`;
+    const { container } = render(
+      <ResumeCanvas html={ROWS} editable onEdit={() => {}} onChoosePoints={() => {}} onReplacePoint={() => {}} />,
+    );
+    const root = roomy(shadow(container) as ShadowRoot);
+    const [choose] = chooses(root);
+    const replace = root.querySelector<HTMLElement>("[data-studio-replace]")!;
+    fireEvent.pointerOver(root.querySelectorAll(".job-row")[0]);
+    expect(choose.hasAttribute("data-on")).toBe(true);
+    expect(choose.getAttribute("data-studio-choose")).toBe("experience.0");
+    fireEvent.pointerOver(root.querySelector(".dates")!);
+    expect(choose.hasAttribute("data-on")).toBe(true);
+    fireEvent.pointerOver(root.querySelectorAll(".bdot")[1]);
+    expect(replace.hasAttribute("data-on")).toBe(true);
+    expect(replace.getAttribute("aria-label")).toBe("Replace point: Shipped it.");
+    expect(choose.hasAttribute("data-on")).toBe(false);
+  });
+
   it("stays hidden where the page leaves no gutter (the toolbar offers it there)", () => {
     const root = open({ onChoosePoints: () => {} });
     fireEvent.pointerOver(root.querySelector('[data-field="projects.0.name"]')!);

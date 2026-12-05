@@ -1024,12 +1024,33 @@ export function ResumeCanvas({
             } else choose.removeAttribute("data-on");
           }
         };
+        const ofEntry = (field: HTMLElement) => {
+          const at = entryPath(field.dataset.field ?? "");
+          return at && !at.startsWith("education.") ? at : undefined;
+        };
+        // The whole line counts, not just its words: the space after a
+        // title, the "|" between dates, a bullet's dot. Off a field, the
+        // nearest ancestor holding fields decides — one entry's heading
+        // fields mean that heading line, one point means that point.
         const fieldAt = (target: EventTarget | null): HTMLElement | "keep" | undefined => {
           if (!(target instanceof Element)) return undefined;
           if (target.closest("[data-studio-replace], [data-studio-choose]")) return "keep";
           const field = target.closest<HTMLElement>("[data-field]");
-          const at = field ? entryPath(field.dataset.field ?? "") : undefined;
-          return field && at && !at.startsWith("education.") ? field : undefined;
+          if (field) return ofEntry(field) ? field : undefined;
+          for (let el: Element | null = target; el; el = el.parentElement) {
+            const inside = Array.from(el.querySelectorAll<HTMLElement>("[data-field]"));
+            if (!inside.length) continue;
+            const at = new Set(inside.map(ofEntry));
+            const [only] = at;
+            if (at.size !== 1 || !only) return undefined;
+            const points = inside.filter((n) => POINT_FIELD.test(n.dataset.field ?? ""));
+            if (points.length === inside.length) return points.length === 1 ? points[0] : undefined;
+            // A wrapper around the whole entry (heading and points): between
+            // its lines, stay where it is; arriving, take its heading.
+            if (points.length && entry === only) return "keep";
+            return inside.find((n) => !POINT_FIELD.test(n.dataset.field ?? ""));
+          }
+          return undefined;
         };
         const onOver = (event: Event) => {
           const field = fieldAt(event.target);
