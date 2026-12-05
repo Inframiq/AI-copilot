@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowsClockwise, WarningCircle } from "@phosphor-icons/react
 import { useQuery } from "@tanstack/react-query";
 import { useResumeStore } from "@/stores/resume-store";
 import {
-  useTailoringStore, deriveBulletChanges, buildMergedContent, type BulletChange,
+  useTailoringStore, deriveBulletChanges, deriveUnchangedBullets, buildMergedContent, type BulletChange,
 } from "@/stores/tailoring-store";
 import { apiClient, type AtsFix } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
@@ -131,6 +131,10 @@ export function ReviewShell({
 
   const bulletChanges = useMemo<BulletChange[]>(
     () => deriveBulletChanges(pendingContent, originalContent),
+    [pendingContent, originalContent],
+  );
+  const unchangedBullets = useMemo<BulletChange[]>(
+    () => deriveUnchangedBullets(pendingContent, originalContent),
     [pendingContent, originalContent],
   );
   // Every phrase the JD is scored on: what "adds a JD term" is checked against.
@@ -468,6 +472,7 @@ export function ReviewShell({
                     fixExperienceIndex={fixExperienceIndex}
                     liveDeltas={fixDeltas}
                     liveBulletDeltas={bulletDeltas}
+                    unchanged={unchangedBullets}
                     targets={pointTargets}
                     vouched={vouched}
                     onVouch={setVouched}

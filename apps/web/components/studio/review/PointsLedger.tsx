@@ -20,8 +20,8 @@ import { FOCUS_RING, PRESS } from "@/lib/focus";
 import { BulletDiff } from "./BulletDiff";
 
 type Decision = "accept" | "reject";
-type Filter = "all" | "reworded" | "adds_terms" | "ai";
-type Provenance = "reworded" | "adds_terms" | "ai" | "profile";
+type Filter = "all" | "reworded" | "adds_terms" | "ai" | "unchanged";
+type Provenance = "reworded" | "adds_terms" | "ai" | "profile" | "unchanged";
 /** What a point's card is waiting on: a Rewrite, a Humanize, or fitting
  * the candidate's own number in. */
 export type PointBusy = "rewrite" | "humanize" | "number" | null;
@@ -151,6 +151,7 @@ export function PointsLedger({
   fixExperienceIndex,
   liveDeltas,
   liveBulletDeltas,
+  unchanged = [],
   targets = {},
   vouched: vouchedProp = {},
   onVouch,
@@ -198,6 +199,9 @@ export function PointsLedger({
    * a rewrite as a leave-one-out from the all-accepted state, so with other
    * rewrites off it understates what this one is worth. */
   liveBulletDeltas?: Record<string, number>;
+  /** Bullets tailoring left as written (deriveUnchangedBullets): shown under
+   * "Not changed" so the whole résumé is in view. Nothing to decide. */
+  unchanged?: BulletChange[];
   /** The JD items each point targets, from the re-score: rewrites by review
    * key, AI fixes as "fix:<id>". Empty until the first re-score lands. */
   targets?: Record<string, PointTarget[]>;
@@ -305,6 +309,7 @@ export function PointsLedger({
     { id: "reworded", label: "Reworded", count: reworded.length + renames.length },
     { id: "adds_terms", label: "Adds JD terms", count: addsTerms.length },
     { id: "ai", label: "Written by AI", count: sortedAi.length },
+    { id: "unchanged", label: "Not changed", count: unchanged.length },
   ];
   const show = (f: Filter) => filter === "all" || filter === f;
   const onCount = countPointsOn(changes, aiFixes, decisions);
@@ -496,6 +501,19 @@ export function PointsLedger({
         </div>
       )}
 
+      {show("unchanged") && unchanged.length > 0 && (
+        <Group title="Not changed" hint="Kept exactly as you wrote them — nothing to decide">
+          {unchanged.map((b) => (
+            <Card key={b.key} on provenance="unchanged">
+              <CardHeader provenance="unchanged" where={[b.company, b.jobTitle].filter(Boolean).join(" · ")}>
+                {null}
+              </CardHeader>
+              <p className="text-body-md leading-relaxed text-on-surface">{b.tailored}</p>
+            </Card>
+          ))}
+        </Group>
+      )}
+
     </section>
   );
 }
@@ -522,6 +540,7 @@ const PROVENANCE: Record<Provenance, { label: string; dot: string; bar: string }
   },
   ai: { label: "Written by AI", dot: "bg-outline", bar: "" },
   profile: { label: "From your profile", dot: "bg-secondary", bar: "bg-secondary" },
+  unchanged: { label: "Not changed", dot: "bg-outline-variant", bar: "" },
 };
 
 export const AUTO_SELECT_TITLE =

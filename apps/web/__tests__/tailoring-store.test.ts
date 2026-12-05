@@ -41,7 +41,7 @@ const mockCompletedSession = {
   suggested_skills: [],
 };
 
-import { useTailoringStore, MAX_MERGED_SKILLS, deriveBulletChanges } from "../stores/tailoring-store";
+import { useTailoringStore, MAX_MERGED_SKILLS, deriveBulletChanges, deriveUnchangedBullets } from "../stores/tailoring-store";
 import { useResumeStore } from "../stores/resume-store";
 import { apiClient } from "../lib/api-client";
 
@@ -1875,5 +1875,23 @@ describe("updatePendingBullet across sections", () => {
     useTailoringStore.setState({ pendingContent: noProjects } as never);
     useTailoringStore.getState().updatePendingBullet("proj0_b0", "nope");
     expect(useTailoringStore.getState().pendingContent!.experience[0].bullets).toEqual(["Exp bullet"]);
+  });
+});
+
+describe("deriveUnchangedBullets", () => {
+  const base = { contact: { name: "J", email: "j@j.com" }, education: [], skills: [] };
+
+  it("lists the bullets tailoring left alone, and only those", () => {
+    const original = { ...base, experience: [{ company: "Acme", title: "Eng", start: "2020", bullets: ["Did stuff", "Kept this", ""],
+      projects: [{ name: "Pay", bullets: ["Shipped Pay"] }] }] };
+    const pending = { ...base, experience: [{ company: "Acme", title: "Eng", start: "2020", bullets: ["Did stuff, tailored", "Kept this", ""],
+      projects: [{ name: "Pay", bullets: ["Shipped Pay"] }] }] };
+    const kept = deriveUnchangedBullets(pending as never, original as never);
+    expect(kept.map((c) => [c.key, c.tailored])).toEqual([["exp0_b1", "Kept this"], ["exp0_p0_b0", "Shipped Pay"]]);
+    expect(deriveBulletChanges(pending as never, original as never).map((c) => c.key)).toEqual(["exp0_b0"]);
+  });
+
+  it("is empty before there is a review", () => {
+    expect(deriveUnchangedBullets(null, null)).toEqual([]);
   });
 });

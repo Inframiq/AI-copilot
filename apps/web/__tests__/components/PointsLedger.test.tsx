@@ -523,3 +523,32 @@ describe("PointsLedger asks for the real figure on the card", () => {
     expect(numberQuestion("Built services.", { k: "  " }, "k")).toBeUndefined();
   });
 });
+
+describe("PointsLedger — Not changed", () => {
+  const kept: BulletChange = {
+    key: "exp0_b2", jobIdx: 0, bulletIdx: 2, jobTitle: "Engineer", company: "Acme",
+    original: "Mentored two juniors.", tailored: "Mentored two juniors.",
+  };
+
+  it("lists the bullets tailoring left alone under their own tab, with nothing to switch", () => {
+    setup({ unchanged: [kept] });
+    const tab = screen.getByRole("button", { name: /^not changed/i });
+    expect(tab.textContent).toMatch(/1$/);
+    fireEvent.click(tab);
+    const group = screen.getByRole("region", { name: /^not changed$/i });
+    expect(within(group).getByText("Mentored two juniors.")).toBeTruthy();
+    expect(within(group).getByText(/Acme · Engineer/)).toBeTruthy();
+    expect(within(group).queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("region", { name: /reworded from your résumé/i })).toBeNull();
+  });
+
+  it("does not count them as points to decide", () => {
+    setup({ unchanged: [kept] });
+    expect(screen.getByText("1 of 3 on")).toBeTruthy();
+  });
+
+  it("disables the tab when every bullet was changed", () => {
+    setup();
+    expect((screen.getByRole("button", { name: /^not changed/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

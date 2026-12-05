@@ -215,8 +215,28 @@ export function deriveBulletChanges(
   pendingContent: ResumeContent | null,
   originalContent: ResumeContent | null,
 ): BulletChange[] {
+  return bulletPairs(pendingContent, originalContent).filter((p) => p.changed).map(({ changed: _, ...c }) => c);
+}
+
+/** The bullets tailoring left exactly as written — the review's "Not
+ * changed" tab. They stay on the résumé; there is nothing to decide. */
+export function deriveUnchangedBullets(
+  pendingContent: ResumeContent | null,
+  originalContent: ResumeContent | null,
+): BulletChange[] {
+  return bulletPairs(pendingContent, originalContent)
+    .filter((p) => !p.changed && p.tailored.trim())
+    .map(({ changed: _, ...c }) => c);
+}
+
+/** Every bullet of the tailored résumé beside the candidate's own, by review
+ * key, and whether tailoring changed it. */
+function bulletPairs(
+  pendingContent: ResumeContent | null,
+  originalContent: ResumeContent | null,
+): (BulletChange & { changed: boolean })[] {
   if (!pendingContent || !originalContent) return [];
-  const out: BulletChange[] = [];
+  const out: (BulletChange & { changed: boolean })[] = [];
 
   const walk = (
     bullets: string[] | undefined,
@@ -228,8 +248,8 @@ export function deriveBulletChanges(
       const original = originals?.[bulletIdx] ?? "";
       // Compared as keyboard text: a point that differs only by a curly
       // quote or a long dash (typed before it was saved) wasn't rewritten.
-      if (plainText(bullet.trim()) === plainText(original.trim())) return;
-      out.push({ key: `${stem}_b${bulletIdx}`, bulletIdx, original, tailored: bullet, ...at });
+      const changed = plainText(bullet.trim()) !== plainText(original.trim());
+      out.push({ key: `${stem}_b${bulletIdx}`, bulletIdx, original, tailored: bullet, changed, ...at });
     });
   };
 
