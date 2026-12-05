@@ -1008,12 +1008,12 @@ describe("Studio — Choose points", () => {
     act(() => choose.click());
     const dialog = await screen.findByRole("dialog", { name: /engineer · acme/i });
     expect(apiClient.getLatestSession).toHaveBeenCalledWith("jd1");
-    const rota = await within(dialog).findByRole("checkbox", { name: /ran the on-call rota/i });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /led the rework/i }));
+    const rota = await within(dialog).findByRole("button", { name: /^add: ran the on-call rota/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /^take off: led the rework/i }));
     fireEvent.click(rota);
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /ran kubernetes clusters/i }));
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have checked/i }));
-    fireEvent.click(within(dialog).getByRole("button", { name: /use these points/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^add: ran kubernetes clusters/i }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have done the work/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /apply changes/i }));
     expect(useResumeStore.getState().content?.experience[0].bullets).toEqual([
       "Ran the on-call rota.", "Mentored two.", "Ran Kubernetes clusters.",
     ]);
@@ -1047,9 +1047,9 @@ describe("Studio — Replace on a point", () => {
     fireEvent.pointerOver(root.querySelector('[data-field="experience.0.bullets.0"]')!);
     act(() => root.querySelector<HTMLElement>("[data-studio-replace]")!.click());
     const dialog = await screen.findByRole("dialog", { name: /engineer · acme/i });
-    expect((within(dialog).getByRole("checkbox", { name: /led the rework/i }) as HTMLInputElement).checked).toBe(false);
-    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /ran the on-call rota/i }));
-    fireEvent.click(within(dialog).getByRole("button", { name: /use these points/i }));
+    expect(within(dialog).getByRole("button", { name: /empty place, was: led the rework/i })).toBeTruthy();
+    fireEvent.click(await within(dialog).findByRole("button", { name: /^add: ran the on-call rota/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /apply changes/i }));
     expect(useResumeStore.getState().content?.experience[0].bullets).toEqual(["Ran the on-call rota.", "Mentored two."]);
   });
 });

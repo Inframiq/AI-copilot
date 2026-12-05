@@ -15,7 +15,7 @@ import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
 import { writeSkillGroup } from "@/lib/skill-groups";
 import { downloadFile, resumeFileName } from "@/lib/download";
-import { ResumeCanvas, type DateTarget, type LinkTarget } from "@/components/studio/ResumeCanvas";
+import { ResumeCanvas, type CaretAt, type DateTarget, type LinkTarget } from "@/components/studio/ResumeCanvas";
 import { AtsView } from "@/components/studio/AtsView";
 import { MonthYearSheet } from "@/components/ui/MonthYearPicker";
 import { LinkEditor } from "@/components/studio/LinkEditor";
@@ -133,11 +133,17 @@ export default function StudioPreviewPage({
   const [choosing, setChoosing] = useState<string | null>(null);
   // Opened from a point's Replace: that point's text.
   const [replacing, setReplacing] = useState<string | undefined>(undefined);
+  // Where the caret is in a job or project: the toolbar's Replace and
+  // Choose points act on it.
+  const [caret, setCaret] = useState<CaretAt | null>(null);
   const chooseFor = useCallback((path: string) => {
+    // Typing still in a field reaches the résumé before its points are read.
+    commitActiveEdit();
     setReplacing(undefined);
     setChoosing(path);
   }, []);
   const replacePoint = useCallback((path: string) => {
+    commitActiveEdit();
     const current = useResumeStore.getState().content;
     const text = current ? readField(current, path) : undefined;
     setReplacing(typeof text === "string" ? text : undefined);
@@ -518,6 +524,7 @@ export default function StudioPreviewPage({
         onRemoveEntry={handleRemoveEntry}
         onChoosePoints={chooseFor}
         onReplacePoint={replacePoint}
+        onCaret={setCaret}
         roleChecks={roleChecks(content)}
         onKeepRole={handleKeepRole}
         pageCount={pages}
@@ -653,10 +660,16 @@ export default function StudioPreviewPage({
             same buttons sit above the page instead — phones edit too. */}
         {mode === "edit" && content && (
           <>
-            <FormatToolbar className="sticky top-0 float-left -ml-xs hidden xl:flex" />
+            <FormatToolbar
+              className="sticky top-0 float-left -ml-xs hidden xl:flex"
+              onReplacePoint={caret?.point ? () => replacePoint(caret.point!) : undefined}
+              onChoosePoints={caret ? () => chooseFor(caret.entry) : undefined}
+            />
             <FormatToolbar
               orientation="horizontal"
               className="sticky top-0 z-10 mx-auto mb-sm w-fit shadow-sm xl:hidden"
+              onReplacePoint={caret?.point ? () => replacePoint(caret.point!) : undefined}
+              onChoosePoints={caret ? () => chooseFor(caret.entry) : undefined}
             />
           </>
         )}

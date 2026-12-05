@@ -207,53 +207,48 @@ const AFFORDANCE_CSS = `
 @media (hover: hover) {
   [data-studio-remove]:hover > [role="tooltip"] { display: flex; }
 }
-/* "Choose points", left of the bin on a job or a project. */
-[data-studio-choose] {
+/* "Choose points" (level with an entry's first line) and "Replace" (level
+   with a point): outside the page, in the gutter to its right, so they never
+   cover the résumé. Shown only where that gutter has room; elsewhere the
+   toolbar above the page carries them. */
+[data-studio-gutter] {
   position: absolute;
-  right: 44px;
+  left: calc(100% + 14px);
   z-index: 2;
-  height: 28px;
-  padding: 0 10px;
-  font: 600 12px/1 Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  font: 600 12.5px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.005em;
   white-space: nowrap;
-  color: rgb(59, 91, 219);
+  color: #1b3a8f;
   background: #fff;
-  border: 1px solid rgba(59, 91, 219, 0.4);
+  border: 1px solid #cccfd8;
   border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(23, 24, 29, 0.06), 0 4px 12px rgba(23, 24, 29, 0.06);
   cursor: pointer;
-  transform: translateY(-50%);
+  transform: translate(-4px, -50%);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 120ms ease;
+  transition: opacity 140ms ease, transform 140ms ease, background-color 120ms ease, border-color 120ms ease;
 }
-[data-studio-choose][data-on], [data-studio-choose]:focus-visible { opacity: 1; visibility: visible; }
-/* "Replace" in the right margin, level with the point the pointer or caret
-   is in: one button, moved to each point. */
-[data-studio-replace] {
+[data-studio-gutter] svg { width: 15px; height: 15px; flex: none; }
+[data-studio-gutter][data-on] { opacity: 1; visibility: visible; transform: translate(0, -50%); }
+[data-studio-gutter]:hover { background: #dde4ff; border-color: #a8bbf0; }
+[data-studio-gutter]:focus-visible { outline: 2px solid #1b3a8f; outline-offset: 2px; }
+/* A thin tie from the page edge to the pill, so it reads as this line's. */
+[data-studio-gutter]::before {
+  content: "";
   position: absolute;
-  right: 8px;
-  z-index: 2;
-  height: 24px;
-  padding: 0 9px;
-  font: 600 11px/1 Inter, system-ui, sans-serif;
-  white-space: nowrap;
-  color: rgb(59, 91, 219);
-  background: #fff;
-  border: 1px solid rgba(59, 91, 219, 0.35);
-  border-radius: 999px;
-  cursor: pointer;
-  transform: translateY(-50%);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 120ms ease;
+  right: 100%;
+  top: 50%;
+  width: 14px;
+  border-top: 1px dashed #a8bbf0;
 }
-[data-studio-replace][data-on], [data-studio-replace]:focus-visible { opacity: 1; visibility: visible; }
-[data-studio-replace]:hover, [data-studio-replace]:focus-visible { outline: none; background: rgba(59, 91, 219, 0.08); }
-[data-studio-choose]:hover, [data-studio-choose]:focus-visible { outline: none; background: rgba(59, 91, 219, 0.08); }
 /* A phone shows the sheet at about half size. */
 @media (pointer: coarse) {
-  [data-studio-choose] { right: 50px; height: 44px; font-size: 20px; padding: 0 16px; }
-  [data-studio-replace] { right: 2px; height: 40px; font-size: 18px; padding: 0 14px; }
   [data-studio-remove] { right: 2px; width: 44px; height: 44px; }
   [data-studio-remove] svg { width: 24px; height: 24px; }
   [data-studio-remove]::after { content: ""; position: absolute; inset: -20px 0; }
@@ -333,13 +328,57 @@ const AFFORDANCE_CSS = `
   background: rgba(217, 119, 6, 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-choose], [data-studio-replace], [data-studio-role-bar] > span { transition: none; }
+  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-gutter], [data-studio-role-bar] > span { transition: none; }
 }
 `;
 
 /** Phosphor's Trash, drawn here: the canvas is plain DOM, not React. */
 const TRASH_PATH =
   "M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z";
+
+/** Phosphor's ListChecks and ArrowsLeftRight, for the gutter buttons. */
+const CHOOSE_PATH =
+  "M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z";
+const REPLACE_PATH =
+  "M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z";
+
+function pathIcon(d: string): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 256 256");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  svg.appendChild(path);
+  return svg;
+}
+
+/** A gutter button: icon, then its label. */
+function gutterButton(d: string, label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("data-studio-gutter", "");
+  button.appendChild(pathIcon(d));
+  const text = document.createElement("span");
+  text.textContent = label;
+  button.appendChild(text);
+  return button;
+}
+
+/** Room, in screen pixels, between the page's right edge and the end of
+ *  the area it sits in: where the gutter buttons go. 0 when the page is
+ *  scaled to fit (a phone), which leaves none. */
+function gutterRoom(host: HTMLElement): number {
+  const area = host.parentElement?.parentElement;
+  if (!area) return 0;
+  const box = area.getBoundingClientRect();
+  const innerRight = box.left + area.clientLeft + area.clientWidth;
+  return Math.max(0, innerRight - host.getBoundingClientRect().right);
+}
+
+/** What a gutter button needs: its own width, the tie, a margin. */
+const GUTTER_CHOOSE = 150;
+const GUTTER_REPLACE = 118;
 
 function trashIcon(): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -388,6 +427,13 @@ const DATE_FIELD = /^(experience|projects)\.\d+(\.projects\.\d+)?\.(start|end)$/
 /** The account's details on every résumé (apps/api services/account_contact):
  * printed from the account, never typed over on the page. */
 export const ACCOUNT_FIELD = /^contact\.(name|email|phone)$/;
+
+export interface CaretAt {
+  /** "experience.0", "experience.0.projects.1" or "projects.2". */
+  entry: string;
+  /** "experience.0.bullets.2" when the caret is in a point. */
+  point?: string;
+}
 
 export interface DateTarget {
   /** "experience.0.start" */
@@ -447,6 +493,7 @@ export function ResumeCanvas({
   onRemoveEntry,
   onChoosePoints,
   onReplacePoint,
+  onCaret,
   roleChecks,
   onKeepRole,
 }: {
@@ -469,6 +516,11 @@ export function ResumeCanvas({
   onChoosePoints?: (path: string) => void;
   /** "Replace" was chosen on a point: its path ("experience.0.bullets.2"). */
   onReplacePoint?: (path: string) => void;
+  /** Where the caret is, when it is in a job or a project: the entry, and
+   *  the point if it is in one. Null when it leaves. Where the page leaves
+   *  no gutter for Replace and Choose points, the toolbar offers them from
+   *  this. */
+  onCaret?: (at: CaretAt | null) => void;
   /** Roles read from a job's points on upload ("experience.1.title"), shown
    *  as a check while editing (lib/role-check). */
   roleChecks?: string[];
@@ -838,12 +890,10 @@ export function ResumeCanvas({
         cleanups.push(() => button.remove());
 
         if (onChoosePoints && !entry.startsWith("education.")) {
-          const choose = document.createElement("button");
-          choose.type = "button";
+          const choose = gutterButton(CHOOSE_PATH, "Choose points");
           choose.setAttribute("data-studio-choose", entry);
           choose.setAttribute("aria-label", `Choose points for ${named.textContent?.trim() || "entry"}`);
-          choose.textContent = "Choose points";
-          choose.title = "Swap this entry's points for your other points or this job's AI suggestions";
+          choose.title = "Pick which of your points, or this job's AI suggestions, this entry shows";
           choose.addEventListener("mousedown", (event) => {
             const caret = (root.activeElement as HTMLElement | null)?.dataset?.field;
             if (caret?.startsWith(`${entry}.`)) event.preventDefault();
@@ -882,7 +932,7 @@ export function ResumeCanvas({
         const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
         if (line) button.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
         button.setAttribute("data-on", "");
-        if (choose) {
+        if (choose && gutterRoom(host) >= GUTTER_CHOOSE) {
           choose.style.top = button.style.top;
           choose.setAttribute("data-on", "");
         }
@@ -921,14 +971,35 @@ export function ResumeCanvas({
       });
     }
 
+    if (editable && onCaret) {
+      let pending: ReturnType<typeof setTimeout> | undefined;
+      const report = () => {
+        const path = (root.activeElement as HTMLElement | null)?.dataset?.field ?? "";
+        const entry = entryPath(path);
+        if (!entry || entry.startsWith("education.")) onCaret(null);
+        else onCaret({ entry, point: POINT_FIELD.test(path) ? path : undefined });
+      };
+      // On leaving, the next focus is only known once the event is over.
+      const later = () => {
+        clearTimeout(pending);
+        pending = setTimeout(report, 0);
+      };
+      root.addEventListener("focusin", report);
+      root.addEventListener("focusout", later);
+      cleanups.push(() => {
+        clearTimeout(pending);
+        root.removeEventListener("focusin", report);
+        root.removeEventListener("focusout", later);
+        onCaret(null);
+      });
+    }
+
     if (editable && onReplacePoint) {
       const points = nodes.filter((n) => POINT_FIELD.test(n.dataset.field ?? ""));
       const host = hostRef.current;
       if (points.length && host) {
-        const replace = document.createElement("button");
-        replace.type = "button";
+        const replace = gutterButton(REPLACE_PATH, "Replace");
         replace.setAttribute("data-studio-replace", "");
-        replace.textContent = "Replace";
         replace.title = "Swap this point for another of yours or one of this job's AI suggestions";
         let at: HTMLElement | undefined;
         let hiding: ReturnType<typeof setTimeout> | undefined;
@@ -947,7 +1018,8 @@ export function ResumeCanvas({
           const path = point.dataset.field ?? "";
           replace.setAttribute("data-studio-replace-path", path);
           replace.setAttribute("aria-label", `Replace point: ${point.textContent?.trim().slice(0, 60) ?? ""}`);
-          replace.setAttribute("data-on", "");
+          if (gutterRoom(host) >= GUTTER_REPLACE) replace.setAttribute("data-on", "");
+          else replace.removeAttribute("data-on");
         };
         const pointAt = (target: EventTarget | null) => {
           if (!(target instanceof Element)) return undefined;
@@ -1079,7 +1151,7 @@ export function ResumeCanvas({
       });
     }
     return () => cleanups.forEach((fn) => fn());
-  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, onChoosePoints, onReplacePoint, checkKey, onKeepRole]);
+  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, onChoosePoints, onReplacePoint, onCaret, checkKey, onKeepRole]);
 
   return (
     <div ref={frameRef} className="mx-auto">

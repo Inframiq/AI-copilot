@@ -144,21 +144,13 @@ export function pointPool(
   return { section, onResume: section.bullets, yours, ai };
 }
 
-/** The résumé with the section at `path` holding `chosen`: the points kept
- * stay where they are, a new point takes the place of one taken off (in
- * order), and any more go after them. */
-export function withChosenPoints(content: ResumeContent, path: string, chosen: string[]): ResumeContent {
+/** The résumé with the section at `path` holding exactly `points`, in that
+ * order (Choose points decides where each goes). */
+export function withChosenPoints(content: ResumeContent, path: string, points: string[]): ResumeContent {
   const p = parse(path);
   const at = entryAt(content, path);
   if (!p || !at) return content;
-  const current = (at.entry.bullets ?? []).filter((b) => !isBlankText(b));
-  const added = chosen.filter((c) => !current.includes(c));
-  const bullets: string[] = [];
-  for (const b of current) {
-    if (chosen.includes(b)) bullets.push(b);
-    else if (added.length) bullets.push(added.shift()!);
-  }
-  bullets.push(...added);
+  const bullets = [...points];
   const list = [...((content[p.list] as Named[] | undefined) ?? [])];
   if (p.sub === undefined) {
     list[p.idx] = { ...list[p.idx], bullets };

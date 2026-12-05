@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { TextB, TextItalic, TextUnderline } from "@phosphor-icons/react";
+import { ArrowsLeftRight, ListChecks, TextB, TextItalic, TextUnderline } from "@phosphor-icons/react";
 import { RICH_COMMANDS } from "@/lib/rich-text";
 import { FOCUS_RING } from "@/lib/focus";
 
@@ -24,8 +24,14 @@ const ICON = {
 export function FormatToolbar({
   className = "",
   orientation = "vertical",
+  onReplacePoint,
+  onChoosePoints,
 }: {
   className?: string;
+  /** The caret is in a point: Replace it (Choose points with it unticked). */
+  onReplacePoint?: () => void;
+  /** The caret is in a job or a project: Choose its points. */
+  onChoosePoints?: () => void;
   /** Vertical in the page's side gutter; horizontal above the page where
    * there is no gutter (below xl, phones included). */
   orientation?: "vertical" | "horizontal";
@@ -90,6 +96,59 @@ export function FormatToolbar({
           </button>
         );
       })}
+      {(onReplacePoint || onChoosePoints) && (
+        <>
+          <span
+            aria-hidden
+            className={orientation === "vertical" ? "mx-auto my-0.5 h-px w-5 bg-outline-variant/60" : "mx-0.5 my-auto h-5 w-px bg-outline-variant/60"}
+          />
+          {onReplacePoint && (
+            <PointAction orientation={orientation} label="Replace" title="Replace this point" onClick={onReplacePoint}>
+              <ArrowsLeftRight size={16} />
+            </PointAction>
+          )}
+          {onChoosePoints && (
+            <PointAction orientation={orientation} label="Choose points" title="Choose this entry's points" onClick={onChoosePoints}>
+              <ListChecks size={16} />
+            </PointAction>
+          )}
+        </>
+      )}
     </div>
+  );
+}
+
+/** Replace / Choose points beside the formatting: an icon in the gutter's
+ * vertical bar, icon and label in the bar above the page. */
+function PointAction({
+  orientation,
+  label,
+  title,
+  onClick,
+  children,
+}: {
+  orientation: "vertical" | "horizontal";
+  label: string;
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  const vertical = orientation === "vertical";
+  return (
+    <button
+      type="button"
+      aria-label={title}
+      title={title}
+      // The caret stays in the point, so the edit in it is committed by the
+      // handler rather than lost to a blur mid-click.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={`flex h-8 items-center justify-center gap-1.5 rounded-xl text-primary transition-colors hover:bg-primary-fixed ${FOCUS_RING} ${
+        vertical ? "w-8" : "px-2.5 text-label-sm font-semibold"
+      }`}
+    >
+      {children}
+      {!vertical && <span>{label}</span>}
+    </button>
   );
 }

@@ -85,7 +85,7 @@ describe("pointPool", () => {
 });
 
 describe("withChosenPoints", () => {
-  it("puts a new point in the place of the one taken off, in that section only", () => {
+  it("writes the given points into that section only", () => {
     const out = withChosenPoints(resume, "experience.0", ["Ran Kubernetes clusters.", "Mentored two juniors."]) as never as {
       experience: { bullets: string[]; projects?: { bullets: string[] }[] }[];
     };
@@ -94,11 +94,11 @@ describe("withChosenPoints", () => {
     expect(out.experience[1].bullets).toEqual(["Wrote reports."]);
   });
 
-  it("adds points beyond the ones taken off after the rest", () => {
+  it("holds exactly the points given, in that order", () => {
     const out = withChosenPoints(resume, "experience.0", ["Mentored two juniors.", "A.", "B."]) as never as {
       experience: { bullets: string[] }[];
     };
-    expect(out.experience[0].bullets).toEqual(["A.", "Mentored two juniors.", "B."]);
+    expect(out.experience[0].bullets).toEqual(["Mentored two juniors.", "A.", "B."]);
   });
 
   it("writes a job's project and a project", () => {

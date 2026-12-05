@@ -84,8 +84,10 @@ export function AutoSelectDialog({
         </ul>
 
         <label
-          className={`flex cursor-pointer items-start gap-sm rounded-xl px-sm py-sm text-body-sm ${
-            confirmed ? "bg-primary/10 text-on-surface" : "bg-tertiary-container/60 text-on-tertiary-container"
+          className={`flex cursor-pointer items-start gap-sm rounded-xl border px-sm py-sm text-body-sm ${
+            confirmed
+              ? "border-primary/30 bg-primary-fixed/40 text-on-surface"
+              : "border-tertiary-fixed-dim bg-tertiary-fixed/50 text-on-tertiary-fixed-variant"
           }`}
         >
           <input

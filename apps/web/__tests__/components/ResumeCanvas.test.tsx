@@ -453,16 +453,46 @@ describe("ResumeCanvas: choosing points", () => {
     expect(root.querySelector('[data-field="experience.0.bullets.0"]')!.textContent).toBe("Ran it.");
   });
 
-  it("shows it with the bin, for the entry the pointer is in", () => {
-    const root = open({ onChoosePoints: () => {} });
+  // The page's area is wider than the page: room in the gutter on its right.
+  const roomy = (root: ShadowRoot) => {
+    const area = (root.host as HTMLElement).parentElement!.parentElement!;
+    Object.defineProperty(area, "clientWidth", { configurable: true, value: 2000 });
+    return root;
+  };
+
+  it("shows it in the gutter beside the page, for the entry the pointer is in", () => {
+    const root = roomy(open({ onChoosePoints: () => {} }));
     fireEvent.pointerOver(root.querySelector('[data-field="projects.0.name"]')!);
     const on = chooses(root).filter((b) => b.hasAttribute("data-on"));
     expect(on.map((b) => b.getAttribute("data-studio-choose"))).toEqual(["projects.0"]);
   });
 
+  it("stays hidden where the page leaves no gutter (the toolbar offers it there)", () => {
+    const root = open({ onChoosePoints: () => {} });
+    fireEvent.pointerOver(root.querySelector('[data-field="projects.0.name"]')!);
+    expect(chooses(root).filter((b) => b.hasAttribute("data-on"))).toHaveLength(0);
+  });
+
   it("offers nothing without the handler or in preview", () => {
     expect(chooses(open())).toHaveLength(0);
     expect(chooses(open({ editable: false, onChoosePoints: () => {} }))).toHaveLength(0);
+  });
+});
+
+describe("ResumeCanvas: where the caret is", () => {
+  const ENTRIES = `<div><span data-field="experience.0.title">Engineer</span>
+<span data-field="experience.0.bullets.0">Ran it.</span><span data-field="education.0.degree">BS</span></div>`;
+
+  it("reports the entry and the point the caret is in, and nothing outside a job or project", () => {
+    const onCaret = vi.fn();
+    const { container } = render(<ResumeCanvas html={ENTRIES} editable onEdit={() => {}} onCaret={onCaret} />);
+    const root = shadow(container) as ShadowRoot;
+    root.querySelector<HTMLElement>('[data-field="experience.0.bullets.0"]')!.focus();
+    expect(onCaret).toHaveBeenLastCalledWith({ entry: "experience.0", point: "experience.0.bullets.0" });
+    root.querySelector<HTMLElement>('[data-field="experience.0.title"]')!.focus();
+    expect(onCaret).toHaveBeenLastCalledWith({ entry: "experience.0", point: undefined });
+    root.querySelector<HTMLElement>('[data-field="education.0.degree"]')!.focus();
+    expect(onCaret).toHaveBeenLastCalledWith(null);
   });
 });
 
@@ -478,9 +508,10 @@ describe("ResumeCanvas: replacing a point", () => {
   };
   const replaceButton = (root: ShadowRoot) => root.querySelector<HTMLElement>("[data-studio-replace]");
 
-  it("shows Replace on the point the pointer is in, and names that point", () => {
+  it("shows Replace beside the page on the point the pointer is in, and names that point", () => {
     const onReplacePoint = vi.fn();
     const root = open({ onReplacePoint });
+    Object.defineProperty((root.host as HTMLElement).parentElement!.parentElement!, "clientWidth", { configurable: true, value: 2000 });
     const button = replaceButton(root)!;
     expect(button.hasAttribute("data-on")).toBe(false);
     fireEvent.pointerOver(root.querySelector('[data-field="experience.0.bullets.1"]')!);
