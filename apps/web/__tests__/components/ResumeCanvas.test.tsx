@@ -441,30 +441,51 @@ describe("ResumeCanvas: choosing points", () => {
   };
   const chooses = (root: ShadowRoot) => Array.from(root.querySelectorAll<HTMLElement>("[data-studio-choose]"));
 
-  it("offers Choose points on each job and project, never on a degree", () => {
-    const onChoosePoints = vi.fn();
-    const root = open({ onChoosePoints });
-    expect(chooses(root).map((b) => b.getAttribute("data-studio-choose"))).toEqual([
-      "experience.0", "experience.0.projects.0", "projects.0",
-    ]);
-    expect(chooses(root)[1].getAttribute("aria-label")).toBe("Choose points for Pay");
-    chooses(root)[1].click();
-    expect(onChoosePoints).toHaveBeenCalledExactlyOnceWith("experience.0.projects.0");
-    expect(root.querySelector('[data-field="experience.0.bullets.0"]')!.textContent).toBe("Ran it.");
-  });
-
   // The page's area is wider than the page: room in the gutter on its right.
   const roomy = (root: ShadowRoot) => {
     const area = (root.host as HTMLElement).parentElement!.parentElement!;
     Object.defineProperty(area, "clientWidth", { configurable: true, value: 2000 });
     return root;
   };
+  const over = (root: ShadowRoot, path: string) => fireEvent.pointerOver(root.querySelector(`[data-field="${path}"]`)!);
 
-  it("shows it in the gutter beside the page, for the entry the pointer is in", () => {
-    const root = roomy(open({ onChoosePoints: () => {} }));
-    fireEvent.pointerOver(root.querySelector('[data-field="projects.0.name"]')!);
-    const on = chooses(root).filter((b) => b.hasAttribute("data-on"));
-    expect(on.map((b) => b.getAttribute("data-studio-choose"))).toEqual(["projects.0"]);
+  it("offers one Choose points, for the job or project the pointer is in, never a degree", () => {
+    vi.useFakeTimers();
+    try {
+      const onChoosePoints = vi.fn();
+      const root = roomy(open({ onChoosePoints }));
+      expect(chooses(root)).toHaveLength(1);
+      const [choose] = chooses(root);
+      over(root, "experience.0.projects.0.bullets.0");
+      expect(choose.hasAttribute("data-on")).toBe(true);
+      expect(choose.getAttribute("data-studio-choose")).toBe("experience.0.projects.0");
+      expect(choose.getAttribute("aria-label")).toBe("Choose points for Pay");
+      choose.click();
+      expect(onChoosePoints).toHaveBeenCalledExactlyOnceWith("experience.0.projects.0");
+      over(root, "projects.0.name");
+      choose.click();
+      expect(onChoosePoints).toHaveBeenLastCalledWith("projects.0");
+      over(root, "education.0.degree");
+      vi.advanceTimersByTime(2000);
+      expect(choose.hasAttribute("data-on")).toBe(false);
+      expect(root.querySelector('[data-field="experience.0.bullets.0"]')!.textContent).toBe("Ran it.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sits a fixed gap under Replace on a point, and alone on the entry's other lines", () => {
+    const root = roomy(open({ onChoosePoints: () => {}, onReplacePoint: () => {} }));
+    const [choose] = chooses(root);
+    const replace = root.querySelector<HTMLElement>("[data-studio-replace]")!;
+    over(root, "experience.0.bullets.0");
+    expect(replace.hasAttribute("data-on")).toBe(true);
+    expect(choose.hasAttribute("data-on")).toBe(true);
+    expect(parseFloat(choose.style.top) - parseFloat(replace.style.top)).toBe(38);
+    over(root, "experience.0.title");
+    expect(replace.hasAttribute("data-on")).toBe(false);
+    expect(choose.hasAttribute("data-on")).toBe(true);
+    expect(choose.getAttribute("data-studio-choose")).toBe("experience.0");
   });
 
   it("stays hidden where the page leaves no gutter (the toolbar offers it there)", () => {

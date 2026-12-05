@@ -379,6 +379,8 @@ function gutterRoom(host: HTMLElement): number {
 /** What a gutter button needs: its own width, the tie, a margin. */
 const GUTTER_CHOOSE = 150;
 const GUTTER_REPLACE = 118;
+/** Choose points under Replace: a button's height and a little air. */
+const GUTTER_STACK_GAP = 38;
 
 function trashIcon(): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -855,7 +857,6 @@ export function ResumeCanvas({
         if (entry) entries.set(entry, [...(entries.get(entry) ?? []), node]);
       }
       const buttons = new Map<string, HTMLButtonElement>();
-      const chooseButtons = new Map<string, HTMLButtonElement>();
       for (const [entry, own] of entries) {
         const named = own.find((n) => n.textContent?.trim()) ?? own[0];
         const button = document.createElement("button");
@@ -889,41 +890,18 @@ export function ResumeCanvas({
         buttons.set(entry, button);
         cleanups.push(() => button.remove());
 
-        if (onChoosePoints && !entry.startsWith("education.")) {
-          const choose = gutterButton(CHOOSE_PATH, "Choose points");
-          choose.setAttribute("data-studio-choose", entry);
-          choose.setAttribute("aria-label", `Choose points for ${named.textContent?.trim() || "entry"}`);
-          choose.title = "Pick which of your points, or this job's AI suggestions, this entry shows";
-          choose.addEventListener("mousedown", (event) => {
-            const caret = (root.activeElement as HTMLElement | null)?.dataset?.field;
-            if (caret?.startsWith(`${entry}.`)) event.preventDefault();
-          });
-          choose.addEventListener("click", (event) => {
-            event.preventDefault();
-            onChoosePoints(entry);
-          });
-          root.appendChild(choose);
-          chooseButtons.set(entry, choose);
-          cleanups.push(() => choose.remove());
-        }
       }
 
       // Shown for the entry the pointer or the caret is in. An entry is
       // several lines with no element around them, so its fields tell it.
       const host = hostRef.current;
       let shown: HTMLButtonElement | undefined;
-      let shownChoose: HTMLButtonElement | undefined;
       let hiding: ReturnType<typeof setTimeout> | undefined;
       const show = (entry: string | undefined) => {
         clearTimeout(hiding);
         const button = entry ? buttons.get(entry) : undefined;
-        const choose = entry ? chooseButtons.get(entry) : undefined;
-        if (shown !== button) {
-          shown?.removeAttribute("data-on");
-          shownChoose?.removeAttribute("data-on");
-        }
+        if (shown !== button) shown?.removeAttribute("data-on");
         shown = button;
-        shownChoose = choose;
         if (!button || !host) return;
         // Placed as it is shown: typing above may have moved the line.
         const named = (entries.get(entry!) ?? []).find((n) => n.textContent?.trim());
@@ -932,17 +910,11 @@ export function ResumeCanvas({
         const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
         if (line) button.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
         button.setAttribute("data-on", "");
-        if (choose && gutterRoom(host) >= GUTTER_CHOOSE) {
-          choose.style.top = button.style.top;
-          choose.setAttribute("data-on", "");
-        }
       };
       const entryAt = (target: EventTarget | null): string | undefined => {
         if (!(target instanceof Element)) return undefined;
         const button = target.closest("[data-studio-remove]");
         if (button) return button.getAttribute("data-studio-remove") ?? undefined;
-        const choose = target.closest("[data-studio-choose]");
-        if (choose) return choose.getAttribute("data-studio-choose") ?? undefined;
         const field = target.closest<HTMLElement>("[data-field]");
         if (field) return entryPath(field.dataset.field ?? "");
         // A line between fields is its entry's; a whole section is no one's.
@@ -994,61 +966,108 @@ export function ResumeCanvas({
       });
     }
 
-    if (editable && onReplacePoint) {
-      const points = nodes.filter((n) => POINT_FIELD.test(n.dataset.field ?? ""));
+    // Replace and Choose points: one stack in the gutter, beside the line
+    // the pointer or caret is in — Replace on a point, Choose points under
+    // it (or alone, on the entry's other lines). Placed together, a fixed
+    // gap apart, they never land on each other, and they stay by the line
+    // being worked on however long the entry is.
+    if (editable && (onReplacePoint || onChoosePoints)) {
       const host = hostRef.current;
-      if (points.length && host) {
-        const replace = gutterButton(REPLACE_PATH, "Replace");
-        replace.setAttribute("data-studio-replace", "");
-        replace.title = "Swap this point for another of yours or one of this job's AI suggestions";
-        let at: HTMLElement | undefined;
+      const stackable = nodes.filter((n) => {
+        const entry = entryPath(n.dataset.field ?? "");
+        return !!entry && !entry.startsWith("education.");
+      });
+      if (stackable.length && host) {
+        const replace = onReplacePoint ? gutterButton(REPLACE_PATH, "Replace") : undefined;
+        replace?.setAttribute("data-studio-replace", "");
+        if (replace) replace.title = "Swap this point for another of yours or one of this job's AI suggestions";
+        const choose = onChoosePoints ? gutterButton(CHOOSE_PATH, "Choose points") : undefined;
+        choose?.setAttribute("data-studio-choose", "");
+        if (choose) choose.title = "Pick which of your points, or this job's AI suggestions, this entry shows";
+        // The entry's name, for Choose points' label: its first line with text.
+        const names = new Map<string, string>();
+        for (const n of stackable) {
+          const entry = entryPath(n.dataset.field ?? "")!;
+          const text = n.textContent?.trim();
+          if (text && !names.has(entry)) names.set(entry, text);
+        }
+        let point: HTMLElement | undefined;
+        let entry: string | undefined;
         let hiding: ReturnType<typeof setTimeout> | undefined;
-        const place = (point: HTMLElement | undefined) => {
+        const hide = () => {
+          point = undefined;
+          entry = undefined;
+          replace?.removeAttribute("data-on");
+          choose?.removeAttribute("data-on");
+        };
+        const place = (field: HTMLElement) => {
           clearTimeout(hiding);
-          at = point;
-          if (!point) {
-            replace.removeAttribute("data-on");
-            replace.removeAttribute("data-studio-replace-path");
-            return;
-          }
-          const line = point.getClientRects()[0];
+          const path = field.dataset.field ?? "";
+          entry = entryPath(path);
+          point = POINT_FIELD.test(path) ? field : undefined;
+          const line = field.getClientRects()[0];
           const sheet = host.getBoundingClientRect();
           const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
-          if (line) replace.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
-          const path = point.dataset.field ?? "";
-          replace.setAttribute("data-studio-replace-path", path);
-          replace.setAttribute("aria-label", `Replace point: ${point.textContent?.trim().slice(0, 60) ?? ""}`);
-          if (gutterRoom(host) >= GUTTER_REPLACE) replace.setAttribute("data-on", "");
-          else replace.removeAttribute("data-on");
-        };
-        const pointAt = (target: EventTarget | null) => {
-          if (!(target instanceof Element)) return undefined;
-          if (target.closest("[data-studio-replace]")) return at;
-          const field = target.closest<HTMLElement>("[data-field]");
-          return field && POINT_FIELD.test(field.dataset.field ?? "") ? field : undefined;
-        };
-        const onOver = (event: Event) => {
-          const point = pointAt(event.target);
-          if (point) place(point);
-          else {
-            clearTimeout(hiding);
-            hiding = setTimeout(() => place(undefined), REMOVE_LINGER_MS);
+          const top = line ? (line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1) : 0;
+          const room = gutterRoom(host);
+          const withReplace = !!(replace && point);
+          if (replace) {
+            if (withReplace && room >= GUTTER_REPLACE) {
+              replace.style.top = `${top}px`;
+              replace.setAttribute("aria-label", `Replace point: ${point!.textContent?.trim().slice(0, 60) ?? ""}`);
+              replace.setAttribute("data-on", "");
+            } else replace.removeAttribute("data-on");
+          }
+          if (choose) {
+            if (room >= GUTTER_CHOOSE) {
+              choose.style.top = `${top + (withReplace ? GUTTER_STACK_GAP : 0)}px`;
+              choose.setAttribute("data-studio-choose", entry ?? "");
+              choose.setAttribute("aria-label", `Choose points for ${names.get(entry ?? "") ?? "entry"}`);
+              choose.setAttribute("data-on", "");
+            } else choose.removeAttribute("data-on");
           }
         };
-        replace.addEventListener("mousedown", (event) => {
-          if ((root.activeElement as HTMLElement | null) === at) event.preventDefault();
-        });
-        replace.addEventListener("click", (event) => {
+        const fieldAt = (target: EventTarget | null): HTMLElement | "keep" | undefined => {
+          if (!(target instanceof Element)) return undefined;
+          if (target.closest("[data-studio-replace], [data-studio-choose]")) return "keep";
+          const field = target.closest<HTMLElement>("[data-field]");
+          const at = field ? entryPath(field.dataset.field ?? "") : undefined;
+          return field && at && !at.startsWith("education.") ? field : undefined;
+        };
+        const onOver = (event: Event) => {
+          const field = fieldAt(event.target);
+          if (field === "keep") clearTimeout(hiding);
+          else if (field) place(field);
+          else {
+            clearTimeout(hiding);
+            hiding = setTimeout(hide, REMOVE_LINGER_MS);
+          }
+        };
+        // Pressing either keeps the caret where it is, so the press isn't
+        // first an edit that re-renders the page from under the click.
+        const keepCaret = (event: Event) => {
+          const caret = (root.activeElement as HTMLElement | null)?.dataset?.field;
+          if (entry && caret?.startsWith(`${entry}.`)) event.preventDefault();
+        };
+        replace?.addEventListener("mousedown", keepCaret);
+        choose?.addEventListener("mousedown", keepCaret);
+        replace?.addEventListener("click", (event) => {
           event.preventDefault();
-          const path = at?.dataset.field;
-          if (path) onReplacePoint(path);
+          const path = point?.dataset.field;
+          if (path) onReplacePoint!(path);
         });
-        root.appendChild(replace);
+        choose?.addEventListener("click", (event) => {
+          event.preventDefault();
+          if (entry) onChoosePoints!(entry);
+        });
+        if (replace) root.appendChild(replace);
+        if (choose) root.appendChild(choose);
         root.addEventListener("pointerover", onOver);
         root.addEventListener("focusin", onOver);
         cleanups.push(() => {
           clearTimeout(hiding);
-          replace.remove();
+          replace?.remove();
+          choose?.remove();
           root.removeEventListener("pointerover", onOver);
           root.removeEventListener("focusin", onOver);
         });

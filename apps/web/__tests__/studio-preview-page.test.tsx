@@ -1005,6 +1005,7 @@ describe("Studio — Choose points", () => {
       if (!el) throw new Error("not yet");
       return el;
     });
+    fireEvent.pointerOver(container.querySelector("[data-canvas]")!.shadowRoot!.querySelector('[data-field="experience.0.title"]')!);
     act(() => choose.click());
     const dialog = await screen.findByRole("dialog", { name: /engineer · acme/i });
     expect(apiClient.getLatestSession).toHaveBeenCalledWith("jd1");
