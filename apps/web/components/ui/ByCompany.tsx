@@ -33,7 +33,7 @@ export function ByCompany({ className = "" }: { className?: string }) {
 export function WordmarkLockup({ width, height, priority = false }: { width: number; height: number; priority?: boolean }) {
   const emptyRight = Math.round(width * WORDMARK_EMPTY_RIGHT);
   return (
-    <span className="flex flex-col items-start gap-[3px]">
+    <span className="flex flex-col items-start gap-1.5">
       <span className="flex items-center">
         <Image src="/brand/logo-wordmark.png" alt="KripaX" width={width} height={height} priority={priority} />
         <BetaBadge style={{ marginLeft: 8 - emptyRight }} />

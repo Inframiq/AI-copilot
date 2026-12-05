@@ -75,7 +75,7 @@ export function Sidebar() {
           />
         </span>
         <span
-          className={`-mt-1 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
+          className={`mt-0.5 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
         >
           <ByCompany className="text-[10px]" />
         </span>
