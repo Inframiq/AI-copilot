@@ -549,7 +549,7 @@ async def restructure_notes(
         await db.commit()
         raise HTTPException(
             status_code=422,
-            detail="Couldn't find a point to save in that — your credit was returned.",
+            detail="Couldn't find a point to save in that - your credit was returned.",
         )
     return RestructureNotesOut(points=points)
 
@@ -606,7 +606,7 @@ async def write_resume_summary(
     if not any(content.get(k) for k in ("experience", "projects", "education")):
         raise HTTPException(
             status_code=422,
-            detail="Add your experience, projects or education first — the summary is written from them.",
+            detail="Add your experience, projects or education first - the summary is written from them.",
         )
 
     rework = None
@@ -634,7 +634,7 @@ async def write_resume_summary(
         await db.commit()
         raise HTTPException(
             status_code=503,
-            detail="Couldn't write a summary just now — your credits were returned. Try again.",
+            detail="Couldn't write a summary just now - your credits were returned. Try again.",
         )
     return WriteSummaryOut(summary=result.text, problems=result.problems)
 

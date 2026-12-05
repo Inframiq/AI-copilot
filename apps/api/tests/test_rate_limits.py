@@ -90,7 +90,7 @@ async def test_the_cap_holds_across_different_users(monkeypatch, nothing_found, 
     # In `detail`, where the web app reads errors, with no "Rate limit
     # exceeded:" prefix — and when to come back.
     assert refused.json() == {
-        "detail": "AI features are busy right now. Try again in a minute — you weren't charged."
+        "detail": "AI features are busy right now. Try again in a minute - you weren't charged."
     }
     assert refused.headers["retry-after"] == "60"
     assert ledger.spent == []  # refused before anything was charged
@@ -106,7 +106,7 @@ async def test_an_ordinary_limit_says_to_wait(nothing_found):
             await c.post("/ai/tailor", json=body, headers=headers)
         r = await c.post("/ai/tailor", json=body, headers=headers)
     assert r.status_code == 429
-    assert r.json() == {"detail": "Too many requests — wait a minute and try again."}
+    assert r.json() == {"detail": "Too many requests - wait a minute and try again."}
     assert r.headers["retry-after"] == "60"
 
 

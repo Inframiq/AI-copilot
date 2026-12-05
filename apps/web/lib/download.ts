@@ -21,7 +21,7 @@ export async function downloadFile(url: string, fileName: string): Promise<void>
       blob = await res.blob();
     } catch {
       if (!window.open(url, "_blank", "noopener")) {
-        throw new Error("The PDF is ready but your browser blocked it — allow pop-ups and try again.");
+        throw new Error("The PDF is ready but your browser blocked it - allow pop-ups and try again.");
       }
       return;
     }

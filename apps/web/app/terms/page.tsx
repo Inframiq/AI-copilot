@@ -64,9 +64,9 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">2. Eligibility and account access</h2>
             <p className="text-body-md text-on-surface-variant">
-              You must be at least 18 years old to use the Service, worldwide — we do not offer a
+              You must be at least 18 years old to use the Service, worldwide - we do not offer a
               parental-consent mechanism for younger users. Accounts are created and accessed exclusively through Google
-              Sign-In (OAuth) — we do not offer or support username/password accounts. You are responsible
+              Sign-In (OAuth) - we do not offer or support username/password accounts. You are responsible
               for maintaining the security of the Google account linked to your KripaX account, and
               for all activity that occurs under your account. You must provide accurate information and are
               solely responsible for the content you upload, submit, or generate. Notify us immediately at{" "}
@@ -109,11 +109,11 @@ export default function TermsOfServicePage() {
               backups being purged as described in Section 6 and our{" "}
               <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>. As between
               you and us, you own the output the Service generates for you (e.g. tailored resume text, cover
-              letters) — under OpenAI&apos;s API terms as they stand today, output belongs to the user who
+              letters) - under OpenAI&apos;s API terms as they stand today, output belongs to the user who
               requested it, and we pass that same ownership on to you, subject to the accuracy limitations in
               Section 1. If we change or add AI providers, we will confirm this ownership position still
-              holds before making the change effective. The Service itself — including its software, design,
-              branding, and underlying technology — is owned by {ENTITY_NAME} and its licensors and is
+              holds before making the change effective. The Service itself - including its software, design,
+              branding, and underlying technology - is owned by {ENTITY_NAME} and its licensors and is
               protected by intellectual property laws. Nothing in these Terms grants you any right to our
               trademarks, logos, or branding.
             </p>
@@ -125,7 +125,7 @@ export default function TermsOfServicePage() {
               Certain features consume credits allotted under your plan. We currently offer a free plan; if
               and when we introduce paid plans, the price, currency, billing cycle (e.g. monthly, one-time),
               renewal terms, and any credit-expiry rule for that plan will be shown to you and require your
-              confirmation at checkout before you are charged — this section&apos;s general terms below apply
+              confirmation at checkout before you are charged - this section&apos;s general terms below apply
               once that happens, alongside whatever specific terms are shown at checkout, which control if
               the two conflict. Fees for paid plans are processed by a third-party payment processor. If a
               payment fails or is declined, your plan may be downgraded or your paid features paused until
@@ -144,17 +144,17 @@ export default function TermsOfServicePage() {
               You may stop using the Service and delete your account at any time from the Account page. This
               removes your resumes, profile, job descriptions, generated content, and account identifiers
               from our active production systems immediately; it does not instantaneously erase every copy
-              everywhere — residual copies may remain in encrypted backups for up to 90 days, and payment
+              everywhere - residual copies may remain in encrypted backups for up to 90 days, and payment
               records are retained longer where required by law. The full timing and scope is set out in our{" "}
               <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>, which
               controls over any general statement in this section.
             </p>
             <p className="text-body-md text-on-surface-variant">
               We may suspend or terminate your access to the Service, in whole or in part, for violation of
-              these Terms, suspected fraud or abuse, or legal or regulatory requirements — this may happen
+              these Terms, suspected fraud or abuse, or legal or regulatory requirements - this may happen
               immediately and without advance notice where we reasonably believe urgent action is needed to
               protect the Service, other users, or comply with the law. For any other termination on our
-              part — for example, discontinuing the Service or a plan — we will give you reasonable advance
+              part - for example, discontinuing the Service or a plan - we will give you reasonable advance
               notice where practical, a reasonable opportunity to export Your Content first, and a way to
               reach us at{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>{" "}
@@ -183,11 +183,11 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">8. Limitation of liability</h2>
             <p className="text-body-md text-on-surface-variant">
-              THIS SECTION LIMITS OUR LIABILITY WHERE THE LAW ALLOWS IT TO BE LIMITED — IT DOES NOT MAKE US
+              THIS SECTION LIMITS OUR LIABILITY WHERE THE LAW ALLOWS IT TO BE LIMITED - IT DOES NOT MAKE US
               IMMUNE FROM CLAIMS, AND WHERE A LIMIT BELOW WOULD BE UNENFORCEABLE OR UNFAIR UNDER MANDATORY
               LAW THAT APPLIES TO YOU (INCLUDING CONSUMER-PROTECTION LAW IN YOUR COUNTRY OF RESIDENCE, SUCH
               AS EU/UK RULES AGAINST UNFAIR TERMS IN CONSUMER CONTRACTS), THAT LIMIT DOES NOT APPLY TO YOU TO
-              THAT EXTENT — THE REST OF THIS SECTION REMAINS IN EFFECT. SUBJECT TO THAT: TO THE FULLEST
+              THAT EXTENT - THE REST OF THIS SECTION REMAINS IN EFFECT. SUBJECT TO THAT: TO THE FULLEST
               EXTENT PERMITTED BY APPLICABLE LAW, (A) {ENTITY_NAME.toUpperCase()} AND ITS OFFICERS,
               EMPLOYEES, AND AGENTS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
               EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, REVENUE, DATA, GOODWILL, OR EMPLOYMENT
@@ -224,7 +224,7 @@ export default function TermsOfServicePage() {
               These Terms, and any dispute arising out of or relating to them or the Service, are governed by
               the laws of India, without regard to conflict-of-law principles, regardless of your country of
               residence. Any dispute, controversy, or claim arising out of or relating to these Terms or the
-              Service — including its formation, breach, or termination — shall first be attempted to be
+              Service - including its formation, breach, or termination - shall first be attempted to be
               resolved through good-faith negotiation by writing to{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.
               If not resolved within 30 days, the dispute shall be referred to and finally resolved by
@@ -240,11 +240,11 @@ export default function TermsOfServicePage() {
               Where mandatory consumer-protection or data-protection law in your country of residence gives
               you a non-waivable right to bring a claim in your local courts or before a local regulator or
               consumer forum (such as an EU/UK consumer or data protection claim, an Indian DPDP Act
-              grievance, or — for consumers in India specifically — the right under the Consumer Protection
+              grievance, or - for consumers in India specifically - the right under the Consumer Protection
               Act, 2019 to approach a District, State, or National Consumer Disputes Redressal Commission
               notwithstanding this arbitration agreement), this section does not override that right. This
               arbitration and class-action-waiver clause is intended to apply as broadly as each
-              jurisdiction&apos;s law allows, and no more broadly than that — if a court or regulator with
+              jurisdiction&apos;s law allows, and no more broadly than that - if a court or regulator with
               authority over a given claim holds that this clause cannot validly apply to it, that finding
               affects only that claim and jurisdiction, and the rest of this section continues to apply to
               other claims and users.
@@ -264,8 +264,8 @@ export default function TermsOfServicePage() {
               connection with a merger, acquisition, or sale of assets. We may update these Terms from time
               to time; we will post the revised Terms here with an updated &quot;Last updated&quot; date. For
               a routine or clarifying change, continued use of the Service after the change takes effect
-              constitutes your acceptance of the updated Terms. For a material change — including to
-              pricing, the liability or indemnity sections, dispute resolution, or how we use your data — we
+              constitutes your acceptance of the updated Terms. For a material change - including to
+              pricing, the liability or indemnity sections, dispute resolution, or how we use your data - we
               will give you advance notice (in-app or by email) and ask you to affirmatively accept the
               updated Terms again before it takes effect for you; if you don&apos;t, your access may be
               limited to what the prior Terms cover until you do, or your account may be closed.

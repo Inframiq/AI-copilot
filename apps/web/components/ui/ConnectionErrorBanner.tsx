@@ -13,7 +13,7 @@ export function ConnectionErrorBanner({
   show,
   onRetry,
   isRetrying = false,
-  message = "Can't reach the server right now — this page may be showing incomplete data. Your saved work is safe.",
+  message = "Can't reach the server right now - this page may be showing incomplete data. Your saved work is safe.",
 }: {
   show: boolean;
   onRetry?: () => void;

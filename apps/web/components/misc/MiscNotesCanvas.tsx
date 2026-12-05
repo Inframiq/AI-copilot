@@ -52,7 +52,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
       : !Array.isArray(saved)
         ? "Saving notes to your profile isn't available yet."
         : room <= 0
-          ? <>Your profile already keeps {MAX_MISC_POINTS} points — remove some from <Link href="/profile#miscellaneous" className="underline">Miscellaneous</Link> first.</>
+          ? <>Your profile already keeps {MAX_MISC_POINTS} points - remove some from <Link href="/profile#miscellaneous" className="underline">Miscellaneous</Link> first.</>
           : null;
   const tooLong = text.length > MAX_NOTE_CHARS;
   const kept = drafts.filter((d) => d.text.trim());
@@ -73,7 +73,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
       );
       setPhase("preview");
     } catch (err) {
-      const message = err instanceof Error && err.message ? ` — ${err.message}` : "";
+      const message = err instanceof Error && err.message ? ` - ${err.message}` : "";
       setError(`Couldn't tidy your note${message}. Your text is unchanged; try again.`);
       setPhase("writing");
     } finally {
@@ -98,7 +98,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
       setDrafts([]);
       setPhase("saved");
     } catch (err) {
-      const message = err instanceof Error && err.message ? ` — ${err.message}` : "";
+      const message = err instanceof Error && err.message ? ` - ${err.message}` : "";
       setError(`Couldn't save to your profile${message}. Nothing was lost; try again.`);
       setPhase("preview");
     }
@@ -159,7 +159,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
             Here&rsquo;s your note as résumé points. Edit, re-file or remove any, then save them to your profile.
           </p>
           {kept.length === 0 && (
-            <p className="text-body-sm text-on-surface-variant">Every point is removed — discard, or write the note again.</p>
+            <p className="text-body-sm text-on-surface-variant">Every point is removed - discard, or write the note again.</p>
           )}
           <ul className="flex flex-col gap-sm">
             {drafts.map((d, i) => (
@@ -212,7 +212,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
           </ul>
           {kept.length > room && (
             <p className="text-body-sm text-error">
-              Only {room} more fit in your profile — remove {kept.length - room} here or some from your profile first.
+              Only {room} more fit in your profile - remove {kept.length - room} here or some from your profile first.
             </p>
           )}
           <div className="flex flex-wrap items-center justify-end gap-sm">
@@ -273,11 +273,11 @@ function BulletLength({ text }: { text: string }) {
   const { preferMin, preferMax, max } = BULLET_WORDS;
   const [tone, note] =
     words > max
-      ? ["text-error", `long — keep it under ${max}`]
+      ? ["text-error", `long - keep it under ${max}`]
       : words < preferMin
-        ? ["text-tertiary", `short — strong bullets run ${preferMin}–${preferMax}`]
+        ? ["text-tertiary", `short - strong bullets run ${preferMin}–${preferMax}`]
         : words > preferMax
-          ? ["text-on-surface-variant", `a little long — ${preferMin}–${preferMax} reads best`]
+          ? ["text-on-surface-variant", `a little long - ${preferMin}–${preferMax} reads best`]
           : ["text-success", "a good length"];
   return (
     <span className={`tabular text-caption ${tone}`}>

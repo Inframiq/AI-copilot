@@ -65,7 +65,7 @@ function ConflictDialog() {
             This résumé changed on another device
           </h2>
           <p id="resume-conflict-body" className="mt-xs text-body-sm text-on-surface-variant">
-            It was saved somewhere else — another tab, your phone or laptop — while you were editing here. Your
+            It was saved somewhere else - another tab, your phone or laptop - while you were editing here. Your
             latest changes here aren&apos;t saved yet. Which version do you want to keep?
           </p>
         </div>

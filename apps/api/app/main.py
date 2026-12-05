@@ -57,7 +57,7 @@ async def rate_limited_handler(request: Request, exc: RateLimitExceeded) -> JSON
     says it; the rest say to wait. Retry-After tells clients when.
     """
     message = getattr(exc.limit, "error_message", None) or (
-        "Too many requests — wait a minute and try again."
+        "Too many requests - wait a minute and try again."
     )
     return JSONResponse(status_code=429, content={"detail": message}, headers={"Retry-After": "60"})
 
@@ -72,7 +72,7 @@ async def ai_input_too_large_handler(request: Request, exc: AIInputTooLargeError
     logger.warning("Model input too large on %s %s: %s", request.method, request.url.path, exc)
     return JSONResponse(
         status_code=422,
-        content={"detail": "This is too long for the AI to read. Shorten the job description or your résumé and try again — your credits weren't used."},
+        content={"detail": "This is too long for the AI to read. Shorten the job description or your résumé and try again - your credits weren't used."},
     )
 
 
@@ -80,7 +80,7 @@ async def ai_input_too_large_handler(request: Request, exc: AIInputTooLargeError
 async def ai_paused_handler(request: Request, exc: AIPausedError) -> JSONResponse:
     return JSONResponse(
         status_code=503,
-        content={"detail": "AI features are paused for the rest of today. Please try again tomorrow — your credits weren't used."},
+        content={"detail": "AI features are paused for the rest of today. Please try again tomorrow - your credits weren't used."},
     )
 
 

@@ -32,7 +32,7 @@ describe("ScoreRail", () => {
   it("offers a retry when a re-score failed", () => {
     const p = props({ stale: true });
     render(<ScoreRail {...p} />);
-    fireEvent.click(screen.getByRole("button", { name: /score didn’t update — retry/i }));
+    fireEvent.click(screen.getByRole("button", { name: /score didn’t update - retry/i }));
     expect(p.onRetryScore).toHaveBeenCalled();
   });
 

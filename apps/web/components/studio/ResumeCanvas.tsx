@@ -107,7 +107,7 @@ const AFFORDANCE_CSS = `
   vertical-align: baseline;
 }
 /* A small solid toolbar above the project's line, starting where the line
-   starts — never on the line itself, where it used to sit over the
+   starts - never on the line itself, where it used to sit over the
    "· GitHub" after the name and take the click meant for it. Opaque, so
    whatever it covers above is hidden cleanly rather than showing through.
    The ::after bridges the gap down to the line, and hiding waits a moment,

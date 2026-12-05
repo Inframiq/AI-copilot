@@ -53,7 +53,7 @@ describe("review: the summary tailoring wrote", () => {
 
   it("asks for a check when the user switches a flagged one on", () => {
     card({ decision: "accept", flags: ["names Docker, which the résumé doesn't show"] });
-    expect(screen.getByTestId("summary-flags").textContent).toMatch(/Check before you keep this — it names Docker/);
+    expect(screen.getByTestId("summary-flags").textContent).toMatch(/Check before you keep this - it names Docker/);
   });
 });
 
@@ -64,7 +64,7 @@ describe("review: Humanize and the custom box use the summary writer", () => {
     expect(screen.getByRole("button", { name: /Humanize/ }).getAttribute("title")).toContain(
       `uses ${WRITE_SUMMARY_CREDITS} credits`,
     );
-    expect(screen.getByRole("button", { name: `Apply custom rewrite — uses ${WRITE_SUMMARY_CREDITS} credits` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Apply custom rewrite - uses ${WRITE_SUMMARY_CREDITS} credits` })).toBeTruthy();
   });
 
   it("the review never sends the summary to the one-call rewrite", () => {
@@ -177,11 +177,11 @@ describe("Builder: Generate / Regenerate with KripaX", () => {
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: /regenerate with kripax/i }));
     await waitFor(() => screen.getByTestId("write-summary-problems"));
-    expect(screen.getByTestId("write-summary-problems").textContent).toMatch(/Check before you use this — it says 9 years/);
+    expect(screen.getByTestId("write-summary-problems").textContent).toMatch(/Check before you use this - it says 9 years/);
   });
 
   it("shows the server's reason when it fails", async () => {
-    vi.spyOn(apiClient, "writeSummary").mockRejectedValue(new Error("Couldn't write a summary just now — your credits were returned. Try again."));
+    vi.spyOn(apiClient, "writeSummary").mockRejectedValue(new Error("Couldn't write a summary just now - your credits were returned. Try again."));
     renderSection();
     fireEvent.click(screen.getByRole("button", { name: /regenerate with kripax/i }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/credits were returned/));

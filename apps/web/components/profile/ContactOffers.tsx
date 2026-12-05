@@ -43,7 +43,7 @@ export function ContactOffers({ offers, contact, onUse, onDismiss }: {
                 <dt className="col-span-2 text-label-sm font-semibold text-on-surface">{label}</dt>
                 <dd className="contents">
                   <span className="text-caption text-on-surface-variant">Profile</span>
-                  <span className="truncate text-on-surface-variant">{contact[offer.field] || "—"}</span>
+                  <span className="truncate text-on-surface-variant">{contact[offer.field] || "-"}</span>
                   <span className="text-caption text-primary">Résumé</span>
                   <span className="font-medium text-on-surface [overflow-wrap:anywhere]">{offer.value}</span>
                 </dd>

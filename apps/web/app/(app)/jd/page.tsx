@@ -473,7 +473,7 @@ export default function JDIndexPage() {
         show={jdsQuery.isError}
         onRetry={() => jdsQuery.refetch()}
         isRetrying={jdsQuery.isFetching}
-        message="Can't reach the server — your saved analyses aren't loading right now. Your data is safe."
+        message="Can't reach the server - your saved analyses aren't loading right now. Your data is safe."
       />
 
       {/* Page Header */}
@@ -513,7 +513,7 @@ export default function JDIndexPage() {
             <>
               <WarningCircle size={20} className="text-on-surface-variant shrink-0" />
               <p className="text-label-md text-on-surface-variant flex-1">
-                No profile set — match score won&apos;t be computed.
+                No profile set - match score won&apos;t be computed.
               </p>
               <Link href="/profile"
                 className="text-label-sm text-primary border border-primary/30 px-md py-xs rounded-lg hover:bg-primary/5 transition-all shrink-0">
@@ -691,7 +691,7 @@ export default function JDIndexPage() {
             <Target size={20} className="text-primary shrink-0" />
             <span className="sm:hidden">Match</span>
             <span className="hidden sm:inline">Profile Match &amp; Keywords</span>
-            <InfoTooltip text="The gauge is your ATS match score — how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill." />
+            <InfoTooltip text="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill." />
           </h2>
 
           <div className="flex flex-col sm:flex-row gap-sm">
@@ -715,7 +715,7 @@ export default function JDIndexPage() {
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
                   <span className="text-label-md text-primary font-bold">
-                    {hasResults ? `${atsScore}%` : "—"}
+                    {hasResults ? `${atsScore}%` : "-"}
                   </span>
                 </div>
               </div>
@@ -818,7 +818,7 @@ export default function JDIndexPage() {
                       })}
                     </div>
                   ) : (
-                    <p className="text-caption text-on-surface-variant italic">None — full coverage.</p>
+                    <p className="text-caption text-on-surface-variant italic">None - full coverage.</p>
                   )}
                 </div>
               </div>
@@ -836,7 +836,7 @@ export default function JDIndexPage() {
               <h2 className="text-headline-md text-on-surface flex items-center gap-sm font-semibold">
                 <Lightbulb size={24} className="text-primary" />
                 Quick Scan
-                <InfoTooltip text="Seniority, location, pay, and culture signals pulled straight from the JD text you pasted — pattern-matched, not an AI call, so treat it as a hint rather than a verified fact." />
+                <InfoTooltip text="Seniority, location, pay, and culture signals pulled straight from the JD text you pasted - pattern-matched, not an AI call, so treat it as a hint rather than a verified fact." />
               </h2>
               <span className="hidden sm:inline text-caption text-on-surface-variant uppercase tracking-wider">
                 Keyword-based, not AI-verified
@@ -1036,7 +1036,7 @@ export default function JDIndexPage() {
               descriptionId="interview-stage-help"
             >
               <span className="text-on-surface font-medium">{interviewPrompt.jdTitle}</span> moved to Interview. Its
-              questions are in the Interview Center — or can be made there from the résumé saved for it.
+              questions are in the Interview Center - or can be made there from the résumé saved for it.
             </SheetHeader>
             <div className="flex gap-sm">
               <button

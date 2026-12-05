@@ -4,9 +4,9 @@ import { Reveal } from "./Reveal";
 // Only what bullet_guard.py actually checks in code. A claim here that the
 // code doesn't enforce is a promise the product can't keep.
 const CHECKS = [
-  { icon: Hash, title: "A number you didn't write", body: "“for 2M users” appears from nowhere — flagged, not slipped in." },
-  { icon: Quotes, title: "A reason you never gave", body: "“…ensuring alignment” is an ending your original doesn't say — flagged." },
-  { icon: Scissors, title: "Stock phrasing", body: "“seamless” is a cliché the rewrite brought in — flagged, so you can cut it." },
+  { icon: Hash, title: "A number you didn't write", body: "“for 2M users” appears from nowhere - flagged, not slipped in." },
+  { icon: Quotes, title: "A reason you never gave", body: "“…ensuring alignment” is an ending your original doesn't say - flagged." },
+  { icon: Scissors, title: "Stock phrasing", body: "“seamless” is a cliché the rewrite brought in - flagged, so you can cut it." },
 ];
 
 /**

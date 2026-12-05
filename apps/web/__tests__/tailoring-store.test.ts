@@ -773,12 +773,12 @@ describe("useTailoringStore", () => {
     const targetId = await useTailoringStore.getState().saveTailoredResume(
       "resume-abc",
       "new",
-      "Resume — Acme"
+      "Resume - Acme"
     );
 
     expect(targetId).toBe("resume-new");
     expect(apiClient.createResume).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Resume — Acme", content: expect.any(Object) })
+      expect.objectContaining({ title: "Resume - Acme", content: expect.any(Object) })
     );
     expect(apiClient.updateResume).not.toHaveBeenCalled();
     // The original resume record on the backend is untouched (a separate
@@ -1143,7 +1143,7 @@ describe("useTailoringStore", () => {
     await useTailoringStore.getState().runTailoring("resume-abc");
 
     const state = useTailoringStore.getState();
-    expect(state.error).toBe("Tailoring failed — please try again.");
+    expect(state.error).toBe("Tailoring failed - please try again.");
     expect(state.isLoading).toBe(false);
     expect(state.pendingContent).toBeNull();
   });

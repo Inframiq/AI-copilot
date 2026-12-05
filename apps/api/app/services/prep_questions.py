@@ -384,7 +384,7 @@ async def answer_followup_for_user(
         await db.commit()
         raise HTTPException(
             status_code=502,
-            detail="Couldn't write this answer. No credits were used — try again.",
+            detail="Couldn't write this answer. No credits were used - try again.",
         )
 
     # The set can be replaced while the answer was being written — Regenerate,

@@ -150,7 +150,7 @@ export default function CoverLetterEditorPage({
     // viewing/editing/exporting the existing letter, which only needs its
     // own already-saved content.
     if (!letter.resume_id) {
-      setError("Can't regenerate — the resume this letter was written from has been deleted.");
+      setError("Can't regenerate - the resume this letter was written from has been deleted.");
       return;
     }
     setIsRegenerating(true);

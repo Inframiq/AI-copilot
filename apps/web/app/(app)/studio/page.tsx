@@ -301,7 +301,7 @@ export default function StudioIndexPage() {
           Resume Builder
         </h2>
         <p className="text-body-md text-on-surface-variant">
-          Start from scratch or upload your existing resume — all templates are ATS-optimised.
+          Start from scratch or upload your existing resume - all templates are ATS-optimised.
         </p>
       </div>
 
@@ -422,7 +422,7 @@ export default function StudioIndexPage() {
         {error && <p className="text-body-sm text-error text-center max-w-[24rem]">{error}</p>}
         {mode === "upload" && file && (
           <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">
-            AI will extract your contact info, experience, education, and skills — then you can edit everything before exporting.
+            AI will extract your contact info, experience, education, and skills - then you can edit everything before exporting.
           </p>
         )}
       </div>

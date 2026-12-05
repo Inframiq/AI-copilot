@@ -104,7 +104,7 @@ export function SourcePanel() {
 
       {isLoading && (
         <p className="text-center text-caption text-on-surface-variant">
-          AI is rewriting your bullets — this can take up to a couple of minutes…
+          AI is rewriting your bullets - this can take up to a couple of minutes…
         </p>
       )}
       {!isLoading && error && <p className="text-center text-caption text-error">{error}</p>}
@@ -131,7 +131,7 @@ export function SourcePanel() {
         <p className="text-body-md text-on-surface-variant">
           {hasJdContext
             ? "Your resume's bullets get rewritten against this JD's keywords, weighted toward anything you flag below."
-            : "Paste the job posting you're applying to — AI rewrites your bullets to match it, then you review every change."}
+            : "Paste the job posting you're applying to - AI rewrites your bullets to match it, then you review every change."}
         </p>
       </div>
 
@@ -192,7 +192,7 @@ export function SourcePanel() {
               id="source-jd"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Paste the job description here — AI will rewrite your bullets to match it…"
+              placeholder="Paste the job description here - AI will rewrite your bullets to match it…"
               rows={10}
               className="w-full resize-none rounded-xl border border-outline-variant/50 bg-surface px-md py-md text-body-md leading-relaxed text-on-surface transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
             />

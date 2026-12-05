@@ -12,17 +12,17 @@ export const TOUR_STEPS: TourStep[] = [
   {
     href: "/dashboard",
     title: "Your dashboard",
-    body: "Your home base — quick actions, your recent resumes, a step-by-step learning path, and your credit balance, all in one glance.",
+    body: "Your home base - quick actions, your recent resumes, a step-by-step learning path, and your credit balance, all in one glance.",
   },
   {
     href: "/profile",
     title: "My Profile & Account",
-    body: "Your avatar opens My Profile, Account and Sign out. Fill in My Profile once — your contact info, work history, education, and skills power every resume and cover letter. Account holds your plan, credits, and a replay of this guide.",
+    body: "Your avatar opens My Profile, Account and Sign out. Fill in My Profile once - your contact info, work history, education, and skills power every resume and cover letter. Account holds your plan, credits, and a replay of this guide.",
   },
   {
     href: "/jd",
     title: "JD Analyzer",
-    body: "Paste in a job description and see how well your resume matches it — what's aligned, what's missing, and an ATS compatibility score.",
+    body: "Paste in a job description and see how well your resume matches it - what's aligned, what's missing, and an ATS compatibility score.",
   },
   {
     href: "/studio",

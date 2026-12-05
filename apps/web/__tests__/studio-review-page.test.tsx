@@ -223,13 +223,13 @@ describe("Studio review page", () => {
       vi.mocked(useTailoringStore.getState().runTailoring).mockClear();
       fireEvent.click(button);
       expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: /uses a credit — press again to confirm/i }));
+      fireEvent.click(screen.getByRole("button", { name: /uses a credit - press again to confirm/i }));
       expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { fresh: true });
     }
   });
 
   it("offers a retry when tailoring fails", async () => {
-    useTailoringStore.setState({ error: "Tailoring failed — please try again." } as never);
+    useTailoringStore.setState({ error: "Tailoring failed - please try again." } as never);
     await renderPage();
     vi.mocked(useTailoringStore.getState().runTailoring).mockClear();
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
@@ -251,7 +251,7 @@ describe("Studio review page", () => {
     await renderPage();
     const points = screen.getByRole("region", { name: /tailored points/i });
     fireEvent.click(within(points).getByRole("button", { name: /^rewrite$/i }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/couldn't rewrite this point — out of credits/i));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/couldn't rewrite this point - out of credits/i));
   });
 
   it("goes back to the analyzer, not to the resume list", async () => {

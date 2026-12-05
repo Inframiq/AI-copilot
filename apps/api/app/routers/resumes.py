@@ -203,7 +203,7 @@ def _check_magic_bytes(data: bytes) -> None:
     for magic, _ in _MAGIC:
         if data[: len(magic)] == magic:
             return
-    raise ValueError("Unrecognised file format — only PDF and DOCX are supported.")
+    raise ValueError("Unrecognised file format - only PDF and DOCX are supported.")
 
 
 @router.get("", response_model=list[ResumeOut])
@@ -903,7 +903,7 @@ async def _read_with_model(raw_text: str) -> dict:
         logger.warning("upload parse returned unreadable output")
         raise HTTPException(
             status_code=502,
-            detail="We couldn't read your résumé this time. Your credit was refunded — please try again.",
+            detail="We couldn't read your résumé this time. Your credit was refunded - please try again.",
         )
 
 

@@ -226,7 +226,7 @@ export function ReviewShell({
       const message = err instanceof Error ? err.message : "";
       setRewriteErrors((prev) => ({
         ...prev,
-        [change.key]: `Couldn't ${mode} this point${message ? ` — ${message}` : ""}. Your text is unchanged; try again.`,
+        [change.key]: `Couldn't ${mode} this point${message ? ` - ${message}` : ""}. Your text is unchanged; try again.`,
       }));
     } finally {
       setBulletLoading((prev) => ({ ...prev, [change.key]: null }));
@@ -259,7 +259,7 @@ export function ReviewShell({
       const message = err instanceof Error ? err.message : "";
       setRewriteErrors((prev) => ({
         ...prev,
-        [change.key]: `Couldn't add the number${message ? ` — ${message}` : ""}. The point is unchanged; try again.`,
+        [change.key]: `Couldn't add the number${message ? ` - ${message}` : ""}. The point is unchanged; try again.`,
       }));
     } finally {
       setBulletLoading((prev) => ({ ...prev, [change.key]: null }));
@@ -289,7 +289,7 @@ export function ReviewShell({
       const message = err instanceof Error ? err.message : "";
       setFixErrors((prev) => ({
         ...prev,
-        [fix.id]: `Couldn't add the number${message ? ` — ${message}` : ""}. The point is unchanged; try again.`,
+        [fix.id]: `Couldn't add the number${message ? ` - ${message}` : ""}. The point is unchanged; try again.`,
       }));
     } finally {
       setFixBusy((prev) => ({ ...prev, [fix.id]: false }));
@@ -320,7 +320,7 @@ export function ReviewShell({
       if (mode === "custom") setSummaryPrompt("");
     } catch (err) {
       setSummaryError(
-        `Couldn't rewrite the summary${err instanceof Error && err.message ? ` — ${err.message}` : ""}. Your text is unchanged; try again.`,
+        `Couldn't rewrite the summary${err instanceof Error && err.message ? ` - ${err.message}` : ""}. Your text is unchanged; try again.`,
       );
     } finally {
       setSummaryLoading(null);

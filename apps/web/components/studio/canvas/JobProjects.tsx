@@ -35,7 +35,7 @@ export function JobProjects({ entryIndex, projects, onChange }: {
       <div className="flex items-baseline justify-between gap-sm">
         <span className="text-label-sm text-on-surface-variant">Projects</span>
         {projects.length === 0 && (
-          <span className="text-caption text-on-surface-variant">Optional — one per client or project.</span>
+          <span className="text-caption text-on-surface-variant">Optional - one per client or project.</span>
         )}
       </div>
       {projects.map((p, i) => {

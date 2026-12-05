@@ -93,7 +93,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
       <div className="flex items-baseline justify-between gap-sm">
         <span className="text-label-sm text-on-surface-variant/90 font-semibold">Projects</span>
         <span className="text-caption text-on-surface-variant text-right">
-          Optional — one per client or project
+          Optional - one per client or project
         </span>
       </div>
       {projects.map((p, i) => {

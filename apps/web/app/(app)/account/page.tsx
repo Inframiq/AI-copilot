@@ -39,7 +39,7 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
     <div className="flex items-center justify-between py-sm gap-md">
       <span className="text-body-md text-on-surface-variant">{label}</span>
       <span className="text-body-md text-on-surface font-medium text-right truncate">
-        {value || "—"}
+        {value || "-"}
       </span>
     </div>
   );
@@ -109,7 +109,7 @@ export default function AccountPage() {
           <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
             <User size={20} weight="fill" className="text-primary shrink-0" />
             Your details
-            <InfoTooltip text="Pulled from My Profile — edit it there and it updates everywhere, including every resume and cover letter Copilot generates." />
+            <InfoTooltip text="Pulled from My Profile - edit it there and it updates everywhere, including every resume and cover letter Copilot generates." />
           </h2>
           <Link
             href="/profile"
@@ -172,7 +172,7 @@ export default function AccountPage() {
               <p className="text-body-sm text-on-surface-variant mt-xs">
                 {sub.renews && sub.current_period_end
                   ? `Credits refill on ${new Date(sub.current_period_end).toLocaleDateString()}.`
-                  : "One-time credit grant — it does not refill each month."}
+                  : "One-time credit grant - it does not refill each month."}
               </p>
             </div>
             <Sparkle size={32} weight="fill" className="hidden sm:block text-primary shrink-0" />
@@ -185,7 +185,7 @@ export default function AccountPage() {
                 <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
                 <span className="sm:hidden">Credits</span>
                 <span className="hidden sm:inline">Credits remaining</span>
-                <InfoTooltip text="Everything that uses AI spends credits — see the table below for exact costs." />
+                <InfoTooltip text="Everything that uses AI spends credits - see the table below for exact costs." />
               </span>
               <span className={`text-headline-xl font-bold ${low ? "text-error" : "text-on-surface"}`}>
                 {sub.credits_remaining}
@@ -252,7 +252,7 @@ export default function AccountPage() {
                 <p className="text-body-md text-on-surface font-medium">Need more credits?</p>
                 <p className="text-body-sm text-on-surface-variant mt-xs">
                   <span className="sm:hidden">See plans</span>
-                  <span className="hidden sm:inline">See plans — Premium refills your credits every month.</span>
+                  <span className="hidden sm:inline">See plans - Premium refills your credits every month.</span>
                 </p>
               </div>
             </div>
@@ -308,7 +308,7 @@ export default function AccountPage() {
         <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-sm">
           <Warning size={20} weight="fill" className="text-error" />
           Danger zone
-          <InfoTooltip text="Deletes your resumes, cover letters, job descriptions, career profile, and plan — immediately and permanently. See the Privacy Policy for exactly what happens to backups." />
+          <InfoTooltip text="Deletes your resumes, cover letters, job descriptions, career profile, and plan - immediately and permanently. See the Privacy Policy for exactly what happens to backups." />
         </h2>
         <p className="text-body-sm text-on-surface-variant mt-xs">
           Permanently delete your account and everything in it. This cannot be

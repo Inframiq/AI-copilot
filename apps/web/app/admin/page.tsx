@@ -136,9 +136,9 @@ function UsersTab() {
                 const isActive = u.status === "active";
                 return (
                   <tr key={u.id} className="border-t border-outline-variant/20 bg-surface-container-lowest">
-                    <td className="px-md py-sm text-body-sm text-on-surface">{u.name ?? "—"}</td>
+                    <td className="px-md py-sm text-body-sm text-on-surface">{u.name ?? "-"}</td>
                     <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
-                      {u.email ?? "—"}
+                      {u.email ?? "-"}
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
@@ -249,15 +249,15 @@ function FeedbackTab() {
             <tbody>
               {data.map((f) => (
                 <tr key={f.id} className="border-t border-outline-variant/20 bg-surface-container-lowest align-top">
-                  <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">{f.name ?? "—"}</td>
+                  <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">{f.name ?? "-"}</td>
                   <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
-                    {f.email ?? "—"}
+                    {f.email ?? "-"}
                   </td>
                   <td className="px-md py-sm">
                     <Stars rating={f.rating} />
                   </td>
                   <td className="px-md py-sm text-body-sm text-on-surface whitespace-pre-wrap max-w-[320px]">
-                    {f.comment ?? "—"}
+                    {f.comment ?? "-"}
                     {f.page && <div className="text-label-sm text-on-surface-variant mt-xs">from {f.page}</div>}
                   </td>
                   <td className="px-md py-sm text-label-sm text-on-surface-variant whitespace-nowrap">
@@ -348,7 +348,7 @@ function DeletionRequestsTab() {
                     </div>
                   </td>
                   <td className="px-md py-sm text-body-sm text-on-surface whitespace-pre-wrap max-w-[320px]">
-                    {r.details ?? "—"}
+                    {r.details ?? "-"}
                   </td>
                   <td className="px-md py-sm text-body-sm text-on-surface min-w-[180px]">
                     {r.status === "open" ? (

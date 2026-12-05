@@ -27,7 +27,7 @@ export function BuilderHeader({
   // and showing "Saving…" over a failure would be a lie. A conflict (saved
   // on another device; ResumeConflictModal is asking) holds every save.
   const status = conflict
-    ? { icon: <WarningCircle size={14} weight="fill" />, text: "Not saved — changed on another device", tone: "text-error" }
+    ? { icon: <WarningCircle size={14} weight="fill" />, text: "Not saved - changed on another device", tone: "text-error" }
     : saveError
     ? { icon: <WarningCircle size={14} weight="fill" />, text: saveError, tone: "text-error" }
     : isSaving

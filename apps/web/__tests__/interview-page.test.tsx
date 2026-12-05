@@ -108,7 +108,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
         id: "q-real",
         session_id: "session-latest",
         jd_id: "jd-1",
-        jd_title: "Senior Backend Engineer — Acme",
+        jd_title: "Senior Backend Engineer - Acme",
         topic: "Technical",
         question: "Tell me about a time you used Python in production.",
         answer_framework: "STAR: ...",
@@ -130,7 +130,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
       id: `q-${jd}`,
       session_id: `session-${jd}`,
       jd_id: `jd-${jd}`,
-      jd_title: jd === "acme" ? "Senior Backend Engineer — Acme" : "Staff Engineer — Globex",
+      jd_title: jd === "acme" ? "Senior Backend Engineer - Acme" : "Staff Engineer - Globex",
       topic: "Technical",
       question: `${jd === "acme" ? "Acme" : "Globex"} technical question`,
       answer_framework: "STAR: ...",
@@ -223,7 +223,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /Mark as practiced/ }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't mark this as practiced — it wasn't saved/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't mark this as practiced - it wasn't saved/);
     expect(screen.getByRole("button", { name: /Mark as practiced/ })).toBeInTheDocument();
     expect(screen.getByText("0 of 1 practiced")).toBeInTheDocument();
   });

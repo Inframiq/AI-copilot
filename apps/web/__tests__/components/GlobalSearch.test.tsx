@@ -14,15 +14,15 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: {
     getResumes: vi.fn().mockResolvedValue([{ id: "r1", title: "Backend résumé" }]),
     getJds: vi.fn().mockResolvedValue([
-      { id: "jd-acme", title: "Senior Backend Engineer — Acme", created_at: "2026-10-01T00:00:00Z", ats_score: 82 },
-      { id: "jd-globex", title: "Staff Engineer — Globex", created_at: "2026-09-01T00:00:00Z", ats_score: null },
+      { id: "jd-acme", title: "Senior Backend Engineer - Acme", created_at: "2026-10-01T00:00:00Z", ats_score: 82 },
+      { id: "jd-globex", title: "Staff Engineer - Globex", created_at: "2026-09-01T00:00:00Z", ats_score: null },
       { id: "jd-4", title: "JD4", created_at: "2026-08-01T00:00:00Z", ats_score: null, raw_text: "We need a Kubernetes platform engineer." },
     ]),
     getCoverLetters: vi.fn().mockResolvedValue([
       { id: "cl1", jd_id: "jd-globex", status: "completed" },
       { id: "cl2", jd_id: "jd-acme", status: "failed" },
     ]),
-    getMyQuestions: vi.fn().mockResolvedValue([{ jd_id: "jd-acme", jd_title: "Senior Backend Engineer — Acme" }]),
+    getMyQuestions: vi.fn().mockResolvedValue([{ jd_id: "jd-acme", jd_title: "Senior Backend Engineer - Acme" }]),
   },
 }));
 
@@ -52,8 +52,8 @@ describe("GlobalSearch", () => {
     await userEvent.type(box, "acme back");
 
     const options = await screen.findAllByRole("option");
-    expect(options[0]).toHaveTextContent("Senior Backend Engineer — Acme");
-    expect(screen.getByRole("option", { name: /Interview questions — Senior Backend Engineer — Acme/ })).toBeInTheDocument();
+    expect(options[0]).toHaveTextContent("Senior Backend Engineer - Acme");
+    expect(screen.getByRole("option", { name: /Interview questions - Senior Backend Engineer - Acme/ })).toBeInTheDocument();
     expect(screen.queryByText(/Globex/)).not.toBeInTheDocument();
 
     await userEvent.keyboard("{Enter}");
@@ -90,8 +90,8 @@ describe("GlobalSearch", () => {
     const box = screen.getByRole("combobox");
     await userEvent.click(box);
     await userEvent.type(box, "cover");
-    expect(await screen.findByRole("option", { name: /Cover letter — Staff Engineer — Globex/ })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Cover letter — Senior Backend/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: /Cover letter - Staff Engineer - Globex/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Cover letter - Senior Backend/ })).not.toBeInTheDocument();
   });
 
   it("finds pages too, and says when nothing matches", async () => {
@@ -138,7 +138,7 @@ describe("MobileSearch", () => {
     expect(box).toHaveFocus();
 
     await userEvent.type(box, "acme");
-    await userEvent.click(await screen.findByRole("option", { name: /^Senior Backend Engineer — Acme/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Senior Backend Engineer - Acme/ }));
     expect(push).toHaveBeenCalledWith("/jd/jd-acme");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

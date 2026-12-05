@@ -20,8 +20,8 @@ export function questionSource(source: string): { label: string; tone: string } 
 /** What to say when "Mark as practiced" didn't save (the tick is undone). */
 export function practiceSaveError(): string {
   return typeof navigator !== "undefined" && !navigator.onLine
-    ? "You're offline — this wasn't marked as practiced. Try again once you're back online."
-    : "Couldn't mark this as practiced — it wasn't saved. Try again.";
+    ? "You're offline - this wasn't marked as practiced. Try again once you're back online."
+    : "Couldn't mark this as practiced - it wasn't saved. Try again.";
 }
 
 /** Older sets' answer guide is "what a strong answer covers", then (from the

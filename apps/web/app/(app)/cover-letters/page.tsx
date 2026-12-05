@@ -120,7 +120,7 @@ export default function CoverLettersPage() {
         Cover Letters
       </h1>
       <p className="text-body-lg text-on-surface-variant">
-        Pick a job description — the resume it belongs to is used automatically.
+        Pick a job description - the resume it belongs to is used automatically.
       </p>
     </section>
   );
@@ -164,7 +164,7 @@ export default function CoverLettersPage() {
         {jdId && resolvedReason === "none" && (
           <p className="flex items-center gap-xs text-caption text-error">
             <WarningCircle size={14} />
-            No resume is linked to this job description or your profile yet — save a tailored resume for
+            No resume is linked to this job description or your profile yet - save a tailored resume for
             this JD, or set a master resume in Profile, before generating a cover letter.
           </p>
         )}
@@ -172,7 +172,7 @@ export default function CoverLettersPage() {
           <p className="flex items-center gap-xs text-caption text-on-surface-variant">
             <FilePdf size={14} className="text-primary/70" />
             Using <span className="font-semibold text-on-surface">{resolvedResumeTitle ?? "resume"}</span>
-            {resolvedReason === "tailored" ? " — tailored for this job description." : " — your master resume."}
+            {resolvedReason === "tailored" ? " - tailored for this job description." : " - your master resume."}
           </p>
         )}
 

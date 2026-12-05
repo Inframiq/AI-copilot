@@ -299,7 +299,7 @@ export default function JDPage({
           <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
             <Target size={20} className="hidden sm:block text-primary" />
             <span className="sm:hidden">Keywords</span>
-            <span className="hidden sm:inline">Keywords — Matched &amp; Not Matched</span>
+            <span className="hidden sm:inline">Keywords - Matched &amp; Not Matched</span>
             <InfoTooltip text="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score." />
           </h2>
 
@@ -372,7 +372,7 @@ export default function JDPage({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-caption text-on-surface-variant italic">None — full coverage.</p>
+                  <p className="text-caption text-on-surface-variant italic">None - full coverage.</p>
                 )}
               </div>
             </div>
@@ -430,12 +430,12 @@ export default function JDPage({
           <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
             <span className="sm:hidden">For this JD</span>
             <span className="hidden sm:inline">Generated for This JD</span>
-            <InfoTooltip text="Your latest tailored resume, interview prep progress, and cover letter for this specific job — from your most recent Tailor run." />
+            <InfoTooltip text="Your latest tailored resume, interview prep progress, and cover letter for this specific job - from your most recent Tailor run." />
           </h2>
 
           {!jdDetails?.session_id ? (
             <p className="text-body-sm text-on-surface-variant">
-              No tailored resume yet — click Tailor above to generate one.
+              No tailored resume yet - click Tailor above to generate one.
             </p>
           ) : (
             <div className="flex flex-col gap-sm">
@@ -475,7 +475,7 @@ export default function JDPage({
                     {jdDetails.questions_total > 0
                       ? `${jdDetails.questions_practiced} of ${jdDetails.questions_total} questions practiced`
                       : isGeneratingQuestions
-                      ? "Preparing your interview questions — usually under a minute"
+                      ? "Preparing your interview questions - usually under a minute"
                       : jdDetails.resume_saved
                       ? "Questions are made from the résumé you saved for this job"
                       : "Save your tailored résumé to this job to get interview questions"}
@@ -519,7 +519,7 @@ export default function JDPage({
                   : coverLetter?.status === "pending"
                   ? "Generating…"
                   : coverLetter?.status === "failed"
-                  ? "Generation failed — try again"
+                  ? "Generation failed - try again"
                   : "Not generated yet"}
               </p>
             </div>

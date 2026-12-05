@@ -145,28 +145,28 @@ export default function AnalyticsPage() {
           {
             label: "Resumes Created",
             tooltip: "The total number of resumes you've saved in Resume Builder, tailored or not.",
-            value: resumes.length > 0 ? resumes.length : "—",
+            value: resumes.length > 0 ? resumes.length : "-",
             trend: null as null | "up" | "down",
             icon: FileDashed,
           },
           {
             label: "Best ATS Score",
             tooltip: "The highest ATS compatibility score across every job description you've tailored a resume to.",
-            value: topAts != null && topAts > 0 ? `${topAts}%` : "—",
+            value: topAts != null && topAts > 0 ? `${topAts}%` : "-",
             trend: topAts != null && topAts > 0 ? ("up" as const) : null,
             icon: Brain,
           },
           {
             label: "Avg ATS Score",
             tooltip: "The average ATS score across all your scored job descriptions.",
-            value: avgAts != null && avgAts > 0 ? `${avgAts}%` : "—",
+            value: avgAts != null && avgAts > 0 ? `${avgAts}%` : "-",
             trend: null as null | "up" | "down",
             icon: ChartLineUp,
           },
           {
             label: "JDs Analyzed",
             tooltip: "How many job descriptions you've run through JD Analyzer in total.",
-            value: jds.length > 0 ? jds.length : "—",
+            value: jds.length > 0 ? jds.length : "-",
             trend: null as null | "up" | "down",
             icon: Briefcase,
           },
@@ -195,7 +195,7 @@ export default function AnalyticsPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5">
           <h2 className="text-headline-md text-on-surface font-semibold mb-sm sm:mb-lg flex items-center gap-xs sm:gap-sm">
             ATS Score Trend
-            <InfoTooltip text="Your best ATS score per month, from job descriptions you've tailored a resume against — the last 6 months with data." />
+            <InfoTooltip text="Your best ATS score per month, from job descriptions you've tailored a resume against - the last 6 months with data." />
           </h2>
           {atsTrend.length > 0 ? (
             <div className="flex items-end gap-xs sm:gap-md h-40">
@@ -296,7 +296,7 @@ export default function AnalyticsPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5">
           <h2 className="text-headline-md text-on-surface font-semibold mb-sm sm:mb-lg flex items-center gap-xs sm:gap-sm">
             JD Match Scores
-            <InfoTooltip text="Every job description you've analyzed, with its ATS score — the match between your tailored resume and that specific job." />
+            <InfoTooltip text="Every job description you've analyzed, with its ATS score - the match between your tailored resume and that specific job." />
           </h2>
           <div className="flex flex-col gap-sm">
             {jds.map((jd) => (
@@ -317,7 +317,7 @@ export default function AnalyticsPage() {
                 <div className="flex items-center gap-md shrink-0">
                   <div className="text-right">
                     <p className="text-label-md text-primary font-bold">
-                      {jd.ats_score != null ? `${jd.ats_score}%` : "—"}
+                      {jd.ats_score != null ? `${jd.ats_score}%` : "-"}
                     </p>
                     <p className="hidden sm:block text-caption text-on-surface-variant">ATS Score</p>
                   </div>

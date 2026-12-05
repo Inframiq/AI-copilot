@@ -85,7 +85,7 @@ export function MiscellaneousPoints({ replacing }: {
     return (
       <p className="text-body-sm text-on-surface-variant">
         Nothing here yet. When something about yourself comes to mind while you analyse a job or tailor a résumé,
-        write it in the notes box there — it lands here, ready to add to any résumé you tailor.
+        write it in the notes box there - it lands here, ready to add to any résumé you tailor.
       </p>
     );
   }
@@ -98,7 +98,7 @@ export function MiscellaneousPoints({ replacing }: {
       queryClient.setQueryData<CareerProfile | null>(["careerProfile"], updated);
       return true;
     } catch (err) {
-      setError(`Couldn't save that${err instanceof Error && err.message ? ` — ${err.message}` : ""}. Try again.`);
+      setError(`Couldn't save that${err instanceof Error && err.message ? ` - ${err.message}` : ""}. Try again.`);
       return false;
     } finally {
       setSaving(false);

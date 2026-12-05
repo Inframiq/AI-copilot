@@ -184,7 +184,7 @@ export function TailorDemo() {
         </div>
       </motion.div>
       <p className="mt-md text-center text-caption text-on-surface-variant">
-        Try the switches — the score follows your choices, like the real review.
+        Try the switches - the score follows your choices, like the real review.
       </p>
     </div>
   );

@@ -56,7 +56,7 @@ export function OfflineBanner() {
         {offline ? (
           <>
             <CloudSlash size={16} weight="fill" className="shrink-0" />
-            You&apos;re offline — changes won&apos;t save until you reconnect.
+            You&apos;re offline - changes won&apos;t save until you reconnect.
           </>
         ) : (
           <>

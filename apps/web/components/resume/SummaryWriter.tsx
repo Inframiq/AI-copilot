@@ -145,7 +145,7 @@ export function SummaryWriter({
               className="flex items-start gap-xs rounded-xl bg-tertiary-container/60 px-sm py-xs text-caption text-on-tertiary-container"
             >
               <WarningCircle size={14} weight="fill" className="mt-0.5 shrink-0" />
-              <span>Check before you use this — it {draft.problems.join("; ")}.</span>
+              <span>Check before you use this - it {draft.problems.join("; ")}.</span>
             </p>
           )}
           <div className="flex flex-wrap gap-xs">

@@ -30,7 +30,7 @@ describe("OfflineBanner", () => {
   it("says so when the connection drops, and that changes won't save", () => {
     render(<OfflineBanner />);
     goOffline();
-    expect(screen.getByRole("status")).toHaveTextContent(/offline — changes won.t save until you reconnect/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/offline - changes won.t save until you reconnect/i);
   });
 
   it("says it is back, saves a pending résumé edit, then gets out of the way", async () => {

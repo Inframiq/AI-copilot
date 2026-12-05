@@ -150,7 +150,7 @@ export default function OnboardingPage() {
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[32rem] w-full">
           <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Welcome to KripaX</h1>
           <p className="text-body-md text-on-surface-variant mb-lg">
-            A few quick details before we get started — used across Resume Builder and JD Analyzer.
+            A few quick details before we get started - used across Resume Builder and JD Analyzer.
           </p>
 
           {detailsError && (
@@ -219,7 +219,7 @@ export default function OnboardingPage() {
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[42rem] w-full">
           <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Choose your plan</h1>
           <p className="text-body-md text-on-surface-variant mb-lg">
-            Start free — you can upgrade anytime from Account.
+            Start free - you can upgrade anytime from Account.
           </p>
           <PlansComparison
             variant="compact"
@@ -280,7 +280,7 @@ export default function OnboardingPage() {
                 <FileDoc size={28} />
               </div>
               <p className="text-body-md text-on-surface font-semibold">Drop your resume here</p>
-              <p className="text-body-sm text-on-surface-variant">or click to browse — PDF only, up to 10 MB</p>
+              <p className="text-body-sm text-on-surface-variant">or click to browse - PDF only, up to 10 MB</p>
               <p className="text-caption text-on-surface-variant">{UPLOAD_COST}</p>
             </>
           )}

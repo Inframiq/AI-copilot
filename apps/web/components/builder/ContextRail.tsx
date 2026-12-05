@@ -34,7 +34,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
             Targeting a specific job?
           </h2>
           <p className="text-caption text-on-surface-variant">
-            Paste the posting and your bullets get rewritten against it — you review
+            Paste the posting and your bullets get rewritten against it - you review
             every change before anything lands.
           </p>
           <button
@@ -87,7 +87,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
           </>
         ) : (
           <p className="text-caption text-on-surface-variant">
-            Nothing missing from this job description — every keyword we found is already
+            Nothing missing from this job description - every keyword we found is already
             covered.
           </p>
         )}

@@ -100,7 +100,7 @@ describe("MiscNotesCanvas", () => {
     });
     const user = await typeAndSave("led robotics club, won 2024 hackathon");
 
-    expect(await screen.findByText(/5 words · short — strong bullets run 15–28/)).toBeTruthy();
+    expect(await screen.findByText(/5 words · short - strong bullets run 15–28/)).toBeTruthy();
     expect(screen.getByText(/How many members did it grow to\?/)).toBeTruthy();
     // An award is a line, not a bullet: no word count for it.
     expect(screen.getAllByText(/words ·/)).toHaveLength(1);

@@ -42,7 +42,7 @@ def test_clean_points_flags_a_number_the_user_never_wrote():
          NotePoint(text="Mentored 2,000 students", section="volunteer")],
         "made the build faster. mentored 2000 students",
     )
-    assert out[0].flags == ["Adds a number you didn't write: 40 — keep it only if it's true"]
+    assert out[0].flags == ["Adds a number you didn't write: 40 - keep it only if it's true"]
     # "2,000" and "2000" are the same number.
     assert out[1].flags == []
 
@@ -99,7 +99,7 @@ def test_clean_points_cuts_an_invented_ending_and_asks_on_a_short_bullet():
     assert out[0].text == "Volunteered teaching coding to children on weekends"
     assert out[0].flags == [
         "Took out what your note doesn't say: \"enhancing their technical skills and understanding of "
-        "programming concepts\" — add it back if it's true",
+        "programming concepts\" - add it back if it's true",
     ]
     # Short, and the model asked nothing: the default question stands in.
     assert out[0].ask.startswith("What came of it")
@@ -173,7 +173,7 @@ async def test_restructure_notes_charges_one_credit_and_returns_points(ledger):
     assert r.status_code == 200
     assert r.json() == {"points": [
         {"text": "Organised a 3-day coding bootcamp", "section": "leadership", "flags": [],
-         "ask": "What came of it — a result, a number, or how many people it reached?"},
+         "ask": "What came of it - a result, a number, or how many people it reached?"},
     ]}
     assert sub.credits_remaining == 49
     # The user's text reaches the model fenced as data.

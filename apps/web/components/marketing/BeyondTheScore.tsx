@@ -31,7 +31,7 @@ export function BeyondTheScore() {
             <ChatCircleText size={16} className="text-primary" /> Interview prep · from your gaps
           </p>
           <p className="text-body-md font-medium leading-snug text-on-surface">
-            “You haven&apos;t run Kubernetes in production — walk us through how you&apos;d approach moving your
+            “You haven&apos;t run Kubernetes in production - walk us through how you&apos;d approach moving your
             deploy pipeline onto it.”
           </p>
           <p className="mt-sm text-caption text-on-surface-variant">
@@ -49,14 +49,14 @@ export function BeyondTheScore() {
         <ul className="mt-xl flex flex-col gap-lg">
           <Point icon={Hash} title="Real numbers, from you">
             A number you didn&apos;t write is flagged, not slipped in. For each bullet without one, KripaX
-            asks the question a recruiter would — you add the number you actually know.
+            asks the question a recruiter would - you add the number you actually know.
           </Point>
           <Point icon={Repeat} title="Wording that doesn’t repeat itself">
             Overused verbs and phrases are pointed out as you review, before a checker or a hiring manager
             notices them.
           </Point>
           <Point icon={ChatCircleText} title="Interview questions for this job">
-            Grounded in the posting and your own résumé — including the gaps, so you&apos;re not caught
+            Grounded in the posting and your own résumé - including the gaps, so you&apos;re not caught
             out by the obvious follow-up.
           </Point>
         </ul>

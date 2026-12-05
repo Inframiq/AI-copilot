@@ -106,7 +106,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
   }
 
   const warnings = chosenRows.flatMap((r) => [
-    ...(r.is_master ? [`“${r.title}” is your profile's main résumé — your profile will stop pointing to it.`] : []),
+    ...(r.is_master ? [`“${r.title}” is your profile's main résumé - your profile will stop pointing to it.`] : []),
     ...(r.jd_title
       ? [`“${r.title}” is the résumé saved for ${r.jd_title}. The job stays, but you'll need to save a résumé to it again.`]
       : []),

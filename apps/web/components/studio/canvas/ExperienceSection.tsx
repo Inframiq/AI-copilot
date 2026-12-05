@@ -60,7 +60,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
           {sameCompany(job.company, content.experience[i - 1]?.company) && (
             <div className="flex items-center justify-between gap-md mb-md px-md py-sm rounded-xl bg-primary/5 border border-primary/20">
               <p className="text-caption text-on-surface-variant">
-                Same company as the role above — your resume will already show these grouped
+                Same company as the role above - your resume will already show these grouped
                 under one company header. Prefer a single combined entry instead?
               </p>
               <button

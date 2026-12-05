@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "KripaX — AI Resume Builder & Resume Tailoring Tool",
+    default: "KripaX - AI Resume Builder & Resume Tailoring Tool",
     template: "%s | KripaX",
   },
   description:
@@ -53,14 +53,14 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "KripaX",
-    title: "KripaX — AI Resume Builder & Resume Tailoring Tool",
+    title: "KripaX - AI Resume Builder & Resume Tailoring Tool",
     description:
       "Tailor your resume to a job description, see how well it matches the job's keywords, and generate interview questions for your skill gaps.",
     images: [{ url: "/icon.png", width: 512, height: 512, alt: "KripaX" }],
   },
   twitter: {
     card: "summary",
-    title: "KripaX — AI Resume Builder & Resume Tailoring Tool",
+    title: "KripaX - AI Resume Builder & Resume Tailoring Tool",
     description:
       "Tailor your resume to a job description, see how well it matches the job's keywords, and generate interview questions for your skill gaps.",
     images: ["/icon.png"],

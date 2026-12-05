@@ -86,7 +86,7 @@ export function PrepQuestionsOffer() {
               <span className={`h-2 w-2 shrink-0 rounded-full ${k.dot}`} aria-hidden />
               <span className="min-w-0 text-body-sm">
                 <span className="text-on-surface font-medium">{k.label}</span>
-                <span className="text-on-surface-variant"> — {k.detail}</span>
+                <span className="text-on-surface-variant"> - {k.detail}</span>
               </span>
             </li>
           ))}

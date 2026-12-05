@@ -57,5 +57,5 @@ ai_global_limit = limiter.shared_limit(
     _ai_global_limit,
     scope="ai-global",
     key_func=lambda request: "ai-global",
-    error_message="AI features are busy right now. Try again in a minute — you weren't charged.",
+    error_message="AI features are busy right now. Try again in a minute - you weren't charged.",
 )

@@ -272,7 +272,7 @@ export async function appendMiscPoints(points: MiscPoint[]): Promise<CareerProfi
   const next = [...current.miscellaneous, ...points];
   if (next.length > MAX_MISC_POINTS) {
     throw new Error(
-      `Your profile keeps at most ${MAX_MISC_POINTS} points — remove some from Miscellaneous on your profile first.`,
+      `Your profile keeps at most ${MAX_MISC_POINTS} points - remove some from Miscellaneous on your profile first.`,
     );
   }
   return setMiscPoints(next);

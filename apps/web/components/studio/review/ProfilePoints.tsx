@@ -37,7 +37,7 @@ export function ProfilePoints({
   const options = destinationOptions(content);
 
   return (
-    <Group title="From your profile" hint="Things you saved about yourself — add the ones that fit this job">
+    <Group title="From your profile" hint="Things you saved about yourself - add the ones that fit this job">
       {points.map((point) => {
         const dest = destinations[point.id] ?? defaultDestination(point, content);
         const on = decisions[`misc:${point.id}`] === "accept" && dest !== "";

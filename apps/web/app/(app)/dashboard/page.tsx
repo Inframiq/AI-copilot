@@ -230,7 +230,7 @@ export default function DashboardPage() {
     {
       label: "Profile Health",
       tooltip: "How complete My Profile is: contact details, headline, summary, jobs with dates and points, education and skills. Résumés don't change it; the Profile's Save does. A fuller profile means better tailored resumes.",
-      value: hasProfile ? `${profileScore}%` : "—",
+      value: hasProfile ? `${profileScore}%` : "-",
       badge: hasProfile ? profileLabel : "Complete profile",
       icon: Heartbeat,
       barWidth: hasProfile ? `${profileScore}%` : null,
@@ -257,7 +257,7 @@ export default function DashboardPage() {
     {
       label: "Tailored Resumes",
       tooltip: "How many resume versions you've tailored to a specific job description in Resume Builder.",
-      value: tailoredCount > 0 ? String(tailoredCount) : "—",
+      value: tailoredCount > 0 ? String(tailoredCount) : "-",
       badge: tailoredCount > 0 ? "Versions saved" : "Tailor to a JD",
       icon: FileDashed,
       barWidth: null,
@@ -361,7 +361,7 @@ export default function DashboardPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex flex-col gap-md">
           <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
             Quick Actions
-            <InfoTooltip text="The fastest way into the app's three core flows — analyzing a JD, building a resume, or practicing interview questions." />
+            <InfoTooltip text="The fastest way into the app's three core flows - analyzing a JD, building a resume, or practicing interview questions." />
           </h2>
           {createError && (
             <p className="text-body-sm text-error">{createError}</p>
@@ -420,7 +420,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
               Recent Resumes
-              <InfoTooltip text="Your most recently updated resumes — click one to open it in Resume Builder. The percentage is its ATS score, if it's been tailored to a JD." />
+              <InfoTooltip text="Your most recently updated resumes - click one to open it in Resume Builder. The percentage is its ATS score, if it's been tailored to a JD." />
             </h2>
             <button
               onClick={createNewResume}

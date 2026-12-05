@@ -177,7 +177,7 @@ function TryAnotherButton({ onTryAnother, className = "" }: { onTryAnother: () =
       } ${className}`}
     >
       <ArrowsClockwise size={14} />
-      {armed ? "Uses a credit — press again to confirm" : "Try another version"}
+      {armed ? "Uses a credit - press again to confirm" : "Try another version"}
     </button>
   );
 }
@@ -186,7 +186,7 @@ function RunNote({ reusedRun }: { reusedRun: boolean }) {
   return (
     <p className="text-center text-caption text-on-surface-variant">
       {reusedRun
-        ? "Same résumé, job and settings as last time — this is that result, no credit used."
+        ? "Same résumé, job and settings as last time - this is that result, no credit used."
         : "The same résumé and job always return this result."}
     </p>
   );
@@ -279,7 +279,7 @@ function ScoreStatus({ updating, stale, onRetryScore }: Pick<ScoreRailProps, "up
         onClick={onRetryScore}
         className={`flex items-center gap-1 rounded-full bg-error-container px-sm py-0.5 text-caption text-on-error-container ${PRESS} ${FOCUS_RING}`}
       >
-        <WarningCircle size={12} weight="fill" /> Score didn’t update — retry
+        <WarningCircle size={12} weight="fill" /> Score didn’t update - retry
       </button>
     );
   }

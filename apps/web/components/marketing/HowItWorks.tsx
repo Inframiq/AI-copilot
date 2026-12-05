@@ -59,7 +59,7 @@ export function HowItWorks() {
           </div>
         </Step>
         <Step n={3} title="Export and apply" delay={0.2}
-          text="One click to a clean PDF whose text reads in order when software extracts it — saved against the job, so each application keeps its own version.">
+          text="One click to a clean PDF whose text reads in order when software extracts it - saved against the job, so each application keeps its own version.">
           <div className="flex items-end gap-md">
             <div className="flex h-[92px] w-[72px] flex-col gap-1 rounded-md bg-white p-1.5 shadow-[0_6px_16px_-8px_rgba(23,24,29,0.35)]">
               <div className="h-1.5 w-2/3 rounded-full bg-on-surface/40" />

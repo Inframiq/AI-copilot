@@ -53,7 +53,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
           </p>
           <p className="text-body-sm text-on-surface-variant">
             {path === "upgrade"
-              ? `${allowance} every 30 days${free ? `, instead of a one-time ${free.credits}` : ""} — enough for an active job search.`
+              ? `${allowance} every 30 days${free ? `, instead of a one-time ${free.credits}` : ""} - enough for an active job search.`
               : ended
                 ? `Renew to get ${premium ? `${premium.credits} credits` : "your credits"} every 30 days again.`
                 : `${allowance} now, starting a new 30-day period${when ? ` (otherwise they refill on ${when})` : ""}.`}

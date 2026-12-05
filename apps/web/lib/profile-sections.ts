@@ -39,7 +39,7 @@ export const SECTION_INFO: Record<ExtraSection, { label: string; hint: string; p
   objective: {
     item: "objective",
     label: "Objective",
-    hint: "The role you're aiming for — useful for students and career changers.",
+    hint: "The role you're aiming for - useful for students and career changers.",
     placeholder: "Final-year CS student seeking a backend engineering internship…",
   },
   languages: {
@@ -70,7 +70,7 @@ export const SECTION_INFO: Record<ExtraSection, { label: string; hint: string; p
     item: "role",
     label: "Leadership",
     hint: "Clubs, class rep, team lead, event organiser.",
-    placeholder: "President, Coding Club — ran weekly sessions for 60 students",
+    placeholder: "President, Coding Club - ran weekly sessions for 60 students",
   },
   volunteer: {
     item: "role",

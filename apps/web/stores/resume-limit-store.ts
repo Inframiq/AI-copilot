@@ -39,7 +39,7 @@ export const useResumeLimitStore = create<State>(() => ({ info: null, resolve: n
 
 export class ResumeLimitCancelled extends Error {
   constructor() {
-    super("No résumé was added — none was deleted.");
+    super("No résumé was added - none was deleted.");
     this.name = "ResumeLimitCancelled";
   }
 }

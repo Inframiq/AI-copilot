@@ -305,7 +305,7 @@ describe("Studio preview page", () => {
     await renderPage();
     await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
     fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
-    expect(await screen.findByText(/couldn't save it to the job first — offline/i)).toBeTruthy();
+    expect(await screen.findByText(/couldn't save it to the job first - offline/i)).toBeTruthy();
     expect(apiClient.generatePdf).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
   });

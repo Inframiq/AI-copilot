@@ -187,7 +187,7 @@ export function SkillsCard({
             />
           </div>
           <span className="tabular shrink-0 text-caption text-on-surface-variant">
-            {totalSelected} / {MAX_MERGED_SKILLS} on your résumé{atCap && " — full"}
+            {totalSelected} / {MAX_MERGED_SKILLS} on your résumé{atCap && " - full"}
           </span>
         </div>
         {/* The job's skills take the slots first (startingSkillDecisions),
@@ -217,15 +217,15 @@ export function SkillsCard({
                     type="button"
                     role="switch"
                     aria-checked={kept}
-                    aria-label={`Keep ${skill}${matches ? " — matches the job" : ""}`}
+                    aria-label={`Keep ${skill}${matches ? " - matches the job" : ""}`}
                     data-origin="yours"
                     disabled={blocked}
                     title={
                       blocked
-                        ? `All ${MAX_MERGED_SKILLS} skill slots are used — turn one off first`
+                        ? `All ${MAX_MERGED_SKILLS} skill slots are used - turn one off first`
                         : kept
                           ? `${matches ? "Matches the job. " : ""}Tap to leave it off`
-                          : "Left off — tap to keep it"
+                          : "Left off - tap to keep it"
                     }
                     onClick={() => onDecide(`skill_keep:${skill}`, kept ? "reject" : "accept")}
                     className={`flex items-center gap-xs rounded-full border px-sm py-xs text-label-sm ${PRESS} ${FOCUS_RING} ${
@@ -254,7 +254,7 @@ export function SkillsCard({
       {toAdd.length > 0 && (
         <section className="flex flex-col gap-sm">
           <h4 className="text-label-caps text-on-surface-variant">
-            Suggested additions ({toAdd.length}) — biggest gain first
+            Suggested additions ({toAdd.length}) - biggest gain first
           </h4>
           <p className="text-caption text-on-surface-variant">
             Add only what is genuinely true of you. Ones your bullets already evidence are marked.
@@ -283,11 +283,11 @@ export function SkillsCard({
                     disabled={blocked}
                     title={
                       blocked
-                        ? `All ${MAX_MERGED_SKILLS} skill slots are used — turn one off first`
+                        ? `All ${MAX_MERGED_SKILLS} skill slots are used - turn one off first`
                         : !evidenced
                           ? `Only if you have it.${weight ? ` ${weight} importance to this job.` : ""}`
                           : weight
-                            ? `${weight} importance to this job — adding it raises your JD match score`
+                            ? `${weight} importance to this job - adding it raises your JD match score`
                             : "Adding it raises your JD match score"
                     }
                     onClick={() => toggleAdd(c)}

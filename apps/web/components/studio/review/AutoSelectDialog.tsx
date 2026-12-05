@@ -52,7 +52,7 @@ export function AutoSelectDialog({
           descriptionId="auto-select-help"
         >
           Your reworded points go on, except any the fact check flagged. The points below were written by AI and are
-          not in your résumé; the strongest are ticked. Add only work you have actually done — interviews ask about
+          not in your résumé; the strongest are ticked. Add only work you have actually done - interviews ask about
           every line.
         </SheetHeader>
 

@@ -197,7 +197,7 @@ describe("PointsLedger", () => {
   });
 
   it("shows why a point's rewrite failed", () => {
-    setup({ rewriteErrors: { exp0_b1: "Couldn't rewrite this point — Out of credits." } });
+    setup({ rewriteErrors: { exp0_b1: "Couldn't rewrite this point - Out of credits." } });
     expect(screen.getByRole("alert").textContent).toMatch(/out of credits/i);
   });
 
@@ -211,7 +211,7 @@ describe("PointsLedger", () => {
   it("shows on the card what a flagged rewrite needs checked", () => {
     setup({ reverted: [FLAG] });
     expect(screen.getByTestId("fact-check-exp0_b0").textContent).toMatch(
-      /check before you keep this — it adds a number that isn't in your original: 5/i,
+      /check before you keep this - it adds a number that isn't in your original: 5/i,
     );
   });
 

@@ -66,7 +66,7 @@ export function SummaryCard({
       </div>
 
       <p className={`text-body-md leading-relaxed text-on-surface transition-opacity ${busy ? "opacity-50" : ""}`}>
-        {shown || <em className="not-italic opacity-50">— empty —</em>}
+        {shown || <em className="not-italic opacity-50">(empty)</em>}
       </p>
 
       {(flags?.length ?? 0) > 0 && (
@@ -76,7 +76,7 @@ export function SummaryCard({
         >
           <WarningCircle size={14} weight="fill" className="mt-0.5 shrink-0" />
           <span>
-            {usingRewrite ? "Check before you keep this — it" : "The summary for this job is off because it"}{" "}
+            {usingRewrite ? "Check before you keep this - it" : "The summary for this job is off because it"}{" "}
             {flags!.join("; ")}.
           </span>
         </p>
@@ -93,7 +93,7 @@ export function SummaryCard({
           type="button"
           disabled={!!busy}
           onClick={() => onRewrite("rewrite")}
-          title={`Write it again for this job — uses ${WRITE_SUMMARY_CREDITS} credits`}
+          title={`Write it again for this job - uses ${WRITE_SUMMARY_CREDITS} credits`}
           className={`flex items-center gap-xs rounded-xl px-sm py-xs text-label-sm text-on-surface-variant hover:bg-primary/10 hover:text-primary active:bg-primary/20 disabled:opacity-40 ${PRESS} ${FOCUS_RING}`}
         >
           <ArrowsClockwise size={14} className={busy === "rewrite" ? "animate-spin" : ""} />
@@ -103,7 +103,7 @@ export function SummaryCard({
           type="button"
           disabled={!!busy}
           onClick={() => onRewrite("humanize")}
-          title={`Make it sound more natural — uses ${WRITE_SUMMARY_CREDITS} credits`}
+          title={`Make it sound more natural - uses ${WRITE_SUMMARY_CREDITS} credits`}
           className={`flex items-center gap-xs rounded-xl px-sm py-xs text-label-sm text-on-surface-variant hover:bg-tertiary/10 hover:text-tertiary active:bg-tertiary/20 disabled:opacity-40 ${PRESS} ${FOCUS_RING}`}
         >
           <Sparkle size={14} className={busy === "humanize" ? "animate-pulse" : ""} />
@@ -131,7 +131,7 @@ export function SummaryCard({
         <button
           type="submit"
           disabled={!!busy || !prompt.trim()}
-          aria-label={`Apply custom rewrite — uses ${WRITE_SUMMARY_CREDITS} credits`}
+          aria-label={`Apply custom rewrite - uses ${WRITE_SUMMARY_CREDITS} credits`}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary active:brightness-90 disabled:bg-surface-container disabled:text-on-surface-variant ${PRESS} ${FOCUS_RING}`}
         >
           {busy === "custom" ? (

@@ -1352,7 +1352,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       }
 
       if (session.status === "failed") {
-        set({ error: "Tailoring failed — please try again.", isLoading: false });
+        set({ error: "Tailoring failed - please try again.", isLoading: false });
         return;
       }
 

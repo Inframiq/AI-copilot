@@ -8,7 +8,7 @@ import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 
 export const metadata: Metadata = {
-  title: "AI Resume Builder — Tailor Your Resume to Any Job Description",
+  title: "AI Resume Builder - Tailor Your Resume to Any Job Description",
   description:
     "AI resume builder and resume tailoring tool with a free plan. Paste a job description and KripaX rewrites your resume in its language, shows how well you match its keywords, and generates interview questions for your skill gaps.",
   alternates: { canonical: "/" },

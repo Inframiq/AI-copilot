@@ -69,7 +69,7 @@ export function WordingChecks({
             Repeated wording
           </h3>
           <p className="text-body-sm text-on-surface-variant">
-            Used in three or more bullets. Vary a few to read stronger — edit a point above, or
+            Used in three or more bullets. Vary a few to read stronger - edit a point above, or
             switch off a rewrite that adds the repeat.
           </p>
           <ul className="flex flex-wrap gap-xs">

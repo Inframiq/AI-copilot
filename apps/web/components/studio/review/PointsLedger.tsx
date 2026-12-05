@@ -300,7 +300,7 @@ export function PointsLedger({
       <div className="flex flex-col gap-md">
         <div className="rounded-3xl border border-dashed border-outline-variant/50 p-xl text-center">
           <p className="text-body-md text-on-surface-variant">
-            No bullets were rewritten. That is not a verdict on fit — the score says how
+            No bullets were rewritten. That is not a verdict on fit - the score says how
             well you match; the skills below are how to raise it.
           </p>
         </div>
@@ -441,7 +441,7 @@ export function PointsLedger({
       )}
 
       {show("reworded") && reworded.length + renames.length > 0 && (
-        <Group title="Reworded from your résumé" hint="Same facts, new words — safe to accept">
+        <Group title="Reworded from your résumé" hint="Same facts, new words - safe to accept">
           {renames.map((fix) => (
             <HeadlineRenameCard
               key={fix.id}
@@ -461,7 +461,7 @@ export function PointsLedger({
       {show("adds_terms") && addsTerms.length > 0 && (
         <Group
           title="Adds a job-description term"
-          hint="Your work, plus a term your résumé never uses — turn on only if it is true"
+          hint="Your work, plus a term your résumé never uses - turn on only if it is true"
         >
           {addsTerms.map(({ change, newTerms }) => cardFor(change, "adds_terms", newTerms))}
         </Group>
@@ -470,7 +470,7 @@ export function PointsLedger({
       {show("ai") && sortedAi.length > 0 && (
         <div ref={aiGroupRef} className="scroll-mt-lg">
         <Group
-          title="Written by AI — not in your résumé"
+          title="Written by AI - not in your résumé"
           hint="Add only what you have actually done; you will be asked about it"
         >
           {sortedAi.map((fix) => (
@@ -508,7 +508,7 @@ export function PointsLedger({
       )}
 
       {show("unchanged") && unchanged.length > 0 && (
-        <Group title="Not changed" hint="Kept exactly as you wrote them — nothing to decide">
+        <Group title="Not changed" hint="Kept exactly as you wrote them - nothing to decide">
           {unchanged.map((b) => (
             <UnchangedCard key={b.key} bullet={b} onEdit={(t) => onEdit(b, t)} />
           ))}
@@ -721,7 +721,7 @@ export function CardHeader({
           // job that the original had.
           <span
             data-testid="lowers-score"
-            title="Keeping this lowers your score — it drops a keyword from the job that your original had."
+            title="Keeping this lowers your score - it drops a keyword from the job that your original had."
             className="rounded-full bg-error/10 px-sm py-0.5 text-caption font-semibold text-error"
           >
             Lowers score
@@ -887,7 +887,7 @@ function ChangeCard({
         >
           <WarningCircle size={14} weight="fill" className="mt-0.5 shrink-0" />
           <span>
-            Check before you keep this — it {flags!.join("; ")}. Only switch it on if that&apos;s true.
+            Check before you keep this - it {flags!.join("; ")}. Only switch it on if that&apos;s true.
           </span>
         </p>
       )}
@@ -913,11 +913,11 @@ function ChangeCard({
         >
           <PencilSimple size={12} /> Edit
         </CardAction>
-        <CardAction onClick={() => onRewrite("rewrite")} disabled={!!busy} title="Rewrite this point again — uses a credit">
+        <CardAction onClick={() => onRewrite("rewrite")} disabled={!!busy} title="Rewrite this point again - uses a credit">
           <ArrowsClockwise size={12} className={busy === "rewrite" ? "animate-spin" : ""} />
           {busy === "rewrite" ? "Rewriting…" : "Rewrite"}
         </CardAction>
-        <CardAction onClick={() => onRewrite("humanize")} disabled={!!busy} title="Make it sound more natural — uses a credit">
+        <CardAction onClick={() => onRewrite("humanize")} disabled={!!busy} title="Make it sound more natural - uses a credit">
           <Sparkle size={12} className={busy === "humanize" ? "animate-pulse" : ""} />
           {busy === "humanize" ? "Humanizing…" : "Humanize"}
         </CardAction>
@@ -1096,7 +1096,7 @@ function AiCard({
           className="flex items-start gap-xs rounded-xl bg-tertiary-container/60 px-sm py-xs text-caption text-on-tertiary-container"
         >
           <WarningCircle size={14} weight="fill" className="mt-0.5 shrink-0" />
-          <span>Check before you keep this — it {flags!.join("; ")}.</span>
+          <span>Check before you keep this - it {flags!.join("; ")}.</span>
         </p>
       )}
       {error && (

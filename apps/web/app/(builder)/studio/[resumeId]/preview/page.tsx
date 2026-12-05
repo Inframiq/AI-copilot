@@ -202,7 +202,7 @@ export default function StudioPreviewPage({
     const name = useResumeStore.getState().content?.contact?.name?.trim();
     const title = [name ? `${name}'s Resume` : "Tailored Resume", jd?.title]
       .filter(Boolean)
-      .join(" — ")
+      .join(" - ")
       .slice(0, 255);
     const savedId = await useResumeStore.getState().saveDraftToJd(title);
     queryClient.invalidateQueries({ queryKey: ["jds"] });
@@ -407,7 +407,7 @@ export default function StudioPreviewPage({
         } catch (err) {
           if (isResumeLimitCancelled(err)) throw err;
           throw new Error(
-            `couldn't save it to the job first — ${err instanceof Error ? err.message : "please try again"}`,
+            `couldn't save it to the job first - ${err instanceof Error ? err.message : "please try again"}`,
           );
         }
       } else if (s.isDirty) {
@@ -592,7 +592,7 @@ export default function StudioPreviewPage({
           className="flex shrink-0 items-center gap-xs border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
         >
           Unsaved tailored draft{jd?.title ? ` for ${jd.title}` : ""}. Your master résumé is not
-          changed — Save to JD keeps this version with the job.
+          changed - Save to JD keeps this version with the job.
         </p>
       )}
       {/* The autosave's refusals too: they used to show only in the

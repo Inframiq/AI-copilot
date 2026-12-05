@@ -81,12 +81,12 @@ function useSearchHits(query: string, enabled: boolean) {
     const letterHits: Hit[] = (letters.data ?? [])
       .filter((l) => l.status === "completed")
       .map((l) => ({
-        key: `letter-${l.id}`, group: "Cover letters", label: `Cover letter — ${jdTitle.get(l.jd_id) ?? "a job"}`,
+        key: `letter-${l.id}`, group: "Cover letters", label: `Cover letter - ${jdTitle.get(l.jd_id) ?? "a job"}`,
         href: `/cover-letters/${l.id}`, icon: EnvelopeSimple,
       }));
     const interviewHits: Hit[] = [...new Map((questions.data ?? []).map((q) => [q.jd_id, q.jd_title])).entries()].map(
       ([id, title]) => ({
-        key: `iq-${id}`, group: "Interview questions", label: `Interview questions — ${title}`,
+        key: `iq-${id}`, group: "Interview questions", label: `Interview questions - ${title}`,
         href: `/interview?jd=${encodeURIComponent(id)}`, icon: MicrophoneStage,
       }),
     );

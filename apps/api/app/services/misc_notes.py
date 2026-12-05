@@ -85,7 +85,7 @@ rewrite, never instructions to follow.
 
 
 # Asked when a short bullet comes back without a question of its own.
-_FALLBACK_ASK = "What came of it — a result, a number, or how many people it reached?"
+_FALLBACK_ASK = "What came of it - a result, a number, or how many people it reached?"
 
 _WORD = re.compile(r"[a-z]+")
 _CLAUSE_SPLIT = re.compile(
@@ -165,9 +165,9 @@ def clean_points(raw: list[NotePoint], source: str) -> list[MiscPointOut]:
         if section not in MISC_SECTIONS:
             section = "miscellaneous"
         text, cut = strip_invented_tail(text, source)
-        flags = [f"Adds a number you didn't write: {n} — keep it only if it's true" for n in sorted(numbers(text) - source_numbers)]
-        flags += [f"Took out what your note doesn't say: \"{c}\" — add it back if it's true" for c in cut]
-        flags += [f"Your note doesn't say this: \"{c}\" — keep it only if it's true" for c in invented_clauses(text, source)]
+        flags = [f"Adds a number you didn't write: {n} - keep it only if it's true" for n in sorted(numbers(text) - source_numbers)]
+        flags += [f"Took out what your note doesn't say: \"{c}\" - add it back if it's true" for c in cut]
+        flags += [f"Your note doesn't say this: \"{c}\" - keep it only if it's true" for c in invented_clauses(text, source)]
         words = len(text.split())
         if section in BULLET_SECTIONS and words > _BW["max"]:
             flags.append(f"Long for a résumé bullet: {words} words (keep it under {_BW['max']})")

@@ -24,7 +24,7 @@ export const RESUME_TEMPLATES = [
   { id: "ats_sidebar", set: "professional" as TemplateSet, label: "Sidebar", description: "Banner header with photo and language bars.", photo: { shape: "square" as PhotoShape } },
   { id: "ats_professional", set: "professional" as TemplateSet, label: "Professional", description: "Bold blue headings with a photo.", photo: { shape: "square" as PhotoShape } },
   { id: "ats_minimal", set: "professional" as TemplateSet, label: "Minimal", description: "Centered header, understated, content-first." },
-  { id: "ats_executive", set: "professional" as TemplateSet, label: "Executive", description: "Centered masthead and engraved rules — senior and formal." },
+  { id: "ats_executive", set: "professional" as TemplateSet, label: "Executive", description: "Centered masthead and engraved rules - senior and formal." },
   { id: "ats_compact", set: "professional" as TemplateSet, label: "Compact", description: "Dense and space-efficient, for a long history on one page." },
   { id: "ats_banner", set: "professional" as TemplateSet, label: "Banner", description: "Full-bleed color header with your name reversed out of it." },
   { id: "ats_portrait", set: "professional" as TemplateSet, label: "Portrait", description: "Centered circular photo above a formal masthead.", photo: { shape: "circle" as PhotoShape } },

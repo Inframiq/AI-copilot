@@ -223,7 +223,7 @@ export default function InterviewIndexPage() {
   // read as one — skip those.
   const unique = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter((x) => x && x.length <= 32))];
   const overlapSkills = unique(
-    scopedQuestions.filter((q) => q.source === "overlap").map((q) => q.basis.split(" — ")[0]),
+    scopedQuestions.filter((q) => q.source === "overlap").map((q) => q.basis.split(" - ")[0]),
   );
   const gapQs = scopedQuestions.filter((q) => q.source === "gap");
   const gapSkills = unique([
@@ -290,7 +290,7 @@ export default function InterviewIndexPage() {
         show={connectionError}
         onRetry={retryAll}
         isRetrying={isRetrying}
-        message="Can't reach the server — your generated interview questions aren't loading. Your data is safe."
+        message="Can't reach the server - your generated interview questions aren't loading. Your data is safe."
       />
 
       <header className="pt-xs sm:pt-0">
@@ -303,7 +303,7 @@ export default function InterviewIndexPage() {
       {preparing.length > 0 && (
         <Notice tone="working">
           Preparing interview questions
-          {preparing.length === 1 && preparing[0] ? ` for ${preparing[0]}` : ""} — they&apos;ll appear here in a
+          {preparing.length === 1 && preparing[0] ? ` for ${preparing[0]}` : ""} - they&apos;ll appear here in a
           moment.
         </Notice>
       )}
@@ -549,7 +549,7 @@ function FocusChips({ strengths, focus, compact = false }: { strengths: string[]
         <div>
           <h3 className="flex items-center gap-xs font-label-caps text-label-caps uppercase text-tertiary">
             Gaps to prepare
-            <InfoTooltip text="Skills this job wants that your résumé doesn't show yet — practice their questions first." />
+            <InfoTooltip text="Skills this job wants that your résumé doesn't show yet - practice their questions first." />
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {focus.map((t) => (
@@ -562,7 +562,7 @@ function FocusChips({ strengths, focus, compact = false }: { strengths: string[]
         <div>
           <h3 className="flex items-center gap-xs font-label-caps text-label-caps uppercase text-on-surface-variant">
             Strengths
-            <InfoTooltip text="Skills your résumé already shows for this job — the ones its deep-dive questions build on." />
+            <InfoTooltip text="Skills your résumé already shows for this job - the ones its deep-dive questions build on." />
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {strengths.map((t) => (
@@ -730,7 +730,7 @@ function JobPanel({
           >
             {options.map((o) => (
               <option key={o.jd_id} value={o.jd_id}>
-                {o.jd_title} — {o.total} question{o.total !== 1 ? "s" : ""}
+                {o.jd_title} - {o.total} question{o.total !== 1 ? "s" : ""}
               </option>
             ))}
           </select>
@@ -785,7 +785,7 @@ function JobPanel({
         </div>
       ) : regenerating ? (
         <p role="status" className="text-caption text-on-surface-variant">
-          Writing a new set — these questions stay until it&apos;s ready.
+          Writing a new set - these questions stay until it&apos;s ready.
         </p>
       ) : (
         <>

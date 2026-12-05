@@ -55,11 +55,11 @@ export default function RefundPolicyPage() {
             <h2 className="text-headline-md text-on-surface font-semibold">2. What you pay for</h2>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">Free plan</strong> — no charge. It comes with a one-time
+                <strong className="text-on-surface">Free plan</strong> - no charge. It comes with a one-time
                 allowance of credits, so there is nothing to refund.
               </li>
               <li>
-                <strong className="text-on-surface">Premium plan</strong> — a subscription billed in advance
+                <strong className="text-on-surface">Premium plan</strong> - a subscription billed in advance
                 for each 30-day period at the price shown at checkout. Each period comes with a fresh allowance
                 of credits. Credits you don&apos;t use expire at the end of the period and do not carry over.
                 Credits have no cash value.
@@ -102,19 +102,19 @@ export default function RefundPolicyPage() {
             </p>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">Duplicate charge</strong> — you were charged more than
+                <strong className="text-on-surface">Duplicate charge</strong> - you were charged more than
                 once for the same period.
               </li>
               <li>
-                <strong className="text-on-surface">Charge after cancelling</strong> — you were charged for a
+                <strong className="text-on-surface">Charge after cancelling</strong> - you were charged for a
                 new period after your cancellation took effect.
               </li>
               <li>
-                <strong className="text-on-surface">Billing error</strong> — you were charged a different
+                <strong className="text-on-surface">Billing error</strong> - you were charged a different
                 amount from the one shown at checkout, or charged for a plan you did not choose.
               </li>
               <li>
-                <strong className="text-on-surface">Unauthorised charge</strong> — someone used your payment
+                <strong className="text-on-surface">Unauthorised charge</strong> - someone used your payment
                 method without your permission. Please also tell your bank or card issuer.
               </li>
             </ul>
@@ -123,11 +123,11 @@ export default function RefundPolicyPage() {
             </p>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">We could not provide the Service</strong> — paid features
+                <strong className="text-on-surface">We could not provide the Service</strong> - paid features
                 were unavailable because of a fault on our side for a substantial part of your period.
               </li>
               <li>
-                <strong className="text-on-surface">We closed your account or ended the plan</strong> — for
+                <strong className="text-on-surface">We closed your account or ended the plan</strong> - for
                 any reason other than your breach of the Terms of Service, as Section 6 of the Terms sets out.
               </li>
             </ul>

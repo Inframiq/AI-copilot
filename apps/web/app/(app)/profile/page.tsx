@@ -768,7 +768,7 @@ export default function ProfilePage() {
             My Profile
           </h1>
           <p className="hidden sm:block text-body-md text-on-surface-variant max-w-2xl leading-relaxed">
-            Source of truth for your career — used by JD Analyzer and Resume Builder.
+            Source of truth for your career - used by JD Analyzer and Resume Builder.
           </p>
         </div>
         <SkeletonCard lines={2} />
@@ -815,7 +815,7 @@ export default function ProfilePage() {
                     exclude={skills}
                     aria-label="Add a skill" aria-describedby={skillNote ? "profile-skill-note" : undefined}
                     onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addSkill(); } }}
-                    placeholder="Add a skill — e.g. React, AWS, Figma…"
+                    placeholder="Add a skill - e.g. React, AWS, Figma…"
                     className={iconInputCls} />
                 </div>
                 <button type="button" onClick={() => addSkill()} disabled={!skillDraft.trim()}
@@ -932,7 +932,7 @@ export default function ProfilePage() {
                               </p>
                             </>
                           ) : (
-                            <span className="text-caption text-on-surface-variant">#{idx + 1} — new entry</span>
+                            <span className="text-caption text-on-surface-variant">#{idx + 1} - new entry</span>
                           )}
                         </div>
                         <div className="flex items-center gap-0.5 sm:gap-xs ml-auto shrink-0">
@@ -1095,7 +1095,7 @@ export default function ProfilePage() {
                           </div>
                           <h3 className="text-label-md text-on-surface font-bold mb-xs truncate">{proj.name || `Untitled Project #${idx + 1}`}</h3>
                           <p className="text-caption text-on-surface-variant line-clamp-2 flex-1">
-                            {resumePoints(proj.description).join(" · ") || proj.techStack || "No description yet — click to edit"}
+                            {resumePoints(proj.description).join(" · ") || proj.techStack || "No description yet - click to edit"}
                           </p>
                           {safeHref(proj.liveLink || proj.link) && (
                             <a href={safeHref(proj.liveLink || proj.link)!} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
@@ -1351,7 +1351,7 @@ export default function ProfilePage() {
           My Profile
         </h1>
         <p className="hidden sm:block text-body-md text-on-surface-variant max-w-2xl leading-relaxed">
-          Source of truth for your career — used by JD Analyzer and Resume Builder.
+          Source of truth for your career - used by JD Analyzer and Resume Builder.
         </p>
       </div>
 
@@ -1371,7 +1371,7 @@ export default function ProfilePage() {
       <section className={cardCls}>
         <SectionHeader
           title="Resume"
-          info="This is your master copy — uploading or re-parsing fills in the profile fields below for you to review, but doesn't touch resumes you've built or tailored in Resume Builder."
+          info="This is your master copy - uploading or re-parsing fills in the profile fields below for you to review, but doesn't touch resumes you've built or tailored in Resume Builder."
         />
         <input ref={fileRef} type="file" accept=".pdf" className="hidden"
           onChange={e => { const f = e.target.files?.[0]; if (f) acceptFile(f); }} />
@@ -1382,7 +1382,7 @@ export default function ProfilePage() {
             <div>
               <p className="text-label-md text-on-surface font-semibold">Your uploaded resume was deleted</p>
               <p className="text-caption text-on-surface-variant mt-xs">
-                The resume file linked to your profile no longer exists — it was likely removed from Resume Builder.
+                The resume file linked to your profile no longer exists - it was likely removed from Resume Builder.
                 Your profile details below are unaffected; upload a new resume to link one again.
               </p>
             </div>

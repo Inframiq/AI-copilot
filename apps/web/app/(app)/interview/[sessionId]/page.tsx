@@ -174,7 +174,7 @@ export default function InterviewPage({
           <aside className="hidden sm:block w-48 lg:w-64 flex-shrink-0">
             <p className="text-label-md text-on-surface-variant uppercase tracking-wider mb-md flex items-center gap-sm">
               Topics
-              <InfoTooltip text="This job's questions, grouped by topic — pick one to jump straight to it." />
+              <InfoTooltip text="This job's questions, grouped by topic - pick one to jump straight to it." />
             </p>
             <TopicList
               questions={questions}

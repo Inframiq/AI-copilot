@@ -41,7 +41,7 @@ export default function PrivacyPolicyPage() {
             is a self-service tool: you use it to build and improve your own resume, and there is no
             employer-, recruiter-, or agency-facing product that screens, ranks, or scores you for a third
             party. This Privacy Policy explains what personal data we collect, why, how it is used, where it
-            is stored, who we share it with, and the rights you have over it — wherever in the world you are
+            is stored, who we share it with, and the rights you have over it - wherever in the world you are
             using the Service from. It also serves as our Notice at Collection for California residents (see
             Section 10). By creating an account or otherwise using the Service, you acknowledge that you have
             read and understood this Policy.
@@ -64,16 +64,16 @@ export default function PrivacyPolicyPage() {
             <p className="text-body-md text-on-surface-variant">This is a complete inventory of the personal data the Service collects or generates about you:</p>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">Account data</strong> — your name, email address, profile
+                <strong className="text-on-surface">Account data</strong> - your name, email address, profile
                 picture, and a unique account identifier, obtained from Google when you sign in with Google
                 OAuth. Google Sign-In is the only way to create or access an account on the Service; we do
                 not collect or store passwords.
               </li>
               <li>
-                <strong className="text-on-surface">Resume and profile content</strong> — work history,
+                <strong className="text-on-surface">Resume and profile content</strong> - work history,
                 education, skills, contact details, and any resume file or text you upload, type, or generate
                 within the Service. Resumes commonly contain your address, phone number, and photo if you
-                choose to include them — these are optional and provided entirely at your discretion; we do
+                choose to include them - these are optional and provided entirely at your discretion; we do
                 not require or request sensitive personal data (such as health, religious, or biometric
                 information) and ask that you avoid including it in resume content unless it is something you
                 specifically intend to share as part of your own document.
@@ -83,35 +83,35 @@ export default function PrivacyPolicyPage() {
                 ATS scoring, or tailoring.
               </li>
               <li>
-                <strong className="text-on-surface">AI prompts, outputs, and generation history</strong> — the
+                <strong className="text-on-surface">AI prompts, outputs, and generation history</strong> - the
                 text sent to an AI provider for a given feature and the content it returns (tailored resume
                 text, cover letters, interview questions, ATS scores), which we store so you can view and
                 reuse your past results within the Service.
               </li>
               <li>
-                <strong className="text-on-surface">Plan and credit data</strong> — your subscription tier
+                <strong className="text-on-surface">Plan and credit data</strong> - your subscription tier
                 and remaining credit balance. If and when paid plans involve a card payment, the payment
                 itself is collected and processed directly by a PCI-compliant third-party payment processor;
                 we store a transaction reference and the plan/amount, not your full card number.
               </li>
               <li>
-                <strong className="text-on-surface">Support communications</strong> — anything you send us at{" "}
+                <strong className="text-on-surface">Support communications</strong> - anything you send us at{" "}
                 {CONTACT_EMAIL} or through an in-app feedback form, including your email address and the
                 content of your message.
               </li>
               <li>
-                <strong className="text-on-surface">Usage and device data</strong> — IP address, browser
+                <strong className="text-on-surface">Usage and device data</strong> - IP address, browser
                 type, device identifiers, pages visited, timestamps, and error/diagnostic logs, collected
                 automatically to operate, secure, and troubleshoot the Service. Authentication events (sign-in
                 and sign-out) are logged for security purposes for a limited period as described in Section 8.
               </li>
               <li>
-                <strong className="text-on-surface">Cookies and local storage</strong> — see Section 7.
+                <strong className="text-on-surface">Cookies and local storage</strong> - see Section 7.
               </li>
             </ul>
             <p className="text-body-md text-on-surface-variant">
               Nearly all of this data comes directly from you or is generated by your use of the Service.
-              The one exception is Account data, which we receive from Google when you sign in — we do not
+              The one exception is Account data, which we receive from Google when you sign in - we do not
               obtain personal data about you from any other third-party source, data broker, or public
               scraping.
             </p>
@@ -125,17 +125,17 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">Providing the Service you asked for</strong> — creating
+                <strong className="text-on-surface">Providing the Service you asked for</strong> - creating
                 and authenticating your account, generating and tailoring resume content, computing ATS
                 scores, generating cover letters and interview questions, and storing your generation
                 history so you can access it later. <em>Legal basis: performance of a contract with you</em> (our Terms of Service).
               </li>
               <li>
-                <strong className="text-on-surface">Payments and subscriptions</strong> — processing payments,
+                <strong className="text-on-surface">Payments and subscriptions</strong> - processing payments,
                 managing your plan, and tracking credit usage. <em>Legal basis: performance of a contract</em>, and compliance with tax/accounting obligations.
               </li>
               <li>
-                <strong className="text-on-surface">Fraud prevention and security</strong> — detecting abuse
+                <strong className="text-on-surface">Fraud prevention and security</strong> - detecting abuse
                 (e.g. credential stuffing, credit-limit circumvention) and maintaining authentication logs. <em>Legal basis: our legitimate interest</em> in keeping the Service and its users safe from fraud and
                 abuse. We have weighed this against your privacy interest by limiting this processing to
                 security-relevant metadata (Section 8), not resume or job-description content, and you may
@@ -143,20 +143,20 @@ export default function PrivacyPolicyPage() {
                 against our ability to keep the Service secure.
               </li>
               <li>
-                <strong className="text-on-surface">Essential account, billing, and security notices</strong> —
+                <strong className="text-on-surface">Essential account, billing, and security notices</strong> -
                 messages you need to receive to use the Service (e.g. sign-in alerts, payment receipts,
-                policy changes). <em>Legal basis: performance of a contract</em> — these are not optional and
+                policy changes). <em>Legal basis: performance of a contract</em> - these are not optional and
                 are not marketing, so there is no separate opt-out for them short of closing your account.
               </li>
               <li>
-                <strong className="text-on-surface">Optional product updates or marketing</strong> — sent only
+                <strong className="text-on-surface">Optional product updates or marketing</strong> - sent only
                 if you opt in. <em>Legal basis: consent.</em> You can withdraw consent at any time via the
                 unsubscribe link in any such message or by emailing{" "}
                 {CONTACT_EMAIL}; withdrawing stops future messages but does not affect the lawfulness of
                 anything already sent while consent was in effect.
               </li>
               <li>
-                <strong className="text-on-surface">Legal compliance and enforcement</strong> — retaining
+                <strong className="text-on-surface">Legal compliance and enforcement</strong> - retaining
                 payment/tax records (Section 8), responding to lawful requests from courts or regulators, and
                 enforcing our{" "}
                 <Link href="/terms" className="text-primary hover:underline">Terms of Service</Link>{" "}
@@ -174,15 +174,15 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">4. Automated processing and AI-generated content</h2>
             <p className="text-body-md text-on-surface-variant">
-              KripaX uses AI to generate suggestions — tailored resume text, cover letters, ATS
+              KripaX uses AI to generate suggestions - tailored resume text, cover letters, ATS
               compatibility scores, and interview questions. This processing is <strong className="text-on-surface">advisory only</strong>: it acts on your own resume, at your own request, and you decide whether to use,
               edit, or discard any output. No employer, recruiter, or other third party uses KripaX to
-              screen, rank, or evaluate you — there is no feature through which anyone other than you receives
+              screen, rank, or evaluate you - there is no feature through which anyone other than you receives
               or acts on this output. An ATS compatibility score is an estimate intended to help you improve
               your resume; it does not guarantee acceptance by any real applicant tracking system, which we do
               not control. We describe this so you can assess for yourself, or with your own advisor, how
               automated-decision-making rules under GDPR, the DPDP Act, or other applicable law apply to your
-              specific situation — we do not make that determination for you in this Policy.
+              specific situation - we do not make that determination for you in this Policy.
             </p>
           </section>
 
@@ -195,7 +195,7 @@ export default function PrivacyPolicyPage() {
               response. Only the text relevant to the feature you triggered is sent (for example, a
               bullet-rewrite sends the bullet and job context, not your entire account); we do not send your
               Google account credentials, email, or payment data to OpenAI. We may add or switch to a
-              different or additional AI provider (such as Google Gemini) in the future — if we do, we will
+              different or additional AI provider (such as Google Gemini) in the future - if we do, we will
               update this section and our{" "}
               <Link href="/terms" className="text-primary hover:underline">Terms of Service</Link> before the
               change takes effect, and, where it materially changes how your data is used, notify you as
@@ -207,7 +207,7 @@ export default function PrivacyPolicyPage() {
               have not independently negotiated a separate data-processing agreement with OpenAI beyond its
               standard API terms. We send every request with OpenAI&apos;s response storage turned off, so
               OpenAI does not keep prompts and outputs for later retrieval. It may still retain them for a
-              limited period for abuse and safety monitoring under its own policies — we do not control that
+              limited period for abuse and safety monitoring under its own policies - we do not control that
               retention and encourage you to review OpenAI&apos;s own privacy and API data-usage terms
               directly.
             </p>
@@ -225,7 +225,7 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">6. Our role: controller or processor</h2>
             <p className="text-body-md text-on-surface-variant">
-              For the personal data described in this Policy — your account, resume, and usage data — we act
+              For the personal data described in this Policy - your account, resume, and usage data - we act
               as the <strong className="text-on-surface">data controller</strong> (or &quot;data
               fiduciary&quot; under Indian law): we decide why and how that data is processed. We are not
               acting as a processor on behalf of any employer, recruiter, or other organization, because no
@@ -272,7 +272,7 @@ export default function PrivacyPolicyPage() {
               transit (TLS) and at rest. Access to production data is restricted to authorized personnel on a
               need-to-know basis, gated by account-level access controls; we do not currently operate a
               dedicated 24/7 security-monitoring team or hold a third-party security certification (e.g.
-              SOC 2, ISO 27001) — if you require that level of assurance before use, contact us before
+              SOC 2, ISO 27001) - if you require that level of assurance before use, contact us before
               relying on the Service for sensitive data.
             </p>
             <p className="text-body-md text-on-surface-variant"><strong className="text-on-surface">Retention periods:</strong></p>
@@ -297,7 +297,7 @@ export default function PrivacyPolicyPage() {
               When you delete your account, we remove your resumes, profile, job descriptions, generated
               content, and account identifiers from our active production database immediately, and this
               action cannot be undone from your side. &quot;Immediately&quot; means removal from the live
-              database that powers the Service — it does not mean your data is instantaneously erased from
+              database that powers the Service - it does not mean your data is instantaneously erased from
               every layer of infrastructure: residual copies may persist in encrypted backups until they age
               out (up to 90 days), and copies already sent to an AI provider before your deletion request are
               subject to that provider&apos;s own retention window (Section 5), which we do not control.
@@ -316,13 +316,13 @@ export default function PrivacyPolicyPage() {
               <Link href="/data-deletion" className="text-primary hover:underline">Delete your data</Link> page. Depending on where you live, you may also have the following
               rights, which you can exercise by contacting{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>{" "}
-              — please tell us which right you are exercising and the email address on your account; we will
+              - please tell us which right you are exercising and the email address on your account; we will
               verify your identity via your authenticated Google account before acting on the request, and
               will let you know if we need more information or if an exception applies:
             </p>
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
-                <strong className="text-on-surface">European Economic Area, UK, and Switzerland (GDPR/UK GDPR)</strong> —
+                <strong className="text-on-surface">European Economic Area, UK, and Switzerland (GDPR/UK GDPR)</strong> -
                 access, rectification, erasure, restriction, and objection to processing; data portability;
                 withdrawal of consent at any time where processing is based on consent; and the right to
                 lodge a complaint with your local data protection supervisory authority. We aim to respond
@@ -330,7 +330,7 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong className="text-on-surface">California and other U.S. states (CCPA/CPRA and similar
-                state laws)</strong> — the right to know what personal information we collect and how it is
+                state laws)</strong> - the right to know what personal information we collect and how it is
                 used (see Section 2 for categories, Section 8 for retention); the right to request deletion;
                 the right to correct inaccurate information; and the right to opt out of the &quot;sale&quot;
                 or &quot;sharing&quot; of personal information. We do not sell or share personal information
@@ -339,13 +339,13 @@ export default function PrivacyPolicyPage() {
                 within 45 days, extendable once by a further 45 days.
               </li>
               <li>
-                <strong className="text-on-surface">India (Digital Personal Data Protection Act, 2023)</strong> —
+                <strong className="text-on-surface">India (Digital Personal Data Protection Act, 2023)</strong> -
                 the right to a summary of your personal data and processing activities, the right to
                 correction, updating, and erasure, and the right to grievance redressal, including contacting
                 our grievance contact (Section 13).
               </li>
               <li>
-                <strong className="text-on-surface">All other jurisdictions</strong> — we extend the same
+                <strong className="text-on-surface">All other jurisdictions</strong> - we extend the same
                 core rights (access, correction, deletion, and objection) to all users of the Service
                 regardless of location, to the extent technically and legally feasible, and will aim to
                 respond within 30 days.
@@ -356,11 +356,11 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">10. Age requirement and children&apos;s privacy</h2>
             <p className="text-body-md text-on-surface-variant">
-              The Service is intended solely for users who are at least 18 years old, worldwide — including
+              The Service is intended solely for users who are at least 18 years old, worldwide - including
               in India, where the Digital Personal Data Protection Act, 2023 defines a &quot;child&quot; as
               anyone under 18. We do not offer a parental-consent mechanism, so if you are under 18 you are
               not permitted to create an account or use the Service. Account creation relies on your Google
-              account&apos;s own age standing — we do not perform independent, separate age verification
+              account&apos;s own age standing - we do not perform independent, separate age verification
               beyond that. If we learn that we have collected personal data from someone under 18, we will
               delete the associated account and data promptly. If you believe this has happened, contact us
               at <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.

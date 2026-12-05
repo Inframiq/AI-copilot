@@ -332,7 +332,7 @@ async def generate_jd_prep_questions(
     if saved is None or session is None:
         raise HTTPException(
             status_code=409,
-            detail="Tailor your résumé to this job and save it to the JD first — that is what interview questions are made from.",
+            detail="Tailor your résumé to this job and save it to the JD first - that is what interview questions are made from.",
         )
     # An existing set for this saved résumé is returned as it is, free —
     # whichever run it hangs off, so the Studio and the Interview Center
@@ -362,7 +362,7 @@ async def generate_jd_prep_questions(
     if regenerate and not rows:
         raise HTTPException(
             status_code=502,
-            detail="Couldn't make a new set of questions — your current questions are unchanged. Try again.",
+            detail="Couldn't make a new set of questions - your current questions are unchanged. Try again.",
         )
     # The run the set hangs off: an existing set may be another run's.
     return {"session_id": str(rows[0].session_id if rows else session.id), "questions_total": len(rows)}
