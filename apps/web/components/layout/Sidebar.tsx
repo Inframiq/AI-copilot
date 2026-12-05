@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { CaretDoubleLeft } from "@phosphor-icons/react";
 import { CreditMeter } from "./CreditMeter";
 import { AvatarMenu } from "./AvatarMenu";
-import { ByCompany } from "@/components/ui/ByCompany";
+import { ByCompany, WORDMARK_TEXT_START } from "@/components/ui/ByCompany";
+import { AppOwnership } from "@/components/legal/AppOwnership";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
 
@@ -76,7 +77,7 @@ export function Sidebar() {
         <span
           className={`-mt-1 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
         >
-          <ByCompany className="pl-0.5" />
+          <ByCompany className="text-[10px]" style={{ paddingLeft: Math.round(154 * WORDMARK_TEXT_START) }} />
         </span>
         <span
           className={`text-caption text-secondary uppercase tracking-wider whitespace-nowrap transition-[max-height,opacity] duration-300 ${
@@ -151,10 +152,12 @@ export function Sidebar() {
       </nav>
 
       {/* Bottom — the avatar (My Profile, Account, Sign out) above the
-          credit balance; the collapse flap moved to the nav edge */}
+          credit balance, then who owns KripaX; the collapse flap moved to
+          the nav edge */}
       <div className="shrink-0 mt-auto pt-sm pb-md border-t border-outline-variant/20 flex flex-col gap-sm">
         <AvatarMenu variant={collapsed ? "rail" : "sidebar"} />
         <CreditMeter variant={collapsed ? "rail" : "full"} />
+        <AppOwnership variant={collapsed ? "rail" : "sidebar"} className={collapsed ? "" : "px-md pt-xs"} />
       </div>
     </aside>
   );

@@ -13,6 +13,7 @@ import { COMPANY, ownershipLine } from "@/lib/company";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
+import { AppOwnership } from "@/components/legal/AppOwnership";
 import ContactPage from "@/app/contact/page";
 
 // Payment reviewers check that the company taking the money owns the site:
@@ -58,6 +59,24 @@ describe("who owns KripaX", () => {
     for (const file of logo) {
       expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<ByCompany/);
     }
+  });
+
+  it("stays in sight when signed in: the sidebar, the collapsed rail and the phone's More sheet", () => {
+    const { unmount } = render(<AppOwnership variant="sidebar" />);
+    expect(screen.getByText(ownershipLine())).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Contact" }).getAttribute("href")).toBe("/contact");
+    unmount();
+    render(<AppOwnership variant="rail" />);
+    expect(screen.getByRole("link", { name: ownershipLine() }).getAttribute("href")).toBe("/contact");
+    const sidebar = readFileSync(join(process.cwd(), "components/layout/Sidebar.tsx"), "utf8");
+    const topNav = readFileSync(join(process.cwd(), "components/layout/TopNav.tsx"), "utf8");
+    expect(sidebar).toMatch(/<AppOwnership variant=\{collapsed \? "rail" : "sidebar"\}/);
+    expect(topNav).toContain('<AppOwnership variant="sheet"');
+  });
+
+  it('starts "by Inframiq" where the lettering starts, beside the K mark', () => {
+    render(<WordmarkLockup width={1419} height={314} />);
+    expect(screen.getByTestId("by-company").style.paddingLeft).toBe("362px");
   });
 
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {

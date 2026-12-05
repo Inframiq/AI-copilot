@@ -11,6 +11,7 @@ import { HelpButton } from "@/components/support/HelpButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
+import { AppOwnership } from "@/components/legal/AppOwnership";
 
 const TABS = PHONE_TABS.map((href) => APP_NAV.find((n) => n.href === href)!);
 const MORE = APP_NAV.filter((n) => !PHONE_TABS.includes(n.href));
@@ -143,6 +144,7 @@ export function TopNav() {
                 );
               })}
             </ul>
+            <AppOwnership variant="sheet" className="mt-md border-t border-outline-variant/30 pt-sm" />
           </div>
         </div>
       )}

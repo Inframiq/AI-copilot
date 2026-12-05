@@ -11,7 +11,8 @@ const LINKS = [
 
 /**
  * The foot of every public page that has no landing footer: who owns and
- * runs KripaX, and the way to the Contact and legal pages.
+ * runs KripaX, and the way to the Contact and legal pages. Signed in, the
+ * same line sits in the sidebar and the phone's More sheet (AppOwnership).
  */
 export function SiteFooter() {
   return (
