@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowCounterClockwise,
   ArrowsClockwise,
   CaretRight,
   Checks,
@@ -847,6 +848,7 @@ function ChangeCard({
           />
         </p>
       )}
+      {!on && <KeptOriginalNote text={change.original} />}
 
       {question && !editing && (
         <NumberAsk
@@ -881,6 +883,7 @@ function ChangeCard({
           <CaretRight size={12} className={`transition-transform ${showWas ? "rotate-90" : ""}`} />
           {showWas ? "Hide original" : "Show original"}
         </CardAction>
+        <KeepOriginalAction on={on} onToggle={onToggle} />
         <CardAction
           onClick={() => {
             setDraft(change.tailored);
@@ -984,12 +987,14 @@ function HeadlineRenameCard({
           <BulletDiff original={was} tailored={fix.text} side="removed" testId={`headline-diff-removed-${fix.id}`} />
         </p>
       )}
+      {was && !on && <KeptOriginalNote text={was} />}
       {was && (
         <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-outline-variant/20 pt-xs">
           <CardAction onClick={() => setShowWas((v) => !v)} pressed={showWas}>
             <CaretRight size={12} className={`transition-transform ${showWas ? "rotate-90" : ""}`} />
             {showWas ? "Hide original" : "Show original"}
           </CardAction>
+          <KeepOriginalAction on={on} onToggle={onToggle} />
         </div>
       )}
     </Card>
@@ -1112,6 +1117,31 @@ function AiCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/** "Keep original" beside the card's other actions: the same choice as the
+ * switch, said plainly — off keeps the candidate's own text on the résumé.
+ * Once kept, it offers the rewrite back. */
+function KeepOriginalAction({ on, onToggle }: { on: boolean; onToggle: (on: boolean) => void }) {
+  return (
+    <CardAction
+      onClick={() => onToggle(!on)}
+      pressed={!on}
+      title={on ? "Use your original instead of this rewrite" : "Use the rewrite instead of your original"}
+    >
+      <ArrowCounterClockwise size={12} />
+      {on ? "Keep original" : "Use rewrite"}
+    </CardAction>
+  );
+}
+
+/** Said on a card whose rewrite is off: what the résumé will carry. */
+function KeptOriginalNote({ text }: { text: string }) {
+  return (
+    <p data-testid="kept-original" className="text-caption text-on-surface-variant">
+      Keeping your original: <span className="text-on-surface">{text}</span>
+    </p>
   );
 }
 

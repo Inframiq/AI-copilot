@@ -101,6 +101,25 @@ describe("PointsLedger", () => {
     expect(screen.getAllByTestId("impact")[0].getAttribute("title")).toMatch(/higher-impact point raises it more/i);
   });
 
+  it("keeps the original from the card's actions, and offers the rewrite back", () => {
+    const p = setup();
+    const reworded = screen.getByRole("region", { name: /reworded from your résumé/i });
+    fireEvent.click(within(reworded).getByRole("button", { name: /^keep original$/i }));
+    expect(p.onDecide).toHaveBeenCalledWith("exp0_b1", "reject");
+    cleanup();
+    const q = setup({ decisions: { exp0_b1: "reject", exp0_b0: "reject" } });
+    const again = screen.getByRole("region", { name: /reworded from your résumé/i });
+    expect(within(again).getByTestId("kept-original").textContent).toMatch(/Keeping your original: Wrote Python\./);
+    fireEvent.click(within(again).getByRole("button", { name: /^use rewrite$/i }));
+    expect(q.onDecide).toHaveBeenCalledWith("exp0_b1", "accept");
+  });
+
+  it("says nothing about the original while the rewrite is on", () => {
+    setup();
+    const reworded = screen.getByRole("region", { name: /reworded from your résumé/i });
+    expect(within(reworded).queryByTestId("kept-original")).toBeNull();
+  });
+
   it("toggles a rewrite with its switch", () => {
     const p = setup();
     fireEvent.click(screen.getByRole("switch", { name: /use this rewrite: Managed Kubernetes/i }));
