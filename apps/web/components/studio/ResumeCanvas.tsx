@@ -379,8 +379,6 @@ function gutterRoom(host: HTMLElement): number {
 /** What a gutter button needs: its own width, the tie, a margin. */
 const GUTTER_CHOOSE = 150;
 const GUTTER_REPLACE = 118;
-/** Choose points under Replace: a button's height and a little air. */
-const GUTTER_STACK_GAP = 38;
 
 function trashIcon(): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -966,11 +964,10 @@ export function ResumeCanvas({
       });
     }
 
-    // Replace and Choose points: one stack in the gutter, beside the line
-    // the pointer or caret is in — Replace on a point, Choose points under
-    // it (or alone, on the entry's other lines). Placed together, a fixed
-    // gap apart, they never land on each other, and they stay by the line
-    // being worked on however long the entry is.
+    // Replace and Choose points open the same window for the entry — Replace
+    // with its point already taken off — so only one shows at a time, in the
+    // gutter beside the line the pointer or caret is in: Replace on a point,
+    // Choose points on the entry's other lines (title, company, dates).
     if (editable && (onReplacePoint || onChoosePoints)) {
       const host = hostRef.current;
       const stackable = nodes.filter((n) => {
@@ -1019,8 +1016,8 @@ export function ResumeCanvas({
             } else replace.removeAttribute("data-on");
           }
           if (choose) {
-            if (room >= GUTTER_CHOOSE) {
-              choose.style.top = `${top + (withReplace ? GUTTER_STACK_GAP : 0)}px`;
+            if (!withReplace && room >= GUTTER_CHOOSE) {
+              choose.style.top = `${top}px`;
               choose.setAttribute("data-studio-choose", entry ?? "");
               choose.setAttribute("aria-label", `Choose points for ${names.get(entry ?? "") ?? "entry"}`);
               choose.setAttribute("data-on", "");

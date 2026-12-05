@@ -474,14 +474,13 @@ describe("ResumeCanvas: choosing points", () => {
     }
   });
 
-  it("sits a fixed gap under Replace on a point, and alone on the entry's other lines", () => {
+  it("gives way to Replace on a point, and shows on the entry's other lines", () => {
     const root = roomy(open({ onChoosePoints: () => {}, onReplacePoint: () => {} }));
     const [choose] = chooses(root);
     const replace = root.querySelector<HTMLElement>("[data-studio-replace]")!;
     over(root, "experience.0.bullets.0");
     expect(replace.hasAttribute("data-on")).toBe(true);
-    expect(choose.hasAttribute("data-on")).toBe(true);
-    expect(parseFloat(choose.style.top) - parseFloat(replace.style.top)).toBe(38);
+    expect(choose.hasAttribute("data-on")).toBe(false);
     over(root, "experience.0.title");
     expect(replace.hasAttribute("data-on")).toBe(false);
     expect(choose.hasAttribute("data-on")).toBe(true);

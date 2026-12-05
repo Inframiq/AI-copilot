@@ -663,13 +663,13 @@ export default function StudioPreviewPage({
             <FormatToolbar
               className="sticky top-0 float-left -ml-xs hidden xl:flex"
               onReplacePoint={caret?.point ? () => replacePoint(caret.point!) : undefined}
-              onChoosePoints={caret ? () => chooseFor(caret.entry) : undefined}
+              onChoosePoints={caret && !caret.point ? () => chooseFor(caret.entry) : undefined}
             />
             <FormatToolbar
               orientation="horizontal"
               className="sticky top-0 z-10 mx-auto mb-sm w-fit shadow-sm xl:hidden"
               onReplacePoint={caret?.point ? () => replacePoint(caret.point!) : undefined}
-              onChoosePoints={caret ? () => chooseFor(caret.entry) : undefined}
+              onChoosePoints={caret && !caret.point ? () => chooseFor(caret.entry) : undefined}
             />
           </>
         )}
