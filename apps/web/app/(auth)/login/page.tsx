@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { AuthBackLink } from "@/components/auth/AuthBackLink";
 import { createBrowserClient } from "@/lib/supabase";
 import { DEVICES_AT_A_TIME } from "@/lib/devices";
-import { BetaBadge } from "@/components/ui/BetaBadge";
+import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { markPolicyConsent } from "@/lib/legal-versions";
 
 export default function LoginPage() {
@@ -48,8 +47,7 @@ export default function LoginPage() {
 
         {/* Logo */}
         <div className="mb-xl flex items-center gap-xs">
-          <Image src="/brand/logo-wordmark.png" alt="KripaX" width={172} height={38} priority />
-          <BetaBadge />
+          <WordmarkLockup width={172} height={38} priority />
         </div>
 
         <h1 className="text-headline-lg text-on-surface mb-md">Sign in</h1>

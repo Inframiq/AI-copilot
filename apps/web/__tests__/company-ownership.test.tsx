@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { render, screen } from "@testing-library/react";
+
+vi.mock("next/image", () => ({ default: (props: { alt: string }) => <span>{props.alt}</span> }));
+vi.mock("@/lib/supabase", () => ({
+  createBrowserClient: () => ({ auth: { getSession: () => Promise.resolve({ data: { session: null } }) } }),
+}));
+
+import { COMPANY, ownershipLine } from "@/lib/company";
+import { SiteFooter } from "@/components/legal/SiteFooter";
+import { LandingFooter } from "@/components/marketing/LandingFooter";
+import { WordmarkLockup } from "@/components/ui/ByCompany";
+import ContactPage from "@/app/contact/page";
+
+// Payment reviewers check that the company taking the money owns the site:
+// the owner is named on every public page, on Contact, and at the top of
+// the legal pages.
+const LINE = "© 2026 KripaX. Owned and operated by Inframiq Solutions Private Limited. All rights reserved.";
+
+describe("who owns KripaX", () => {
+  it("reads the ownership line exactly", () => {
+    expect(ownershipLine(2026)).toBe(LINE);
+  });
+
+  it("is at the foot of the landing page and of every other public page", () => {
+    const year = new Date().getFullYear();
+    render(<SiteFooter />);
+    render(<LandingFooter />);
+    expect(screen.getAllByText(ownershipLine(year))).toHaveLength(2);
+    for (const file of [
+      "app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx", "app/cookies/page.tsx",
+      "app/data-deletion/page.tsx", "app/contact/page.tsx", "app/(auth)/layout.tsx",
+    ]) {
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain("<SiteFooter />");
+    }
+  });
+
+  it("names the owner under the logo wherever the logo is", () => {
+    render(<WordmarkLockup width={100} height={22} />);
+    const by = screen.getByTestId("by-company");
+    expect(by.textContent).toBe("by Inframiq");
+    expect(by.getAttribute("title")).toBe(COMPANY.legalName);
+    // Every file showing the wordmark shows it through the lockup, or (the
+    // sidebar, which cross-fades two marks) with the line beside it.
+    const sources = (dir: string): string[] =>
+      readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) => {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) return sources(path);
+        return /\.tsx$/.test(entry.name) ? [path] : [];
+      });
+    const files = [...sources("app"), ...sources("components")].filter((file) => file !== "components/ui/ByCompany.tsx");
+    const logo = files.filter((file) => readFileSync(join(process.cwd(), file), "utf8").includes("logo-wordmark"));
+    const lockup = files.filter((file) => readFileSync(join(process.cwd(), file), "utf8").includes("<WordmarkLockup"));
+    expect(lockup.length).toBeGreaterThanOrEqual(11);
+    for (const file of logo) {
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<ByCompany/);
+    }
+  });
+
+  it("opens the Terms, the Privacy Policy and the Refund Policy", () => {
+    for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx"]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      const opening = source.slice(source.indexOf("Last updated"), source.indexOf("<section"));
+      expect(opening, file).toContain("KripaX is a product and service offered by {ENTITY_NAME}");
+    }
+  });
+
+  it("lists the company beside KripaX on the Contact page, with no empty rows", () => {
+    render(<ContactPage />);
+    expect(screen.getByRole("heading", { name: COMPANY.legalName })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "KripaX" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: COMPANY.email }).length).toBeGreaterThan(0);
+    for (const term of screen.getAllByRole("term")) {
+      expect(term.nextElementSibling?.textContent?.trim(), term.textContent ?? "").toBeTruthy();
+    }
+  });
+});

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { LegalBackLink } from "@/components/legal/LegalBackLink";
-import { BetaBadge } from "@/components/ui/BetaBadge";
+import { SiteFooter } from "@/components/legal/SiteFooter";
+import { WordmarkLockup } from "@/components/ui/ByCompany";
 
 const LAST_UPDATED = "September 19, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
@@ -18,8 +18,7 @@ export default function RefundPolicyPage() {
     <div className="relative z-[1] min-h-screen flex flex-col">
       <nav className="flex items-center justify-between px-gutter py-lg max-w-[1440px] mx-auto w-full">
         <Link href="/" aria-label="KripaX home" className="flex shrink-0 items-center gap-xs rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          <Image src="/brand/logo-wordmark.png" alt="KripaX" width={128} height={28} loading="eager" />
-          <BetaBadge />
+          <WordmarkLockup width={128} height={28} priority />
         </Link>
         <LegalBackLink />
       </nav>
@@ -32,6 +31,8 @@ export default function RefundPolicyPage() {
           </div>
 
           <p className="text-body-md text-on-surface-variant">
+            KripaX is a product and service offered by {ENTITY_NAME}, which owns and operates it;
+            payments for KripaX are made to {ENTITY_NAME}, and refunds are issued by it.{" "}
             This policy explains when {ENTITY_NAME} (&quot;we&quot;, &quot;us&quot;) refunds a payment for
             KripaX (the &quot;Service&quot;), how to cancel a paid plan, and how long a refund takes. It
             forms part of our{" "}
@@ -190,6 +191,7 @@ export default function RefundPolicyPage() {
           </section>
         </article>
       </main>
+      <SiteFooter />
     </div>
   );
 }

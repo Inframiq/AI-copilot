@@ -91,6 +91,7 @@ export async function middleware(request: NextRequest) {
     "/refunds",
     "/cookies",
     "/data-deletion",
+    "/contact",
   ];
 
   // Files, not pages: the public/ folder (logos, template previews,

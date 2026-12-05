@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { CaretDoubleLeft } from "@phosphor-icons/react";
 import { CreditMeter } from "./CreditMeter";
 import { AvatarMenu } from "./AvatarMenu";
+import { ByCompany } from "@/components/ui/ByCompany";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
 
@@ -71,6 +72,11 @@ export function Sidebar() {
               collapsed ? "opacity-100" : "opacity-0"
             }`}
           />
+        </span>
+        <span
+          className={`-mt-1 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
+        >
+          <ByCompany className="pl-0.5" />
         </span>
         <span
           className={`text-caption text-secondary uppercase tracking-wider whitespace-nowrap transition-[max-height,opacity] duration-300 ${

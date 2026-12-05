@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { DotsThreeOutline, X } from "@phosphor-icons/react";
 import { CreditMeter } from "./CreditMeter";
@@ -11,6 +10,7 @@ import { FeedbackWidget } from "../feedback/FeedbackWidget";
 import { HelpButton } from "@/components/support/HelpButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
 import { BetaBadge } from "@/components/ui/BetaBadge";
+import { WordmarkLockup } from "@/components/ui/ByCompany";
 
 const TABS = PHONE_TABS.map((href) => APP_NAV.find((n) => n.href === href)!);
 const MORE = APP_NAV.filter((n) => !PHONE_TABS.includes(n.href));
@@ -34,8 +34,7 @@ export function TopNav() {
       {/* Mobile Top Header */}
       <header className="md:hidden flex justify-between items-center w-full px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
         <Link href="/dashboard" className="flex items-center gap-xs">
-          <Image src="/brand/logo-wordmark.png" alt="KripaX" width={100} height={22} priority />
-          <BetaBadge />
+          <WordmarkLockup width={100} height={22} priority />
         </Link>
         {/* Tight gaps: at 360px the right side (search, help, feedback,
             credits, avatar) only just clears the wordmark and Beta badge. */}

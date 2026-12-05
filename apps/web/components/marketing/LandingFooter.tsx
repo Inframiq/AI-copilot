@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import { BetaBadge } from "@/components/ui/BetaBadge";
+import { WordmarkLockup } from "@/components/ui/ByCompany";
+import { ownershipLine } from "@/lib/company";
 
 export function LandingFooter() {
   return (
@@ -8,14 +8,14 @@ export function LandingFooter() {
       <div className="mx-auto flex max-w-[1200px] flex-col gap-lg sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-xs">
           <div className="flex items-center gap-xs">
-            <Image src="/brand/logo-wordmark.png" alt="KripaX" width={110} height={24} />
-            <BetaBadge />
+            <WordmarkLockup width={110} height={24} />
           </div>
           <p className="text-caption text-on-surface-variant">
-            © {new Date().getFullYear()} Inframiq Solutions Private Limited. Résumé tailoring you can stand behind.
+            {ownershipLine()}
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-lg gap-y-xs text-label-sm text-on-surface-variant">
+          <Link href="/contact" className="transition-colors hover:text-on-surface">Contact</Link>
           <Link href="/privacy" className="transition-colors hover:text-on-surface">Privacy</Link>
           <Link href="/terms" className="transition-colors hover:text-on-surface">Terms</Link>
           <Link href="/refunds" className="transition-colors hover:text-on-surface">Refunds</Link>

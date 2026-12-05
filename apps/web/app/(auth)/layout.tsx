@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LiquidEtherBackground } from "@/components/backgrounds/LiquidEtherBackground";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 
 // Sign-in/sign-up pages carry no unique content worth ranking on, and
 // indexing them just splits crawl budget/link equity away from the
@@ -17,7 +18,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <LiquidEtherBackground />
-      <div className="relative z-[1]">{children}</div>
+      <div className="relative z-[1]">
+        {children}
+        <SiteFooter />
+      </div>
     </>
   );
 }

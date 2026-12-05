@@ -22,6 +22,7 @@ const SHELLS = [
   "app/refunds/page.tsx",
   "app/cookies/page.tsx",
   "app/data-deletion/page.tsx",
+  "app/contact/page.tsx",
   "app/not-found.tsx",
   "app/error.tsx",
 ];
@@ -36,12 +37,13 @@ describe("BetaBadge", () => {
 
   it("is in every page header", () => {
     for (const file of SHELLS) {
-      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain("<BetaBadge");
+      // Directly, or in the wordmark lockup that carries it (components/ui/ByCompany).
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<BetaBadge|<WordmarkLockup/);
     }
   });
 
   it("is in the phone header and the desktop top bar of the app shell", () => {
     const topNav = readFileSync(join(process.cwd(), "components/layout/TopNav.tsx"), "utf8");
-    expect(topNav.match(/<BetaBadge/g)?.length).toBe(2);
+    expect(topNav.match(/<BetaBadge|<WordmarkLockup/g)?.length).toBe(2);
   });
 });
