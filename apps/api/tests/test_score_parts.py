@@ -67,11 +67,14 @@ async def test_each_step_adds_its_own_points_and_the_last_is_the_projected_score
     body = r.json()
     parts = body["part_scores"]
     # Python 1.0 · SQL 1.0 · deploy pipeline 0.5 · title 2.0 → 4.5 in all.
-    assert parts["start"] == 22          # Python only
-    assert parts["headline"] == 67       # + title
-    assert parts["summary"] == 89        # + SQL, from the summary's words
-    assert parts["reworded"] == 100      # + the responsibility the rewrite covers
-    assert parts["reworded"] == body["projected_score"]
+    # Coverage, plus each kept point's evidence (ats.with_evidence): the
+    # headline fix is a point for the title (weight 2 of 4.5), sized to the
+    # gap coverage leaves.
+    assert parts["start"] == 22.2        # Python only; nothing kept, no evidence
+    assert parts["headline"] == 70.4     # + title 66.7, + the headline's evidence 3.7
+    assert parts["summary"] == 90.1      # + SQL 88.9, + the headline's evidence on the smaller gap
+    assert parts["reworded"] == 100      # + the responsibility: full coverage, capped
+    assert parts["reworded"] == body["projected_score_exact"]
 
 
 @pytest.mark.asyncio

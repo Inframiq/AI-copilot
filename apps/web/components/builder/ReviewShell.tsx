@@ -16,8 +16,10 @@ import {
   pointsByChange,
   clearDecisions,
   countPointsOn,
+  unconfirmedAi,
   type PointBusy,
 } from "@/components/studio/review/PointsLedger";
+import { formatScore, signedScore } from "@/components/studio/review/ScoreRail";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
 import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
 import { MiscNotesCanvas } from "@/components/misc/MiscNotesCanvas";
@@ -85,7 +87,12 @@ export function ReviewShell({
   const fixDeltas = useTailoringStore((s) => s.fixDeltas);
   const bulletDeltas = useTailoringStore((s) => s.bulletDeltas);
   const shownFixDeltas = useTailoringStore((s) => s.shownFixDeltas);
-  const shownBulletDeltas = useTailoringStore((s) => s.shownBulletDeltas);
+  const pointTargets = useTailoringStore((s) => s.pointTargets);
+  const vouchedFixes = useTailoringStore((s) => s.vouchedFixes);
+  const setVouched = useTailoringStore((s) => s.setVouched);
+  const exactScoreBefore = useTailoringStore((s) => s.exactScoreBefore);
+  // Bumped to bring the AI-written points that need a yes into view.
+  const [showAiRequest, setShowAiRequest] = useState(0);
   const humanizeLevel = useTailoringStore((s) => s.humanizeLevel);
   const quantifyPrompts = useTailoringStore((s) => s.quantifyPrompts);
   // Subscribed, not read via getState(): SourcePanel creates the JD row and
@@ -335,8 +342,12 @@ export function ReviewShell({
       ),
   );
 
-  const before = atsScoreBefore ?? atsScore;
+  const before = exactScoreBefore ?? atsScoreBefore ?? atsScore;
   const after = projectedAtsScore ?? atsScore;
+  // Confirmed = ticked "I have actually done this", or already switched on.
+  const vouched = Object.fromEntries(
+    aiFixes.map((f) => [f.id, vouchedFixes[f.id] ?? bulletDecisions[`fix:${f.id}`] === "accept"]),
+  );
   const skillsAdded =
     skillFixes.filter((f) => bulletDecisions[`fix:${f.id}`] === "accept").length +
     dedupedSuggestedSkills.filter((s) => bulletDecisions[`skill_add:${s}`] === "accept").length;
@@ -355,8 +366,10 @@ export function ReviewShell({
     skillsAdded,
     onAutoSelect: () =>
       applyBulletDecisions(
-        autoSelectDecisions(bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes),
+        autoSelectDecisions(bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes, vouched),
       ),
+    unconfirmedAi: unconfirmedAi(aiFixes, vouched).length,
+    onShowUnconfirmed: () => setShowAiRequest((n) => n + 1),
     onClear: () => applyBulletDecisions(clearDecisions(bulletChanges, aiFixes, miscIds)),
     onApply: handleApply,
     canApply: !!pendingContent && !!originalContent,
@@ -435,9 +448,9 @@ export function ReviewShell({
                     <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
                       {/* There from the first score on: shown only once the score
                           moved, it pushed every point down on the first tick. */}
-                      {after === before
+                      {formatScore(after) === formatScore(before)
                         ? "Where the score comes from"
-                        : `Where the ${after > before ? `+${after - before}` : `−${before - after}`} comes from`}
+                        : `Where the ${signedScore(after - before)} comes from`}
                     </summary>
                     <ScoreBreakdown rows={scoreBreakdown} className="mt-sm" />
                   </details>
@@ -455,8 +468,10 @@ export function ReviewShell({
                     fixExperienceIndex={fixExperienceIndex}
                     liveDeltas={fixDeltas}
                     liveBulletDeltas={bulletDeltas}
-                    shownDeltas={shownFixDeltas}
-                    shownBulletDeltas={shownBulletDeltas}
+                    targets={pointTargets}
+                    vouched={vouched}
+                    onVouch={setVouched}
+                    showAiRequest={showAiRequest}
                     reverted={revertedBullets}
                     busy={bulletLoading}
                     rewriteErrors={rewriteErrors}

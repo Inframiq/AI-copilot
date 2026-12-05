@@ -128,13 +128,13 @@ export function TailorDemo() {
                   {digits}
                 </span>
                 <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-on-surface-variant">
-                  ATS score
+                  JD match
                 </span>
               </div>
             </div>
             <div className="flex flex-col gap-1">
               {/* One announcement per change, not one per animation frame. */}
-              <p className="sr-only" aria-live="polite">ATS score {target}</p>
+              <p className="sr-only" aria-live="polite">JD match score {target}</p>
               <p className="text-caption text-on-surface-variant">
                 Was <span className="tabular font-semibold text-on-surface">{BASE_SCORE}</span>
               </p>

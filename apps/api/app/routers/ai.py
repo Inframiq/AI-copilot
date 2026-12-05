@@ -33,8 +33,8 @@ from app.services.prep_questions import (
 from app.services.misc_notes import NOTES_SYSTEM, NotesDraft, clean_points
 from app.services.summary_writer import facts_hold, Rework, rework_request, style_problems, summary_facts, write_summary
 from app.services.ats import (
-    credited_fixes, fix_deltas, bullet_deltas,
-    build_resume_text, score_content, apply_fixes, verdicts_with_fixes, AtsFix,
+    fix_deltas, bullet_deltas, evidence_score, point_targets,
+    build_resume_text, apply_fixes, AtsFix,
     verdicts_with_rewrites, with_carried_terms, review_score,
 )
 
@@ -726,7 +726,7 @@ async def project_score(
     # résumé for a keyword it does not contain.
     # Every rewrite badge, measured against the selections on screen rather
     # than the pipeline's all-accepted hypothetical.
-    rewrite_deltas: dict[str, int] = {}
+    rewrite_deltas: dict[str, float] = {}
     if body.original_bullets and body.accepted_bullet_ids is not None and stored.get("before") is not None:
         tailored_by_id = {
             bid: text
@@ -743,7 +743,7 @@ async def project_score(
     # own badge is what turning that one point off would change, so points
     # covering the same terms each show ±0 — testers saw +81 with one +39
     # badge and nothing saying where the rest came from.
-    part_scores: dict[str, int] = {}
+    part_scores: dict[str, float] = {}
     if body.parts and body.accepted_bullet_ids is not None and stored.get("before") is not None:
         for part in body.parts:
             part_fixes = [f for f in all_fixes if f.id in set(part.accepted_fix_ids)]
@@ -752,14 +752,20 @@ async def project_score(
                 rationale, part.accepted_bullet_ids, part_fixes,
             )
 
+    # Every kept point is evidence for what it targets (ats.with_evidence):
+    # the rewrites the client says it kept, and the accepted fixes.
+    kept_bullets = body.accepted_bullet_ids or []
+    exact = evidence_score(merged, jd_analysis, verdicts, rationale, kept_bullets, fixes)
     return ProjectScoreOut(
-        projected_score=score_content(
-            merged, jd_analysis,
-            verdicts_with_fixes(verdicts, credited_fixes(merged, fixes)),
-        ).ats_score,
-        fix_deltas=fix_deltas(merged, jd_analysis, verdicts, all_fixes, fixes),
+        projected_score=round(exact),
+        projected_score_exact=exact,
+        fix_deltas=fix_deltas(
+            merged, jd_analysis, verdicts, all_fixes, fixes,
+            rationale=rationale, accepted_bullet_ids=kept_bullets,
+        ),
         bullet_deltas=rewrite_deltas,
         part_scores=part_scores,
+        point_targets=point_targets(jd_analysis, rationale, list(rationale), all_fixes),
     )
 
 

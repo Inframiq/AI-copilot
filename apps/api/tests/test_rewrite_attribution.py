@@ -83,7 +83,10 @@ async def test_project_score_keeps_the_old_path_for_sessions_without_stored_verd
     sess.score_verdicts = None
     r = await _post_project_score(sess, {
         "session_id": str(sess.id), "content": content, "accepted_bullet_ids": ["exp0_b0"]})
-    assert r.json()["projected_score"] == 67  # JD cache has no verdict for it
+    # The JD cache has no verdict for the responsibility, so coverage stays
+    # at 66.7; the kept rewrite still adds its evidence.
+    body = r.json()
+    assert body["projected_score_exact"] == 69.4 and body["projected_score"] == 69
 
 
 def test_migration_025_adds_score_verdicts():

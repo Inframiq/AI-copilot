@@ -17,14 +17,14 @@ describe("ScoreRail", () => {
   it("announces each change to the score, up or down", () => {
     const { rerender } = render(<ScoreRail {...props()} />);
     rerender(<ScoreRail {...props({ after: 64 })} />);
-    expect(screen.getByText("Score up 4 to 64")).toBeTruthy();
+    expect(screen.getByText("Score up 4.0 to 64.0")).toBeTruthy();
     rerender(<ScoreRail {...props({ after: 61 })} />);
-    expect(screen.getByText("Score down 3 to 61")).toBeTruthy();
+    expect(screen.getByText("Score down 3.0 to 61.0")).toBeTruthy();
   });
 
   it("shows the lift from tailoring and the counts", () => {
     render(<ScoreRail {...props()} />);
-    expect(screen.getByText("+18 from tailoring")).toBeTruthy();
+    expect(screen.getByText("+18.0 from tailoring")).toBeTruthy();
     expect(screen.getByText("Points on").nextSibling?.textContent).toBe("3/5");
     expect(screen.getByText("Skills added").nextSibling?.textContent).toBe("2");
   });

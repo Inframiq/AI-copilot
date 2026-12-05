@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { buildMergedContent, scoreStepDeltas, scoreSteps, SCORE_STEPS } from "@/stores/tailoring-store";
+import { buildMergedContent, preciseBefore, scoreStepDeltas, scoreSteps, SCORE_STEPS } from "@/stores/tailoring-store";
 import { ScoreBreakdown } from "@/components/studio/review/ScoreRail";
 import type { AtsFix } from "@/lib/api-client";
 import type { ResumeContent } from "@career-copilot/types";
@@ -81,6 +81,26 @@ describe("scoreStepDeltas", () => {
     expect(rows.reduce((n, r) => n + r.delta, 0)).toBe(100 - 19);
   });
 
+  it("works to one decimal, and still adds up", () => {
+    const rows = scoreStepDeltas(
+      { start: 41.6, headline: 47.3, summary: 52.1, reworded: 60.5, ai_points: 61.2, skills: 64, misc: 64 }, 41.6,
+    )!;
+    expect(rows.map((r) => r.delta)).toEqual([0, 5.7, 4.8, 8.4, 0.7, 2.8, 0]);
+    expect(rows.reduce((n, r) => n + r.delta, 0)).toBeCloseTo(64 - 41.6, 5);
+  });
+});
+
+describe("preciseBefore", () => {
+  it("uses the unrounded start when it is the same score as the stored before", () => {
+    expect(preciseBefore({ start: 41.6 }, 42)).toBe(41.6);
+  });
+
+  it("keeps the stored before when the two disagree", () => {
+    expect(preciseBefore({ start: 38.2 }, 42)).toBe(42);
+    expect(preciseBefore({}, 42)).toBe(42);
+    expect(preciseBefore({ start: 41.6 }, null)).toBeNull();
+  });
+
   it("is null until every step is scored", () => {
     expect(scoreStepDeltas({ start: 19 }, 19)).toBeNull();
     expect(scoreStepDeltas({}, null)).toBeNull();
@@ -94,12 +114,18 @@ describe("ScoreBreakdown", () => {
       { key: "reworded", delta: 20 }, { key: "ai_points", delta: 0 }, { key: "skills", delta: 0 }, { key: "misc", delta: 0 },
     ]} />);
     const list = screen.getByLabelText("Where the points come from");
-    expect(list.textContent).toBe("Headline+39Summary for this job+22Reworded points+20");
-    expect(screen.getByText(/points that share job terms show ±0/)).toBeInTheDocument();
+    expect(list.textContent).toBe("Headline+39.0Summary for this job+22.0Reworded points+20.0");
+    expect(screen.getByText(/higher-impact point adds more/)).toBeInTheDocument();
   });
 
   it("shows a fall as a fall", () => {
     render(<ScoreBreakdown rows={[{ key: "reworded", delta: -3 }]} />);
-    expect(screen.getByText("−3")).toBeInTheDocument();
+    expect(screen.getByText("−3.0")).toBeInTheDocument();
+  });
+
+  // One kept point can add a few tenths; whole numbers hid it.
+  it("shows a step of a few tenths", () => {
+    render(<ScoreBreakdown rows={[{ key: "ai_points", delta: 0.3 }, { key: "misc", delta: 0.04 }]} />);
+    expect(screen.getByLabelText("Where the points come from").textContent).toBe("Points written by AI+0.3");
   });
 });

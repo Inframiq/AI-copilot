@@ -22,7 +22,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     href: "/jd",
     title: "JD Analyzer",
-    body: "Paste in a job description and see how well your resume matches it — what's aligned, what's missing, and an ATS compatibility score.",
+    body: "Paste in a job description and see how well your resume matches it — what's aligned, what's missing, and a JD match score.",
   },
   {
     href: "/studio",
@@ -42,6 +42,6 @@ export const TOUR_STEPS: TourStep[] = [
   {
     href: "/analytics",
     title: "Analytics",
-    body: "Track your ATS score trend, applications per week, and your funnel from JD to interview, so you can see what's actually working.",
+    body: "Track your JD match score trend, applications per week, and your funnel from JD to interview, so you can see what's actually working.",
   },
 ];

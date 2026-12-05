@@ -192,6 +192,16 @@ export interface BulletRationale {
   new_terms?: string[];
 }
 
+/** A JD item a review point targets: its wording, its importance to the job
+ * and its weight in the JD match score (POST /ai/project-score). */
+export interface PointTarget {
+  term: string;
+  /** Lowercased; the job title is "\x00title". */
+  key: string;
+  importance: "high" | "medium" | "low";
+  weight: number;
+}
+
 /** One rewrite the server's fact-lock flagged, with the reason(s) — e.g. a
  * number the original lacks. The rewrite is kept; the review starts it
  * unticked and shows the reasons. (Named for the old behaviour, when these
@@ -662,9 +672,14 @@ export const apiClient = {
     parts?: { key: string; content: ResumeContent; accepted_bullet_ids: string[]; accepted_fix_ids: string[] }[],
   ): Promise<{
     projected_score: number;
+    /** The same to one decimal, with every kept point's evidence. Absent
+     * from older deploys. */
+    projected_score_exact?: number | null;
     fix_deltas?: Record<string, number>;
     bullet_deltas?: Record<string, number>;
     part_scores?: Record<string, number>;
+    /** Each point's JD items: rewrites by review key, AI fixes as "fix:<id>". */
+    point_targets?: Record<string, PointTarget[]>;
   }> =>
     request<{ projected_score: number }>("POST", "/ai/project-score", {
       session_id: sessionId,

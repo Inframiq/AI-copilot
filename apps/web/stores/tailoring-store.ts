@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework } from "@/lib/api-client";
+import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework, type PointTarget } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
 import { useResumeStore } from "@/stores/resume-store";
 import type { ResumeContent, WorkProject } from "@career-copilot/types";
@@ -516,8 +516,24 @@ export function scoreSteps(
   return out;
 }
 
-/** What each step added: its score less the one before it. The first is
- * "start" less the review's own "before" — zero unless the two disagree. */
+/** Rounded to one decimal, the precision the review shows the score at. */
+export const tenth = (n: number) => Math.round(n * 10) / 10;
+
+/** The review's "before" to one decimal. The JD page stores whole numbers;
+ * the "start" step is the same score unrounded, so it stands in when the
+ * two agree — otherwise "+0.2 from tailoring" would show with nothing on. */
+export function preciseBefore(
+  partScores: Partial<Record<ScoreStepKey, number>>,
+  before: number | null,
+): number | null {
+  const start = partScores.start;
+  if (before === null) return null;
+  return start !== undefined && Math.round(start) === Math.round(before) ? tenth(start) : before;
+}
+
+/** What each step added: its score less the one before it, to one decimal.
+ * The first is "start" less the review's own "before" — zero unless the two
+ * disagree. */
 export function scoreStepDeltas(
   partScores: Partial<Record<ScoreStepKey, number>>,
   before: number | null,
@@ -525,7 +541,7 @@ export function scoreStepDeltas(
   if (before === null || SCORE_STEPS.some((k) => partScores[k] === undefined)) return null;
   return SCORE_STEPS.map((key, i) => ({
     key,
-    delta: partScores[key]! - (i === 0 ? before : partScores[SCORE_STEPS[i - 1]]!),
+    delta: tenth(partScores[key]! - (i === 0 ? before : partScores[SCORE_STEPS[i - 1]]!)),
   }));
 }
 
@@ -595,6 +611,14 @@ interface TailoringState {
    * covered by another. A point whose text changes is measured again. */
   shownFixDeltas: Record<string, number>;
   shownBulletDeltas: Record<string, number>;
+  /** The JD items each point targets, with importance and weight, from the
+   * re-score: rewrites by review key, AI fixes as "fix:<id>". The cards'
+   * chips, impact dots and order come from these. */
+  pointTargets: Record<string, PointTarget[]>;
+  /** AI-written points the user confirmed ("I have actually done this"), by
+   * fix id. Auto-select switches these on; the rest wait for a yes. */
+  vouchedFixes: Record<string, boolean>;
+  setVouched: (fixId: string, yes: boolean) => void;
   /** Points whose text changed since their number was measured, by the same
    * ids: the next re-score gives them a new one. */
   deltasToRefresh: Record<string, true>;
@@ -626,9 +650,13 @@ interface TailoringState {
    * one, keyed by bullet id. The AI may never invent a figure; this is how
    * the résumé gets quantified with real ones. */
   quantifyPrompts: Record<string, string>;
-  // Running ATS score for the résumé with the currently-accepted fixes folded
-  // in — pure server re-score (POST /ai/project-score), null until computed.
+  // Running JD match score for the résumé with the current picks, to one
+  // decimal — pure server re-score (POST /ai/project-score), null until
+  // computed. Every kept point moves it (services/ats.with_evidence).
   projectedAtsScore: number | null;
+  /** The review's "before" to one decimal: the résumé re-scored with nothing
+   * on, when that is the same score as atsScoreBefore (only finer). */
+  exactScoreBefore: number | null;
   /** What each kind of change added to the score, in order (scoreSteps);
    *  null until a re-score with the breakdown lands. */
   scoreBreakdown: { key: ScoreStepKey; delta: number }[] | null;
@@ -758,6 +786,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   shownFixDeltas: {},
   shownBulletDeltas: {},
   deltasToRefresh: {},
+  pointTargets: {},
+  vouchedFixes: {},
+  exactScoreBefore: null,
   projectedAtsScore: null,
   scoreBreakdown: null,
   fixExperienceIndex: {},
@@ -829,6 +860,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   // saveTailoredResume would persist) silently out of sync with what's on
   // screen. Clearing previewPdfUrl flips the review panel back to offering
   // "Preview Tailored Resume" so the user has an obvious way to regenerate.
+  setVouched: (fixId, yes) => set((s) => ({ vouchedFixes: { ...s.vouchedFixes, [fixId]: yes } })),
   setBulletDecision: (key, decision) => {
     set((s) => ({ bulletDecisions: { ...s.bulletDecisions, [key]: decision }, previewPdfUrl: null }));
     useResumeStore.getState().setPdfSignedUrl(null);
@@ -899,13 +931,16 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
                 fixExperienceIndex, miscMerge(get()), jdForOrdering(get()),
               )
             : undefined;
-        const { projected_score, fix_deltas, bullet_deltas, part_scores } = await apiClient.projectScore(
+        const { projected_score, projected_score_exact, fix_deltas, bullet_deltas, part_scores, point_targets } =
+          await apiClient.projectScore(
           sessionId, acceptedIds, merged, acceptedBulletIds, originalBullets, steps,
         );
         if (seq !== _projectScoreSeq) return;
         set((s) => ({
-          projectedAtsScore: projected_score,
+          projectedAtsScore: projected_score_exact ?? projected_score,
           projectedScoreStale: false,
+          ...(point_targets ? { pointTargets: point_targets } : {}),
+          exactScoreBefore: preciseBefore(part_scores ?? {}, atsScoreBefore ?? atsScore),
           isProjecting: false,
           // Kept as they were if the server sent none (an older deploy), so
           // the badges fall back to the pipeline values rather than to zero.
@@ -916,7 +951,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           deltasToRefresh: s.deltasToRefresh === edited
             ? {}
             : Object.fromEntries(Object.entries(s.deltasToRefresh).filter(([k]) => !(k in edited))),
-          scoreBreakdown: scoreStepDeltas(part_scores ?? {}, atsScoreBefore ?? atsScore),
+          scoreBreakdown: scoreStepDeltas(part_scores ?? {}, preciseBefore(part_scores ?? {}, atsScoreBefore ?? atsScore)),
         }));
       } catch (e) {
         // Keep the last number (better than blanking the UI) but mark it stale
@@ -1129,6 +1164,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   shownFixDeltas: {},
   shownBulletDeltas: {},
   deltasToRefresh: {},
+  pointTargets: {},
+  vouchedFixes: {},
+  exactScoreBefore: null,
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},
@@ -1277,6 +1315,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           shownFixDeltas: {},
           shownBulletDeltas: {},
           deltasToRefresh: {},
+          pointTargets: {},
+          vouchedFixes: {},
+          exactScoreBefore: null,
           scoreBreakdown: null,
           pendingContent: session.tailored_content,
           bulletDecisions: initialDecisions,
@@ -1502,6 +1543,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   shownFixDeltas: {},
   shownBulletDeltas: {},
   deltasToRefresh: {},
+  pointTargets: {},
+  vouchedFixes: {},
+  exactScoreBefore: null,
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},
@@ -1540,6 +1584,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   shownFixDeltas: {},
   shownBulletDeltas: {},
   deltasToRefresh: {},
+  pointTargets: {},
+  vouchedFixes: {},
+  exactScoreBefore: null,
       projectedAtsScore: null,
       scoreBreakdown: null,
       fixExperienceIndex: {},

@@ -138,3 +138,33 @@ describe("live fix deltas", () => {
     );
   });
 });
+
+describe("the JD match score rework", () => {
+  const TARGETS = { exp0_b0: [{ term: "Spark", key: "spark", importance: "high", weight: 1.5 }] };
+
+  it("takes the score to one decimal, and each point's job items", async () => {
+    const s = () => useTailoringStore.getState();
+    projectScore.mockResolvedValueOnce({
+      projected_score: 72, projected_score_exact: 72.4, fix_deltas: {}, bullet_deltas: {}, point_targets: TARGETS,
+    } as never);
+    s().refreshProjectedScore();
+    await vi.waitFor(() => expect(s().projectedAtsScore).toBe(72.4));
+    expect(s().pointTargets).toEqual(TARGETS);
+  });
+
+  it("falls back to the whole number from an older deploy", async () => {
+    const s = () => useTailoringStore.getState();
+    projectScore.mockResolvedValueOnce({ projected_score: 72, fix_deltas: {}, bullet_deltas: {} } as never);
+    s().refreshProjectedScore();
+    await vi.waitFor(() => expect(s().projectedAtsScore).toBe(72));
+  });
+
+  it("keeps a confirmation for the run, and drops it with the run", () => {
+    const s = () => useTailoringStore.getState();
+    s().setVouched("f1", true);
+    expect(s().vouchedFixes).toEqual({ f1: true });
+    s().resetStore();
+    expect(s().vouchedFixes).toEqual({});
+    expect(s().pointTargets).toEqual({});
+  });
+});

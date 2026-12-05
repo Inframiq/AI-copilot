@@ -10,6 +10,20 @@ import {
 } from "@phosphor-icons/react";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
 import type { ScoreStepKey } from "@/stores/tailoring-store";
+import { AUTO_SELECT_TITLE, confirmLine } from "./PointsLedger";
+
+/** The JD match score as the review shows it: one decimal, so a point's
+ * small step is seen (72.4), and 100 as plain 100. */
+export function formatScore(n: number): string {
+  const t = Math.round(n * 10) / 10;
+  return t >= 100 ? "100" : t.toFixed(1);
+}
+
+/** A change in the score: "+0.4", "−1.2", "±0". */
+export function signedScore(n: number): string {
+  const t = Math.round(n * 10) / 10;
+  return t > 0 ? `+${t.toFixed(1)}` : t < 0 ? `−${Math.abs(t).toFixed(1)}` : "±0";
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +46,8 @@ export function useAnimatedNumber(value: number, duration = 650): number {
     let raf = 0;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
-      const next = Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3)));
+      // To one decimal: the review's score moves in tenths.
+      const next = Math.round((from + (value - from) * (1 - Math.pow(1 - p, 3))) * 10) / 10;
       shownRef.current = next;
       setShown(next);
       if (p < 1) raf = requestAnimationFrame(tick);
@@ -51,9 +66,11 @@ function useDeltaPop(value: number | null): { delta: number; id: number } | null
   useEffect(() => {
     const before = prev.current;
     prev.current = value;
-    if (before === null || value === null || before === value) return;
+    if (before === null || value === null) return;
+    const delta = Math.round((value - before) * 10) / 10;
+    if (delta === 0) return;
     const id = Date.now();
-    setPop({ delta: value - before, id });
+    setPop({ delta, id });
     const t = setTimeout(() => setPop((p) => (p?.id === id ? null : p)), 1400);
     return () => clearTimeout(t);
   }, [value]);
@@ -100,7 +117,7 @@ export function ScoreDial({ before, after, size = 176 }: { before: number; after
         viewBox={`0 0 ${size} ${size}`}
         className={`-rotate-90 ${glow}`}
         role="img"
-        aria-label={`ATS match ${after} with your choices, ${before} before tailoring`}
+        aria-label={`JD match ${formatScore(after)} with your choices, ${formatScore(before)} before tailoring`}
         strokeWidth={stroke}
       >
         <circle r={r} cx="50%" cy="50%" fill="none" className="stroke-surface-container-high" />
@@ -111,11 +128,11 @@ export function ScoreDial({ before, after, size = 176 }: { before: number; after
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
           className="tabular font-bold leading-none tracking-tight text-on-surface"
-          style={{ fontSize: size * 0.3 }}
+          style={{ fontSize: size * 0.26 }}
         >
-          {shown}
+          {formatScore(shown)}
         </span>
-        <span className="mt-1 text-label-caps text-on-surface-variant">ATS match</span>
+        <span className="mt-1 text-label-caps text-on-surface-variant">JD match</span>
       </div>
       {pop && (
         <span
@@ -125,11 +142,11 @@ export function ScoreDial({ before, after, size = 176 }: { before: number; after
             pop.delta > 0 ? "bg-success text-on-success" : "bg-error text-on-error"
           }`}
         >
-          {pop.delta > 0 ? `+${pop.delta}` : `−${Math.abs(pop.delta)}`}
+          {signedScore(pop.delta)}
         </span>
       )}
       <span className="sr-only" aria-live="polite">
-        {pop ? `Score ${pop.delta > 0 ? "up" : "down"} ${Math.abs(pop.delta)} to ${after}` : ""}
+        {pop ? `Score ${pop.delta > 0 ? "up" : "down"} ${Math.abs(pop.delta).toFixed(1)} to ${formatScore(after)}` : ""}
       </span>
     </div>
   );
@@ -203,17 +220,15 @@ const STEP_LABEL: Record<ScoreStepKey, string> = {
   misc: "Miscellaneous points",
 };
 
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0");
-
 /**
- * Where "+N from tailoring" comes from. A point's own badge is what turning
- * only that point off would change, so points that cover the same job terms
- * each show ±0, and the summary for the job has no badge: a tester saw +81
- * with one +39 badge and nothing else. Each row is what that kind of change
- * added on top of the rows above it; together they make the whole gain.
+ * Where "+N from tailoring" comes from, exactly: each row is what that kind
+ * of change added on top of the rows above it, to one decimal, and together
+ * they make the whole gain. Cards carry no per-point number (a point's own
+ * number was what turning only it off changed, so overlapping points showed
+ * ±0 and nothing added up); they show an impact level instead.
  */
 export function ScoreBreakdown({ rows, className = "" }: { rows: ScoreBreakdownRow[]; className?: string }) {
-  const shown = rows.filter((r) => r.delta !== 0);
+  const shown = rows.filter((r) => Math.round(r.delta * 10) !== 0);
   if (shown.length === 0) return null;
   return (
     <div className={`flex w-full flex-col gap-xs ${className}`}>
@@ -221,13 +236,13 @@ export function ScoreBreakdown({ rows, className = "" }: { rows: ScoreBreakdownR
         {shown.map((r) => (
           <div key={r.key} className="flex items-baseline justify-between gap-sm text-body-sm">
             <dt className="text-on-surface-variant">{STEP_LABEL[r.key]}</dt>
-            <dd className={`tabular font-semibold ${r.delta < 0 ? "text-error" : "text-on-surface"}`}>{signed(r.delta)}</dd>
+            <dd className={`tabular font-semibold ${r.delta < 0 ? "text-error" : "text-on-surface"}`}>{signedScore(r.delta)}</dd>
           </div>
         ))}
       </dl>
       <p className="text-caption text-on-surface-variant">
-        Counted in this order, each on top of the ones above. A point&apos;s own pts is what turning only it off
-        changes, so points that share job terms show ±0.
+        Counted in this order, each on top of the ones above. Every point you keep adds to the score; a
+        higher-impact point adds more.
       </p>
     </div>
   );
@@ -245,6 +260,10 @@ export interface ScoreRailProps {
   pointsTotal: number;
   skillsAdded: number;
   onAutoSelect: () => void;
+  /** AI-written points still waiting for "I have actually done this". */
+  unconfirmedAi?: number;
+  /** Brings those points into view. */
+  onShowUnconfirmed?: () => void;
   onClear: () => void;
   onApply: () => void;
   canApply: boolean;
@@ -280,7 +299,7 @@ function ScoreStatus({ updating, stale, onRetryScore }: Pick<ScoreRailProps, "up
  * if I apply now?" in one place that never scrolls away. */
 export function ScoreRail(props: ScoreRailProps) {
   const { before, after, pointsOn, pointsTotal, skillsAdded } = props;
-  const lift = before !== null && after !== null ? after - before : null;
+  const lift = before !== null && after !== null ? Math.round((after - before) * 10) / 10 : null;
 
   return (
     <div className="flex flex-col gap-lg rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
@@ -288,9 +307,9 @@ export function ScoreRail(props: ScoreRailProps) {
         <div className="flex flex-col items-center gap-sm">
           <ScoreDial before={before} after={after} />
           <p className="flex items-center gap-xs text-body-sm text-on-surface-variant">
-            <span className="tabular">Before {before}</span>
+            <span className="tabular">Before {formatScore(before)}</span>
             <ArrowRight size={12} />
-            <span className="tabular font-semibold text-on-surface">{after} with your choices</span>
+            <span className="tabular font-semibold text-on-surface">{formatScore(after)} with your choices</span>
           </p>
           {lift !== null && lift !== 0 && (
             <span
@@ -298,7 +317,7 @@ export function ScoreRail(props: ScoreRailProps) {
                 lift > 0 ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"
               }`}
             >
-              {lift > 0 ? `+${lift}` : `−${Math.abs(lift)}`} from tailoring
+              {signedScore(lift)} from tailoring
             </span>
           )}
           {props.breakdown && <ScoreBreakdown rows={props.breakdown} className="mt-xs" />}
@@ -323,11 +342,21 @@ export function ScoreRail(props: ScoreRailProps) {
         <button
           type="button"
           onClick={props.onAutoSelect}
-          title="Turns on every point built on your own bullets. AI-written points stay as they are."
+          title={AUTO_SELECT_TITLE}
           className={`flex items-center justify-center gap-xs rounded-xl bg-primary/10 px-md py-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
         >
           <Checks size={16} weight="bold" /> Auto-select points
         </button>
+        {(props.unconfirmedAi ?? 0) > 0 && (
+          <button
+            type="button"
+            data-testid="rail-ai-confirm-needed"
+            onClick={props.onShowUnconfirmed}
+            className={`rounded-lg px-sm py-0.5 text-center text-caption text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline ${FOCUS_RING}`}
+          >
+            {confirmLine(props.unconfirmedAi!)}
+          </button>
+        )}
         <button
           type="button"
           onClick={props.onClear}
@@ -364,10 +393,10 @@ export function ScoreDock(props: ScoreRailProps) {
       {before !== null && after !== null && (
         <div
           className="flex min-w-0 items-baseline gap-xs whitespace-nowrap"
-          aria-label={`ATS match ${after} with your choices, ${before} before tailoring`}
+          aria-label={`JD match ${formatScore(after)} with your choices, ${formatScore(before)} before tailoring`}
         >
-          <span className="tabular text-headline-md font-bold text-on-surface">{shown}</span>
-          <span className="tabular text-caption text-on-surface-variant">before {before}</span>
+          <span className="tabular text-headline-md font-bold text-on-surface">{formatScore(shown)}</span>
+          <span className="tabular text-caption text-on-surface-variant">before {formatScore(before)}</span>
           {pop && (
             <span
               key={pop.id}
@@ -376,7 +405,7 @@ export function ScoreDock(props: ScoreRailProps) {
                 pop.delta > 0 ? "bg-success text-on-success" : "bg-error text-on-error"
               }`}
             >
-              {pop.delta > 0 ? `+${pop.delta}` : `−${Math.abs(pop.delta)}`}
+              {signedScore(pop.delta)}
             </span>
           )}
         </div>

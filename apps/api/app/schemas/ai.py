@@ -305,14 +305,28 @@ class ProjectScoreRequest(BaseModel):
     _check_content_size = field_validator("content")(_validate_content_size)
 
 
+class PointTarget(BaseModel):
+    """A JD item a review point targets, for the point's chips."""
+    term: str
+    key: str  # lowercased; the job title is "\x00title"
+    importance: Literal["high", "medium", "low"]
+    weight: float
+
+
 class ProjectScoreOut(BaseModel):
     projected_score: int
+    # The JD match score to one decimal, kept points' evidence included
+    # (services/ats.with_evidence) — what the review shows.
+    projected_score_exact: float | None = None
     # What each fix is worth GIVEN the current selection, keyed by fix id: the
     # points adding it would give, or (if it is already on) the points removing
     # it would cost. Recomputed every tick, because a value measured once
-    # against a state the user has left is not a value.
-    fix_deltas: dict[str, int] = {}
+    # against a state the user has left is not a value. One decimal.
+    fix_deltas: dict[str, float] = {}
     # The same, for each rewritten bullet, keyed by review id ("exp0_b2").
-    bullet_deltas: dict[str, int] = {}
+    bullet_deltas: dict[str, float] = {}
     # Each requested part's score, by key (ProjectScoreRequest.parts).
-    part_scores: dict[str, int] = {}
+    part_scores: dict[str, float] = {}
+    # The JD items each point targets (rewrites by review id, AI fixes as
+    # "fix:<id>"), with importance and weight — the cards' chips and impact.
+    point_targets: dict[str, list[PointTarget]] = {}

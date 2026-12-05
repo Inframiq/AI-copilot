@@ -300,7 +300,7 @@ export default function JDPage({
             <Target size={20} className="hidden sm:block text-primary" />
             <span className="sm:hidden">Keywords</span>
             <span className="hidden sm:inline">Keywords — Matched &amp; Not Matched</span>
-            <InfoTooltip text="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score." />
+            <InfoTooltip text="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your JD match score." />
           </h2>
 
           {!masterResume ? (
@@ -449,7 +449,7 @@ export default function JDPage({
                     {jdDetails.resume_title ?? "Tailored resume"}
                   </p>
                   <p className="text-caption text-on-surface-variant">
-                    {jdDetails.ats_score !== null ? `${jdDetails.ats_score}% ATS match` : "Tailored"}
+                    {jdDetails.ats_score !== null ? `${jdDetails.ats_score}% JD match` : "Tailored"}
                     {jdDetails.session_created_at &&
                       ` · ${new Date(jdDetails.session_created_at).toLocaleDateString()}`}
                   </p>

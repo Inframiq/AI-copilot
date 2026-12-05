@@ -9,8 +9,7 @@ gap both promised their full value, and the second delivered nothing.
 import pytest
 
 from app.services.ats import (
-    AtsFix, apply_fixes, credited_fixes, fix_deltas, score_content,
-    verdicts_with_fixes, _MAX_SKILLS,
+    AtsFix, apply_fixes, credited_fixes, evidence_score, fix_deltas, _MAX_SKILLS,
 )
 from app.services.tailoring import JDAnalysis
 
@@ -42,14 +41,19 @@ TERRAFORM = fix("t1", "skill", "Terraform", "Terraform")
 
 
 def score(content, fixes):
-    return score_content(content, JD, verdicts_with_fixes(VERDICTS, credited_fixes(content, fixes))).ats_score
+    """The review's JD match score: coverage plus each kept fix's evidence."""
+    return evidence_score(content, JD, VERDICTS, {}, [], fixes)
 
 
-def test_a_gap_already_closed_is_worth_nothing_more():
+def test_a_gap_already_closed_is_worth_less_but_still_something():
+    """A second point for Kubernetes no longer closes a gap — only more
+    evidence for it — so it is worth less than the first, but switching it
+    on or off still moves the score."""
+    open_gap = fix_deltas(CONTENT, JD, VERDICTS, [K_SKILL, K_BULLET], [])
     accepted = [K_SKILL]
     merged = apply_fixes(CONTENT, accepted)
-    deltas = fix_deltas(merged, JD, VERDICTS, [K_SKILL, K_BULLET], accepted)
-    assert deltas["k2"] == 0
+    closed = fix_deltas(merged, JD, VERDICTS, [K_SKILL, K_BULLET], accepted)
+    assert 0 < closed["k2"] < open_gap["k2"]
 
 
 def test_the_delta_is_exactly_what_ticking_it_moves():
@@ -61,14 +65,14 @@ def test_the_delta_is_exactly_what_ticking_it_moves():
 
     after_accepted = accepted + [TERRAFORM]
     after = score(apply_fixes(CONTENT, after_accepted), after_accepted)
-    assert after - before == deltas["t1"]
+    assert round(after - before, 1) == deltas["t1"]
 
 
 def test_an_accepted_fix_reports_what_removing_it_would_cost():
     accepted = [K_SKILL]
     merged = apply_fixes(CONTENT, accepted)
     deltas = fix_deltas(merged, JD, VERDICTS, [K_SKILL, TERRAFORM], accepted)
-    assert deltas["k1"] == score(merged, accepted) - score(CONTENT, [])
+    assert deltas["k1"] == round(score(merged, accepted) - score(CONTENT, []), 1)
 
 
 def test_a_fix_the_cap_dropped_earns_no_credit():

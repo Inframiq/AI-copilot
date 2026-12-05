@@ -46,13 +46,13 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">1. The Service</h2>
             <p className="text-body-md text-on-surface-variant">
-              KripaX provides AI-assisted resume building, job-description analysis, ATS
-              compatibility scoring, cover letter generation, and interview preparation. Outputs are
+              KripaX provides AI-assisted resume building, job-description analysis, JD
+              match scoring, cover letter generation, and interview preparation. Outputs are
               currently generated using OpenAI&apos;s models; we may switch to or add other AI providers in
               the future, and will update this section and our{" "}
               <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link> if we do.
               Generated content is provided for informational purposes only. AI-generated
-              content, including resume text, ATS scores, and interview questions, may be inaccurate,
+              content, including resume text, JD match scores, and interview questions, may be inaccurate,
               incomplete, or unsuitable for your specific circumstances. You are solely responsible for
               reviewing, editing, fact-checking, and verifying any generated content before relying on it,
               submitting it to an employer, or using it in any professional or legal context. The Service is

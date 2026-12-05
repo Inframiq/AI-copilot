@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import { PointsLedger, numberQuestion } from "@/components/studio/review/PointsLedger";
-import type { AtsFix } from "@/lib/api-client";
+import type { AtsFix, PointTarget } from "@/lib/api-client";
 import type { BulletChange } from "@/stores/tailoring-store";
 
 const ORIGINAL = {
@@ -24,6 +24,16 @@ const addsTerm: BulletChange = {
 const aiBullet: AtsFix = {
   id: "bullet:terraform", type: "bullet", gap: "Terraform", importance: "high", grounded: false,
   text: "Provisioned staging with Terraform.", experience_index: 0, score_delta: 6, default_accept: false,
+};
+
+const chip = (term: string, importance: PointTarget["importance"], weight: number): PointTarget => ({
+  term, key: term.toLowerCase(), importance, weight,
+});
+// What the re-score says each point targets (POST /ai/project-score).
+const TARGETS: Record<string, PointTarget[]> = {
+  exp0_b1: [chip("Python", "medium", 1)],
+  exp0_b0: [chip("Kubernetes", "high", 1.5)],
+  "fix:bullet:terraform": [chip("Terraform", "high", 1.5)],
 };
 
 function setup(overrides: Partial<Parameters<typeof PointsLedger>[0]> = {}) {
@@ -59,8 +69,36 @@ describe("PointsLedger", () => {
     expect(within(adds).getByText(/adds: Kubernetes/)).toBeTruthy();
     const ai = screen.getByRole("region", { name: /written by ai/i });
     expect(within(ai).getByText(/Provisioned staging with Terraform/)).toBeTruthy();
-    expect(within(ai).getByText("+6 pts")).toBeTruthy();
-    expect(within(reworded).getByText("+4 pts")).toBeTruthy();
+  });
+
+  // The user's call: no "+N pts" on a point. A point's own number was what
+  // turning only it off changed, so overlapping points showed ±0 and the
+  // numbers never added up to the score.
+  it("shows no points number on any card", () => {
+    setup({ targets: TARGETS, liveBulletDeltas: { exp0_b1: 4, exp0_b0: 2 }, liveDeltas: { "bullet:terraform": 6 } });
+    expect(screen.queryByText(/pts/)).toBeNull();
+    expect(screen.queryByText("±0")).toBeNull();
+  });
+
+  it("names each point's job items with their importance to the job", () => {
+    setup({ targets: TARGETS });
+    const ai = screen.getByRole("region", { name: /written by ai/i });
+    const items = within(ai).getByRole("group", { name: /job items this point shows/i });
+    expect(items.textContent).toMatch(/Terraform/);
+    expect(items.textContent).toMatch(/High/);
+    const reworded = screen.getByRole("region", { name: /reworded from your résumé/i });
+    expect(within(reworded).getByRole("group", { name: /job items/i }).textContent).toMatch(/Python.*Medium/);
+  });
+
+  it("gives each point an impact level from what the job weighs its items", () => {
+    setup({
+      targets: { ...TARGETS, exp0_b1: [chip("Python", "low", 0.25)] },
+    });
+    const impact = (region: RegExp) =>
+      within(screen.getByRole("region", { name: region })).getByTestId("impact").getAttribute("data-impact");
+    expect(impact(/written by ai/i)).toBe("3");
+    expect(impact(/reworded from your résumé/i)).toBe("1");
+    expect(screen.getAllByTestId("impact")[0].getAttribute("title")).toMatch(/higher-impact point raises it more/i);
   });
 
   it("toggles a rewrite with its switch", () => {
@@ -101,14 +139,9 @@ describe("PointsLedger", () => {
     expect(switches[0].getAttribute("aria-label")).toMatch(/Fixed 40 production bugs/);
   });
 
-  it("marks a wording-only point as not moving the score", () => {
-    setup({
-      rationale: {
-        exp0_b1: { responsibility: "", keywords: ["Python"], score_delta: 0 },
-        exp0_b0: { responsibility: "", keywords: ["Kubernetes"] },
-      },
-    });
-    expect(screen.getByTitle(/wording only/i).textContent).toBe("±0");
+  it("shows no impact until the re-score has named the point's items", () => {
+    setup();
+    expect(screen.queryByTestId("impact")).toBeNull();
   });
 
   it("flags a JD term the rewrite added without targeting it", () => {
@@ -141,7 +174,7 @@ describe("PointsLedger", () => {
       },
       skills: ["Python", "Kubernetes"],
     });
-    expect(screen.getByText(/Kubernetes is already counted from your skills list/)).toBeTruthy();
+    expect(screen.getByText(/Kubernetes is already counted from your skills list, so this point adds only a little/)).toBeTruthy();
   });
 
   it("shows why a point's rewrite failed", () => {
@@ -188,10 +221,39 @@ describe("PointsLedger", () => {
     expect(screen.getByRole("region", { name: /written by ai/i })).toBeTruthy();
   });
 
-  it("auto-selects every point built on the user's bullets, leaving AI-written ones", () => {
+  it("auto-selects every point built on the user's bullets, leaving unconfirmed AI-written ones", () => {
     const p = setup({ decisions: { exp0_b1: "reject", exp0_b0: "reject" } });
     fireEvent.click(screen.getByRole("button", { name: /auto-select/i }));
     expect(p.onBulk).toHaveBeenCalledWith({ exp0_b1: "accept", exp0_b0: "accept" });
+  });
+
+  it("auto-selects an AI-written point the user has confirmed", () => {
+    const p = setup({ decisions: { exp0_b1: "reject", exp0_b0: "reject" }, vouched: { "bullet:terraform": true } });
+    fireEvent.click(screen.getByRole("button", { name: /auto-select/i }));
+    expect(p.onBulk).toHaveBeenCalledWith({ exp0_b1: "accept", exp0_b0: "accept", "fix:bullet:terraform": "accept" });
+  });
+
+  it("says how many AI-written points need a confirmation, and takes the user to them", () => {
+    setup();
+    const line = screen.getByTestId("ai-confirm-needed");
+    expect(line.textContent).toMatch(/^1 AI-written point needs your confirmation/);
+    fireEvent.click(line);
+    expect(screen.queryByRole("region", { name: /reworded from your résumé/i })).toBeNull();
+    expect(screen.getByRole("region", { name: /written by ai/i })).toBeTruthy();
+  });
+
+  it("drops the line once every AI-written point is confirmed", () => {
+    const p = setup();
+    fireEvent.click(screen.getByRole("checkbox", { name: /i have actually done this/i }));
+    expect(screen.queryByTestId("ai-confirm-needed")).toBeNull();
+    expect(p.onFixDecide).toHaveBeenCalledWith("bullet:terraform", "accept");
+  });
+
+  it("tells the caller about a confirmation, so the store keeps it", () => {
+    const onVouch = vi.fn();
+    setup({ onVouch });
+    fireEvent.click(screen.getByRole("checkbox", { name: /i have actually done this/i }));
+    expect(onVouch).toHaveBeenCalledWith("bullet:terraform", true);
   });
 
   // The summary too: left on, "everything off" still added the summary
@@ -215,75 +277,56 @@ describe("PointsLedger", () => {
     expect(p.onFixRole).toHaveBeenCalledWith("bullet:terraform", 1);
   });
 
-  // The pipeline value is measured once, against one hypothetical: every
-  // rewrite accepted and no fixes applied. It stops being true the moment the
-  // user changes anything, which is why two fixes closing the same gap each
-  // advertised the full points and only the first delivered.
-  it("shows what a fix was worth to this review, not what it was worth at pipeline time", () => {
-    setup({ shownDeltas: { "bullet:terraform": 3 } });
-    expect(screen.getByText("+3 pts")).toBeTruthy();
-    expect(screen.queryByText("+6 pts")).toBeNull();
-  });
-
-  it("falls back to the pipeline value before the first live score lands", () => {
-    setup({ shownDeltas: {} });
-    expect(screen.getByText("+6 pts")).toBeTruthy();
-  });
-
-  it("says a fix is already covered rather than showing a bare zero", () => {
-    setup({ shownDeltas: { "bullet:terraform": 0 } });
-    const zero = screen.getByText("±0");
-    expect(zero.getAttribute("title")).toMatch(/already covered/i);
-  });
-
-  it("still calls a zero-scoring rewrite a wording change", () => {
-    // Same badge, different reason: a rewrite that scores nothing really is
-    // wording only, while a fix that scores nothing is redundant.
-    setup({ rationale: { exp0_b1: { responsibility: "", keywords: [], score_delta: 0 } } });
-    const zeros = screen.getAllByText("±0");
-    expect(zeros.some((z) => /wording only/i.test(z.getAttribute("title") ?? ""))).toBe(true);
-  });
-
   // Ticking a point re-scored the résumé, re-sorted the AI points by the new
   // values and changed every badge: the list jumped under the pointer.
-  it("keeps every point and number in place while points are selected", () => {
+  it("keeps every point and its impact in place while points are selected", () => {
     const go: AtsFix = { ...aiBullet, id: "bullet:go", gap: "Go", text: "Wrote Go services.", score_delta: 1 };
     const kafka: AtsFix = { ...aiBullet, id: "bullet:kafka", gap: "Kafka", text: "Ran Kafka.", score_delta: 4 };
     const base: Parameters<typeof PointsLedger>[0] = {
       changes: [reworded, addsTerm], rationale: { exp0_b1: { responsibility: "", keywords: ["Python"], score_delta: 4 } },
       decisions: { exp0_b1: "accept", exp0_b0: "reject" }, original: ORIGINAL, aiFixes: [go, aiBullet, kafka],
       roles: ["Engineer · Acme"], fixExperienceIndex: {},
-      shownDeltas: { "bullet:terraform": 6, "bullet:go": 2, "bullet:kafka": 4 }, shownBulletDeltas: { exp0_b1: 5, exp0_b0: 3 },
+      targets: {
+        ...TARGETS, "fix:bullet:go": [chip("Go", "low", 0.5)], "fix:bullet:kafka": [chip("Kafka", "medium", 1)],
+      },
       liveDeltas: { "bullet:terraform": 6, "bullet:go": 2, "bullet:kafka": 4 }, liveBulletDeltas: { exp0_b1: 5, exp0_b0: 3 },
       onDecide: vi.fn(), onBulk: vi.fn(), onFixDecide: vi.fn(), onFixRole: vi.fn(), onRewrite: vi.fn(), onEdit: vi.fn(),
     };
     const view = render(<PointsLedger {...base} />);
-    const cards = () => screen.getAllByRole("listitem").map((li) => {
-      const badge = within(li).queryByText(/pts/);
-      return [li.textContent!.match(/Built Python|Managed Kubernetes|Provisioned|Wrote Go|Ran Kafka/)?.[0], badge?.firstChild?.textContent && badge.textContent!.match(/[+−]\d+ pts/)?.[0]];
-    });
+    const cards = () => screen.getAllByRole("listitem").map((li) => [
+      li.textContent!.match(/Built Python|Managed Kubernetes|Provisioned|Wrote Go|Ran Kafka/)?.[0],
+      within(li).queryByTestId("impact")?.getAttribute("data-impact"),
+    ]);
     const before = cards();
     expect(before.slice(-3).map((c) => c[0])).toEqual(["Provisioned", "Ran Kafka", "Wrote Go"]);
     // Every mix of what selecting can do to the live values.
     for (const live of [
       { "bullet:terraform": 0, "bullet:go": 9, "bullet:kafka": 1 },
-      { "bullet:terraform": -2, "bullet:go": 0, "bullet:kafka": 30 },
+      { "bullet:terraform": 0.1, "bullet:go": 0.2, "bullet:kafka": 30 },
     ]) {
-      view.rerender(<PointsLedger {...base} liveDeltas={live} liveBulletDeltas={{ exp0_b1: 0, exp0_b0: 40 }}
+      view.rerender(<PointsLedger {...base} liveDeltas={live} liveBulletDeltas={{ exp0_b1: 0.1, exp0_b0: 40 }}
         decisions={{ ...base.decisions, "fix:bullet:go": "accept" }} />);
       expect(cards()).toEqual(before);
     }
   });
 
-  it("strikes through the number of a point another selection covers, until it is selected itself", () => {
-    const covered = { shownDeltas: { "bullet:terraform": 6 }, liveDeltas: { "bullet:terraform": 0 } };
-    setup(covered);
-    const badge = screen.getByText(/\+6 pts/);
-    expect(badge.className).toContain("line-through");
-    expect(badge.getAttribute("title")).toMatch(/already covered/i);
+  it("strikes through an item another kept point already covers, naming that point", () => {
+    // Both target Kubernetes; the rewrite is kept, the AI point is off.
+    const targets = { ...TARGETS, "fix:bullet:terraform": [chip("Kubernetes", "high", 1.5)] };
+    setup({ targets, decisions: { exp0_b1: "accept", exp0_b0: "accept" } });
+    const ai = screen.getByRole("region", { name: /written by ai/i });
+    const struck = within(ai).getByTestId("target-chip");
+    expect(struck.getAttribute("data-covered")).toBe("true");
+    expect(struck.getAttribute("title")).toMatch(/already covered by “Managed Kubernetes deploys\.”/i);
+    expect(struck.querySelector(".line-through")).toBeTruthy();
+    // The first kept point keeps the item; its chip is not struck.
+    const adds = screen.getByRole("region", { name: /adds a job-description term/i });
+    expect(within(adds).getByTestId("target-chip").getAttribute("data-covered")).toBeNull();
     cleanup();
-    setup({ ...covered, decisions: { exp0_b1: "accept", exp0_b0: "reject", "fix:bullet:terraform": "accept" } });
-    expect(screen.getByText(/\+6 pts/).className).not.toContain("line-through");
+    // Switched off, the rewrite no longer covers it.
+    setup({ targets, decisions: { exp0_b1: "accept", exp0_b0: "reject" } });
+    const ai2 = screen.getByRole("region", { name: /written by ai/i });
+    expect(within(ai2).getByTestId("target-chip").getAttribute("data-covered")).toBeNull();
   });
 
   it("gives a card the same box whether it is selected or not", () => {
@@ -300,21 +343,7 @@ describe("PointsLedger", () => {
     }
   });
 
-  // The rewrite badges were the half left frozen: the pipeline measures each
-  // as a leave-one-out from the all-accepted state, so with other rewrites
-  // off it understates — a bullet badged +8 moved the score +18.
-  it("shows what a rewrite was worth to this review, not its leave-one-out value", () => {
-    setup({ shownBulletDeltas: { exp0_b1: 18 } });
-    expect(screen.getByText("+18 pts")).toBeTruthy();
-    expect(screen.queryByText("+4 pts")).toBeNull();
-  });
-
-  it("falls back to the pipeline value for a rewrite with no live figure", () => {
-    setup({ liveBulletDeltas: {} });
-    expect(screen.getByText("+4 pts")).toBeTruthy();
-  });
-
-  it("orders the rewrites by what they are worth now", () => {
+  it("orders the points strongest first, by what the job weighs their items", () => {
     // Both in the adds-a-term group: ordering only applies within a group,
     // and the two default changes are classified into different ones.
     setup({
@@ -327,19 +356,22 @@ describe("PointsLedger", () => {
         addsTerm,
       ],
       decisions: { exp0_b1: "accept", exp0_b0: "accept" },
-      liveBulletDeltas: { exp0_b1: 1, exp0_b0: 9 },
+      // The run measured Terraform higher; the job weighs Kubernetes more.
+      targets: { exp0_b1: [chip("Terraform", "low", 0.5)], exp0_b0: [chip("Kubernetes", "high", 1.5)] },
+      liveBulletDeltas: { exp0_b1: 9, exp0_b0: 1 },
     });
-    const shown = screen.getAllByText(/^\+\d+ pts$/).map((n) => n.textContent);
-    expect(shown.indexOf("+9 pts")).toBeLessThan(shown.indexOf("+1 pts"));
+    const group = screen.getByRole("region", { name: /adds a job-description term/i });
+    const switches = within(group).getAllByRole("switch");
+    expect(switches[0].getAttribute("aria-label")).toMatch(/Managed Kubernetes/);
   });
 
   // Testers: three rewrites on, each badged ±0, score down 4 — each rewrite
   // dropped a keyword from the job that the original had.
-  it("shows a rewrite that costs points as a minus, not ±0", () => {
-    setup({ shownBulletDeltas: { exp0_b1: -3, exp0_b0: 0 } });
-    const cost = screen.getByText("−3 pts");
+  it("says so when keeping a rewrite lowers the score", () => {
+    setup({ targets: TARGETS, liveBulletDeltas: { exp0_b1: -3, exp0_b0: 0.4 } });
+    const cost = screen.getByTestId("lowers-score");
     expect(cost.getAttribute("title")).toMatch(/lowers your score/i);
-    expect(screen.queryByText("+-3 pts")).toBeNull();
+    expect(screen.getAllByTestId("lowers-score")).toHaveLength(1);
   });
 
   it("auto-select never switches on a rewrite that lowers the score", () => {
@@ -381,7 +413,6 @@ describe("PointsLedger", () => {
     const sw = within(reworded).getByRole("switch", { name: /use this headline: Software Engineer \| Backend/i });
     expect(sw.getAttribute("aria-checked")).toBe("true");
     expect((sw as HTMLButtonElement).disabled).toBe(false);
-    expect(within(reworded).getByText("+5 pts")).toBeTruthy();
     const ai = screen.getByRole("region", { name: /written by ai/i });
     expect(within(ai).queryByText(/Software Engineer \| Backend/)).toBeNull();
     expect(screen.getByRole("button", { name: /^reworded/i }).textContent).toMatch(/2$/);

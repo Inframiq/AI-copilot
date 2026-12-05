@@ -420,7 +420,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
               Recent Resumes
-              <InfoTooltip text="Your most recently updated resumes — click one to open it in Resume Builder. The percentage is its ATS score, if it's been tailored to a JD." />
+              <InfoTooltip text="Your most recently updated resumes — click one to open it in Resume Builder. The percentage is its JD match score, if it's been tailored to a JD." />
             </h2>
             <button
               onClick={createNewResume}

@@ -41,11 +41,14 @@ describe("SkillsCard", () => {
     expect(screen.queryByText(/left off to fit/)).toBeNull();
   });
 
-  it("lists the skills to add biggest ATS gain first", () => {
+  it("lists the skills to add biggest gain first, each with its importance and no points number", () => {
     setup();
     const list = screen.getByRole("list", { name: /suggested additions/i });
     const names = within(list).getAllByRole("switch").map((s) => s.getAttribute("aria-label"));
-    expect(names).toEqual(["Add Kubernetes (+7 pts)", "Add Terraform (+5 pts)", "Add Go (+3 pts)"]);
+    expect(names).toEqual([
+      "Add Kubernetes (High importance)", "Add Terraform (High importance)", "Add Go (Medium importance)",
+    ]);
+    expect(within(list).queryByText(/pts/)).toBeNull();
   });
 
   it("says which skills your bullets already evidence", () => {
@@ -70,9 +73,9 @@ describe("SkillsCard", () => {
     expect(chips[0]).toMatch(/Python/);
   });
 
-  it("fills the budget in ATS order with one click", () => {
+  it("fills the budget strongest first with one click", () => {
     const p = setup();
-    fireEvent.click(screen.getByRole("button", { name: /add in ats order/i }));
+    fireEvent.click(screen.getByRole("button", { name: /add strongest first/i }));
     expect(p.onApply).toHaveBeenCalledWith({
       "skill_keep:Git": "accept",
       "skill_keep:Python": "accept",
@@ -81,14 +84,6 @@ describe("SkillsCard", () => {
       "fix:skill:go": "accept",
     });
   });
-  // Same fault as the points ledger: score_delta is measured once at pipeline
-  // time, so a skill whose gap another selection already closed still
-  // advertised its full value and delivered none of it.
-  it("shows what a skill was worth to this review, not what it was worth at pipeline time", () => {
-    setup({ shownDeltas: { "skill:kubernetes": 2 } });
-    expect(screen.getByText("+2 pts")).toBeTruthy();
-  });
-
   it("orders the additions by the number each shows", () => {
     setup({
       skillFixes: [fix("Kubernetes", 9, "high"), fix("Go", 1, "high")],
@@ -100,15 +95,9 @@ describe("SkillsCard", () => {
     expect(names[0]).toMatch(/^Add Go/);
   });
 
-  it("keeps a covered skill's number in place, struck through", () => {
-    setup({ shownDeltas: { "skill:kubernetes": 7 }, liveDeltas: { "skill:kubernetes": 0 } });
-    const chip = screen.getByRole("switch", { name: "Add Kubernetes (already covered)" });
-    expect(within(chip).getByText("+7 pts").className).toContain("line-through");
-  });
-
-  it("falls back to the pipeline value before a live score lands", () => {
-    setup({ shownDeltas: {} });
-    expect(screen.getByText("+7 pts")).toBeTruthy();
+  it("names the JD match score in its ranking note", () => {
+    setup();
+    expect(screen.getByText(/raises your JD match score/)).toBeTruthy();
   });
   // The card read as two unrelated widgets: switches in a list for additions,
   // chips for what you already have, with the shared 20-slot budget metered

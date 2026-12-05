@@ -11,9 +11,10 @@ import {
   X,
 } from "@phosphor-icons/react";
 import type { ResumeContent } from "@career-copilot/types";
-import type { AtsFix, BulletRationale, RevertedBullet } from "@/lib/api-client";
+import type { AtsFix, BulletRationale, PointTarget, RevertedBullet } from "@/lib/api-client";
 import type { BulletChange } from "@/stores/tailoring-store";
 import { classifyChange } from "@/lib/point-kind";
+import { coveredItems, IMPACT_LABEL, impactTiers, shortLabel, strongestFirst, type Impact } from "@/lib/point-impact";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
 import { BulletDiff } from "./BulletDiff";
 
@@ -43,9 +44,10 @@ export function isHeadlineRename(f: AtsFix): boolean {
   return f.type === "headline" && f.grounded;
 }
 
-/** Auto-select: every point built on the user's own bullets, and a renamed
- * headline. AI-written points are left alone — they need the user's word,
- * not a click. */
+/** Auto-select: every point built on the user's own bullets, a renamed
+ * headline, and every AI-written point the user has confirmed ("I have
+ * actually done this"). An unconfirmed one is left off — it needs the
+ * user's word, not a click. */
 export function autoSelectDecisions(
   changes: BulletChange[],
   /** Rewrites the fact-lock flagged. Like AI-written points, each needs its
@@ -55,8 +57,11 @@ export function autoSelectDecisions(
    * nothing (it drops a keyword from the job) is never switched on in bulk —
    * a button that lowers the score isn't an "auto-select". */
   points: Readonly<Record<string, number | undefined>> = {},
-  /** Every AI fix; only a headline rename is switched on. */
+  /** Every AI fix: a headline rename is switched on, and so is any the user
+   * confirmed in `vouched`. */
   fixes: AtsFix[] = [],
+  /** AI fixes the user confirmed, by fix id. */
+  vouched: Readonly<Record<string, boolean>> = {},
 ): Record<string, Decision> {
   return {
     ...Object.fromEntries(
@@ -64,8 +69,16 @@ export function autoSelectDecisions(
         .filter((c) => !flagged.has(c.key) && (points[c.key] ?? 0) >= 0)
         .map((c) => [c.key, "accept" as const]),
     ),
-    ...Object.fromEntries(fixes.filter(isHeadlineRename).map((f) => [`fix:${f.id}`, "accept" as const])),
+    ...Object.fromEntries(
+      fixes.filter((f) => isHeadlineRename(f) || vouched[f.id]).map((f) => [`fix:${f.id}`, "accept" as const]),
+    ),
   };
+}
+
+/** AI-written points still waiting for "I have actually done this" — the
+ * ones Auto-select leaves off. A headline rename needs no confirmation. */
+export function unconfirmedAi(fixes: AtsFix[], vouched: Readonly<Record<string, boolean>>): AtsFix[] {
+  return fixes.filter((f) => !isHeadlineRename(f) && !vouched[f.id]);
 }
 
 /** Each rewrite's points as its badge shows them: the live re-score's value,
@@ -118,10 +131,12 @@ export function countPointsOn(
  *   Written by AI  not in your résumé at all          → off until you
  *                                                       confirm you did it
  *
- * Within a group the points that move the score most come first, in an order
- * set by the run: selecting a point never moves it or any other, nor changes
- * a card's "+N pts". One that is on is lifted by its shadow, one that is off
- * sits flat and faded.
+ * Within a group the strongest points come first — by what the job weighs
+ * the items they target (lib/point-impact) — in an order set by the run:
+ * selecting a point never moves it or any other. Each card names its job
+ * items with their importance and an impact level; an item another kept
+ * point already covers is struck through. One that is on is lifted by its
+ * shadow, one that is off sits flat and faded.
  */
 export function PointsLedger({
   changes,
@@ -135,8 +150,10 @@ export function PointsLedger({
   fixExperienceIndex,
   liveDeltas,
   liveBulletDeltas,
-  shownDeltas,
-  shownBulletDeltas,
+  targets = {},
+  vouched: vouchedProp = {},
+  onVouch,
+  showAiRequest = 0,
   reverted = [],
   busy,
   rewriteErrors,
@@ -180,11 +197,14 @@ export function PointsLedger({
    * a rewrite as a leave-one-out from the all-accepted state, so with other
    * rewrites off it understates what this one is worth. */
   liveBulletDeltas?: Record<string, number>;
-  /** The number each card shows, held while points are selected: by fix id,
-   * and by review key. The live ones above say when a point that is off has
-   * been covered by another. */
-  shownDeltas?: Record<string, number>;
-  shownBulletDeltas?: Record<string, number>;
+  /** The JD items each point targets, from the re-score: rewrites by review
+   * key, AI fixes as "fix:<id>". Empty until the first re-score lands. */
+  targets?: Record<string, PointTarget[]>;
+  /** AI fixes the user confirmed, by fix id (the store's vouchedFixes). */
+  vouched?: Record<string, boolean>;
+  onVouch?: (fixId: string, yes: boolean) => void;
+  /** Bumped to bring the unconfirmed AI-written points into view. */
+  showAiRequest?: number;
   /** Rewrites the fact-lock flagged during tailoring (a number the original
    * lacks, an invented ending…). Kept, started unticked, and shown with the
    * reasons so the candidate decides. Stored under its old name. */
@@ -221,9 +241,18 @@ export function PointsLedger({
   onFixAddNumber?: (fix: AtsFix, figure: string, question: string) => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
-  // Held here, not per card: a card unmounts when its group is filtered
-  // out, and its confirmation used to vanish with it.
-  const [vouched, setVouched] = useState<Record<string, boolean>>({});
+  // Held here as well as by the caller (the store's vouchedFixes): a card
+  // unmounts when its group is filtered out, and its confirmation must not
+  // vanish with it.
+  const [localVouched, setLocalVouched] = useState<Record<string, boolean>>({});
+  const vouched = { ...localVouched, ...vouchedProp };
+  const aiGroupRef = useRef<HTMLDivElement>(null);
+  // "N AI-written points need your confirmation" (here or in the rail).
+  useEffect(() => {
+    if (!showAiRequest) return;
+    setFilter("ai");
+    requestAnimationFrame(() => aiGroupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [showAiRequest]);
 
   const { reworded, addsTerms } = useMemo(() => {
     const pts = (c: BulletChange) => rationale[c.key]?.score_delta ?? 0;
@@ -234,16 +263,27 @@ export function PointsLedger({
       if (kind === "reworded") reworded.push(change);
       else addsTerms.push({ change, newTerms });
     }
+    // The run's own order until its job items are known, then strongest
+    // first; both fixed for the run.
     reworded.sort((a, b) => pts(b) - pts(a));
     addsTerms.sort((a, b) => pts(b.change) - pts(a.change));
-    return { reworded, addsTerms };
-  }, [changes, rationale, original, jdTerms]);
+    return {
+      reworded: strongestFirst(reworded, (c) => c.key, targets),
+      addsTerms: strongestFirst(addsTerms, (a) => a.change.key, targets),
+    };
+  }, [changes, rationale, original, jdTerms, targets]);
 
   const renames = useMemo(() => aiFixes.filter(isHeadlineRename), [aiFixes]);
   const sortedAi = useMemo(
-    () => aiFixes.filter((f) => !isHeadlineRename(f)).sort((a, b) => b.score_delta - a.score_delta),
-    [aiFixes],
+    () =>
+      strongestFirst(
+        aiFixes.filter((f) => !isHeadlineRename(f)).sort((a, b) => b.score_delta - a.score_delta),
+        (f) => `fix:${f.id}`,
+        targets,
+      ),
+    [aiFixes, targets],
   );
+  const impact = useMemo(() => impactTiers(targets), [targets]);
 
   const total = reworded.length + addsTerms.length + aiFixes.length;
   if (total === 0) {
@@ -268,6 +308,29 @@ export function PointsLedger({
   const show = (f: Filter) => filter === "all" || filter === f;
   const onCount = countPointsOn(changes, aiFixes, decisions);
   const isVouched = (f: AtsFix) => vouched[f.id] ?? decisions[`fix:${f.id}`] === "accept";
+  const waiting = sortedAi.filter((f) => !isVouched(f)).length;
+  // Every point in the order shown, for "already covered by".
+  const order = [
+    ...renames.map((f) => `fix:${f.id}`),
+    ...reworded.map((c) => c.key),
+    ...addsTerms.map((a) => a.change.key),
+    ...sortedAi.map((f) => `fix:${f.id}`),
+  ];
+  const isOn = (key: string) => (key.startsWith("fix:") ? decisions[key] === "accept" : decisions[key] !== "reject");
+  const covered = coveredItems(order, targets, isOn);
+  const textOf: Record<string, string> = Object.fromEntries([
+    ...changes.map((c) => [c.key, c.tailored]),
+    ...aiFixes.map((f) => [`fix:${f.id}`, f.text]),
+  ]);
+  const chipsFor = (key: string, newTerms: string[] = []) => (
+    <TargetChips
+      targets={targets[key] ?? []}
+      newTerms={newTerms}
+      coveredBy={Object.fromEntries(
+        Object.entries(covered[key] ?? {}).map(([item, by]) => [item, shortLabel(textOf[by] ?? "")]),
+      )}
+    />
+  );
   // The pipeline's flags, by review key; an inline Rewrite's own flags win.
   const flags: Record<string, string[]> = Object.fromEntries(reverted.map((r) => [r.bullet_id, r.reasons]));
   const flaggedKeys = new Set(
@@ -281,8 +344,9 @@ export function PointsLedger({
       provenance={provenance}
       newTerms={newTerms}
       inSkills={newTerms?.filter((t) => skills.some((s) => s.trim().toLowerCase() === t.trim().toLowerCase()))}
-      points={shownBulletDeltas?.[change.key] ?? rationale[change.key]?.score_delta}
-      covered={decisions[change.key] === "reject" && liveBulletDeltas?.[change.key] === 0}
+      impact={impact[change.key]}
+      lowers={(liveBulletDeltas?.[change.key] ?? 0) < 0}
+      chips={chipsFor(change.key, newTerms)}
       // Same rule as buildMergedContent: a rewrite with no decision yet is
       // applied, so it must show as on (runTailoring seeds every key).
       on={decisions[change.key] !== "reject"}
@@ -326,9 +390,14 @@ export function PointsLedger({
           <button
             type="button"
             onClick={() =>
-              onBulk(autoSelectDecisions(changes, flaggedKeys, pointsByChange(rationale, liveBulletDeltas), aiFixes))
+              onBulk(
+                autoSelectDecisions(
+                  changes, flaggedKeys, pointsByChange(rationale, liveBulletDeltas), aiFixes,
+                  Object.fromEntries(aiFixes.map((f) => [f.id, isVouched(f)])),
+                ),
+              )
             }
-            title="Turns on every point built on your own bullets. AI-written points stay as they are."
+            title={AUTO_SELECT_TITLE}
             className={`flex items-center gap-1 rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
           >
             <Checks size={14} weight="bold" /> Auto-select
@@ -343,6 +412,22 @@ export function PointsLedger({
         </div>
       </div>
 
+      {waiting > 0 && (
+        <button
+          type="button"
+          data-testid="ai-confirm-needed"
+          onClick={() => {
+            setFilter("ai");
+            requestAnimationFrame(() => aiGroupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+          className={`flex items-center gap-xs self-start rounded-xl px-sm py-xs text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${PRESS} ${FOCUS_RING}`}
+        >
+          <WarningCircle size={14} className="text-tertiary" />
+          {confirmLine(waiting)}
+          <CaretRight size={12} />
+        </button>
+      )}
+
       {show("reworded") && reworded.length + renames.length > 0 && (
         <Group title="Reworded from your résumé" hint="Same facts, new words — safe to accept">
           {renames.map((fix) => (
@@ -350,8 +435,9 @@ export function PointsLedger({
               key={fix.id}
               fix={fix}
               was={original.headline ?? ""}
-              points={shownDeltas?.[fix.id]}
-              covered={decisions[`fix:${fix.id}`] !== "accept" && liveDeltas?.[fix.id] === 0}
+              impact={impact[`fix:${fix.id}`]}
+              lowers={(liveDeltas?.[fix.id] ?? 0) < 0}
+              chips={chipsFor(`fix:${fix.id}`)}
               on={decisions[`fix:${fix.id}`] === "accept"}
               onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
             />
@@ -370,6 +456,7 @@ export function PointsLedger({
       )}
 
       {show("ai") && sortedAi.length > 0 && (
+        <div ref={aiGroupRef} className="scroll-mt-lg">
         <Group
           title="Written by AI — not in your résumé"
           hint="Add only what you have actually done; you will be asked about it"
@@ -378,14 +465,15 @@ export function PointsLedger({
             <AiCard
               key={fix.id}
               fix={fix}
-              points={shownDeltas?.[fix.id]}
-              covered={decisions[`fix:${fix.id}`] !== "accept" && liveDeltas?.[fix.id] === 0}
+              impact={impact[`fix:${fix.id}`]}
+              chips={chipsFor(`fix:${fix.id}`)}
               roles={roles}
               role={fixExperienceIndex[fix.id] ?? fix.experience_index ?? 0}
               on={decisions[`fix:${fix.id}`] === "accept"}
               vouched={isVouched(fix)}
               onVouch={(yes) => {
-                setVouched((v) => ({ ...v, [fix.id]: yes }));
+                setLocalVouched((v) => ({ ...v, [fix.id]: yes }));
+                onVouch?.(fix.id, yes);
                 // Confirming is the decision to add it; withdrawing the
                 // confirmation withdraws the claim.
                 onFixDecide(fix.id, yes ? "accept" : "reject");
@@ -404,6 +492,7 @@ export function PointsLedger({
             />
           ))}
         </Group>
+        </div>
       )}
 
     </section>
@@ -434,7 +523,98 @@ const PROVENANCE: Record<Provenance, { label: string; dot: string; bar: string }
   profile: { label: "From your profile", dot: "bg-secondary", bar: "bg-secondary" },
 };
 
-const COVERED = "Already covered by something else you have selected";
+export const AUTO_SELECT_TITLE =
+  "Turns on every point built on your own bullets, and the AI-written points you have confirmed.";
+
+/** "1 AI-written point needs your confirmation" / "3 … points need …". */
+export function confirmLine(n: number): string {
+  return n === 1
+    ? "1 AI-written point needs your confirmation"
+    : `${n} AI-written points need your confirmation`;
+}
+
+const IMPACT_HINT =
+  "How much the job weighs what this point shows. Every point you keep raises the JD match score; a higher-impact point raises it more.";
+
+/** ●●● / ●●○ / ●○○ — the point's impact (lib/point-impact). */
+export function ImpactDots({ impact }: { impact: Impact }) {
+  return (
+    <span
+      data-testid="impact"
+      data-impact={impact}
+      title={IMPACT_HINT}
+      className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-sm py-0.5 text-caption font-medium text-primary"
+    >
+      <span aria-hidden className="flex gap-0.5">
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={`h-1.5 w-1.5 rounded-full ${i <= impact ? "bg-primary" : "bg-primary/25"}`} />
+        ))}
+      </span>
+      {/* "High impact" on a laptop; "High" on a phone, where the card's
+          header also holds the switch. */}
+      {IMPACT_LABEL[impact].split(" ")[0]}
+      <span className="hidden sm:inline">{" impact"}</span>
+    </span>
+  );
+}
+
+const IMPORTANCE_LABEL: Record<PointTarget["importance"], string> = { high: "High", medium: "Medium", low: "Low" };
+const IMPORTANCE_TONE: Record<PointTarget["importance"], string> = {
+  high: "bg-primary/10 text-primary",
+  medium: "bg-surface-container text-on-surface",
+  low: "bg-surface-container text-on-surface-variant",
+};
+
+/** The job items a point targets, each with its importance to the job. One
+ * another kept point already covers is struck through, naming that point:
+ * this one then adds only extra evidence for it. A term the résumé never
+ * used before reads "adds: …". */
+export function TargetChips({
+  targets,
+  newTerms = [],
+  coveredBy = {},
+}: {
+  targets: readonly PointTarget[];
+  newTerms?: string[];
+  /** Item key → the covering point's short text. */
+  coveredBy?: Record<string, string>;
+}) {
+  const fresh = new Set(newTerms.map((t) => t.trim().toLowerCase()));
+  const shown = new Set(targets.map((t) => t.term.trim().toLowerCase()));
+  const extra = newTerms.filter((t) => !shown.has(t.trim().toLowerCase()));
+  if (targets.length === 0 && extra.length === 0) return null;
+  return (
+    <div role="group" aria-label="Job items this point shows" className="flex flex-wrap gap-xs">
+      {targets.map((t) => {
+        const by = coveredBy[t.key];
+        const isNew = fresh.has(t.term.trim().toLowerCase());
+        return (
+          <span
+            key={t.key}
+            data-testid="target-chip"
+            data-covered={by ? "true" : undefined}
+            title={by ? `Already covered by “${by}”` : `${IMPORTANCE_LABEL[t.importance]} importance to this job`}
+            className={`flex items-center gap-1 rounded-md px-sm py-0.5 text-caption ${
+              by ? "bg-surface-container text-on-surface-variant" : isNew ? "bg-tertiary-container text-on-tertiary-container" : IMPORTANCE_TONE[t.importance]
+            }`}
+          >
+            <span className={`font-medium ${by ? "line-through" : ""}`}>{isNew ? `adds: ${t.term}` : t.term}</span>
+            <span className="opacity-70">· {IMPORTANCE_LABEL[t.importance]}</span>
+            {by && <span className="sr-only">(already covered by “{by}”)</span>}
+          </span>
+        );
+      })}
+      {extra.map((t) => (
+        <span
+          key={`new-${t}`}
+          className="rounded-md bg-tertiary-container px-sm py-0.5 text-caption font-medium text-on-tertiary-container"
+        >
+          adds: {t}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** True for a moment after `on` changes — the card's switch flash. */
 function useFlash(on: boolean): boolean {
@@ -491,21 +671,17 @@ export function Card({
 export function CardHeader({
   provenance,
   where,
-  points,
-  covered = false,
-  zeroHint = "Wording only — this point doesn't change the score",
+  impact,
+  lowers = false,
   children,
 }: {
   provenance: Provenance;
   where?: string;
-  points?: number;
-  /** Off, and worth nothing now: another selected point covers it. Its
-   * number stays, struck through, so nothing on the card moves. */
-  covered?: boolean;
-  /** Why this is worth nothing. A rewrite scoring zero is wording; a fix
-   * scoring zero is redundant, and saying "wording only" about a whole new
-   * bullet is simply false. */
-  zeroHint?: string;
+  /** The point's impact; absent until the first re-score names its items. */
+  impact?: Impact;
+  /** Keeping it lowers the score: it drops a keyword from the job that the
+   * original had. Said in place of the impact. */
+  lowers?: boolean;
   children: React.ReactNode;
 }) {
   const p = PROVENANCE[provenance];
@@ -519,35 +695,18 @@ export function CardHeader({
         {where && <span className="truncate text-caption text-on-surface-variant">{where}</span>}
       </div>
       <div className="flex shrink-0 items-center gap-sm">
-        {points !== undefined && (
-          points > 0 ? (
-            <span
-              title={covered ? COVERED : undefined}
-              className={`tabular rounded-full px-sm py-0.5 text-label-sm font-semibold ${
-                covered ? "bg-surface-container text-on-surface-variant line-through" : "bg-primary/10 text-primary"
-              }`}
-            >
-              +{points} pts
-              {covered && <span className="sr-only"> ({COVERED})</span>}
-            </span>
-          ) : points < 0 ? (
-            // A rewrite can cost points — usually it dropped a keyword from
-            // the job that the original had. Shown as "±0" before, so the
-            // total fell while every point claimed to change nothing.
-            <span
-              title="Keeping this lowers your score — it drops a keyword from the job that your original had."
-              className="tabular rounded-full bg-error/10 px-sm py-0.5 text-label-sm font-semibold text-error"
-            >
-              −{Math.abs(points)} pts
-            </span>
-          ) : (
-            <span
-              title={zeroHint}
-              className="tabular rounded-full bg-surface-container px-sm py-0.5 text-label-sm text-on-surface-variant"
-            >
-              ±0
-            </span>
-          )
+        {lowers ? (
+          // A rewrite can cost score — usually it dropped a keyword from the
+          // job that the original had.
+          <span
+            data-testid="lowers-score"
+            title="Keeping this lowers your score — it drops a keyword from the job that your original had."
+            className="rounded-full bg-error/10 px-sm py-0.5 text-caption font-semibold text-error"
+          >
+            Lowers score
+          </span>
+        ) : (
+          impact !== undefined && <ImpactDots impact={impact} />
         )}
         {children}
       </div>
@@ -595,8 +754,9 @@ function ChangeCard({
   provenance,
   newTerms = [],
   inSkills = [],
-  points,
-  covered,
+  impact,
+  lowers,
+  chips,
   on,
   busy,
   error,
@@ -612,8 +772,10 @@ function ChangeCard({
   newTerms?: string[];
   /** Of newTerms, the ones the skills list already carries. */
   inSkills?: string[];
-  points?: number;
-  covered?: boolean;
+  impact?: Impact;
+  lowers?: boolean;
+  /** Its job items (TargetChips). */
+  chips?: React.ReactNode;
   on: boolean;
   busy: PointBusy;
   error?: string;
@@ -639,29 +801,18 @@ function ChangeCard({
 
   return (
     <Card on={on} provenance={provenance}>
-      <CardHeader provenance={provenance} where={where} points={points} covered={covered}>
+      <CardHeader provenance={provenance} where={where} impact={impact} lowers={lowers}>
         <Switch on={on} label={`Use this rewrite: ${change.tailored}`} onChange={onToggle} />
       </CardHeader>
 
-      {newTerms.length > 0 && (
-        <div className="flex flex-wrap gap-xs">
-          {newTerms.map((t) => (
-            <span
-              key={t}
-              className="rounded-md bg-tertiary-container px-sm py-0.5 text-caption font-medium text-on-tertiary-container"
-            >
-              adds: {t}
-            </span>
-          ))}
-        </div>
-      )}
-      {/* The score counts each term once. When the skills list already
-          carries every term this point adds, the point is worth nothing on
-          its own, and the card says why rather than showing a bare +0. */}
-      {newTerms.length > 0 && inSkills.length === newTerms.length && (points ?? 0) <= 0 && (
+      {chips}
+      {/* The score counts each term once for coverage. When the skills list
+          already carries every term this point adds, the point adds only
+          its evidence for them, and the card says so. */}
+      {newTerms.length > 0 && inSkills.length === newTerms.length && (
         <p className="text-caption text-on-surface-variant">
           {inSkills.join(", ")} {inSkills.length === 1 ? "is" : "are"} already counted from your skills list, so this
-          point adds no score on its own.
+          point adds only a little on top.
         </p>
       )}
 
@@ -794,15 +945,17 @@ function NewTermMarks({
 function HeadlineRenameCard({
   fix,
   was,
-  points,
-  covered,
+  impact,
+  lowers,
+  chips,
   on,
   onToggle,
 }: {
   fix: AtsFix;
   was: string;
-  points?: number;
-  covered?: boolean;
+  impact?: Impact;
+  lowers?: boolean;
+  chips?: React.ReactNode;
   on: boolean;
   onToggle: (on: boolean) => void;
 }) {
@@ -812,11 +965,12 @@ function HeadlineRenameCard({
       <CardHeader
         provenance="reworded"
         where="Headline · rewritten for this job"
-        points={points ?? fix.score_delta} covered={covered}
-        zeroHint="Wording only — this headline doesn't change the score"
+        impact={impact}
+        lowers={lowers}
       >
         <Switch on={on} label={`Use this headline: ${fix.text}`} onChange={onToggle} />
       </CardHeader>
+      {chips}
       <p className="text-body-md leading-relaxed text-on-surface">
         {was ? (
           <BulletDiff original={was} tailored={fix.text} side="added" testId={`headline-diff-added-${fix.id}`} />
@@ -844,8 +998,8 @@ function HeadlineRenameCard({
 
 function AiCard({
   fix,
-  points,
-  covered,
+  impact,
+  chips,
   roles,
   role,
   on,
@@ -860,9 +1014,9 @@ function AiCard({
   onAddNumber,
 }: {
   fix: AtsFix;
-  /** Live value; falls back to the pipeline one when no score has landed. */
-  points?: number;
-  covered?: boolean;
+  impact?: Impact;
+  /** Its job items (TargetChips). */
+  chips?: React.ReactNode;
   roles: string[];
   role: number;
   on: boolean;
@@ -884,9 +1038,8 @@ function AiCard({
     <Card on={on} provenance="ai" draft={!vouched}>
       <CardHeader
         provenance="ai"
-        where={`${label} for “${fix.gap}”`}
-        points={points ?? fix.score_delta} covered={covered}
-        zeroHint={`Already covered — “${fix.gap}” is met by something else you have selected`}
+        where={label}
+        impact={impact}
       >
         <Switch
           on={on}
@@ -895,6 +1048,7 @@ function AiCard({
           onChange={onToggle}
         />
       </CardHeader>
+      {chips}
       <p
         className={`text-body-md leading-relaxed transition-opacity ${
           vouched ? "text-on-surface" : "text-on-surface-variant"

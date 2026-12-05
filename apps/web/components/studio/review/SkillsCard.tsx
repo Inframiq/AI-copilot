@@ -7,6 +7,7 @@ import { FOCUS_RING, PRESS } from "@/lib/focus";
 type Decision = "accept" | "reject";
 
 const IMPORTANCE_RANK: Record<AtsFix["importance"], number> = { high: 0, medium: 1, low: 2 };
+const IMPORTANCE_WORD: Record<AtsFix["importance"], string> = { high: "High", medium: "Medium", low: "Low" };
 
 /**
  * The order skills earn their place on the résumé, best first, within the
@@ -14,7 +15,7 @@ const IMPORTANCE_RANK: Record<AtsFix["importance"], number> = { high: 0, medium:
  *
  *   1. skills you already have that the job asks for — dropping one loses
  *      points, so they are never traded away for a guess;
- *   2. skills to add, biggest ATS gain first;
+ *   2. skills to add, biggest JD match gain first;
  *   3. your other skills — true, and harmless to keep.
  *
  * A skill to add that gains nothing is never chosen: it would only pad the
@@ -41,7 +42,7 @@ export function rankForAts({
 }
 
 /**
- * Skills: what to add, ranked by how much each raises the ATS score, and
+ * Skills: what to add, ranked by how much each raises the JD match score, and
  * what you already list. Both draw from one MAX_MERGED_SKILLS budget — the
  * same cap buildMergedContent enforces on the final résumé.
  */
@@ -60,7 +61,7 @@ export function SkillsCard({
   originalSkills: string[];
   /** Plain AI suggestions with no fix behind them (no score estimate). */
   suggestedSkills: string[];
-  /** JD-gap skills, each with its own ATS gain (score_delta). */
+  /** JD-gap skills, each with its own JD match gain (score_delta). */
   skillFixes: AtsFix[];
   /** What each skill fix is worth GIVEN everything currently selected, by fix
    * id. score_delta is measured once at pipeline time against one fixed
@@ -82,10 +83,10 @@ export function SkillsCard({
     return null;
   }
 
-  // Every candidate to add, best ATS gain first. A fix carries its own
+  // Every candidate to add, best JD match gain first. A fix carries its own
   // estimate; a plain suggestion has none and goes last.
   const shownDelta = (f: AtsFix) => shownDeltas?.[f.id] ?? f.score_delta;
-  // What adding it would do now, for "Add in ATS order".
+  // What adding it would do now, for "Add strongest first".
   const liveDelta = (f: AtsFix) => liveDeltas?.[f.id] ?? shownDelta(f);
   // Nothing already on the résumé is an "addition", and a name arriving from
   // both a fix and a plain suggestion is still one skill. The server filters
@@ -157,7 +158,7 @@ export function SkillsCard({
           <div>
             <h3 className="text-body-lg font-semibold text-on-surface">Skills</h3>
             <p className="text-caption text-on-surface-variant">
-              Ranked by how much each raises your ATS score. Tap to add or remove.
+              Ranked by how much each raises your JD match score. Tap to add or remove.
             </p>
           </div>
           {toAdd.length > 0 && (
@@ -167,7 +168,7 @@ export function SkillsCard({
               title={`Keeps the skills you have that the job asks for, then adds the biggest gains first, up to ${MAX_MERGED_SKILLS}`}
               className={`flex shrink-0 items-center gap-xs rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
             >
-              <ListNumbers size={14} weight="bold" /> Add in ATS order
+              <ListNumbers size={14} weight="bold" /> Add strongest first
             </button>
           )}
         </div>
@@ -267,27 +268,27 @@ export function SkillsCard({
               const on = isAdded(c.key);
               const blocked = !on && atCap;
               const evidenced = c.fix?.default_accept;
-              // Off, and worth nothing now: something selected covers it. The
-              // number stays, struck through, so no chip moves.
-              const covered = !on && c.delta > 0 && c.live === 0;
-              const gains = c.delta > 0 && !covered;
+              // Each chip names how much the job weighs the skill, not a
+              // "+N pts": a skill's own number was what adding only it
+              // changed, and overlapping picks never added up.
+              const weight = c.fix ? IMPORTANCE_WORD[c.fix.importance] : null;
               return (
                 <li key={c.key}>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={on}
-                    aria-label={`Add ${c.name}${gains ? ` (+${c.delta} pts)` : covered ? " (already covered)" : ""}`}
+                    aria-label={`Add ${c.name}${weight ? ` (${weight} importance)` : ""}`}
                     data-origin="suggested"
                     disabled={blocked}
                     title={
                       blocked
                         ? `All ${MAX_MERGED_SKILLS} skill slots are used — turn one off first`
                         : !evidenced
-                          ? `Only if you have it. ${gains ? `Adds ${c.delta} points.` : "Already covered."}`
-                          : gains
-                            ? `Adds ${c.delta} points to your match for this job`
-                            : "Already covered — adding it changes nothing"
+                          ? `Only if you have it.${weight ? ` ${weight} importance to this job.` : ""}`
+                          : weight
+                            ? `${weight} importance to this job — adding it raises your JD match score`
+                            : "Adding it raises your JD match score"
                     }
                     onClick={() => toggleAdd(c)}
                     className={`flex items-center gap-xs rounded-full border px-sm py-xs text-label-sm ${PRESS} ${FOCUS_RING} ${
@@ -311,9 +312,9 @@ export function SkillsCard({
                       ) : (
                         <span className="sr-only">only if you have it</span>
                       ))}
-                    {c.delta > 0 && (
-                      <span className={`tabular text-caption font-semibold ${on ? "text-primary" : "text-on-surface-variant"} ${covered ? "line-through" : ""}`}>
-                        +{c.delta} pts
+                    {weight && (
+                      <span className={`text-caption font-semibold ${on ? "text-primary" : "text-on-surface-variant"}`}>
+                        {weight}
                       </span>
                     )}
                   </button>

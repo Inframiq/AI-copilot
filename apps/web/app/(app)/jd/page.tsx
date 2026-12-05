@@ -244,7 +244,7 @@ export default function JDIndexPage() {
   async function handleRerunAnalysis(jd: JobDescription) {
     setOpenMenuId(null);
     if (!activeResumeId) {
-      setError("Set up your profile first so we can compute your ATS match score.");
+      setError("Set up your profile first so we can compute your JD match score.");
       return;
     }
     setJdText(jd.raw_text);
@@ -311,7 +311,7 @@ export default function JDIndexPage() {
     e.preventDefault();
     if (!jdText.trim()) return;
     if (!activeResumeId) {
-      setError("Set up your profile first so we can compute your ATS match score.");
+      setError("Set up your profile first so we can compute your JD match score.");
       return;
     }
     setError(null);
@@ -662,7 +662,7 @@ export default function JDIndexPage() {
             <Target size={20} className="text-primary shrink-0" />
             <span className="sm:hidden">Match</span>
             <span className="hidden sm:inline">Profile Match &amp; Keywords</span>
-            <InfoTooltip text="The gauge is your ATS match score — how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill." />
+            <InfoTooltip text="The gauge is your JD match score — how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill." />
           </h2>
 
           <div className="flex flex-col sm:flex-row gap-sm">

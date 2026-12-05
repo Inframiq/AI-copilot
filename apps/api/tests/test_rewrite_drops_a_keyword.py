@@ -42,7 +42,8 @@ TAILORED_BY_ID = {"exp0_b0": TAILORED_B0}
 
 
 def _before_score():
-    return score_content(ORIGINAL, JD, BEFORE).ats_score
+    # To one decimal, as the review shows it.
+    return round(score_content(ORIGINAL, JD, BEFORE).exact, 1)
 
 
 def test_the_rewrite_loses_two_terms_the_original_matched():
@@ -62,7 +63,7 @@ def test_a_real_loss_lowers_the_score_and_the_badge_says_so():
     delta = bullet_deltas(MERGED_KEPT, JD, BEFORE, after, rationale, ["exp0_b0"],
                           TAILORED_BY_ID, ORIGINALS, [])["exp0_b0"]
     assert delta < 0
-    assert delta == kept - review_score(ORIGINAL, JD, BEFORE, after, rationale, [], [])
+    assert delta == round(kept - review_score(ORIGINAL, JD, BEFORE, after, rationale, [], []), 1)
 
 
 def test_a_faithful_rewording_keeps_its_credit():

@@ -13,6 +13,10 @@ class DeltaResult:
     matched: list[str]
     missing: list[str]
     ats_score: int
+    # The same score before rounding, and the total weight it was taken
+    # over — what the review's evidence credit (with_evidence) is sized by.
+    exact: float = 0.0
+    weight_total: float = 0.0
 
 
 def build_resume_text(resume_content: dict) -> tuple[str, str]:
@@ -340,8 +344,11 @@ def blend_scores(
         weighted_hit += weight * _VERDICT_VALUE.get(verdict, 0.0)
         weighted_total += weight
 
-    score = round((weighted_hit / weighted_total) * 100) if weighted_total > 0 else 0
-    return DeltaResult(matched=matched, missing=missing, ats_score=score)
+    exact = (weighted_hit / weighted_total) * 100 if weighted_total > 0 else 0.0
+    return DeltaResult(
+        matched=matched, missing=missing, ats_score=round(exact),
+        exact=exact, weight_total=weighted_total,
+    )
 
 
 @dataclass
@@ -350,6 +357,8 @@ class JdScore:
     missing: list[str]
     ats_score: int
     title_match: str  # "" | "matched" | "partial" | "missing"
+    exact: float = 0.0
+    weight_total: float = 0.0
 
 
 def _dedupe_ci(*groups: list[str]) -> list[str]:
@@ -414,6 +423,8 @@ def score_content(content: dict, jd_analysis, semantic_verdicts: dict[str, str])
         missing=blended.missing,
         ats_score=blended.ats_score,
         title_match=title_verdict or "",
+        exact=blended.exact,
+        weight_total=blended.weight_total,
     )
 
 
@@ -594,7 +605,9 @@ def fix_deltas(
     semantic_verdicts: dict[str, str],
     fixes: "list[AtsFix]",
     accepted: "list[AtsFix]",
-) -> dict[str, int]:
+    rationale: "dict[str, dict] | None" = None,
+    accepted_bullet_ids: "list[str] | set[str]" = (),
+) -> dict[str, float]:
     """What each fix is worth **given what is already selected**. Pure.
 
     For a fix that is on, the points removing it would cost; for one that is
@@ -606,23 +619,20 @@ def fix_deltas(
     """
     accepted_ids = {f.id for f in accepted}
 
-    def score_of(content: dict, applied: "list[AtsFix]") -> int:
-        return score_content(
-            content, jd_analysis,
-            verdicts_with_fixes(semantic_verdicts, credited_fixes(content, applied)),
-        ).ats_score
+    def score_of(content: dict, applied: "list[AtsFix]") -> float:
+        return evidence_score(content, jd_analysis, semantic_verdicts, rationale or {}, accepted_bullet_ids, applied)
 
     base = score_of(merged, accepted)
-    out: dict[str, int] = {}
+    out: dict[str, float] = {}
     for fix in fixes:
         if fix.id in accepted_ids:
             without = [f for f in accepted if f.id != fix.id]
             # Signed, like the rewrite badges: a fix can cost points (a
             # headline that matches the job title worse than the current one).
-            out[fix.id] = base - score_of(_without_fix(merged, fix), without)
+            out[fix.id] = round(base - score_of(_without_fix(merged, fix), without), 1)
         else:
             withit = accepted + [fix]
-            out[fix.id] = score_of(apply_fix(merged, fix), withit) - base
+            out[fix.id] = round(score_of(apply_fix(merged, fix), withit) - base, 1)
     return out
 
 
@@ -765,6 +775,161 @@ def estimate_fix_delta(
     return after - base_score
 
 
+# ── Evidence: every kept point moves the JD match score ─────────────────────
+#
+# Coverage alone (score_content) is a checklist: a JD item is matched or it
+# isn't, so a second point covering an item already matched moved the score
+# by nothing, and switching such a point off cost nothing either. In the
+# review, every point the candidate keeps is also more evidence for the job
+# items it targets, and earns credit for it on top of coverage:
+#
+#   score = coverage + Σ over kept points of
+#           max(0.1, (100 - coverage) × _EVIDENCE_SHARE × point weight / total weight)
+#
+# A point's weight is the weight of the JD items it targets, as the score
+# weighs them (required skill 1, nice-to-have and responsibility 0.5, the
+# title 2, each times its importance). So a point aimed at what the job
+# leans on adds more than one aimed at a side mention, every point adds at
+# least 0.1 (switching any one off always lowers the score), the credit is
+# sized to the gap coverage leaves (it cannot carry a résumé past 100), and
+# the review shows the score to one decimal so the small steps are seen.
+
+_EVIDENCE_SHARE = 0.25
+_EVIDENCE_FLOOR_TENTHS = 1.0
+_TITLE_KEY = "\x00title"
+
+
+def _scored_items(jd_analysis) -> dict[str, tuple[str, str, float]]:
+    """Each scored JD item by lowercased phrase (the job title under
+    _TITLE_KEY): its wording, its rated importance (high / medium / low)
+    and its weight in the score. Mirrors score_content and blend_scores."""
+    importance = getattr(jd_analysis, "importance", None) or {}
+
+    def level(term: str) -> str:
+        v = importance.get(term.strip().lower())
+        return v if v in _IMPORTANCE_WEIGHT else "medium"
+
+    required = _dedupe_ci(
+        jd_analysis.exact_technical_tools,
+        jd_analysis.methodologies_and_frameworks,
+        jd_analysis.ats_filter_phrases,
+    )
+    out: dict[str, tuple[str, str, float]] = {}
+    for p in required:
+        out[p.strip().lower()] = (p.strip(), level(p), 1.0 * _importance_weight(p, importance))
+    for p in _dedupe_ci(jd_analysis.nice_to_have_skills):
+        out.setdefault(p.strip().lower(), (p.strip(), level(p), _NICE_TO_HAVE_WEIGHT * _importance_weight(p, importance)))
+    for r in jd_analysis.core_responsibilities or []:
+        if r and r.strip():
+            out.setdefault(r.strip().lower(), (r.strip(), level(r), _RESPONSIBILITY_WEIGHT * _importance_weight(r, importance)))
+    if any(t and t.strip() for t in (jd_analysis.target_job_titles or [])):
+        out[_TITLE_KEY] = ("Job title", level("job title"), _TITLE_WEIGHT * _importance_weight("job title", importance))
+    return out
+
+
+def term_weights(jd_analysis) -> dict[str, float]:
+    """Each scored JD item's weight in the score, by lowercased phrase; the
+    job title under _TITLE_KEY."""
+    return {k: w for k, (_, _, w) in _scored_items(jd_analysis).items()}
+
+
+def _point_terms(rationale: dict[str, dict], bid: str) -> list[str]:
+    """The lowercased JD items a rewrite targets, in its rationale's order:
+    its responsibility, its keywords, then the terms its original carried."""
+    r = (rationale or {}).get(bid) or {}
+    out: list[str] = []
+    for t in [r.get("responsibility") or ""] + list(r.get("keywords") or []) + list(r.get("carried") or []):
+        k = str(t).strip().lower() if t else ""
+        if k and k not in out:
+            out.append(k)
+    return out
+
+
+def point_targets(
+    jd_analysis,
+    rationale: dict[str, dict],
+    bullet_ids,
+    fixes: "list[AtsFix]",
+) -> dict[str, list[dict]]:
+    """The scored JD items each point targets — what the review's cards show
+    as chips, with each item's importance and weight. Rewrites by review id,
+    AI fixes as "fix:<id>"; items the score doesn't weigh are left out."""
+    items = _scored_items(jd_analysis)
+
+    def chips(keys: list[str]) -> list[dict]:
+        return [
+            {"term": items[k][0], "key": k, "importance": items[k][1], "weight": items[k][2]}
+            for k in keys if k in items
+        ]
+
+    out = {bid: chips(_point_terms(rationale, bid)) for bid in bullet_ids}
+    for f in fixes:
+        out[f"fix:{f.id}"] = chips([_TITLE_KEY if f.type == "headline" else f.gap.strip().lower()])
+    return out
+
+
+def point_weights(
+    jd_analysis,
+    rationale: dict[str, dict],
+    bullet_ids: "list[str] | set[str]",
+    fixes: "list[AtsFix]",
+    covered: "set[str] | None" = None,
+) -> dict[str, float]:
+    """Each point's weight: the summed weight of the JD items it targets.
+    Rewrites by review id, from their rationale (the responsibility, the
+    keywords, and the terms the original carried); AI fixes as
+    "fix:<id>", from their gap (the title, for a headline). A point that
+    names no scored item still counts, at the lightest item's weight.
+
+    With *covered* (lowercased items the résumé currently gets credit for,
+    the title as _TITLE_KEY), only those count: a rewrite that dropped a
+    keyword its original had is no evidence for it."""
+    all_weights = term_weights(jd_analysis)
+    weights = all_weights if covered is None else {k: w for k, w in all_weights.items() if k in covered}
+    floor = min(all_weights.values(), default=0.25)
+    out: dict[str, float] = {}
+    for bid in bullet_ids:
+        out[bid] = sum(weights.get(t, 0.0) for t in _point_terms(rationale, bid)) or floor
+    for f in fixes:
+        w = weights.get(_TITLE_KEY, 0.0) if f.type == "headline" else weights.get(f.gap.strip().lower(), 0.0)
+        out[f"fix:{f.id}"] = w or floor
+    return out
+
+
+def with_evidence(scored: "JdScore", point_weight_values) -> float:
+    """The JD match score to one decimal: coverage plus each kept point's
+    evidence credit (see above). Worked in tenths so every point's floor is
+    exactly one visible step."""
+    total = scored.weight_total or 1.0
+    gap = max(0.0, 100.0 - scored.exact)
+    tenths = scored.exact * 10 + sum(
+        max(_EVIDENCE_FLOOR_TENTHS, gap * _EVIDENCE_SHARE * w / total * 10) for w in point_weight_values
+    )
+    return min(1000, round(tenths)) / 10
+
+
+def evidence_score(
+    content: dict,
+    jd_analysis,
+    verdicts: dict[str, str],
+    rationale: dict[str, dict],
+    accepted_bullet_ids: "list[str] | set[str]",
+    fixes: "list[AtsFix]",
+) -> float:
+    """The review's JD match score for *content*: *verdicts* (rewrites
+    already credited) plus the fixes whose text landed, and every kept
+    point's evidence."""
+    credited = credited_fixes(content, fixes)
+    final = verdicts_with_fixes(verdicts, credited)
+    scored = score_content(content, jd_analysis, final)
+    covered = {m.strip().lower() for m in scored.matched}
+    covered |= {k.strip().lower() for k, v in final.items() if v in ("matched", "partial")}
+    if scored.title_match in ("matched", "partial"):
+        covered.add(_TITLE_KEY)
+    weights = point_weights(jd_analysis, rationale, accepted_bullet_ids, credited, covered)
+    return with_evidence(scored, weights.values())
+
+
 def review_score(
     content: dict,
     jd_analysis,
@@ -773,17 +938,17 @@ def review_score(
     rationale: dict[str, dict],
     accepted_bullet_ids: "list[str] | set[str]",
     fixes: "list[AtsFix]",
-) -> int:
-    """The score of the résumé exactly as the review screen currently shows it.
+) -> float:
+    """The JD match score of the résumé exactly as the review screen
+    currently shows it, to one decimal.
 
     One place that knows the whole stack — kept rewrites earn their terms,
-    accepted fixes close their gaps, and only fixes whose text actually landed
-    are credited — so every number on that screen is measured the same way.
+    accepted fixes close their gaps, only fixes whose text actually landed
+    are credited, and every kept point adds its evidence — so every number
+    on that screen is measured the same way.
     """
     verdicts = verdicts_with_rewrites(before, after, rationale, accepted_bullet_ids)
-    return score_content(
-        content, jd_analysis, verdicts_with_fixes(verdicts, credited_fixes(content, fixes))
-    ).ats_score
+    return evidence_score(content, jd_analysis, verdicts, rationale, accepted_bullet_ids, fixes)
 
 
 def bullet_deltas(
@@ -796,8 +961,9 @@ def bullet_deltas(
     tailored_by_id: dict[str, str],
     original_by_id: dict[str, str],
     fixes: "list[AtsFix]",
-) -> dict[str, int]:
-    """What each rewritten bullet is worth **given what is already selected**.
+) -> dict[str, float]:
+    """What each rewritten bullet is worth **given what is already selected**,
+    to one decimal.
 
     The pipeline measures this once, as a leave-one-out from the all-accepted
     state: what the rewrite adds when every other rewrite is also on. With the
@@ -812,7 +978,7 @@ def bullet_deltas(
     accepted_set = set(accepted)
     base = review_score(merged, jd_analysis, before, after, rationale, accepted, fixes)
 
-    out: dict[str, int] = {}
+    out: dict[str, float] = {}
     for bid in rationale:
         original, tailored = original_by_id.get(bid), tailored_by_id.get(bid)
         if original is None or tailored is None:
@@ -824,12 +990,12 @@ def bullet_deltas(
         if bid in accepted_set:
             variant = _replace_bullet(merged, bid, original)
             others = [b for b in accepted if b != bid]
-            out[bid] = base - review_score(
-                variant, jd_analysis, before, after, rationale, others, fixes)
+            out[bid] = round(base - review_score(
+                variant, jd_analysis, before, after, rationale, others, fixes), 1)
         else:
             variant = _replace_bullet(merged, bid, tailored)
-            out[bid] = review_score(
-                variant, jd_analysis, before, after, rationale, accepted + [bid], fixes) - base
+            out[bid] = round(review_score(
+                variant, jd_analysis, before, after, rationale, accepted + [bid], fixes) - base, 1)
     return out
 
 

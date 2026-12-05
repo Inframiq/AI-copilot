@@ -38,12 +38,14 @@ def test_a_term_the_original_never_earned_is_new():
 
 
 def test_what_counts_as_new_is_what_moves_the_score():
-    # Keeping the CI/CD rewording leaves the score where it was; keeping the
-    # Kubernetes one raises it. The classification and the number agree.
+    # Keeping the CI/CD rewording closes no gap: it only adds its evidence
+    # for CI/CD (ats.with_evidence), a small step. Keeping the Kubernetes one
+    # closes a gap as well, and moves the score far more. The classification
+    # and the numbers agree.
     credited = credited_terms(ORIGINAL, JD, ["Python"], BEFORE)
     after = {"ci/cd": "matched", "kubernetes": "matched"}
 
-    def kept(text: str) -> int:
+    def kept(text: str) -> float:
         merged = {**ORIGINAL, "experience": [{**ORIGINAL["experience"][0], "bullets": [text]}]}
         rationale = with_carried_terms({"exp0_b0": {"responsibility": "", "keywords": []}},
                                        {"exp0_b0": ORIGINAL_B0}, JD)
@@ -52,5 +54,6 @@ def test_what_counts_as_new_is_what_moves_the_score():
     base = review_score(ORIGINAL, JD, BEFORE, after, {}, [], [])
     reworded = "Built CI/CD pipelines for the payments team."
     added = "Built CI/CD pipelines on Kubernetes for the payments team."
-    assert new_jd_terms(reworded, JD, credited) == [] and kept(reworded) == base
-    assert new_jd_terms(added, JD, credited) == ["Kubernetes"] and kept(added) > base
+    assert new_jd_terms(reworded, JD, credited) == [] and 0 < kept(reworded) - base < 5
+    assert new_jd_terms(added, JD, credited) == ["Kubernetes"]
+    assert kept(added) - base > 2 * (kept(reworded) - base)

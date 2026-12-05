@@ -150,15 +150,15 @@ export default function AnalyticsPage() {
             icon: FileDashed,
           },
           {
-            label: "Best ATS Score",
-            tooltip: "The highest ATS compatibility score across every job description you've tailored a resume to.",
+            label: "Best JD Match Score",
+            tooltip: "The highest JD match score across every job description you've tailored a resume to.",
             value: topAts != null && topAts > 0 ? `${topAts}%` : "—",
             trend: topAts != null && topAts > 0 ? ("up" as const) : null,
             icon: Brain,
           },
           {
-            label: "Avg ATS Score",
-            tooltip: "The average ATS score across all your scored job descriptions.",
+            label: "Avg JD Match Score",
+            tooltip: "The average JD match score across all your scored job descriptions.",
             value: avgAts != null && avgAts > 0 ? `${avgAts}%` : "—",
             trend: null as null | "up" | "down",
             icon: ChartLineUp,
@@ -191,11 +191,11 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-gutter">
-        {/* ATS Score Trend */}
+        {/* JD Match Score Trend */}
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5">
           <h2 className="text-headline-md text-on-surface font-semibold mb-sm sm:mb-lg flex items-center gap-xs sm:gap-sm">
-            ATS Score Trend
-            <InfoTooltip text="Your best ATS score per month, from job descriptions you've tailored a resume against — the last 6 months with data." />
+            JD Match Score Trend
+            <InfoTooltip text="Your best JD match score per month, from job descriptions you've tailored a resume against — the last 6 months with data." />
           </h2>
           {atsTrend.length > 0 ? (
             <div className="flex items-end gap-xs sm:gap-md h-40">
@@ -296,7 +296,7 @@ export default function AnalyticsPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5">
           <h2 className="text-headline-md text-on-surface font-semibold mb-sm sm:mb-lg flex items-center gap-xs sm:gap-sm">
             JD Match Scores
-            <InfoTooltip text="Every job description you've analyzed, with its ATS score — the match between your tailored resume and that specific job." />
+            <InfoTooltip text="Every job description you've analyzed, with its JD match score — the match between your tailored resume and that specific job." />
           </h2>
           <div className="flex flex-col gap-sm">
             {jds.map((jd) => (
@@ -319,7 +319,7 @@ export default function AnalyticsPage() {
                     <p className="text-label-md text-primary font-bold">
                       {jd.ats_score != null ? `${jd.ats_score}%` : "—"}
                     </p>
-                    <p className="hidden sm:block text-caption text-on-surface-variant">ATS Score</p>
+                    <p className="hidden sm:block text-caption text-on-surface-variant">JD Match Score</p>
                   </div>
                   <ArrowRight size={18} className="text-on-surface-variant" />
                 </div>

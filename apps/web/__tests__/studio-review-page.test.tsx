@@ -219,8 +219,8 @@ describe("Studio review page", () => {
       pendingContent: TAILORED, atsScoreBefore: 42, projectedAtsScore: 71,
     } as never);
     await renderPage();
-    expect(screen.getByRole("img", { name: /ATS match 71 with your choices, 42 before tailoring/i })).toBeTruthy();
-    expect(screen.getByText(/\+29 from tailoring/)).toBeTruthy();
+    expect(screen.getByRole("img", { name: /JD match 71\.0 with your choices, 42\.0 before tailoring/i })).toBeTruthy();
+    expect(screen.getByText(/\+29\.0 from tailoring/)).toBeTruthy();
   });
 
   it("shows an error on the point when its rewrite fails, instead of doing nothing", async () => {

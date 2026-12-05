@@ -72,7 +72,7 @@ function useSearchHits(query: string, enabled: boolean) {
     const recentJds = [...(jds.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const jdHits: Hit[] = recentJds.map((j) => ({
       key: `jd-${j.id}`, group: "Job descriptions", label: j.title, href: `/jd/${j.id}`, icon: FileDashed,
-      hint: j.ats_score != null ? `ATS ${Math.round(j.ats_score)}` : undefined,
+      hint: j.ats_score != null ? `JD match ${Math.round(j.ats_score)}` : undefined,
       body: j.raw_text,
     }));
     const resumeHits: Hit[] = (resumes.data ?? []).map((r) => ({
