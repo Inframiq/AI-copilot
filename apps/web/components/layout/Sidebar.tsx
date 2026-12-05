@@ -154,10 +154,16 @@ export function Sidebar() {
       {/* Bottom — the avatar (My Profile, Account, Sign out) above the
           credit balance, then who owns KripaX; the collapse flap moved to
           the nav edge */}
-      <div className="shrink-0 mt-auto pt-sm pb-md border-t border-outline-variant/20 flex flex-col gap-sm">
+      {/* The aside's own padding is the bottom margin; a second one here left
+          twice the space under the owner line as above it. The line is set
+          off from the account controls by a hairline, 12px either side. */}
+      <div className="shrink-0 mt-auto pt-sm border-t border-outline-variant/20 flex flex-col gap-sm">
         <AvatarMenu variant={collapsed ? "rail" : "sidebar"} />
         <CreditMeter variant={collapsed ? "rail" : "full"} />
-        <AppOwnership variant={collapsed ? "rail" : "sidebar"} className={collapsed ? "" : "px-md pt-xs"} />
+        <AppOwnership
+          variant={collapsed ? "rail" : "sidebar"}
+          className={collapsed ? "mt-1" : "mt-1 border-t border-outline-variant/20 px-md pt-3"}
+        />
       </div>
     </aside>
   );
