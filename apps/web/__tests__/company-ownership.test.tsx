@@ -70,7 +70,7 @@ describe("who owns KripaX", () => {
     expect(screen.getByRole("link", { name: ownershipLine() }).getAttribute("href")).toBe("/contact");
     const sidebar = readFileSync(join(process.cwd(), "components/layout/Sidebar.tsx"), "utf8");
     const topNav = readFileSync(join(process.cwd(), "components/layout/TopNav.tsx"), "utf8");
-    expect(sidebar).toMatch(/<AppOwnership variant=\{collapsed \? "rail" : "sidebar"\}/);
+    expect(sidebar).toMatch(/<AppOwnership\s+variant=\{collapsed \? "rail" : "sidebar"\}/);
     expect(topNav).toContain('<AppOwnership variant="sheet"');
   });
 
