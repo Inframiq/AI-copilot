@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Sparkle } from "@phosphor-icons/react";
+import type { JobDescription } from "@career-copilot/types";
+import { apiClient } from "@/lib/api-client";
+import { queryClient } from "@/lib/query-client";
+import { SaveAnalysisModal } from "@/components/jd/SaveAnalysisModal";
 import { useResumeStore } from "@/stores/resume-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
@@ -42,10 +47,43 @@ export function SourcePanel() {
   // letter spent a credit tailoring against it.
   const [draft, setDraft] = useState(jdText);
 
+  // A pasted JD is named before tailoring starts, as the JD Analyzer asks.
+  // runTailoring used to save it silently under its first line.
+  const [naming, setNaming] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const jdsQuery = useQuery<JobDescription[]>({
+    queryKey: ["jds"],
+    queryFn: () => apiClient.getJds(),
+    enabled: naming,
+  });
+
   function handleTailor() {
     if (!resumeId) return;
-    if (!hasJdContext) setJd("", draft);
+    if (!hasJdContext) {
+      setSaveError(null);
+      setNaming(true);
+      return;
+    }
     runTailoring(resumeId);
+  }
+
+  async function handleNamed(name: string, replaceId?: string) {
+    setNaming(false);
+    if (!resumeId) return;
+    try {
+      if (replaceId) await apiClient.deleteJd(replaceId);
+      const jd = await apiClient.createJd({
+        title: name, raw_text: draft, ...(companyName.trim() ? { company_name: companyName.trim() } : {}),
+      });
+      queryClient.invalidateQueries({ queryKey: ["jds"] });
+      // setJd clears the company; the run reads it from the store.
+      const company = companyName;
+      setJd(jd.id, draft);
+      setCompanyName(company);
+      runTailoring(resumeId);
+    } catch (e: unknown) {
+      setSaveError(e instanceof Error ? e.message : "Couldn't save the job description");
+    }
   }
 
   const companyField = (
@@ -70,6 +108,17 @@ export function SourcePanel() {
         </p>
       )}
       {!isLoading && error && <p className="text-center text-caption text-error">{error}</p>}
+      {saveError && <p role="alert" className="text-center text-caption text-error">{saveError}</p>}
+      {naming && (
+        <SaveAnalysisModal
+          defaultName={draft.trim().split("\n")[0].slice(0, 120) || "Untitled JD"}
+          existingTitles={(jdsQuery.data ?? []).map((j) => ({ id: j.id, title: j.title }))}
+          onCancel={() => setNaming(false)}
+          onConfirm={handleNamed}
+          title="Save job description as"
+          confirmLabel="Save & tailor"
+        />
+      )}
     </div>
   );
 

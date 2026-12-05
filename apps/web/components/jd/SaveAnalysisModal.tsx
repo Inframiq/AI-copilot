@@ -12,9 +12,20 @@ interface Props {
   /** replaceId is set when the chosen name matched an existing entry and the
    * user confirmed replacing it. */
   onConfirm: (name: string, replaceId?: string) => void;
+  /** Heading and button: "Save analysis as" / "Save" for Analyze; Tailor
+   * names the job description before it starts. */
+  title?: string;
+  confirmLabel?: string;
 }
 
-export function SaveAnalysisModal({ defaultName, existingTitles, onCancel, onConfirm }: Props) {
+export function SaveAnalysisModal({
+  defaultName,
+  existingTitles,
+  onCancel,
+  onConfirm,
+  title = "Save analysis as",
+  confirmLabel = "Save",
+}: Props) {
   const [name, setName] = useState(defaultName);
   const [conflict, setConflict] = useState<{ id: string; title: string } | null>(null);
 
@@ -64,7 +75,7 @@ export function SaveAnalysisModal({ defaultName, existingTitles, onCancel, onCon
           </>
         ) : (
           <>
-            <SheetHeader eyebrow="JD Analyzer" titleId="save-analysis-title" title="Save analysis as" />
+            <SheetHeader eyebrow="JD Analyzer" titleId="save-analysis-title" title={title} />
             <input
               autoFocus
               value={name}
@@ -85,7 +96,7 @@ export function SaveAnalysisModal({ defaultName, existingTitles, onCancel, onCon
                 className={`flex-[1.4] inline-flex items-center justify-center gap-xs py-sm rounded-lg text-label-md font-semibold text-on-primary bg-primary hover:bg-primary-container transition-colors disabled:opacity-40 ${FOCUS_RING}`}
               >
                 <FloppyDisk size={16} />
-                Save
+                {confirmLabel}
               </button>
             </div>
           </>

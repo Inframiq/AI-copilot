@@ -17,6 +17,7 @@ vi.mock("@/lib/api-client", () => ({
     getSubscription: vi.fn().mockResolvedValue({ plan: "free", credits_remaining: 34, credits_allotment: 50, costs: {} }),
     createJd: vi.fn(),
     analyzeJd: vi.fn(),
+    deleteJd: vi.fn(),
   },
 }));
 
@@ -113,6 +114,52 @@ describe("JDIndexPage — Tailor Resume", () => {
   // nav), paste a second, unrelated JD, Analyze, Tailor Resume again. None
   // of JD1's analysis should still be present once JD2's own analysis has
   // completed.
+  // Analyze asked for a name; Tailor went straight on and the run saved the
+  // JD under its first line.
+  it("asks for a name when Tailor is clicked on a JD not saved yet, then tailors it", async () => {
+    const user = userEvent.setup();
+    useResumeStore.getState().setResume(
+      "resume-1",
+      { contact: { name: "Jane Doe", email: "jane@example.com" }, experience: [], education: [], skills: [] },
+      "ats_clean",
+    );
+    vi.mocked(apiClient.createJd).mockResolvedValueOnce({ id: "jd-9", title: "Acme backend" } as any);
+    renderWithQueryClient(<JDIndexPage />);
+    await user.click(await screen.findByPlaceholderText(/Paste the full job posting here/));
+    await user.paste("Backend Engineer role needing Python and AWS.");
+    await user.click(screen.getByRole("button", { name: /^Tailor$/ }));
+
+    expect(await screen.findByText("Save job description as")).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+    const name = screen.getByRole("textbox", { name: /analysis name/i });
+    await user.clear(name);
+    await user.type(name, "Acme backend");
+    await user.click(screen.getByRole("button", { name: /save & tailor/i }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/resume-1/review"));
+    expect(apiClient.createJd).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Acme backend", raw_text: "Backend Engineer role needing Python and AWS." }),
+    );
+    expect(useTailoringStore.getState().jdId).toBe("jd-9");
+    expect(apiClient.analyzeJd).not.toHaveBeenCalled();
+  });
+
+  it("does not tailor when naming is cancelled", async () => {
+    const user = userEvent.setup();
+    useResumeStore.getState().setResume(
+      "resume-1",
+      { contact: { name: "Jane Doe", email: "jane@example.com" }, experience: [], education: [], skills: [] },
+      "ats_clean",
+    );
+    renderWithQueryClient(<JDIndexPage />);
+    await user.click(await screen.findByPlaceholderText(/Paste the full job posting here/));
+    await user.paste("Backend Engineer role needing Python and AWS.");
+    await user.click(screen.getByRole("button", { name: /^Tailor$/ }));
+    await user.click(await screen.findByRole("button", { name: /^cancel$/i }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(apiClient.createJd).not.toHaveBeenCalled();
+  });
+
   it("does not leak ATS results from one JD into the next", async () => {
     const user = userEvent.setup();
     useResumeStore.getState().setResume(

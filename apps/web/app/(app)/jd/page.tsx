@@ -128,9 +128,12 @@ export default function JDIndexPage() {
   // clears the store's company. handleTailor writes it once the JD is final.
   const [company, setCompany] = useState(() => useTailoringStore.getState().companyName);
   const [interviewPrompt, setInterviewPrompt] = useState<{ jdTitle: string; jdId: string } | null>(null);
-  // Pending "Save As" — set when the user submits new JD text, cleared once
-  // they confirm a name (or cancel) in SaveAnalysisModal.
-  const [pendingSaveText, setPendingSaveText] = useState<string | null>(null);
+  // Pending "Save As" — set when the user Analyzes or Tailors new JD text,
+  // cleared once they confirm a name (or cancel) in SaveAnalysisModal. `then`
+  // is what runs once it is saved: Tailor used to skip the name and save the
+  // JD under its first line.
+  const [pendingSave, setPendingSave] = useState<{ text: string; then: "analyze" | "tailor" } | null>(null);
+  const pendingSaveText = pendingSave?.text ?? null;
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
   const [editTitleValue, setEditTitleValue] = useState("");
@@ -329,13 +332,27 @@ export default function JDIndexPage() {
     // New or changed content — opens SaveAnalysisModal. The actual
     // create+analyze happens in handleConfirmSaveAs once the user names it
     // (and resolves any name conflict), same as a file manager's Save As.
-    setPendingSaveText(jdText);
+    setPendingSave({ text: jdText, then: "analyze" });
   }
 
   async function handleConfirmSaveAs(name: string, replaceId?: string) {
-    const text = pendingSaveText;
-    setPendingSaveText(null);
+    const pending = pendingSave;
+    setPendingSave(null);
+    const text = pending?.text;
     if (!text || !activeResumeId) return;
+    if (pending.then === "tailor") {
+      try {
+        if (replaceId) await apiClient.deleteJd(replaceId);
+        const jd = await apiClient.createJd({
+          title: name, raw_text: text, ...(company.trim() ? { company_name: company.trim() } : {}),
+        });
+        await queryClient.invalidateQueries({ queryKey: ["jds"] });
+        startTailoring(jd.id, text, false);
+      } catch (e: unknown) {
+        setTailorError(e instanceof Error ? e.message : "Couldn't save the job description");
+      }
+      return;
+    }
     setIsSubmitting(true);
     try {
       if (replaceId) await apiClient.deleteJd(replaceId);
@@ -387,15 +404,27 @@ export default function JDIndexPage() {
       return;
     }
     setTailorError(null);
+    // A JD not saved yet (or changed since) is named first, as Analyze does.
+    if (!jdId || storedJdText.trim() !== jdText.trim()) {
+      setPendingSave({ text: jdText, then: "tailor" });
+      return;
+    }
+    startTailoring(jdId, jdText, true);
+  }
+
+  /** Hands the saved JD to the tailoring review. `sameJd`: the JD already
+   * analyzed here, so its score and skills carry over. */
+  function startTailoring(id: string, text: string, sameJd: boolean) {
+    if (!activeResumeId) return;
     const { companyKeywords } = useTailoringStore.getState();
     // Ensure the store is synced with the current JD ID and JD text on this page
-    setJd(jdId ?? "", jdText);
+    setJd(id, text);
     // setJd() also resets atsScore/matchedSkills/missingSkills/companyKeywords
     // (needed so a genuinely different JD doesn't carry over the previous
     // one's badge) — but this call is just a defensive re-sync of the JD
     // already analyzed above, not an actual JD change, so restore them from
     // what was captured just before the reset.
-    if (atsScore !== null) {
+    if (sameJd && atsScore !== null) {
       useTailoringStore.getState().setAnalysisResults({ atsScore, matchedSkills, missingSkills, companyKeywords });
     }
     // After setJd, which may have cleared it: the review page starts the run
@@ -1032,8 +1061,11 @@ export default function JDIndexPage() {
         <SaveAnalysisModal
           defaultName={pendingSaveText.trim().split("\n")[0].slice(0, 120) || "Untitled JD"}
           existingTitles={jds.map((jd) => ({ id: jd.id, title: jd.title }))}
-          onCancel={() => setPendingSaveText(null)}
+          onCancel={() => setPendingSave(null)}
           onConfirm={handleConfirmSaveAs}
+          {...(pendingSave?.then === "tailor"
+            ? { title: "Save job description as", confirmLabel: "Save & tailor" }
+            : {})}
         />
       )}
 

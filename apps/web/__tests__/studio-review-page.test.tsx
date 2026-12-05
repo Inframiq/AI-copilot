@@ -12,6 +12,9 @@ vi.mock("@/lib/api-client", () => ({
     updateResume: vi.fn(async () => ({})),
     getResume: vi.fn(),
     projectScore: vi.fn(async () => ({ projected_score: 0 })),
+    getJds: vi.fn(async () => []),
+    createJd: vi.fn(async () => ({ id: "jd-new" })),
+    deleteJd: vi.fn(async () => undefined),
   },
 }));
 
@@ -103,8 +106,27 @@ describe("Studio review page", () => {
     expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /tailor resume/i }));
+    // Named first, as the JD Analyzer asks; nothing runs until it is saved.
+    const name = await screen.findByRole("textbox", { name: /analysis name/i });
+    expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: "Acme backend" } });
+    fireEvent.click(screen.getByRole("button", { name: /save & tailor/i }));
     await waitFor(() => expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1"));
+    expect(apiClient.createJd).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Acme backend", raw_text: "Senior engineer, Python" }),
+    );
+    expect(useTailoringStore.getState().jdId).toBe("jd-new");
     expect(useTailoringStore.getState().jdText).toBe("Senior engineer, Python");
+  });
+
+  it("starts nothing when naming the pasted JD is cancelled", async () => {
+    useTailoringStore.setState({ jdId: null, jdText: "" } as never);
+    await renderPage();
+    fireEvent.change(screen.getByLabelText(/job description/i), { target: { value: "Senior engineer, Python" } });
+    fireEvent.click(screen.getByRole("button", { name: /tailor resume/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
+    expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
+    expect(apiClient.createJd).not.toHaveBeenCalled();
   });
 
   it("lists the rewritten bullets to accept or reject", async () => {
