@@ -3,8 +3,8 @@
  * the Contact page and the legal pages all read it, so a payment reviewer
  * sees the same company, address and contact details wherever they look.
  *
- * `address` and `phone` stay empty until the registered details are given;
- * the Contact page leaves out a row that is empty rather than show a
+ * `address` stays empty until the registered office address is given;
+ * the Contact page shows the city until then rather than a
  * placeholder.
  */
 interface Company {
@@ -24,7 +24,7 @@ export const COMPANY: Company = {
   legalName: "Inframiq Solutions Private Limited",
   shortName: "Inframiq",
   address: [],
-  phone: "",
+  phone: "+91 89854 54058",
   email: "support@inframiq.com",
   city: "Visakhapatnam, Andhra Pradesh, India",
 };
