@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { CaretDoubleLeft } from "@phosphor-icons/react";
 import { CreditMeter } from "./CreditMeter";
 import { AvatarMenu } from "./AvatarMenu";
-import { ByCompany, WORDMARK_TEXT_START } from "@/components/ui/ByCompany";
+import { ByCompany } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
@@ -77,7 +77,7 @@ export function Sidebar() {
         <span
           className={`-mt-1 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
         >
-          <ByCompany className="text-[10px]" style={{ paddingLeft: Math.round(154 * WORDMARK_TEXT_START) }} />
+          <ByCompany className="text-[10px]" />
         </span>
         <span
           className={`text-caption text-secondary uppercase tracking-wider whitespace-nowrap transition-[max-height,opacity] duration-300 ${

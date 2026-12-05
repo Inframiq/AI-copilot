@@ -74,9 +74,11 @@ describe("who owns KripaX", () => {
     expect(topNav).toContain('<AppOwnership variant="sheet"');
   });
 
-  it('starts "by Inframiq" where the lettering starts, beside the K mark', () => {
-    render(<WordmarkLockup width={1419} height={314} />);
-    expect(screen.getByTestId("by-company").style.paddingLeft).toBe("362px");
+  it('starts "by Inframiq" flush with the K mark, with nothing pushing it in', () => {
+    render(<WordmarkLockup width={128} height={28} />);
+    const by = screen.getByTestId("by-company");
+    expect(by.style.paddingLeft).toBe("");
+    expect(by.className).not.toMatch(/(pl|px|ml|mx)-/);
   });
 
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {
