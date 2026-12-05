@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
+import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
 const LAST_UPDATED = "September 19, 2026";
@@ -188,6 +189,7 @@ export default function RefundPolicyPage() {
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.
               The Service is operated by {ENTITY_NAME}.
             </p>
+            <CompanyAddress />
           </section>
         </article>
       </main>

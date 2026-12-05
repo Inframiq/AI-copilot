@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
+import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { COMPANY } from "@/lib/company";
 
 const LAST_UPDATED = "September 19, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
@@ -275,19 +275,10 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">12. Contact</h2>
             <p className="text-body-md text-on-surface-variant">
-              Questions about these Terms: <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>
-              {" "}or{" "}
-              <a href={`tel:${COMPANY.phone.replace(/[^\d+]/g, "")}`} className="text-primary hover:underline">{COMPANY.phone}</a>.
+              Questions about these Terms: <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>.
               This Service is operated by {ENTITY_NAME}.
             </p>
-            <div className="text-body-md text-on-surface-variant">
-              <p className="font-semibold text-on-surface">{COMPANY.addressLabel}</p>
-              <address className="not-italic">
-                {COMPANY.address.map((line) => (
-                  <span key={line} className="block">{line}</span>
-                ))}
-              </address>
-            </div>
+            <CompanyAddress />
           </section>
         </article>
       </main>

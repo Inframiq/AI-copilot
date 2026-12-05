@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 vi.mock("next/image", () => ({ default: (props: { alt: string }) => <span>{props.alt}</span> }));
 vi.mock("@/lib/supabase", () => ({
@@ -14,6 +14,7 @@ import { SiteFooter } from "@/components/legal/SiteFooter";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
+import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import ContactPage from "@/app/contact/page";
 
 // Payment reviewers check that the company taking the money owns the site:
@@ -81,12 +82,28 @@ describe("who owns KripaX", () => {
     expect(by.className).not.toMatch(/(pl|px|ml|mx)-/);
   });
 
-  it("gives the same address and phone in the Terms' contact section as on Contact", () => {
-    const terms = readFileSync(join(process.cwd(), "app/terms/page.tsx"), "utf8");
-    const contact = terms.slice(terms.indexOf("12. Contact"));
-    expect(contact).toContain("COMPANY.address.map");
-    expect(contact).toContain("{COMPANY.addressLabel}");
-    expect(contact).toContain("{COMPANY.phone}");
+  it("gives the same address and phone wherever a legal page says how to reach Inframiq", () => {
+    const section = (file: string, heading: string) => {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      const start = source.indexOf(heading);
+      expect(start, `${file}: ${heading}`).toBeGreaterThan(-1);
+      return source.slice(start, source.indexOf("</section>", start));
+    };
+    for (const [file, heading] of [
+      ["app/terms/page.tsx", "12. Contact"],
+      ["app/privacy/page.tsx", "1. Who we are and how to reach us"],
+      ["app/privacy/page.tsx", "15. Contact and governing law"],
+      ["app/refunds/page.tsx", "9. Contact"],
+      ["app/cookies/page.tsx", "7. Contact"],
+    ]) {
+      expect(section(file, heading), `${file}: ${heading}`).toContain("<CompanyAddress />");
+    }
+    expect(section("app/privacy/page.tsx", "13. Grievance contact")).toContain("by post to the address in Section 1");
+    render(<CompanyAddress />);
+    const block = screen.getByTestId("company-address");
+    expect(block.textContent).toContain("Door No: 31-45-13/1");
+    expect(block.textContent).toContain("Visakhapatnam, Andhra Pradesh 530046");
+    expect(within(block).getByRole("link", { name: COMPANY.phone }).getAttribute("href")).toBe("tel:+918985454058");
   });
 
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {

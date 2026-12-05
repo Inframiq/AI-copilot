@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
+import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
 const LAST_UPDATED = "September 19, 2026";
@@ -55,6 +56,7 @@ export default function PrivacyPolicyPage() {
               We aim to acknowledge privacy requests within 7 days and to resolve them within the timeframe
               required by applicable law (see Section 9).
             </p>
+            <CompanyAddress />
           </section>
 
           <section className="flex flex-col gap-sm">
@@ -394,7 +396,7 @@ export default function PrivacyPolicyPage() {
               particulars that Indian law expects to be published. Until we do, grievances regarding this
               Policy or the handling of your personal data can be sent to{" "}
               <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">{CONTACT_EMAIL}</a>,
-              which is monitored by {ENTITY_NAME}. We aim to acknowledge grievances within 24 hours and
+              which is monitored by {ENTITY_NAME}, or by post to the address in Section 1. We aim to acknowledge grievances within 24 hours and
               resolve them within 15 days, and we will update this section with a named officer&apos;s details
               as our operations formalize.
             </p>
@@ -425,6 +427,7 @@ export default function PrivacyPolicyPage() {
               for the jurisdiction and dispute-resolution terms ({JURISDICTION}) that apply to your use of
               the Service more broadly.
             </p>
+            <CompanyAddress />
           </section>
         </article>
       </main>
