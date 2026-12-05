@@ -15,7 +15,7 @@ import {
 // Bullet-per-role ceiling — mirrors HARD_LIMITS["experience_bullets_per_role"]
 // ["max"] on the backend (resume_spec.py). A gap-filler bullet fix past this
 // for its role is dropped rather than pushing the role over the limit.
-const MAX_BULLETS_PER_ROLE = 7;
+export const MAX_BULLETS_PER_ROLE = 7;
 
 // Debounce for the running "Projected ATS" re-score — every accept/reject on a
 // fix would otherwise fire a /ai/project-score call per click.

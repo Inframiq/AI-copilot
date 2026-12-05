@@ -262,3 +262,64 @@ describe("Studio review page", () => {
     expect(push).toHaveBeenCalledWith("/jd/jd1");
   });
 });
+
+describe("Studio review page — Auto-select", () => {
+  const AI = {
+    id: "bullet:k8s", type: "bullet", gap: "Kubernetes", importance: "high", grounded: false,
+    text: "Ran Kubernetes clusters.", experience_index: 0, score_delta: 5, default_accept: false,
+  };
+  const LOW = { ...AI, id: "bullet:excel", gap: "Excel", importance: "low", text: "Built Excel reports." };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useResumeStore.getState().resetStore();
+    useTailoringStore.getState().resetStore();
+    useResumeStore.setState({ resumeId: "r1", content: ORIGINAL } as never);
+    useTailoringStore.setState({
+      jdId: "jd1", jdText: "Senior engineer", pendingContent: TAILORED, isLoading: false, error: null,
+      runTailoring: vi.fn(async () => {}), atsFixes: [AI, LOW],
+      bulletDecisions: { exp0_b0: "reject" },
+    } as never);
+  });
+
+  const clickAutoSelect = () => fireEvent.click(screen.getAllByRole("button", { name: /auto-select/i })[0]);
+
+  it("asks before adding AI-written points, ticking only the strong ones", async () => {
+    await renderPage();
+    clickAutoSelect();
+    const dialog = await screen.findByRole("dialog", { name: /select the best points/i });
+    const boxes = within(dialog).getAllByRole("checkbox");
+    // Two points, then the confirmation.
+    expect((boxes[0] as HTMLInputElement).checked).toBe(true);
+    expect((boxes[1] as HTMLInputElement).checked).toBe(false);
+    expect(within(dialog).getByTestId("skip-bullet:excel").textContent).toMatch(/low impact/i);
+    const best = within(dialog).getByRole("button", { name: /select best/i }) as HTMLButtonElement;
+    expect(best.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have checked the ticked points/i }));
+    fireEvent.click(best);
+    const s = useTailoringStore.getState();
+    expect(s.bulletDecisions["fix:bullet:k8s"]).toBe("accept");
+    expect(s.bulletDecisions["fix:bullet:excel"]).toBeUndefined();
+    expect(s.bulletDecisions["exp0_b0"]).toBe("accept");
+    expect(s.vouchedFixes).toEqual({ "bullet:k8s": true });
+    expect(screen.queryByRole("dialog", { name: /select the best points/i })).toBeNull();
+  });
+
+  it("selects only the user's own points when asked to", async () => {
+    await renderPage();
+    clickAutoSelect();
+    const dialog = await screen.findByRole("dialog", { name: /select the best points/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /only my points/i }));
+    const s = useTailoringStore.getState();
+    expect(s.bulletDecisions["exp0_b0"]).toBe("accept");
+    expect(s.bulletDecisions["fix:bullet:k8s"]).toBeUndefined();
+  });
+
+  it("selects straight away when no AI-written point is waiting", async () => {
+    useTailoringStore.setState({ atsFixes: [] } as never);
+    await renderPage();
+    clickAutoSelect();
+    expect(screen.queryByRole("dialog", { name: /select the best points/i })).toBeNull();
+    expect(useTailoringStore.getState().bulletDecisions["exp0_b0"]).toBe("accept");
+  });
+});

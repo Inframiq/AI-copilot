@@ -156,6 +156,7 @@ export function PointsLedger({
   vouched: vouchedProp = {},
   onVouch,
   showAiRequest = 0,
+  onAutoSelect,
   reverted = [],
   busy,
   rewriteErrors,
@@ -210,6 +211,9 @@ export function PointsLedger({
   onVouch?: (fixId: string, yes: boolean) => void;
   /** Bumped to bring the unconfirmed AI-written points into view. */
   showAiRequest?: number;
+  /** Auto-select, owned by the caller (it asks about unconfirmed AI-written
+   * points first — AutoSelectDialog). Without it the toolbar selects here. */
+  onAutoSelect?: () => void;
   /** Rewrites the fact-lock flagged during tailoring (a number the original
    * lacks, an invented ending…). Kept, started unticked, and shown with the
    * reasons so the candidate decides. Stored under its old name. */
@@ -396,12 +400,14 @@ export function PointsLedger({
           <button
             type="button"
             onClick={() =>
-              onBulk(
-                autoSelectDecisions(
-                  changes, flaggedKeys, pointsByChange(rationale, liveBulletDeltas), aiFixes,
-                  Object.fromEntries(aiFixes.map((f) => [f.id, isVouched(f)])),
-                ),
-              )
+              onAutoSelect
+                ? onAutoSelect()
+                : onBulk(
+                    autoSelectDecisions(
+                      changes, flaggedKeys, pointsByChange(rationale, liveBulletDeltas), aiFixes,
+                      Object.fromEntries(aiFixes.map((f) => [f.id, isVouched(f)])),
+                    ),
+                  )
             }
             title={AUTO_SELECT_TITLE}
             className={`flex items-center gap-1 rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
@@ -539,7 +545,7 @@ const PROVENANCE: Record<Provenance, { label: string; dot: string; bar: string }
 };
 
 export const AUTO_SELECT_TITLE =
-  "Turns on every point built on your own bullets, and the AI-written points you have confirmed.";
+  "Turns on every point built on your own bullets. AI-written points are added only once you confirm them.";
 
 /** "1 AI-written point needs your confirmation" / "3 … points need …". */
 export function confirmLine(n: number): string {

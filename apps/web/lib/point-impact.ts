@@ -81,3 +81,47 @@ export function shortLabel(text: string, words = 6): string {
   const parts = text.trim().split(/\s+/);
   return parts.length <= words ? text.trim() : `${parts.slice(0, words).join(" ")}…`;
 }
+
+/** Why Auto-select left an AI-written point unticked. */
+export type SkipReason = "low_impact" | "role_full";
+
+export const SKIP_LABEL: Record<SkipReason, string> = {
+  low_impact: "Low impact for this job",
+  role_full: "Its role already has the most points it can hold",
+};
+
+/**
+ * The AI-written points Auto-select suggests: the strong ones, strongest
+ * first, while each one's role has room. Strong is High or Medium impact
+ * (impactTiers); before the re-score has named their items, it is the
+ * gap's own importance (high or medium). A headline needs no room.
+ */
+export function bestAiPicks(
+  fixes: readonly { id: string; type: string; importance: string }[],
+  targets: Readonly<Record<string, readonly PointTarget[]>>,
+  impact: Readonly<Record<string, Impact>>,
+  roleOf: (id: string) => number,
+  room: Readonly<Record<number, number>>,
+): { picked: string[]; skipped: Record<string, SkipReason> } {
+  const left = { ...room };
+  const picked: string[] = [];
+  const skipped: Record<string, SkipReason> = {};
+  for (const f of strongestFirst(fixes, (x) => `fix:${x.id}`, targets)) {
+    const tier = impact[`fix:${f.id}`];
+    const strong = tier !== undefined ? tier >= 2 : f.importance !== "low";
+    if (!strong) {
+      skipped[f.id] = "low_impact";
+      continue;
+    }
+    if (f.type === "bullet") {
+      const role = roleOf(f.id);
+      if ((left[role] ?? 0) <= 0) {
+        skipped[f.id] = "role_full";
+        continue;
+      }
+      left[role] = (left[role] ?? 0) - 1;
+    }
+    picked.push(f.id);
+  }
+  return { picked, skipped };
+}

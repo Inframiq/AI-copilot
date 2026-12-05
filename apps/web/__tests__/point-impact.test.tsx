@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { coveredItems, impactTiers, pointWeight, shortLabel, strongestFirst } from "@/lib/point-impact";
+import { bestAiPicks, coveredItems, impactTiers, pointWeight, shortLabel, strongestFirst } from "@/lib/point-impact";
 import { formatScore, signedScore, ScoreRail, type ScoreRailProps } from "@/components/studio/review/ScoreRail";
 import { autoSelectDecisions, unconfirmedAi } from "@/components/studio/review/PointsLedger";
 import type { AtsFix, PointTarget } from "@/lib/api-client";
@@ -114,12 +114,45 @@ describe("ScoreRail", () => {
     fireEvent.click(screen.getByText("2 AI-written points need your confirmation"));
     expect(onShowUnconfirmed).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /auto-select points/i }).getAttribute("title")).toMatch(
-      /AI-written points you have confirmed/,
+      /AI-written points are added only once you confirm them/,
     );
   });
 
   it("says nothing about confirmation when none are waiting", () => {
     render(<ScoreRail {...props({ unconfirmedAi: 0 })} />);
     expect(screen.queryByTestId("rail-ai-confirm-needed")).toBeNull();
+  });
+});
+
+describe("bestAiPicks", () => {
+  const f = (id: string, importance = "high", type = "bullet") => ({ id, type, importance });
+  const targets: Record<string, PointTarget[]> = {
+    "fix:a": [t("Kubernetes", 1.5, "high")],
+    "fix:b": [t("Terraform", 1.0, "medium")],
+    "fix:c": [t("Excel", 0.25, "low")],
+    "fix:h": [t("Job title", 2, "medium")],
+  };
+  const impact = impactTiers(targets);
+
+  it("ticks the strong ones, strongest first, and says why the rest are not", () => {
+    const out = bestAiPicks([f("c"), f("b"), f("a")], targets, impact, () => 0, { 0: 5 });
+    expect(out.picked).toEqual(["a", "b"]);
+    expect(out.skipped).toEqual({ c: "low_impact" });
+  });
+
+  it("stops at the room each role has left, keeping the strongest", () => {
+    const out = bestAiPicks([f("b"), f("a")], targets, impact, () => 0, { 0: 1 });
+    expect(out.picked).toEqual(["a"]);
+    expect(out.skipped).toEqual({ b: "role_full" });
+  });
+
+  it("needs no room for a headline", () => {
+    expect(bestAiPicks([f("h", "medium", "headline")], targets, impact, () => 0, { 0: 0 }).picked).toEqual(["h"]);
+  });
+
+  it("goes by the gap's importance before the re-score has named the items", () => {
+    const out = bestAiPicks([f("x", "low"), f("y", "medium")], {}, {}, () => 0, { 0: 5 });
+    expect(out.picked).toEqual(["y"]);
+    expect(out.skipped).toEqual({ x: "low_impact" });
   });
 });

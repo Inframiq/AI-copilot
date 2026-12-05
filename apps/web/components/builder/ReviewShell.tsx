@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowsClockwise, WarningCircle } from "@phosphor-icons/react
 import { useQuery } from "@tanstack/react-query";
 import { useResumeStore } from "@/stores/resume-store";
 import {
-  useTailoringStore, deriveBulletChanges, deriveUnchangedBullets, buildMergedContent, type BulletChange,
+  useTailoringStore, deriveBulletChanges, deriveUnchangedBullets, buildMergedContent, MAX_BULLETS_PER_ROLE,
+  type BulletChange,
 } from "@/stores/tailoring-store";
 import { apiClient, type AtsFix } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
@@ -20,7 +21,9 @@ import {
   type PointBusy,
 } from "@/components/studio/review/PointsLedger";
 import { formatScore, signedScore } from "@/components/studio/review/ScoreRail";
+import { bestAiPicks, impactTiers, strongestFirst } from "@/lib/point-impact";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
+import { AutoSelectDialog } from "@/components/studio/review/AutoSelectDialog";
 import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
 import { MiscNotesCanvas } from "@/components/misc/MiscNotesCanvas";
 import { WordingChecks } from "@/components/studio/review/WordingChecks";
@@ -93,6 +96,8 @@ export function ReviewShell({
   const exactScoreBefore = useTailoringStore((s) => s.exactScoreBefore);
   // Bumped to bring the AI-written points that need a yes into view.
   const [showAiRequest, setShowAiRequest] = useState(0);
+  // Auto-select asks about unconfirmed AI-written points first.
+  const [autoSelectAsk, setAutoSelectAsk] = useState(false);
   const humanizeLevel = useTailoringStore((s) => s.humanizeLevel);
   const quantifyPrompts = useTailoringStore((s) => s.quantifyPrompts);
   // Subscribed, not read via getState(): SourcePanel creates the JD row and
@@ -352,6 +357,31 @@ export function ReviewShell({
   const vouched = Object.fromEntries(
     aiFixes.map((f) => [f.id, vouchedFixes[f.id] ?? bulletDecisions[`fix:${f.id}`] === "accept"]),
   );
+  const waitingAi = strongestFirst(unconfirmedAi(aiFixes, vouched), (f) => `fix:${f.id}`, pointTargets);
+  const impactByPoint = impactTiers(pointTargets);
+  const roleOf = (id: string) =>
+    fixExperienceIndex[id] ?? aiFixes.find((f) => f.id === id)?.experience_index ?? 0;
+  // Room left in each role: its bullets, plus the AI bullets already on.
+  const roleRoom: Record<number, number> = Object.fromEntries(
+    (pendingContent?.experience ?? []).map((job, i) => [
+      i,
+      MAX_BULLETS_PER_ROLE -
+        (job.bullets?.length ?? 0) -
+        aiFixes.filter((f) => f.type === "bullet" && bulletDecisions[`fix:${f.id}`] === "accept" && roleOf(f.id) === i).length,
+    ]),
+  );
+  /** Every point built on the user's bullets, the headline rename, every
+   * confirmed AI point, and `confirmNow` — confirmed in AutoSelectDialog. */
+  const autoSelect = (confirmNow: string[]) => {
+    for (const id of confirmNow) setVouched(id, true);
+    applyBulletDecisions(
+      autoSelectDecisions(
+        bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes,
+        { ...vouched, ...Object.fromEntries(confirmNow.map((id) => [id, true])) },
+      ),
+    );
+  };
+  const handleAutoSelect = () => (waitingAi.length > 0 ? setAutoSelectAsk(true) : autoSelect([]));
   const skillsAdded =
     skillFixes.filter((f) => bulletDecisions[`fix:${f.id}`] === "accept").length +
     dedupedSuggestedSkills.filter((s) => bulletDecisions[`skill_add:${s}`] === "accept").length;
@@ -368,11 +398,8 @@ export function ReviewShell({
       miscIds.filter((id) => bulletDecisions[`misc:${id}`] === "accept").length,
     pointsTotal: bulletChanges.length + aiFixes.length + miscIds.length,
     skillsAdded,
-    onAutoSelect: () =>
-      applyBulletDecisions(
-        autoSelectDecisions(bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes, vouched),
-      ),
-    unconfirmedAi: unconfirmedAi(aiFixes, vouched).length,
+    onAutoSelect: handleAutoSelect,
+    unconfirmedAi: waitingAi.length,
     onShowUnconfirmed: () => setShowAiRequest((n) => n + 1),
     onClear: () => applyBulletDecisions(clearDecisions(bulletChanges, aiFixes, miscIds)),
     onApply: handleApply,
@@ -477,6 +504,7 @@ export function ReviewShell({
                     vouched={vouched}
                     onVouch={setVouched}
                     showAiRequest={showAiRequest}
+                    onAutoSelect={handleAutoSelect}
                     reverted={revertedBullets}
                     busy={bulletLoading}
                     rewriteErrors={rewriteErrors}
@@ -573,6 +601,19 @@ export function ReviewShell({
         <footer className="shrink-0 border-t border-outline-variant/30 bg-surface/95 px-md pt-sm pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <ScoreDock {...rail} />
         </footer>
+      )}
+
+      {autoSelectAsk && (
+        <AutoSelectDialog
+          fixes={waitingAi}
+          {...bestAiPicks(waitingAi, pointTargets, impactByPoint, roleOf, roleRoom)}
+          impact={impactByPoint}
+          onCancel={() => setAutoSelectAsk(false)}
+          onSelect={(ids) => {
+            setAutoSelectAsk(false);
+            autoSelect(ids);
+          }}
+        />
       )}
     </div>
   );
