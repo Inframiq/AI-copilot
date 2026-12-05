@@ -99,7 +99,7 @@ export function SourcePanel() {
                 >
                   {atsScore}%
                 </div>
-                <p className="text-caption text-on-surface-variant">JD Match</p>
+                <p className="text-caption text-on-surface-variant">ATS Match</p>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap gap-xs">

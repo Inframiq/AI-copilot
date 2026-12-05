@@ -80,12 +80,12 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong className="text-on-surface">Job descriptions</strong> you paste in for analysis,
-                JD match scoring, or tailoring.
+                ATS scoring, or tailoring.
               </li>
               <li>
                 <strong className="text-on-surface">AI prompts, outputs, and generation history</strong> — the
                 text sent to an AI provider for a given feature and the content it returns (tailored resume
-                text, cover letters, interview questions, JD match scores), which we store so you can view and
+                text, cover letters, interview questions, ATS scores), which we store so you can view and
                 reuse your past results within the Service.
               </li>
               <li>
@@ -126,7 +126,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
                 <strong className="text-on-surface">Providing the Service you asked for</strong> — creating
-                and authenticating your account, generating and tailoring resume content, computing JD match
+                and authenticating your account, generating and tailoring resume content, computing ATS
                 scores, generating cover letters and interview questions, and storing your generation
                 history so you can access it later. <em>Legal basis: performance of a contract with you</em> (our Terms of Service).
               </li>
@@ -174,11 +174,11 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">4. Automated processing and AI-generated content</h2>
             <p className="text-body-md text-on-surface-variant">
-              KripaX uses AI to generate suggestions — tailored resume text, cover letters, JD
-              match scores, and interview questions. This processing is <strong className="text-on-surface">advisory only</strong>: it acts on your own resume, at your own request, and you decide whether to use,
+              KripaX uses AI to generate suggestions — tailored resume text, cover letters, ATS
+              compatibility scores, and interview questions. This processing is <strong className="text-on-surface">advisory only</strong>: it acts on your own resume, at your own request, and you decide whether to use,
               edit, or discard any output. No employer, recruiter, or other third party uses KripaX to
               screen, rank, or evaluate you — there is no feature through which anyone other than you receives
-              or acts on this output. A JD match score is an estimate intended to help you improve
+              or acts on this output. An ATS compatibility score is an estimate intended to help you improve
               your resume; it does not guarantee acceptance by any real applicant tracking system, which we do
               not control. We describe this so you can assess for yourself, or with your own advisor, how
               automated-decision-making rules under GDPR, the DPDP Act, or other applicable law apply to your
@@ -189,7 +189,7 @@ export default function PrivacyPolicyPage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">5. AI providers and third-party subprocessors</h2>
             <p className="text-body-md text-on-surface-variant">
-              To generate resume content, tailoring suggestions, JD match scores, and interview questions, the
+              To generate resume content, tailoring suggestions, ATS scores, and interview questions, the
               resume and job-description text you submit for that specific action is sent to OpenAI, the
               single AI provider KripaX currently uses in production, solely to generate that
               response. Only the text relevant to the feature you triggered is sent (for example, a
