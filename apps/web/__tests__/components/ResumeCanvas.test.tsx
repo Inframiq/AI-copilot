@@ -426,3 +426,42 @@ describe("ResumeCanvas: a job's role", () => {
     expect(root.querySelectorAll("[data-studio-role-missing], [data-studio-role-check], [data-studio-role-bar]")).toHaveLength(0);
   });
 });
+
+describe("ResumeCanvas: choosing points", () => {
+  const ENTRIES = `<div class="section">
+<div><span data-field="experience.0.title">Engineer</span><span data-field="experience.0.bullets.0">Ran it.</span></div>
+<div><span data-field="experience.0.projects.0.name">Pay</span><span data-field="experience.0.projects.0.bullets.0">Shipped.</span></div>
+<div><span data-field="projects.0.name">Site</span></div>
+<div><span data-field="education.0.degree">BS</span></div></div>`;
+  const open = (props: Partial<Parameters<typeof ResumeCanvas>[0]> = {}) => {
+    const { container } = render(
+      <ResumeCanvas html={ENTRIES} editable onEdit={() => {}} onRemoveEntry={() => {}} {...props} />,
+    );
+    return shadow(container) as ShadowRoot;
+  };
+  const chooses = (root: ShadowRoot) => Array.from(root.querySelectorAll<HTMLElement>("[data-studio-choose]"));
+
+  it("offers Choose points on each job and project, never on a degree", () => {
+    const onChoosePoints = vi.fn();
+    const root = open({ onChoosePoints });
+    expect(chooses(root).map((b) => b.getAttribute("data-studio-choose"))).toEqual([
+      "experience.0", "experience.0.projects.0", "projects.0",
+    ]);
+    expect(chooses(root)[1].getAttribute("aria-label")).toBe("Choose points for Pay");
+    chooses(root)[1].click();
+    expect(onChoosePoints).toHaveBeenCalledExactlyOnceWith("experience.0.projects.0");
+    expect(root.querySelector('[data-field="experience.0.bullets.0"]')!.textContent).toBe("Ran it.");
+  });
+
+  it("shows it with the bin, for the entry the pointer is in", () => {
+    const root = open({ onChoosePoints: () => {} });
+    fireEvent.pointerOver(root.querySelector('[data-field="projects.0.name"]')!);
+    const on = chooses(root).filter((b) => b.hasAttribute("data-on"));
+    expect(on.map((b) => b.getAttribute("data-studio-choose"))).toEqual(["projects.0"]);
+  });
+
+  it("offers nothing without the handler or in preview", () => {
+    expect(chooses(open())).toHaveLength(0);
+    expect(chooses(open({ editable: false, onChoosePoints: () => {} }))).toHaveLength(0);
+  });
+});

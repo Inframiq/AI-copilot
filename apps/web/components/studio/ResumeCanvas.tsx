@@ -207,8 +207,30 @@ const AFFORDANCE_CSS = `
 @media (hover: hover) {
   [data-studio-remove]:hover > [role="tooltip"] { display: flex; }
 }
+/* "Choose points", left of the bin on a job or a project. */
+[data-studio-choose] {
+  position: absolute;
+  right: 44px;
+  z-index: 2;
+  height: 28px;
+  padding: 0 10px;
+  font: 600 12px/1 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  color: rgb(59, 91, 219);
+  background: #fff;
+  border: 1px solid rgba(59, 91, 219, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+}
+[data-studio-choose][data-on], [data-studio-choose]:focus-visible { opacity: 1; visibility: visible; }
+[data-studio-choose]:hover, [data-studio-choose]:focus-visible { outline: none; background: rgba(59, 91, 219, 0.08); }
 /* A phone shows the sheet at about half size. */
 @media (pointer: coarse) {
+  [data-studio-choose] { right: 50px; height: 44px; font-size: 20px; padding: 0 16px; }
   [data-studio-remove] { right: 2px; width: 44px; height: 44px; }
   [data-studio-remove] svg { width: 24px; height: 24px; }
   [data-studio-remove]::after { content: ""; position: absolute; inset: -20px 0; }
@@ -288,7 +310,7 @@ const AFFORDANCE_CSS = `
   background: rgba(217, 119, 6, 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-role-bar] > span { transition: none; }
+  [data-field], [data-link], [data-studio-add-links] > span, [data-studio-remove], [data-studio-choose], [data-studio-role-bar] > span { transition: none; }
 }
 `;
 
@@ -397,6 +419,7 @@ export function ResumeCanvas({
   onEditLink,
   onEditDate,
   onRemoveEntry,
+  onChoosePoints,
   roleChecks,
   onKeepRole,
 }: {
@@ -414,6 +437,9 @@ export function ResumeCanvas({
   /** Remove was chosen on a job, a project or a degree: its path in the
    *  résumé ("education.1"). */
   onRemoveEntry?: (path: string) => void;
+  /** "Choose points" was chosen on a job or a project: its path
+   *  ("experience.0", "experience.0.projects.1", "projects.2"). */
+  onChoosePoints?: (path: string) => void;
   /** Roles read from a job's points on upload ("experience.1.title"), shown
    *  as a check while editing (lib/role-check). */
   roleChecks?: string[];
@@ -748,6 +774,7 @@ export function ResumeCanvas({
         if (entry) entries.set(entry, [...(entries.get(entry) ?? []), node]);
       }
       const buttons = new Map<string, HTMLButtonElement>();
+      const chooseButtons = new Map<string, HTMLButtonElement>();
       for (const [entry, own] of entries) {
         const named = own.find((n) => n.textContent?.trim()) ?? own[0];
         const button = document.createElement("button");
@@ -780,18 +807,44 @@ export function ResumeCanvas({
         root.appendChild(button);
         buttons.set(entry, button);
         cleanups.push(() => button.remove());
+
+        if (onChoosePoints && !entry.startsWith("education.")) {
+          const choose = document.createElement("button");
+          choose.type = "button";
+          choose.setAttribute("data-studio-choose", entry);
+          choose.setAttribute("aria-label", `Choose points for ${named.textContent?.trim() || "entry"}`);
+          choose.textContent = "Choose points";
+          choose.title = "Swap this entry's points for your other points or this job's AI suggestions";
+          choose.addEventListener("mousedown", (event) => {
+            const caret = (root.activeElement as HTMLElement | null)?.dataset?.field;
+            if (caret?.startsWith(`${entry}.`)) event.preventDefault();
+          });
+          choose.addEventListener("click", (event) => {
+            event.preventDefault();
+            onChoosePoints(entry);
+          });
+          root.appendChild(choose);
+          chooseButtons.set(entry, choose);
+          cleanups.push(() => choose.remove());
+        }
       }
 
       // Shown for the entry the pointer or the caret is in. An entry is
       // several lines with no element around them, so its fields tell it.
       const host = hostRef.current;
       let shown: HTMLButtonElement | undefined;
+      let shownChoose: HTMLButtonElement | undefined;
       let hiding: ReturnType<typeof setTimeout> | undefined;
       const show = (entry: string | undefined) => {
         clearTimeout(hiding);
         const button = entry ? buttons.get(entry) : undefined;
-        if (shown !== button) shown?.removeAttribute("data-on");
+        const choose = entry ? chooseButtons.get(entry) : undefined;
+        if (shown !== button) {
+          shown?.removeAttribute("data-on");
+          shownChoose?.removeAttribute("data-on");
+        }
         shown = button;
+        shownChoose = choose;
         if (!button || !host) return;
         // Placed as it is shown: typing above may have moved the line.
         const named = (entries.get(entry!) ?? []).find((n) => n.textContent?.trim());
@@ -800,11 +853,17 @@ export function ResumeCanvas({
         const scale = host.offsetWidth ? sheet.width / host.offsetWidth : 1;
         if (line) button.style.top = `${(line.top - sheet.top + Math.min(line.height, 20 * scale) / 2) / (scale || 1)}px`;
         button.setAttribute("data-on", "");
+        if (choose) {
+          choose.style.top = button.style.top;
+          choose.setAttribute("data-on", "");
+        }
       };
       const entryAt = (target: EventTarget | null): string | undefined => {
         if (!(target instanceof Element)) return undefined;
         const button = target.closest("[data-studio-remove]");
         if (button) return button.getAttribute("data-studio-remove") ?? undefined;
+        const choose = target.closest("[data-studio-choose]");
+        if (choose) return choose.getAttribute("data-studio-choose") ?? undefined;
         const field = target.closest<HTMLElement>("[data-field]");
         if (field) return entryPath(field.dataset.field ?? "");
         // A line between fields is its entry's; a whole section is no one's.
@@ -929,7 +988,7 @@ export function ResumeCanvas({
       });
     }
     return () => cleanups.forEach((fn) => fn());
-  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, checkKey, onKeepRole]);
+  }, [html, editable, onEdit, onEditLink, onEditDate, onRemoveEntry, onChoosePoints, checkKey, onKeepRole]);
 
   return (
     <div ref={frameRef} className="mx-auto">

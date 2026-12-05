@@ -20,6 +20,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
     generateJdPrepQuestions: vi.fn(async () => ({ session_id: "sess-9", questions_total: 10 })),
     getJd: vi.fn(async () => ({ id: "jd1", title: "Platform Engineer", tailored_resume_id: null })),
     getJds: vi.fn(async () => []),
+    getLatestSession: vi.fn(async () => ({ session_id: null })),
     updateResume: vi.fn(async (id: string) => ({ id, updated_at: "2026-12-05T10:00:00Z" })),
     getJdCoverLetter: vi.fn(async () => ({ cover_letter_id: null, status: null, created_at: null })),
     generateCoverLetter: vi.fn(async () => ({ cover_letter_id: "cl-1" })),
@@ -972,5 +973,50 @@ describe("a photo the server could not load", () => {
     await renderPage();
     await waitFor(() => expect(apiClient.renderResumeHtml).toHaveBeenCalled());
     expect(screen.queryByText(/couldn.t load your photo/i)).toBeNull();
+  });
+});
+
+describe("Studio — Choose points", () => {
+  it("swaps a job's points for the user's own and the job's AI suggestion, only on this résumé", async () => {
+    const { getCareerProfile } = await import("@/lib/career-profile-client");
+    useResumeStore.setState({
+      resumeId: "r1",
+      content: {
+        contact: {}, summary: "S.", education: [], skills: [],
+        experience: [{ company: "Acme", title: "Engineer", start: "2020", bullets: ["Led the rework.", "Mentored two."] }],
+      },
+    } as never);
+    useTailoringStore.setState({ jdId: "jd1" } as never);
+    vi.mocked(getCareerProfile).mockResolvedValue({
+      experience: [{ company: "Acme", title: "Engineer", bullets: ["Ran the on-call rota."] }], projects: [],
+    } as never);
+    vi.mocked(apiClient.getLatestSession).mockResolvedValue({
+      session_id: "s1", resume_id: "r1", jd_id: "jd1",
+      tailored_content: { experience: [{ company: "Acme", title: "Engineer" }] } as never,
+      ats_fixes: [{ id: "bullet:k8s", type: "bullet", gap: "Kubernetes", importance: "high", grounded: false,
+        text: "Ran Kubernetes clusters.", experience_index: 0, score_delta: 2, default_accept: false }] as never,
+    });
+    vi.mocked(apiClient.renderResumeHtml).mockResolvedValue({
+      html: '<div><span data-field="experience.0.title">Engineer</span><span data-field="experience.0.bullets.0">Led the rework.</span></div>',
+    } as never);
+    const { container } = await renderPage();
+    const choose = await waitFor(() => {
+      const el = container.querySelector("[data-canvas]")?.shadowRoot?.querySelector<HTMLElement>("button[data-studio-choose]");
+      if (!el) throw new Error("not yet");
+      return el;
+    });
+    act(() => choose.click());
+    const dialog = await screen.findByRole("dialog", { name: /engineer · acme/i });
+    expect(apiClient.getLatestSession).toHaveBeenCalledWith("jd1");
+    const rota = await within(dialog).findByRole("checkbox", { name: /ran the on-call rota/i });
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /led the rework/i }));
+    fireEvent.click(rota);
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /ran kubernetes clusters/i }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have checked/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /use these points/i }));
+    expect(useResumeStore.getState().content?.experience[0].bullets).toEqual([
+      "Mentored two.", "Ran the on-call rota.", "Ran Kubernetes clusters.",
+    ]);
+    expect(screen.queryByRole("dialog", { name: /engineer · acme/i })).toBeNull();
   });
 });

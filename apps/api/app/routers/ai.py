@@ -770,7 +770,11 @@ async def project_score(
 
 
 @router.get("/sessions/latest")
-async def get_latest_session(user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_latest_session(
+    jd_id: uuid.UUID | None = None,
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Most recent completed tailoring session for this user, across every
     JD — used by Interview Center to resolve real, JD-specific questions on
     load instead of falling back to the unfiltered cross-user question bank
@@ -778,16 +782,19 @@ async def get_latest_session(user=Depends(get_current_user), db: AsyncSession = 
     recently *active* session, not the most recent one overall) is empty,
     e.g. after a page reload or navigating in directly.
 
+    With jd_id, the latest for that one JD — the Studio's "Choose points"
+    offers the AI-written points that job's run suggested.
+
     Registered before /sessions/{session_id} — "latest" would otherwise be
     parsed as that route's session_id and 422 on the UUID conversion.
     """
     uid = uuid.UUID(user["sub"])
-    result = await db.execute(
-        select(TailoringSession)
-        .where(TailoringSession.user_id == uid, TailoringSession.status == "completed")
-        .order_by(TailoringSession.created_at.desc())
-        .limit(1)
+    query = select(TailoringSession).where(
+        TailoringSession.user_id == uid, TailoringSession.status == "completed"
     )
+    if jd_id is not None:
+        query = query.where(TailoringSession.jd_id == jd_id)
+    result = await db.execute(query.order_by(TailoringSession.created_at.desc()).limit(1))
     session = result.scalars().first()
     if not session:
         return {"session_id": None}

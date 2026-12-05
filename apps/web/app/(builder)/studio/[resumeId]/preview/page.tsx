@@ -1,6 +1,6 @@
 "use client";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleNotch, FileDashed, WarningCircle } from "@phosphor-icons/react";
@@ -30,6 +30,10 @@ import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";
 import { confirmLeave, releaseLeaveWarning, useLeaveWarning, useSaveBeforeUnload } from "@/lib/use-leave-warning";
 import { commitActiveEdit } from "@/lib/commit-active-edit";
+import { careerProfileQuery } from "@/lib/reveal";
+import { pointPool, withChosenPoints } from "@/lib/point-pool";
+import { ChoosePointsDialog } from "@/components/studio/ChoosePointsDialog";
+import type { ResumeContent } from "@career-copilot/types";
 
 const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Project", education: "Education entry" };
 
@@ -122,6 +126,34 @@ export default function StudioPreviewPage({
     enabled: !!linkedJdId,
   });
   const savedToJd = !draftJdId && (!!ownJdId || (!!jd && jd.tailored_resume_id === resumeId));
+
+  // "Choose points" on a job or project: the entry's path while open. Its
+  // pool is the profile, the résumé this was tailored from, and the JD's
+  // latest run, loaded only once it is asked for.
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const profile = useQuery({ ...careerProfileQuery, enabled: !!choosing });
+  const run = useQuery({
+    queryKey: ["latestSession", linkedJdId],
+    queryFn: () => apiClient.getLatestSession(linkedJdId!),
+    enabled: !!choosing && !!linkedJdId,
+  });
+  const sourceId = run.data?.resume_id && run.data.resume_id !== resumeId ? run.data.resume_id : null;
+  const source = useQuery({
+    queryKey: ["resume", sourceId],
+    queryFn: () => apiClient.getResume(sourceId!),
+    enabled: !!choosing && !!sourceId,
+  });
+  const pool = useMemo(
+    () =>
+      choosing && content
+        ? pointPool(content, choosing, {
+            profile: (profile.data ?? null) as unknown as ResumeContent | null,
+            original: source.data?.content ?? null,
+            run: run.data ?? null,
+          })
+        : null,
+    [choosing, content, profile.data, source.data, run.data],
+  );
 
   // A draft lives only in memory: ask before anything drops it — a refresh,
   // closing the tab, a link (the sidebar included) or the browser's Back.
@@ -472,6 +504,7 @@ export default function StudioPreviewPage({
         onEditLink={setEditingLink}
         onEditDate={setEditingDate}
         onRemoveEntry={handleRemoveEntry}
+        onChoosePoints={setChoosing}
         roleChecks={roleChecks(content)}
         onKeepRole={handleKeepRole}
         pageCount={pages}
@@ -630,6 +663,20 @@ export default function StudioPreviewPage({
           allowPresent={editingDate.path.endsWith(".end")}
           onPick={(value) => handleEdit(editingDate.path, value)}
           onClose={closeDatePicker}
+        />
+      )}
+      {pool && choosing && mode === "edit" && (
+        <ChoosePointsDialog
+          key={choosing}
+          pool={pool}
+          loadingMore={profile.isLoading || run.isLoading || source.isLoading}
+          moreFailed={profile.isError || run.isError || source.isError}
+          onCancel={() => setChoosing(null)}
+          onApply={(chosen) => {
+            const current = useResumeStore.getState().content;
+            if (current) updateContent(withChosenPoints(current, choosing, chosen));
+            setChoosing(null);
+          }}
         />
       )}
       {editingLink && mode === "edit" && (

@@ -695,7 +695,8 @@ export const apiClient = {
   // tailoring store's sessionId is empty (page reload, direct nav, JD
   // switch), instead of it silently falling back to the unrelated
   // cross-user question bank.
-  getLatestSession: (): Promise<{
+  // With jdId, the latest run for that one JD (the Studio's Choose points).
+  getLatestSession: (jdId?: string): Promise<{
     session_id: string | null;
     resume_id?: string | null;
     jd_id?: string;
@@ -706,7 +707,8 @@ export const apiClient = {
     missing_skills?: string[];
     company_keywords?: string[];
     suggested_skills?: string[];
-  }> => request("GET", "/ai/sessions/latest"),
+    ats_fixes?: AtsFix[];
+  }> => request("GET", jdId ? `/ai/sessions/latest?jd_id=${encodeURIComponent(jdId)}` : "/ai/sessions/latest"),
 
   getQuestions: (sessionId: string): Promise<PrepQuestionOut[]> =>
     request<PrepQuestionOut[]>(

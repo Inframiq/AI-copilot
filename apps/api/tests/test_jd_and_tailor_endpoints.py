@@ -1208,6 +1208,31 @@ async def test_get_latest_session_no_sessions_returns_null():
         app.dependency_overrides.pop(get_db, None)
 
 
+@pytest.mark.asyncio
+async def test_get_latest_session_for_one_jd_filters_by_that_jd_and_the_user():
+    """The Studio's Choose points asks for one JD's latest run: the query
+    must keep the user's own rows and add the JD — never another user's."""
+    jd = uuid.uuid4()
+    override, mock_session = make_mock_db()
+    result = MagicMock()
+    result.scalars.return_value.first.return_value = None
+    mock_session.execute = AsyncMock(return_value=result)
+
+    app.dependency_overrides[get_db] = override
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r = await client.get(f"/ai/sessions/latest?jd_id={jd}", headers=make_auth_header())
+            bad = await client.get("/ai/sessions/latest?jd_id=nope", headers=make_auth_header())
+        assert r.status_code == 200
+        stmt = mock_session.execute.call_args.args[0]
+        sql = str(stmt.compile(compile_kwargs={"literal_binds": True}))
+        assert jd.hex in sql.replace("-", "")
+        assert TEST_USER_ID.replace("-", "") in sql.replace("-", "")
+        assert bad.status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+
 # ── GET /ai/sessions/{id} ────────────────────────────────────────────────────
 
 
