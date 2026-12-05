@@ -81,6 +81,14 @@ describe("who owns KripaX", () => {
     expect(by.className).not.toMatch(/(pl|px|ml|mx)-/);
   });
 
+  it("gives the same address and phone in the Terms' contact section as on Contact", () => {
+    const terms = readFileSync(join(process.cwd(), "app/terms/page.tsx"), "utf8");
+    const contact = terms.slice(terms.indexOf("12. Contact"));
+    expect(contact).toContain("COMPANY.address.map");
+    expect(contact).toContain("{COMPANY.addressLabel}");
+    expect(contact).toContain("{COMPANY.phone}");
+  });
+
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {
     for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx"]) {
       const source = readFileSync(join(process.cwd(), file), "utf8");
