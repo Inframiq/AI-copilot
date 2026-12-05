@@ -58,7 +58,7 @@ export default function ContactPage() {
               <h2 id="contact-company" className="text-body-md text-on-surface font-semibold">{COMPANY.legalName}</h2>
               <dl className="flex flex-col gap-md">
                 {COMPANY.address.length > 0 ? (
-                  <Row label="Registered office">
+                  <Row label={COMPANY.addressLabel}>
                     <address className="not-italic">
                       {COMPANY.address.map((line) => (
                         <span key={line} className="block">{line}</span>

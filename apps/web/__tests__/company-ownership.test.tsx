@@ -95,6 +95,11 @@ describe("who owns KripaX", () => {
     expect(screen.getByRole("heading", { name: "KripaX" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: COMPANY.email }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "+91 89854 54058" }).getAttribute("href")).toBe("tel:+918985454058");
+    // The address exactly as filed, PIN code included.
+    const address = document.querySelector("address");
+    expect(address?.textContent).toContain("Door No: 31-45-13/1");
+    expect(address?.textContent).toContain("Visakhapatnam, Andhra Pradesh 530046");
+    expect(screen.getByText("Principal place of business")).toBeTruthy();
     for (const term of screen.getAllByRole("term")) {
       expect(term.nextElementSibling?.textContent?.trim(), term.textContent ?? "").toBeTruthy();
     }
