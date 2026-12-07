@@ -168,7 +168,7 @@ export default function PricingPage() {
                 Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.
               </li>
               <li>
-                Payments are processed securely by Razorpay. KripaX does not see or store your card details.
+                Payments are processed securely by Razorpay. KripaX does not see or store your payment details.
               </li>
               <li>
                 Premium and its credits are added to your account as soon as the payment is confirmed. See the{" "}
