@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ownershipLine } from "@/lib/company";
 
 const LINKS = [
+  { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/refunds", label: "Refunds" },
+  { href: "/shipping", label: "Shipping" },
   { href: "/cookies", label: "Cookies" },
 ] as const;
 

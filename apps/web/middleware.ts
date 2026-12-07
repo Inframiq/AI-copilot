@@ -89,6 +89,8 @@ export async function middleware(request: NextRequest) {
     "/privacy",
     "/terms",
     "/refunds",
+    "/shipping",
+    "/pricing",
     "/cookies",
     "/data-deletion",
     "/contact",

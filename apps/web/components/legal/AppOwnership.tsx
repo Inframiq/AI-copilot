@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/refunds", label: "Refunds" },
+  { href: "/shipping", label: "Shipping" },
 ] as const;
 
 /**

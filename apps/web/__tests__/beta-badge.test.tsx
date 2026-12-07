@@ -20,6 +20,8 @@ const SHELLS = [
   "app/terms/page.tsx",
   "app/privacy/page.tsx",
   "app/refunds/page.tsx",
+  "app/shipping/page.tsx",
+  "app/pricing/page.tsx",
   "app/cookies/page.tsx",
   "app/data-deletion/page.tsx",
   "app/contact/page.tsx",

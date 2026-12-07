@@ -53,6 +53,13 @@ export default function PlansPage() {
         }}
       />
 
+      <p className="text-caption text-on-surface-variant -mt-md">
+        Prices are in US dollars (USD). Premium is paid once for 30 days and does not renew automatically.
+        Payments are processed by Razorpay. See the{" "}
+        <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link> and the{" "}
+        <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>.
+      </p>
+
       {sub?.costs && (
         <p className="text-caption text-on-surface-variant -mt-md">
           Credits are shared across all actions; each figure above assumes the whole allowance is used

@@ -17,6 +17,7 @@ export function LandingNav() {
           <a href="#how" className="transition-colors hover:text-on-surface">Process</a>
           <a href="#honest" className="transition-colors hover:text-on-surface">Trust</a>
           <a href="#beyond" className="transition-colors hover:text-on-surface">Features</a>
+          <Link href="/pricing" className="transition-colors hover:text-on-surface">Pricing</Link>
         </div>
         <div className="flex shrink-0 items-center gap-sm">
           {/* max-sm:, not hidden + sm:inline-flex: the CTA shape sets

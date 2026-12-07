@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
-const LAST_UPDATED = "September 19, 2026";
+const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const JURISDICTION = "Visakhapatnam, Andhra Pradesh, India";
@@ -90,9 +90,12 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong className="text-on-surface">Plan and credit data</strong> - your subscription tier
-                and remaining credit balance. If and when paid plans involve a card payment, the payment
-                itself is collected and processed directly by a PCI-compliant third-party payment processor;
-                we store a transaction reference and the plan/amount, not your full card number.
+                and remaining credit balance. When you buy Premium, the payment is collected and processed
+                directly by Razorpay, a PCI-DSS compliant payment processor, which receives the payment details
+                you enter at checkout (such as your card or bank details, name, email address, and phone
+                number) under its own privacy policy. We receive and store a payment reference, the plan, the
+                amount, the currency, and the payment status, never your full card number, CVV, or bank
+                credentials.
               </li>
               <li>
                 <strong className="text-on-surface">Support communications</strong> - anything you send us at{" "}
@@ -213,8 +216,9 @@ export default function PrivacyPolicyPage() {
             </p>
             <p className="text-body-md text-on-surface-variant">
               Other subprocessors that handle personal data on our behalf, used solely to provide the
-              Service: our cloud database and file storage provider (Supabase), a PCI-compliant payment
-              processor (used only for paid-plan transactions), and our cloud hosting provider (Vercel), which
+              Service: our cloud database and file storage provider (Supabase), our payment processor
+              (Razorpay, used only for Premium payments and refunds), the provider that runs our application
+              servers (Render), and our cloud hosting provider for the website (Vercel), which
               also provides the cookieless page-view and performance measurement described in Section 7. We do not
               permit any subprocessor to use your data for its own purposes, and we take reasonable
               contractual steps with each of them to protect your data, consistent with their standard terms

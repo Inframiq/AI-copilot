@@ -4,8 +4,8 @@
 // than just a checkbox state that vanishes after the OAuth redirect. Bump
 // whichever one changes in substance when editing app/terms or app/privacy —
 // keep in sync with each page's own LAST_UPDATED display string.
-export const TERMS_VERSION = "2026-09-19";
-export const PRIVACY_VERSION = "2026-09-19";
+export const TERMS_VERSION = "2026-12-07";
+export const PRIVACY_VERSION = "2026-12-07";
 
 // Carries the login/register checkbox across the Google redirect. Only
 // /callback reads it, and records agreement only when it is there: a

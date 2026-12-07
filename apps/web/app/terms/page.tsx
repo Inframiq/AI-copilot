@@ -3,8 +3,9 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
+import { PREMIUM_PRICE, PRICING } from "@/lib/pricing";
 
-const LAST_UPDATED = "September 19, 2026";
+const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const SEAT_CITY = "Visakhapatnam, Andhra Pradesh, India";
@@ -122,17 +123,25 @@ export default function TermsOfServicePage() {
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">5. Plans, credits, and payment</h2>
             <p className="text-body-md text-on-surface-variant">
-              Certain features consume credits allotted under your plan. We currently offer a free plan; if
-              and when we introduce paid plans, the price, currency, billing cycle (e.g. monthly, one-time),
-              renewal terms, and any credit-expiry rule for that plan will be shown to you and require your
-              confirmation at checkout before you are charged - this section&apos;s general terms below apply
-              once that happens, alongside whatever specific terms are shown at checkout, which control if
-              the two conflict. Fees for paid plans are processed by a third-party payment processor. If a
-              payment fails or is declined, your plan may be downgraded or your paid features paused until
-              payment succeeds; we will notify you first where practical. Fees are non-refundable except
-              where required by applicable law (including consumer-protection and cancellation-right law in
-              your country of residence) or expressly stated at checkout. Unused credits do not entitle you
-              to a cash refund unless required by law or stated at checkout. Our{" "}
+              Certain features consume credits allotted under your plan. We offer a Free plan, with a
+              one-time allowance of {PRICING.freeCredits} credits, and a Premium plan, which costs{" "}
+              {PREMIUM_PRICE} for {PRICING.premiumDays} days and comes with {PRICING.premiumCredits} credits
+              for that period. Current plans and prices are shown on our{" "}
+              <Link href="/pricing" className="text-primary hover:underline">Pricing</Link> page. Prices are in
+              US dollars (USD). Premium is paid in advance, once per period, at checkout, where the price,
+              period, and credit allowance are shown to you and require your confirmation before you are
+              charged; the terms shown at checkout control if they conflict with this section. Premium does
+              not renew automatically: you are charged only when you choose to buy or renew it, and when a
+              period ends your account moves to the Free plan. Credits you don&apos;t use expire at the end
+              of the period they come with. Payments are processed by Razorpay, a third-party payment
+              processor; we do not see or store your full card details. If a payment fails or is declined,
+              Premium is not added to your account. Premium is delivered to your account as soon as the
+              payment is confirmed, as our{" "}
+              <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>{" "}
+              sets out. Fees are non-refundable except as set out in our refund policy, where required by
+              applicable law (including consumer-protection and cancellation-right law in your country of
+              residence), or as expressly stated at checkout. Unused credits do not entitle you to a cash
+              refund unless required by law or stated at checkout. Our{" "}
               <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link>{" "}
               sets out how to cancel, the cases in which we do refund, and how long a refund takes.
             </p>
@@ -255,8 +264,10 @@ export default function TermsOfServicePage() {
             <h2 className="text-headline-md text-on-surface font-semibold">11. General</h2>
             <p className="text-body-md text-on-surface-variant">
               These Terms, together with our{" "}
-              <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>, constitute
-              the entire agreement between you and {ENTITY_NAME} regarding the Service. If any provision of
+              <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>,{" "}
+              <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link>, and{" "}
+              <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>,
+              constitute the entire agreement between you and {ENTITY_NAME} regarding the Service. If any provision of
               these Terms is found unenforceable, that provision will be limited or eliminated to the minimum
               extent necessary, and the remaining provisions will remain in full force. Our failure to
               enforce any right or provision is not a waiver of that right or provision. You may not assign

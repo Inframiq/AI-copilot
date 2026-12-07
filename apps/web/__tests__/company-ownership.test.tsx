@@ -34,6 +34,7 @@ describe("who owns KripaX", () => {
     expect(screen.getAllByText(ownershipLine(year))).toHaveLength(2);
     for (const file of [
       "app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx", "app/cookies/page.tsx",
+      "app/shipping/page.tsx", "app/pricing/page.tsx",
       "app/data-deletion/page.tsx", "app/contact/page.tsx", "app/(auth)/layout.tsx",
     ]) {
       expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain("<SiteFooter />");
@@ -93,7 +94,8 @@ describe("who owns KripaX", () => {
       ["app/terms/page.tsx", "12. Contact"],
       ["app/privacy/page.tsx", "1. Who we are and how to reach us"],
       ["app/privacy/page.tsx", "15. Contact and governing law"],
-      ["app/refunds/page.tsx", "9. Contact"],
+      ["app/refunds/page.tsx", "8. Contact"],
+      ["app/shipping/page.tsx", "6. Contact"],
       ["app/cookies/page.tsx", "7. Contact"],
     ]) {
       expect(section(file, heading), `${file}: ${heading}`).toContain("<CompanyAddress />");
@@ -107,7 +109,7 @@ describe("who owns KripaX", () => {
   });
 
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {
-    for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx"]) {
+    for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx", "app/shipping/page.tsx"]) {
       const source = readFileSync(join(process.cwd(), file), "utf8");
       const opening = source.slice(source.indexOf("Last updated"), source.indexOf("<section"));
       expect(opening, file).toContain("KripaX is a product and service offered by {ENTITY_NAME}");
