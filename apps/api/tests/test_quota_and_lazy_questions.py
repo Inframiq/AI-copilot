@@ -117,7 +117,7 @@ async def test_tailor_deducts_credits_and_proceeds_when_balance_ok(ledger):
                                  headers=make_auth_header())
         assert r.status_code == 202
         assert ledger.spent == ["tailor"]
-        assert ledger.balance(TEST_USER_ID) == 40  # 50 - CREDIT_COSTS["tailor"]
+        assert ledger.balance(TEST_USER_ID) == 50 - CREDIT_COSTS["tailor"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 
@@ -142,7 +142,7 @@ async def test_tailor_charges_a_new_user_from_the_free_grant(ledger):
                                  json={"resume_id": str(resume.id), "jd_id": str(jd.id), "humanize_level": 50},
                                  headers=make_auth_header())
         assert r.status_code == 202
-        assert ledger.balance(TEST_USER_ID) == 40  # 50 free grant - 10
+        assert ledger.balance(TEST_USER_ID) == 50 - CREDIT_COSTS["tailor"]  # the free grant
     finally:
         app.dependency_overrides.pop(get_db, None)
 

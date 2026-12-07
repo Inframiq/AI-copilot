@@ -59,11 +59,24 @@ async def test_web_research_must_search_and_returns_the_pages_it_read():
     spend.assert_called_with(WEB_SEARCH_MODEL, 2, 0)
 
 
-def test_web_search_calls_and_the_5_6_models_are_priced():
+def test_web_search_calls_and_the_models_in_use_are_priced():
     assert price_of(WEB_SEARCH_MODEL, 1, 0) == pytest.approx(0.01)
+    assert price_of("gpt-6.2-sol", 1_000_000, 1_000_000) == pytest.approx(12.00)
+    assert price_of("gpt-6-luna", 1_000_000, 1_000_000) == pytest.approx(0.60)
+    assert price_of("gpt-6.1-terra", 1_000_000, 0) == pytest.approx(1.00)
     assert price_of("gpt-5.6-luna", 1_000_000, 0) == pytest.approx(0.20)
     assert price_of("gpt-5.6-terra", 1_000_000, 1_000_000) == pytest.approx(14.00)
-    assert price_of("gpt-5.6-sol", 1_000_000, 0) == pytest.approx(4.00)
+    assert price_of("gpt-5.6-sol", 1_000_000, 0) == pytest.approx(5.00)
+
+
+def test_the_configured_models_are_priced_not_guessed():
+    """An unlisted model falls to the expensive guess, overstating the day's
+    spend: every model the app is set to use must be in the table."""
+    from app.core.ai_budget import _PRICES_PER_MILLION
+    from app.core.config import settings
+    for model in (settings.openai_model_light, settings.openai_model_main,
+                  settings.openai_model_standard, settings.openai_model_research):
+        assert any(model.startswith(k) for k in _PRICES_PER_MILLION), model
 
 
 @pytest.mark.asyncio

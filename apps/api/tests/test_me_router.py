@@ -3,6 +3,8 @@ import time
 import uuid
 import jwt as pyjwt
 import pytest
+
+from app.core.credits import CREDIT_COSTS
 from unittest.mock import AsyncMock, MagicMock, patch
 from httpx import AsyncClient, ASGITransport
 
@@ -48,7 +50,7 @@ async def test_returns_existing_subscription_shape():
         body = r.json()
         assert body["plan"] == "premium"
         assert body["credits_remaining"] == 137
-        assert body["costs"]["tailor"] == 10
+        assert body["costs"]["tailor"] == CREDIT_COSTS["tailor"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 

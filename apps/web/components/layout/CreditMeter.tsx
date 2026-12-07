@@ -15,7 +15,7 @@ const PLACEHOLDER: Subscription = {
   credits_allotment: 50,
   current_period_end: null,
   renews: false,
-  costs: { tailor: 10, cover_letter: 3, rewrite_bullet: 1, analyze: 0 },
+  costs: { tailor: 20, cover_letter: 3, rewrite_bullet: 1, analyze: 3 },
 };
 
 /** The meter's link, or while loading a shimmering box of its exact size with
@@ -60,7 +60,7 @@ export function CreditMeter({
   const data = ghost ? PLACEHOLDER : loaded;
 
   const { credits_remaining, credits_allotment, plan } = data;
-  const tailorCost = data.costs?.tailor ?? 10;
+  const tailorCost = data.costs?.tailor ?? 20;
   const low = credits_remaining < tailorCost;
   // Always "left": a bare "34 / 50" reads as either used or remaining.
   const summary = `${credits_remaining} of ${credits_allotment} credits left`;

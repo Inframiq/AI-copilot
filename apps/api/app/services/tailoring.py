@@ -926,7 +926,7 @@ async def _agent1_parse_jd(
             f"<job_description>\n{jd_text}\n</job_description>"
         )
     wire = await provider.complete_structured(
-        _AGENT1_SYSTEM, user_msg, _JDAnalysisWire, model_tier="fast",
+        _AGENT1_SYSTEM, user_msg, _JDAnalysisWire, model_tier="premium",
         max_output_tokens=_MAX_TOKENS_JD_PARSE, call_name="agent1_parse_jd",
     )
     # wire.importance is normally a list[_TermImportance] (see _JDAnalysisWire);
@@ -1048,7 +1048,7 @@ async def _verify_semantic_presence(
     try:
         result = await provider.complete_structured(
             _SEMANTIC_VERIFY_SYSTEM, user_msg, SemanticMatchResult,
-            model_tier="fast", max_output_tokens=_MAX_TOKENS_SEMANTIC_VERIFY,
+            model_tier="premium", max_output_tokens=_MAX_TOKENS_SEMANTIC_VERIFY,
             call_name="verify_semantic_presence",
         )
         raw_verdicts = list(result.verdicts)
@@ -1170,7 +1170,7 @@ async def _agent_gap_filler(
     try:
         return await provider.complete_structured(
             _GAP_FILLER_SYSTEM, payload, GapFillerOutput,
-            model_tier="fast", max_output_tokens=_MAX_TOKENS_GAP_FILL,
+            model_tier="premium", max_output_tokens=_MAX_TOKENS_GAP_FILL,
             call_name="agent_gap_filler",
         )
     except Exception:
@@ -1245,7 +1245,7 @@ async def _agent_quantify_questions(
     try:
         out = await provider.complete_structured(
             _QUANTIFY_SYSTEM, json.dumps({"bullets": bullets}), _QuantifyOutput,
-            model_tier="fast", max_output_tokens=_MAX_TOKENS_QUANTIFY,
+            model_tier="premium", max_output_tokens=_MAX_TOKENS_QUANTIFY,
             call_name="quantify_questions",
         )
     except Exception:

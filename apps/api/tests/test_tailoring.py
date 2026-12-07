@@ -933,12 +933,12 @@ async def test_verify_semantic_presence_swallows_provider_error():
 
 
 @pytest.mark.asyncio
-async def test_verify_semantic_presence_requests_fast_tier():
+async def test_verify_semantic_presence_requests_the_main_model():
     from app.services.tailoring import _verify_semantic_presence, SemanticMatchResult
 
     provider = make_mock_provider(structured_return=SemanticMatchResult(verdicts=[]))
     await _verify_semantic_presence(["Python"], "resume", provider)
-    assert provider.complete_structured.call_args.kwargs["model_tier"] == "fast"
+    assert provider.complete_structured.call_args.kwargs["model_tier"] == "premium"
 
 
 @pytest.mark.asyncio
@@ -1252,7 +1252,7 @@ async def test_write_cover_letter_passes_jd_and_resume_context_to_the_prompt():
 
 
 @pytest.mark.asyncio
-async def test_agent_gap_filler_requests_fast_tier_and_returns_output():
+async def test_agent_gap_filler_requests_the_main_model_and_returns_output():
     from app.services.tailoring import (
         _agent_gap_filler, GapFillerOutput, GapFillBullet,
     )
@@ -1269,7 +1269,7 @@ async def test_agent_gap_filler_requests_fast_tier_and_returns_output():
         provider,
     )
     assert out.bullets[0].bullet_text.startswith("Ran production workloads")
-    assert provider.complete_structured.call_args.kwargs["model_tier"] == "fast"
+    assert provider.complete_structured.call_args.kwargs["model_tier"] == "premium"
 
 
 @pytest.mark.asyncio

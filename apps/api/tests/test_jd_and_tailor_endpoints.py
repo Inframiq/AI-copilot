@@ -2,6 +2,8 @@ import time
 import uuid
 import jwt as pyjwt
 import pytest
+
+from app.core.credits import CREDIT_COSTS
 from datetime import datetime, timedelta, timezone
 from httpx import AsyncClient, ASGITransport
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -781,7 +783,7 @@ async def test_analyze_charges_a_credit_only_when_a_model_ran(ledger):
         return fake
 
     for analyze, expected, refunded in (
-        (ran_a_model, 49, []),
+        (ran_a_model, 50 - CREDIT_COSTS["analyze"], []),
         (AsyncMock(return_value=fake), 50, ["analyze"]),
     ):
         ledger.set(TEST_USER_ID, 50)

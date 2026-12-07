@@ -52,7 +52,7 @@ export function PrepQuestionsOffer() {
   if (!offer || !details || hasSet) return null;
 
   // Only for what is shown — the server charges what it charges.
-  const cost = subscription?.costs?.prep_questions ?? 5;
+  const cost = subscription?.costs?.prep_questions ?? 8;
   const balance = subscription?.credits_remaining ?? null;
   const short = balance !== null && balance < cost;
 

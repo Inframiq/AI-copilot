@@ -67,7 +67,7 @@ export default function AccountPage() {
     sub && sub.credits_allotment > 0
       ? Math.max(0, Math.min(100, (sub.credits_remaining / sub.credits_allotment) * 100))
       : 0;
-  const tailorCost = sub?.costs?.tailor ?? 10;
+  const tailorCost = sub?.costs?.tailor ?? 20;
   const low = !!sub && sub.credits_remaining < tailorCost;
   const tailorsLeft = sub ? Math.floor(sub.credits_remaining / tailorCost) : 0;
 

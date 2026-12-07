@@ -95,7 +95,7 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
     queryKey: ["subscription"],
     queryFn: () => apiClient.getSubscription(),
   });
-  const cost = subscription?.costs?.followup_answer ?? 3;
+  const cost = subscription?.costs?.followup_answer ?? 1;
 
   const likely = (question.likely_answer ?? "").trim();
   const { covers, followUp: legacyFollowUp } = splitGuide(question.answer_framework ?? "");

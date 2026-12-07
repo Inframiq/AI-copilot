@@ -42,9 +42,18 @@ _PRICES_PER_MILLION: dict[str, tuple[float, float]] = {
     # GPT-5.6 / 5.5 list prices (short context), developers.openai.com
     # pricing, 2026-10-13. Unlisted, they fell to _UNKNOWN_PRICE and the
     # day's spend was overstated ~25x for the fast tier.
+    # GPT-6.x, developers.openai.com/api/docs/pricing, Standard, short
+    # context (<=272K input), read 2026-12-07.
+    "gpt-6.2-sol": (2.00, 10.00),
+    "gpt-6.2-astra": (8.00, 40.00),
+    "gpt-6.1-sol": (2.00, 10.00),
+    "gpt-6.1-terra": (1.00, 5.00),
+    "gpt-6-sol": (2.00, 10.00),
+    "gpt-6-luna": (0.10, 0.50),
+    # 5.6 re-read 2026-12-07 (sol was listed at 4/20 before).
     "gpt-5.6-luna": (0.20, 1.20),
     "gpt-5.6-terra": (2.00, 12.00),
-    "gpt-5.6-sol": (4.00, 20.00),
+    "gpt-5.6-sol": (5.00, 30.00),
     "gpt-5.5": (5.00, 30.00),
     # One web-search tool call costs $10 per 1,000 calls. Recorded as its own
     # usage row with input_tokens = number of searches, so the per-million

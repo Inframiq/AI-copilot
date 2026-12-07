@@ -72,9 +72,9 @@ async def _spend(Session, user_id, action):
 
 
 async def test_simultaneous_spends_cannot_overdraw(Session, lockstep):
-    """10 credits, five tailors (10 each) at the same instant: exactly one runs."""
+    """Credits for one tailor, five tailors at the same instant: exactly one runs."""
     user = uuid.uuid4()
-    await _seed(Session, user, remaining=10)
+    await _seed(Session, user, remaining=credits.CREDIT_COSTS["tailor"])
     lockstep(5)
     results = await asyncio.gather(*[_spend(Session, user, "tailor") for _ in range(5)])
     assert results.count("ok") == 1, results

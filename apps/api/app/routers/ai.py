@@ -485,7 +485,7 @@ async def rewrite_bullet(
     try:
         async with record_ai_usage(uid, "rewrite_bullet"):
             rewritten = await provider.complete(
-                system, user_msg, model_tier="fast", max_output_tokens=1200, call_name="rewrite_bullet"
+                system, user_msg, model_tier="premium", max_output_tokens=1200, call_name="rewrite_bullet"
             )
     except Exception:
         # spend_credits already charged above — give it back since no

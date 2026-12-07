@@ -14,21 +14,30 @@ class Settings(BaseSettings):
     migration_database_url: str = ""
     openai_api_key: str = ""
     openai_max_output_tokens: int = 16384
-    # Used for "fast" and "pro" tiers alike — see openai_provider.py's
-    # comment on why only Agent 2 (JD+resume semantic mapping, "premium"
-    # tier) gets the pricier model; every other pro-tier call stays on this
-    # one for cost reasons decided against real per-call token estimates.
-    openai_model_fast: str = "gpt-5.6-luna"
-    openai_model_premium: str = "gpt-5.6-sol"
-    # The "standard" tier, between the two: interview follow-up answers,
-    # which a user pays for one at a time and reads closely. 5.6-terra is
-    # ~10x luna and half of sol per token.
-    openai_model_standard: str = "gpt-5.6-terra"
-    # Company intel with live web search (Agent 0). Compared 2026-10-13 on the
-    # same lookup: 5.6-luna ~1c but one loose search on aggregator sites;
-    # 5.6-terra ~4c, ~10s, every source the company's own and its published
-    # values exact; 5.6-sol ~12c; 5.5 ~25c and ~19s. Cached per company.
-    openai_model_research: str = "gpt-5.6-terra"
+    # Models, chosen by the user 2026-12-07: gpt-6.2-sol for everything that
+    # decides the result (JD analysis, company research, tailoring, interview
+    # questions and answers), a small model for reading uploads.
+    #
+    # Renamed from openai_model_fast / openai_model_premium on purpose: those
+    # names were set in deploy environments (OPENAI_MODEL_FAST=gpt-4o-mini,
+    # OPENAI_MODEL_PREMIUM=gpt-4.1-mini, copied from an old .env.example), so
+    # production ran 2025 models whatever the defaults here said. Old
+    # variables are now ignored; set OPENAI_MODEL_LIGHT / OPENAI_MODEL_MAIN
+    # only to override on purpose.
+    #
+    # "fast" and "pro" tiers: parsing an uploaded résumé, tidying notes,
+    # cover letters, the Builder's generator. Compared 2026-12-07 on three
+    # fixture résumés, gpt-6-luna read every job, point, degree and skill
+    # exactly as gpt-6.1-terra did, 2x faster at a tenth of the price.
+    openai_model_light: str = "gpt-6-luna"
+    # "premium" tier: JD analysis and its semantic check, every tailoring
+    # call (planner, writer, gap filler, number questions, summary, point
+    # rewrites) and the interview question set.
+    openai_model_main: str = "gpt-6.2-sol"
+    # The "standard" tier: interview answers and follow-ups.
+    openai_model_standard: str = "gpt-6.2-sol"
+    # Company intel with live web search (Agent 0), cached per company.
+    openai_model_research: str = "gpt-6.2-sol"
     # Site-wide ceiling on OpenAI spend per UTC day (USD), priced from
     # ai_usage_events — see app.core.ai_budget. AI features pause once it's
     # reached. 0 turns it off. The busiest day so far (2026-10-11) was ~$0.19.

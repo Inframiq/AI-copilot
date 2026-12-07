@@ -36,33 +36,43 @@ def _is_unlimited_credit_email(email: str | None) -> bool:
     allowlist = {e.strip().lower() for e in settings.unlimited_credit_emails.split(",") if e.strip()}
     return email.strip().lower() in allowlist
 
-# Credits charged per user-initiated action — every action that calls a
-# model is metered (2026-10-09). Sized so the priciest realistic run still
-# clears margin: ~$0.028 per blended tailor (see docs/ai-pipeline.md) -> a
-# $5 / 600-credit plan = 60 tailors for ~$1.7 of AI cost.
+# Credits charged per user-initiated action - every action that calls a
+# model is metered (2026-10-09). One credit is worth ~$0.0083 on the US$5 /
+# 600-credit plan. Repriced 2026-12-07 for gpt-6.2-sol on analysis,
+# tailoring and interview prep, from the last 30 days' real token counts at
+# $2 / $10 per 1M tokens (see app.core.ai_budget):
+#   tailor     ~$0.089 a run, ~$0.13 at the 90th percentile; the first run
+#              for a company adds its web research (~$0.06), cached after.
+#   analyze    ~$0.014, ~$0.022 at p90.
+#   questions  ~$0.044 a set, ~$0.065 at p90 with the JD read first.
+#   follow-up  ~$0.005.
 CREDIT_COSTS: dict[str, int] = {
-    "tailor": 10,
-    # Three model calls: relevance filter, writer, compressor.
+    # 20 credits = $0.167: clears every run but a first-for-its-company one
+    # at the 90th percentile (~$0.21), which the company cache makes rare.
+    "tailor": 20,
+    # Three model calls: relevance filter, writer, compressor (light model).
     "generate_resume": 3,
     "cover_letter": 3,
-    # Two calls: the premium tier writes up to 15 questions, then the
-    # standard tier each one's likely answer and first follow-up. ~$0.028 a
-    # set (2026-10-27); 5 credits ≈ $0.042 on the $5 / 600 plan, so even a
-    # user who spends every credit on sets and Regenerate stays above cost.
-    "prep_questions": 5,
-    # The likely answer to one follow-up, on request (standard tier), with
-    # the next follow-up.
-    "followup_answer": 3,
+    # Two calls: the main model writes up to 15 questions, then each one's
+    # likely answer and first follow-up. 8 credits = $0.067 clears the
+    # priciest set, so a user who spends every credit on sets and
+    # Regenerate stays above cost.
+    "prep_questions": 8,
+    # The likely answer to one follow-up, on request, with the next
+    # follow-up: ~$0.005, so one credit.
+    "followup_answer": 1,
     "rewrite_bullet": 1,
-    # The Builder's "Write summary": one premium call (a second only when
+    # The Builder's "Write summary": one main-model call (a second only when
     # the first draft fails the checks), priced by the user (2026-11-23).
     "write_summary": 3,
-    # The notes canvas: one fast call that tidies what the user typed into
-    # points for the profile's Miscellaneous section.
+    # The notes canvas: one light-model call that tidies what the user typed
+    # into points for the profile's Miscellaneous section.
     "restructure_notes": 1,
-    # Charged only when a model actually runs — a repeat analysis of the
+    # Charged only when a model actually runs - a repeat analysis of the
     # same JD and résumé is served from cache, and pages re-run it on view.
-    "analyze": 1,
+    # Two main-model calls: reading the JD, then checking its terms against
+    # the résumé. 3 credits = $0.025 clears the p90 run.
+    "analyze": 3,
     # Reading an uploaded PDF into résumé fields.
     "parse_resume": 1,
 }
