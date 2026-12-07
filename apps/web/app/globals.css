@@ -769,3 +769,63 @@ html:has([data-app-shell]) body {
     display: none;
   }
 }
+
+/* The public landing page's palette (app/(marketing)): ink, white, a cool
+   off-white, slate greys and one electric blue. Scoped to the page so the
+   app keeps its own tokens. */
+.kx-mk {
+  --ink: #0a0c10;
+  --ink-2: #151922;
+  --ink-line: #262b36;
+  --paper: #ffffff;
+  --mist: #f3f5f8;
+  --line: #e2e5ea;
+  --slate: #5a606b;
+  --slate-2: #8a909b;
+  --blue: #2952ff;
+  --blue-soft: #e9eeff;
+  --blue-on-dark: #7d99ff;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* The template strip's slow drift; stops for reduced motion. */
+@keyframes kx-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.kx-drift {
+  animation: kx-drift 60s linear infinite;
+}
+.kx-drift:hover,
+.kx-drift:focus-within {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-drift {
+    animation: none;
+  }
+}
+
+/* The landing hero's entrance, in CSS so the headline appears without
+   waiting for JavaScript. Each element sets its own delay. */
+@keyframes kx-rise {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+@keyframes kx-fade {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kx-rise {
+  animation: kx-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kx-fade {
+  animation: kx-fade 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-rise,
+  .kx-fade {
+    animation: none;
+  }
+}

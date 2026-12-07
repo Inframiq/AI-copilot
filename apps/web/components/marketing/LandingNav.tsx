@@ -1,35 +1,118 @@
+"use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_SM } from "./cta";
+import { AnimatePresence, motion } from "motion/react";
+import { useReduced } from "./useReduced";
+import { List, X } from "@phosphor-icons/react";
+import { CTA_PRIMARY, CTA_SIZE_SM } from "./cta";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
-/** Floating glass bar: stays in reach while the page scrolls under it. */
+const LINKS = [
+  { href: "#transformation", label: "How it works" },
+  { href: "#features", label: "Features" },
+  { href: "#trust", label: "Accuracy" },
+  { href: "/pricing", label: "Pricing" },
+] as const;
+
+/** An underline that draws in from the left on hover and focus. */
+const UNDERLINE =
+  "relative py-1 transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:outline-none " +
+  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-[var(--ink)] " +
+  "after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100 focus-visible:after:scale-x-100";
+
+/** The bar along the top: plain until the page scrolls, then a hairline and a frosted white. */
 export function LandingNav() {
+  const reduce = useReduced();
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 px-gutter pt-md">
-      <nav
-        aria-label="Main"
-        className="mx-auto flex max-w-[1200px] items-center justify-between gap-sm rounded-2xl border border-white/60 bg-white/70 py-2 pl-md pr-2 shadow-[0_8px_30px_-12px_rgba(23,24,29,0.18)] backdrop-blur-xl"
-      >
-        <Link href="/" aria-label="KripaX home" className="flex shrink-0 items-center gap-xs rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          <WordmarkLockup width={128} height={28} priority />
+    <header
+      className={`sticky top-0 z-40 transition-[background-color,border-color] duration-300 ${
+        scrolled || open
+          ? "border-b border-[var(--line)] bg-white/[0.97] backdrop-blur-md"
+          : "border-b border-transparent bg-transparent"
+      }`}
+    >
+      <nav aria-label="Main" className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between gap-md px-gutter">
+        <Link
+          href="/"
+          aria-label="KripaX home"
+          className="flex shrink-0 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
+        >
+          <WordmarkLockup width={124} height={27} priority />
         </Link>
-        <div className="hidden items-center gap-lg text-label-md text-on-surface-variant md:flex">
-          <a href="#how" className="transition-colors hover:text-on-surface">Process</a>
-          <a href="#honest" className="transition-colors hover:text-on-surface">Trust</a>
-          <a href="#beyond" className="transition-colors hover:text-on-surface">Features</a>
-          <Link href="/pricing" className="transition-colors hover:text-on-surface">Pricing</Link>
+
+        <div className="hidden items-center gap-xl text-[14px] font-medium text-[var(--slate)] md:flex">
+          {LINKS.map((l) =>
+            l.href.startsWith("#") ? (
+              <a key={l.href} href={l.href} className={UNDERLINE}>{l.label}</a>
+            ) : (
+              <Link key={l.href} href={l.href} className={UNDERLINE}>{l.label}</Link>
+            ),
+          )}
         </div>
+
         <div className="flex shrink-0 items-center gap-sm">
-          {/* max-sm:, not hidden + sm:inline-flex: the CTA shape sets
-              inline-flex itself, which beat a plain `hidden`. */}
-          <Link href="/login" className={`max-sm:hidden ${CTA_SECONDARY} ${CTA_SIZE_SM}`}>
-            Sign In
+          <Link href="/login" className={`hidden text-[14px] font-medium text-[var(--slate)] sm:inline-block ${UNDERLINE}`}>
+            Sign in
           </Link>
           <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM}`}>
-            Get Started Free
+            Get started free
           </Link>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="landing-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((v) => !v)}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] md:hidden"
+          >
+            {open ? <X size={18} /> : <List size={18} />}
+          </button>
         </div>
       </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="landing-menu"
+            initial={reduce ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="border-t border-[var(--line)] bg-white px-gutter pb-lg pt-sm md:hidden"
+          >
+            <ul className="flex flex-col">
+              {[...LINKS, { href: "/login", label: "Sign in" }].map((l) => (
+                <li key={l.href}>
+                  <a
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    className="flex h-12 items-center border-b border-[var(--line)] text-[17px] font-medium text-[var(--ink)] focus-visible:outline-none focus-visible:text-[var(--blue)]"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

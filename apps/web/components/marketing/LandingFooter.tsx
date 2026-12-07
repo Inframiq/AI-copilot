@@ -1,31 +1,67 @@
 import Link from "next/link";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { ownershipLine } from "@/lib/company";
+import { COMPANY, ownershipLine } from "@/lib/company";
+import { MONO } from "./cta";
+
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { href: "/#transformation", label: "How it works" },
+      { href: "/#features", label: "Features" },
+      { href: "/#trust", label: "Accuracy" },
+      { href: "/pricing", label: "Pricing" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { href: "/register", label: "Create account" },
+      { href: "/login", label: "Sign in" },
+      { href: "/data-deletion", label: "Delete your data" },
+    ],
+  },
+  {
+    title: "Policies",
+    links: [
+      { href: "/terms", label: "Terms" },
+      { href: "/privacy", label: "Privacy" },
+      { href: "/refunds", label: "Refunds" },
+      { href: "/shipping", label: "Shipping" },
+      { href: "/cookies", label: "Cookies" },
+    ],
+  },
+];
+
+const LINK =
+  "text-[14px] text-[var(--slate)] transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:outline-none focus-visible:underline";
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-outline-variant/40 bg-white/50 px-gutter py-xl backdrop-blur">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-lg sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-xs">
-          <div className="flex items-center gap-xs">
-            <WordmarkLockup width={110} height={24} />
-          </div>
-          <p className="text-caption text-on-surface-variant">
-            {ownershipLine()}
+    <footer className="border-t border-[var(--line)] bg-white">
+      <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[64px] md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+        <div className="flex flex-col gap-md">
+          <WordmarkLockup width={118} height={26} />
+          <p className="max-w-[22rem] text-[14px] leading-[1.6] text-[var(--slate)]">
+            Résumé tailoring and interview preparation, built on your real experience.
           </p>
+          <div className="text-[14px] text-[var(--slate)]">
+            <Link href="/contact" className={LINK}>Contact</Link>
+            <span aria-hidden className="mx-sm text-[var(--line)]">|</span>
+            <a href={`mailto:${COMPANY.email}`} className={LINK}>{COMPANY.email}</a>
+          </div>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-lg gap-y-xs text-label-sm text-on-surface-variant">
-          <Link href="/pricing" className="transition-colors hover:text-on-surface">Pricing</Link>
-          <Link href="/contact" className="transition-colors hover:text-on-surface">Contact</Link>
-          <Link href="/privacy" className="transition-colors hover:text-on-surface">Privacy</Link>
-          <Link href="/terms" className="transition-colors hover:text-on-surface">Terms</Link>
-          <Link href="/refunds" className="transition-colors hover:text-on-surface">Refunds</Link>
-          <Link href="/shipping" className="transition-colors hover:text-on-surface">Shipping</Link>
-          <Link href="/cookies" className="transition-colors hover:text-on-surface">Cookies</Link>
-          <Link href="/data-deletion" className="transition-colors hover:text-on-surface">Delete your data</Link>
-          <Link href="/login" className="transition-colors hover:text-on-surface">Sign in</Link>
-          <Link href="/register" className="transition-colors hover:text-on-surface">Create account</Link>
-        </nav>
+        {COLUMNS.map((col) => (
+          <nav key={col.title} aria-label={col.title} className="flex flex-col gap-sm">
+            <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>{col.title}</p>
+            {col.links.map((l) => (
+              <Link key={l.href} href={l.href} className={LINK}>{l.label}</Link>
+            ))}
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-[var(--line)]">
+        <p className="mx-auto max-w-[1240px] px-gutter py-lg text-[12px] text-[var(--slate-2)]">{ownershipLine()}</p>
       </div>
     </footer>
   );

@@ -1,5 +1,6 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
+import { useReduced } from "./useReduced";
 
 /**
  * Fades a block up once, as it scrolls into view. The only client boundary
@@ -14,7 +15,7 @@ export function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   return (
     <motion.div
       className={className}

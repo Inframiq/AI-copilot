@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { LandingNav } from "@/components/marketing/LandingNav";
-import { LandingHero } from "@/components/marketing/LandingHero";
-import { HowItWorks } from "@/components/marketing/HowItWorks";
-import { HonestByDesign } from "@/components/marketing/HonestByDesign";
-import { BeyondTheScore } from "@/components/marketing/BeyondTheScore";
-import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { Hero } from "@/components/marketing/Hero";
+import { Problem } from "@/components/marketing/Problem";
+import { Transformation } from "@/components/marketing/Transformation";
+import { Capabilities } from "@/components/marketing/Capabilities";
+import { Trust } from "@/components/marketing/Trust";
+import { Workflow } from "@/components/marketing/Workflow";
+import { FinalCta } from "@/components/marketing/FinalCta";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
+import { MotionPrefs } from "@/components/marketing/MotionPrefs";
 import { PRICING, money } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "AI Resume Builder - Tailor Your Resume to Any Job Description",
   description:
-    "AI resume builder and resume tailoring tool with a free plan. Paste a job description and KripaX rewrites your resume in its language, shows how well you match its keywords, and generates interview questions for your skill gaps.",
+    "Tailor your resume to any job description. KripaX shows where you match, rewords your real experience in the job's language for you to review, and prepares interview questions from the job and your resume. Free to start.",
   alternates: { canonical: "/" },
 };
 
@@ -37,22 +40,26 @@ const JSON_LD = {
 // page itself speaks to the person reading it.
 export default function LandingPage() {
   return (
-    // overflow-x-clip: the demo's glow and the staggered panels reach past
-    // their boxes on purpose; on a phone that widened the page sideways.
-    <div data-smooth-scroll className="relative z-[1] flex min-h-screen flex-col overflow-x-clip">
+    // overflow-x-clip, not hidden: a hidden overflow would make this the
+    // scroll container and break the sticky nav and the pinned review.
+    <div data-smooth-scroll className="relative flex min-h-screen flex-col overflow-x-clip">
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger -- static, hardcoded JSON-LD, not user input
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
       <LandingNav />
-      <main className="flex-1">
-        <LandingHero />
-        <HowItWorks />
-        <HonestByDesign />
-        <BeyondTheScore />
-        <ClosingCta />
-      </main>
+      <MotionPrefs>
+        <main className="flex-1">
+          <Hero />
+          <Problem />
+          <Transformation />
+          <Capabilities />
+          <Trust />
+          <Workflow />
+          <FinalCta />
+        </main>
+      </MotionPrefs>
       <LandingFooter />
     </div>
   );

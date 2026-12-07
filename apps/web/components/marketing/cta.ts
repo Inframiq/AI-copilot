@@ -1,22 +1,45 @@
 /**
- * Every call to action on the landing page shares one shape — height,
- * corners, elevation — and differs only in fill. Get Started and Sign In used
- * to differ in all three, which read as two unrelated buttons rather than a
- * primary and a secondary choice.
+ * The landing page's type scale and buttons, in one place so every section
+ * draws from the same few styles (palette in globals.css, `.kx-mk`).
  */
+
+const DISPLAY = "font-[family-name:var(--font-geist)]";
+
+/** Small uppercase section labels, in mono. */
+export const EYEBROW =
+  "font-[family-name:var(--font-geist-mono)] text-[12px] font-medium uppercase tracking-[0.14em]";
+
+/** Section headlines. */
+export const H2 = `${DISPLAY} text-[clamp(34px,4.6vw,60px)] font-semibold leading-[1.02] tracking-[-0.038em]`;
+
+/** Headlines inside a section. */
+export const H3 = `${DISPLAY} text-[clamp(24px,2.4vw,32px)] font-semibold leading-[1.1] tracking-[-0.025em]`;
+
+/** Supporting paragraphs. */
+export const LEAD = "text-[17px] leading-[1.6] sm:text-[19px]";
+
+/** Figures and small data, in mono. */
+export const MONO = "font-[family-name:var(--font-geist-mono)]";
+
+export const DISPLAY_FONT = DISPLAY;
+
+/** Illustrative-example labels on demos. */
+export const EXAMPLE_TAG = `${MONO} text-[11px] uppercase tracking-[0.12em]`;
+
 const BASE =
-  "inline-flex items-center justify-center gap-xs rounded-xl text-label-md font-semibold whitespace-nowrap " +
-  "shadow-[0_1px_2px_rgba(23,24,29,0.06),0_6px_16px_-6px_rgba(23,24,29,0.18)] " +
-  "hover:-translate-y-px hover:shadow-[0_2px_4px_rgba(23,24,29,0.06),0_12px_24px_-8px_rgba(23,24,29,0.22)] " +
-  "active:translate-y-0 transition-[transform,box-shadow,background-color] duration-200 ease-out " +
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
-  "motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "relative inline-flex items-center justify-center gap-xs rounded-full text-[15px] font-semibold whitespace-nowrap " +
+  "transition-[background-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] " +
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] " +
+  "active:scale-[0.98] motion-reduce:transition-none";
 
-export const CTA_PRIMARY = `${BASE} bg-primary text-on-primary hover:bg-primary-container`;
-export const CTA_SECONDARY =
-  `${BASE} bg-surface-container-lowest text-on-surface ring-1 ring-inset ring-outline-variant/70 hover:bg-surface-container-low`;
-/** On a dark section: same shape, light fill. */
-export const CTA_ON_DARK = `${BASE} bg-white text-on-surface hover:bg-primary-fixed`;
+/** The one action: blue fill. */
+export const CTA_PRIMARY = `${BASE} bg-[var(--blue)] text-white hover:bg-[#1f43e6] shadow-[0_10px_30px_-12px_rgba(41,82,255,0.7)]`;
 
-export const CTA_SIZE_LG = "px-xl py-md";
-export const CTA_SIZE_SM = "px-md sm:px-lg py-sm";
+/** The alternative: an outline in ink. */
+export const CTA_SECONDARY = `${BASE} bg-transparent text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--ink)]`;
+
+/** On ink sections: white fill. */
+export const CTA_ON_DARK = `${BASE} bg-white text-[var(--ink)] hover:bg-[var(--blue-soft)]`;
+
+export const CTA_SIZE_LG = "h-14 px-[28px]";
+export const CTA_SIZE_SM = "h-10 px-[18px] text-[14px]";
