@@ -67,18 +67,12 @@ export function TrackingDemo() {
           );
         })}
       </ul>
-      <motion.div
-        initial={false}
-        animate={{ opacity: moved ? 1 : 0, height: moved ? "auto" : 0 }}
-        transition={{ duration: 0.5, ease: EASE, delay: reduce ? 0 : 0.25 }}
-        className="overflow-hidden"
-        aria-hidden={!moved}
-      >
+      <div className="kx-collapse" data-open={moved} aria-hidden={!moved} style={{ transitionDelay: reduce ? "0s" : "0.25s" }}>
         <p className="mt-sm flex items-center gap-sm rounded-[6px] bg-[var(--blue)]/15 px-md py-sm text-[13px] text-white">
           <MicrophoneStage size={16} className="shrink-0 text-[var(--blue-on-dark)]" aria-hidden />
           Data Analyst moved to Interview. Prepare for this interview?
         </p>
-      </motion.div>
+      </div>
       <p className={`${MONO} mt-md text-[12px] text-[var(--slate-2)]`}>{STATUSES.join("  ·  ")}</p>
     </div>
   );

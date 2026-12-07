@@ -192,19 +192,11 @@ export function HeroDocument() {
               <MinusCircle size={16} className={`mt-[1px] shrink-0 transition-colors duration-300 ${step >= LAST ? "text-[var(--blue-on-dark)]" : "text-[var(--ink-line)]"}`} aria-hidden />
               <span className={step >= LAST ? "text-white" : "text-[var(--slate-2)]"}>
                 {HELD}
-                <AnimatePresence>
-                  {step >= LAST && (
-                    <motion.span
-                      initial={reduce ? false : { opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.4, ease: EASE }}
-                      className="block overflow-hidden text-[12px] leading-snug text-[var(--slate-2)]"
-                    >
-                      Not on your résumé, so it is not written in.
-                    </motion.span>
-                  )}
-                </AnimatePresence>
+                <span className="kx-collapse" data-open={step >= LAST} aria-hidden={step < LAST}>
+                  <span className="block text-[12px] leading-snug text-[var(--slate-2)]">
+                    Not on your résumé, so it is not written in.
+                  </span>
+                </span>
               </span>
             </li>
           </ul>

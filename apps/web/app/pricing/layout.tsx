@@ -1,10 +1,6 @@
-import { LiquidEtherBackground } from "@/components/backgrounds/LiquidEtherBackground";
+import { SITE_ROOT } from "@/components/marketing/fonts";
 
+/** Pricing wears the landing page's faces and palette. */
 export default function PricingLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <LiquidEtherBackground />
-      <div className="relative z-[1]">{children}</div>
-    </>
-  );
+  return <div className={SITE_ROOT}>{children}</div>;
 }

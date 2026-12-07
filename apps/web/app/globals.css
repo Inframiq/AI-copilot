@@ -829,3 +829,29 @@ html:has([data-app-shell]) body {
     animation: none;
   }
 }
+
+/* Landing: open and close a block to its natural height. A grid row going
+   from 0fr to 1fr animates without measuring; animating to height "auto"
+   in Motion measures by resetting the scroll position, which cuts short the
+   nav's smooth scroll to a section. */
+.kx-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kx-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.kx-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-collapse {
+    transition: none;
+  }
+}

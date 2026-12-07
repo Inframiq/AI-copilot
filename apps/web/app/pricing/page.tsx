@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { LegalBackLink } from "@/components/legal/LegalBackLink";
-import { SiteFooter } from "@/components/legal/SiteFooter";
-import { WordmarkLockup } from "@/components/ui/ByCompany";
+import { LandingNav } from "@/components/marketing/LandingNav";
+import { LandingFooter } from "@/components/marketing/LandingFooter";
+import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
 import { COMPANY } from "@/lib/company";
 import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers } from "@/lib/pricing";
 import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
@@ -12,83 +12,101 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
 };
 
-const LINK = "text-primary hover:underline";
+const LINK = "text-[var(--blue)] underline-offset-2 hover:underline";
+const LABEL = `${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`;
 
 export default function PricingPage() {
   return (
-    <div className="relative z-[1] min-h-screen flex flex-col">
-      <nav className="flex items-center justify-between px-gutter py-lg max-w-[1440px] mx-auto w-full">
-        <Link href="/" aria-label="KripaX home" className="flex shrink-0 items-center gap-xs rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          <WordmarkLockup width={128} height={28} priority />
-        </Link>
-        <LegalBackLink />
-      </nav>
+    <div className="flex min-h-screen flex-col">
+      <LandingNav />
 
-      <main className="flex-1 px-gutter py-xxl">
-        <div className="max-w-[900px] mx-auto flex flex-col gap-xl">
-          <header className="flex flex-col gap-sm">
-            <h1 className="text-headline-xl text-on-surface">Pricing</h1>
-            <p className="text-body-md text-on-surface-variant">
-              Start free. Upgrade to Premium when you need more credits. {CURRENCY_RULE} Prices include
+      <main className="flex-1">
+        <div className="mx-auto max-w-[1040px] px-gutter pb-[96px] pt-[40px] sm:pb-[120px] sm:pt-[72px]">
+          <header className="max-w-[44rem]">
+            <p className={`${EYEBROW} text-[var(--blue)]`}>Pricing</p>
+            <h1
+              className={`${DISPLAY_FONT} mt-md text-[clamp(40px,6vw,76px)] font-semibold leading-[1] tracking-[-0.045em] text-[var(--ink)]`}
+            >
+              Start free. Upgrade when you need more.
+            </h1>
+            <p className="mt-lg text-[15px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">
+              Premium adds credits for an active job search. {CURRENCY_RULE} Prices include
               all taxes and fees, and the amount shown at checkout is the full amount charged.
             </p>
           </header>
 
-          <PublicPlanCards />
+          <div className="mt-[56px]">
+            <PublicPlanCards />
+          </div>
 
-          <section className="flex flex-col gap-sm">
-            <h2 className="text-headline-md text-on-surface font-semibold">What the credits cover</h2>
-            <p className="text-body-md text-on-surface-variant">
-              Each AI action uses credits from your allowance: a résumé tailoring run uses{" "}
-              {PRICING.costs.tailor}, a cover letter {PRICING.costs.coverLetter}, and a job description
-              analysis {PRICING.costs.analyze}. Spent on one action alone, the allowances cover up to:
-            </p>
-            <div className="grid grid-cols-2 gap-sm sm:gap-gutter text-body-sm text-on-surface-variant">
-              <div>
-                <p className="font-semibold text-on-surface">Free ({PRICING.freeCredits} credits)</p>
-                <ul className="list-disc pl-lg">{covers(PRICING.freeCredits).map((c) => <li key={c}>{c}</li>)}</ul>
-              </div>
-              <div>
-                <p className="font-semibold text-on-surface">Premium ({PRICING.premiumCredits} credits)</p>
-                <ul className="list-disc pl-lg">{covers(PRICING.premiumCredits).map((c) => <li key={c}>{c}</li>)}</ul>
+          <section className="mt-[96px] grid gap-lg md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-[56px]">
+            <div>
+              <h2 className={`${DISPLAY_FONT} text-[clamp(24px,2.6vw,32px)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)]`}>
+                What the credits cover
+              </h2>
+            </div>
+            <div>
+              <p className="text-[16px] leading-[1.6] text-[var(--slate)]">
+                Each AI action uses credits from your allowance: a résumé tailoring run uses{" "}
+                {PRICING.costs.tailor}, a cover letter {PRICING.costs.coverLetter}, and a job description
+                analysis {PRICING.costs.analyze}. Spent on one action alone, the allowances cover up to:
+              </p>
+              <div className="mt-lg grid grid-cols-2 gap-sm sm:gap-lg">
+                <div className="rounded-[8px] bg-[var(--mist)] p-md sm:p-lg">
+                  <p className={LABEL}>Free ({PRICING.freeCredits} credits)</p>
+                  <ul className="mt-sm flex flex-col gap-[6px] text-[13px] leading-snug text-[var(--ink)] sm:text-[15px]">
+                    {covers(PRICING.freeCredits).map((c) => <li key={c}>{c}</li>)}
+                  </ul>
+                </div>
+                <div className="rounded-[8px] bg-[var(--mist)] p-md sm:p-lg">
+                  <p className={LABEL}>Premium ({PRICING.premiumCredits} credits)</p>
+                  <ul className="mt-sm flex flex-col gap-[6px] text-[13px] leading-snug text-[var(--ink)] sm:text-[15px]">
+                    {covers(PRICING.premiumCredits).map((c) => <li key={c}>{c}</li>)}
+                  </ul>
+                </div>
               </div>
             </div>
           </section>
 
-          <section className="flex flex-col gap-sm">
-            <h2 className="text-headline-md text-on-surface font-semibold">How payment works</h2>
-            <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
-              <li>
-                Premium costs {PREMIUM_PRICE} for {PRICING.premiumDays} days. You pay once, at checkout, before
-                the period starts.
-              </li>
-              <li>
-                {PRICE_BREAKDOWN}
-              </li>
-              <li>
-                Premium does not renew automatically, and nothing is charged again unless you choose to renew. To keep
-                Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.
-              </li>
-              <li>
-                Payments are processed securely by Razorpay. KripaX does not see or store your payment details.
-              </li>
-              <li>
-                Premium and its credits are added to your account as soon as the payment is confirmed. See the{" "}
-                <Link href="/shipping" className={LINK}>Shipping and Delivery Policy</Link>.
-              </li>
-              <li>
-                Not right for you? Ask within 7 days of your first Premium payment for a full refund. See the{" "}
-                <Link href="/refunds" className={LINK}>Refund and Cancellation Policy</Link>.
-              </li>
-            </ul>
-            <p className="text-body-md text-on-surface-variant">
-              Payments for {COMPANY.product} are made to {COMPANY.legalName}. Questions about pricing:{" "}
-              <a href={`mailto:${COMPANY.email}`} className={LINK}>{COMPANY.email}</a>.
-            </p>
+          <section className="mt-[80px] grid gap-lg md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-[56px]">
+            <div>
+              <h2 className={`${DISPLAY_FONT} text-[clamp(24px,2.6vw,32px)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--ink)]`}>
+                How payment works
+              </h2>
+            </div>
+            <div>
+              <ul className="flex flex-col text-[16px] leading-[1.6] text-[var(--ink)]">
+                <li className="border-t border-[var(--line)] py-md">
+                  Premium costs {PREMIUM_PRICE} for {PRICING.premiumDays} days. You pay once, at checkout, before
+                  the period starts.
+                </li>
+                <li className="border-t border-[var(--line)] py-md">{PRICE_BREAKDOWN}</li>
+                <li className="border-t border-[var(--line)] py-md">
+                  Premium does not renew automatically, and nothing is charged again unless you choose to renew. To keep
+                  Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.
+                </li>
+                <li className="border-t border-[var(--line)] py-md">
+                  Payments are processed securely by Razorpay. KripaX does not see or store your payment details.
+                </li>
+                <li className="border-t border-[var(--line)] py-md">
+                  Premium and its credits are added to your account as soon as the payment is confirmed. See the{" "}
+                  <Link href="/shipping" className={LINK}>Shipping and Delivery Policy</Link>.
+                </li>
+                <li className="border-y border-[var(--line)] py-md">
+                  Not right for you? Ask within 7 days of your first Premium payment for a full refund. See the{" "}
+                  <Link href="/refunds" className={LINK}>Refund and Cancellation Policy</Link>.
+                </li>
+              </ul>
+              <p className="mt-lg text-[15px] leading-[1.6] text-[var(--slate)]">
+                Payments for {COMPANY.product} are made to {COMPANY.legalName}. Questions about pricing:{" "}
+                <a href={`mailto:${COMPANY.email}`} className={LINK}>{COMPANY.email}</a>.
+              </p>
+            </div>
           </section>
         </div>
       </main>
-      <SiteFooter />
+
+      <LandingFooter />
     </div>
   );
 }

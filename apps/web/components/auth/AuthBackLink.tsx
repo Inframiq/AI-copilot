@@ -20,7 +20,7 @@ export function AuthBackLink() {
   return (
     <Link
       href="/"
-      className={`inline-flex items-center gap-xs rounded-lg text-label-sm text-on-surface-variant transition-colors hover:text-on-surface ${FOCUS_RING}`}
+      className={`inline-flex items-center gap-xs rounded-lg text-[14px] font-medium text-[var(--slate)] transition-colors hover:text-[var(--ink)] ${FOCUS_RING}`}
     >
       <ArrowLeft size={16} />
       Back to home

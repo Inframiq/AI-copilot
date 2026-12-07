@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { INR_PRICE, PRICING, USD_PRICE } from "@/lib/pricing";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
+import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, MONO } from "@/components/marketing/cta";
 
 interface Tier {
   name: string;
@@ -29,11 +30,11 @@ function tiers(region: PriceRegion): Tier[] {
       tagline: "Get started with résumé tailoring.",
       credits: `${PRICING.freeCredits} credits, one-time`,
       features: [
-        "Résumé tailoring with an ATS match score",
+        "Résumé tailoring with a job match estimate",
         "Cover letters, interview questions and bullet rewrites",
         "PDF export",
       ],
-      cta: "Get Started Free",
+      cta: "Get started free",
       featured: false,
     },
     {
@@ -57,54 +58,67 @@ function tiers(region: PriceRegion): Tier[] {
   ];
 }
 
-/** The Pricing page's two plan cards, with the India / International switch. */
+/**
+ * The Pricing page's two plan cards, with the India / International switch,
+ * in the public site's palette (the page sits inside .kx-mk). Side by side
+ * at every width; Premium is the ink card.
+ */
 export function PublicPlanCards() {
   const [region, setRegion] = useState<PriceRegion>("india");
   return (
-    <div className="flex flex-col gap-md">
-      <RegionToggle value={region} onChange={setRegion} />
-      <div className="grid grid-cols-2 gap-sm sm:gap-gutter">
-        {tiers(region).map((tier) => (
-          <section
-            key={tier.name}
-            aria-labelledby={`tier-${tier.name}`}
-            className={`min-w-0 rounded-2xl border p-md sm:p-lg flex flex-col ${
-              tier.featured
-                ? "border-primary/40 bg-primary/[0.03] shadow-lg shadow-primary/5"
-                : "border-outline-variant/40 bg-white/70"
-            }`}
-          >
-            <h2 id={`tier-${tier.name}`} className="text-headline-md text-on-surface font-semibold">{tier.name}</h2>
-            <p className="text-body-sm text-on-surface-variant mt-xs leading-snug">{tier.tagline}</p>
-            <p className="mt-sm flex flex-wrap items-baseline gap-x-xs">
-              <span data-testid={`price-${tier.name}`} className="text-headline-xl text-on-surface font-bold">{tier.price}</span>
-              <span className="text-body-md text-on-surface-variant">{tier.per}</span>
-            </p>
-            {tier.includes && <p className="text-body-sm text-on-surface-variant">{tier.includes}</p>}
-            <p className="text-body-sm text-on-surface-variant mt-xs flex items-start gap-xs leading-tight">
-              <Lightning size={14} weight="fill" className="text-primary shrink-0 mt-[2px]" />
-              {tier.credits}
-            </p>
-            <ul className="mt-md flex flex-col gap-xs sm:gap-sm flex-1">
-              {tier.features.map((f) => (
-                <li key={f} className="flex items-start gap-xs sm:gap-sm text-body-sm text-on-surface leading-snug">
-                  <Check size={14} weight="bold" className="text-success-accent shrink-0 mt-[2px]" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="/register"
-              className={`mt-lg py-sm sm:py-md rounded-xl text-center text-label-md font-semibold transition-colors ${
-                tier.featured
-                  ? "bg-primary text-on-primary hover:opacity-90"
-                  : "border border-outline-variant/60 text-on-surface hover:bg-surface-container-high/50"
+    <div className="flex flex-col gap-lg">
+      <RegionToggle value={region} onChange={setRegion} tone="site" />
+      <div className="grid grid-cols-2 gap-sm sm:gap-lg">
+        {tiers(region).map((tier) => {
+          const dark = tier.featured;
+          return (
+            <section
+              key={tier.name}
+              aria-labelledby={`tier-${tier.name}`}
+              className={`flex min-w-0 flex-col rounded-[8px] p-md sm:p-xl ${
+                dark
+                  ? "bg-[var(--ink)] text-white shadow-[0_40px_80px_-40px_rgba(10,12,16,0.6)]"
+                  : "bg-white text-[var(--ink)] shadow-[0_0_0_1px_var(--line),0_30px_60px_-44px_rgba(10,12,16,0.35)]"
               }`}
             >
-              {tier.cta}
-            </Link>
-          </section>
-        ))}
+              <h2
+                id={`tier-${tier.name}`}
+                className={`${MONO} text-[11px] font-medium uppercase tracking-[0.14em] sm:text-[12px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}
+              >
+                {tier.name}
+              </h2>
+              <p className={`mt-sm text-[13px] leading-snug sm:text-[15px] ${dark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>{tier.tagline}</p>
+              <p className="mt-md flex flex-wrap items-baseline gap-x-xs">
+                <span
+                  data-testid={`price-${tier.name}`}
+                  className={`${DISPLAY_FONT} text-[clamp(28px,5vw,52px)] font-semibold leading-none tracking-[-0.04em]`}
+                >
+                  {tier.price}
+                </span>
+                <span className={`${MONO} text-[11px] sm:text-[13px] ${dark ? "text-[var(--slate-2)]" : "text-[var(--slate-2)]"}`}>{tier.per}</span>
+              </p>
+              {tier.includes && <p className={`mt-xs text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
+              <p className={`mt-sm flex items-start gap-xs text-[12px] leading-tight sm:text-[14px] ${dark ? "text-white" : "text-[var(--ink)]"}`}>
+                <Lightning size={14} weight="fill" className={`mt-[1px] shrink-0 ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`} />
+                {tier.credits}
+              </p>
+              <ul className={`mt-md flex flex-1 flex-col gap-xs border-t pt-md sm:gap-sm ${dark ? "border-[var(--ink-line)]" : "border-[var(--line)]"}`}>
+                {tier.features.map((f) => (
+                  <li key={f} className={`flex items-start gap-xs text-[12px] leading-snug sm:gap-sm sm:text-[14px] ${dark ? "text-[#d6d9df]" : "text-[var(--ink)]"}`}>
+                    <Check size={14} weight="bold" className={`mt-[2px] shrink-0 ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`} />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/register"
+                className={`mt-lg ${dark ? CTA_PRIMARY : CTA_SECONDARY} h-10 w-full px-sm text-[13px] sm:h-12 sm:text-[15px]`}
+              >
+                {tier.cta}
+              </Link>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,16 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useReduced } from "./useReduced";
 import { List, X } from "@phosphor-icons/react";
 import { CTA_PRIMARY, CTA_SIZE_SM } from "./cta";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
+// "/#..." rather than "#...": the nav also heads Pricing, where a bare hash
+// would point at a section that page does not have. On the landing page the
+// browser still treats these as same-page jumps.
 const LINKS = [
-  { href: "#transformation", label: "How it works" },
-  { href: "#features", label: "Features" },
-  { href: "#trust", label: "Accuracy" },
+  { href: "/#transformation", label: "How it works" },
+  { href: "/#features", label: "Features" },
+  { href: "/#trust", label: "Accuracy" },
   { href: "/pricing", label: "Pricing" },
 ] as const;
 
@@ -23,6 +27,7 @@ const UNDERLINE =
 /** The bar along the top: plain until the page scrolls, then a hairline and a frosted white. */
 export function LandingNav() {
   const reduce = useReduced();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -59,10 +64,17 @@ export function LandingNav() {
 
         <div className="hidden items-center gap-xl text-[14px] font-medium text-[var(--slate)] md:flex">
           {LINKS.map((l) =>
-            l.href.startsWith("#") ? (
+            l.href.includes("#") ? (
               <a key={l.href} href={l.href} className={UNDERLINE}>{l.label}</a>
             ) : (
-              <Link key={l.href} href={l.href} className={UNDERLINE}>{l.label}</Link>
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className={`${UNDERLINE} ${pathname === l.href ? "text-[var(--ink)] after:scale-x-100" : ""}`}
+              >
+                {l.label}
+              </Link>
             ),
           )}
         </div>
@@ -87,6 +99,8 @@ export function LandingNav() {
         </div>
       </nav>
 
+      {/* Laid over the page, not in its flow: a panel that pushed the page
+          down would shift every section link's target by its own height. */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -95,7 +109,7 @@ export function LandingNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="border-t border-[var(--line)] bg-white px-gutter pb-lg pt-sm md:hidden"
+            className="absolute inset-x-0 top-full border-y border-[var(--line)] bg-white px-gutter pb-lg pt-sm shadow-[0_24px_40px_-24px_rgba(10,12,16,0.25)] md:hidden"
           >
             <ul className="flex flex-col">
               {[...LINKS, { href: "/login", label: "Sign in" }].map((l) => (

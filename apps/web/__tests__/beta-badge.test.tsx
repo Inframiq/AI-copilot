@@ -11,8 +11,8 @@ import { BetaBadge, BETA_NOTE } from "../components/ui/BetaBadge";
 const SHELLS = [
   "components/marketing/LandingNav.tsx",
   "components/marketing/LandingFooter.tsx",
-  "app/(auth)/login/page.tsx",
-  "app/(auth)/register/page.tsx",
+  // Sign-in and sign-up: their header is the shared AuthScreen frame.
+  "components/auth/AuthScreen.tsx",
   "components/layout/TopNav.tsx",
   "components/builder/BuilderHeader.tsx",
   "components/studio/StudioHeader.tsx",
@@ -39,8 +39,9 @@ describe("BetaBadge", () => {
 
   it("is in every page header", () => {
     for (const file of SHELLS) {
-      // Directly, or in the wordmark lockup that carries it (components/ui/ByCompany).
-      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<BetaBadge|<WordmarkLockup/);
+      // Directly, or in the wordmark lockup that carries it (components/ui/ByCompany),
+      // or (Pricing) through the landing page's nav, itself checked above.
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<BetaBadge|<WordmarkLockup|<LandingNav \/>/);
     }
   });
 

@@ -103,14 +103,11 @@ function Pinned() {
                     <span className={`${MONO} mr-sm text-[13px] text-[var(--blue-on-dark)]`}>{i + 1}</span>
                     {s.title}
                   </p>
-                  <motion.p
-                    initial={false}
-                    animate={{ height: i === step ? "auto" : 0, opacity: i === step ? 1 : 0 }}
-                    transition={{ duration: 0.4, ease: EASE }}
-                    className="overflow-hidden text-[15px] leading-[1.55] text-[#b9bec8]"
-                  >
-                    <span className="block pt-[6px]">{s.text}</span>
-                  </motion.p>
+                  <div className="kx-collapse" data-open={i === step}>
+                    <p className="text-[15px] leading-[1.55] text-[#b9bec8]">
+                      <span className="block pt-[6px]">{s.text}</span>
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>

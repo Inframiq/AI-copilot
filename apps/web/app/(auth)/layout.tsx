@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { LiquidEtherBackground } from "@/components/backgrounds/LiquidEtherBackground";
-import { SiteFooter } from "@/components/legal/SiteFooter";
+import { SITE_ROOT } from "@/components/marketing/fonts";
+import { LandingFooter } from "@/components/marketing/LandingFooter";
 
 // Sign-in/sign-up pages carry no unique content worth ranking on, and
 // indexing them just splits crawl budget/link equity away from the
@@ -10,18 +10,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+/** Sign-in and sign-up wear the public site's faces, palette and footer. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  // LiquidEtherBackground (fixed, z-index:0) is a positioned element and
-  // paints above static in-flow content regardless of DOM order — this
-  // wrapper must be positioned with a higher z-index so the page renders
-  // above the canvas.
   return (
-    <>
-      <LiquidEtherBackground />
-      <div className="relative z-[1]">
-        {children}
-        <SiteFooter />
-      </div>
-    </>
+    <div className={SITE_ROOT}>
+      {/* The mist on an inner box: .kx-mk paints its own white, outside Tailwind's layers. */}
+      <div className="bg-[var(--mist)]">{children}</div>
+      <LandingFooter />
+    </div>
   );
 }

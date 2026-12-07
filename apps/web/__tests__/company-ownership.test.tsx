@@ -37,7 +37,9 @@ describe("who owns KripaX", () => {
       "app/shipping/page.tsx", "app/pricing/page.tsx",
       "app/data-deletion/page.tsx", "app/contact/page.tsx", "app/(auth)/layout.tsx",
     ]) {
-      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain("<SiteFooter />");
+      // The legal pages' footer, or (Pricing, sign-in) the landing page's;
+      // both render the ownership line, as checked above.
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<SiteFooter \/>|<LandingFooter \/>/);
     }
   });
 
