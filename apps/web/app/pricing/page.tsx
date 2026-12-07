@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Check, Lightning } from "@phosphor-icons/react/dist/ssr";
 import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COMPANY } from "@/lib/company";
-import { CURRENCY_RULE, INR_PRICE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, USD_PRICE, covers } from "@/lib/pricing";
+import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers } from "@/lib/pricing";
+import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
 
 export const metadata = {
   title: "Pricing",
@@ -13,57 +13,6 @@ export const metadata = {
 };
 
 const LINK = "text-primary hover:underline";
-
-interface Tier {
-  name: string;
-  price: string;
-  per: string | null;
-  /** What the main price includes, under it. */
-  includes: string | null;
-  /** The price outside India, under the main one. */
-  otherPrice: string | null;
-  tagline: string;
-  credits: string;
-  features: string[];
-  cta: string;
-  featured: boolean;
-}
-
-const TIERS: Tier[] = [
-  {
-    name: "Free",
-    price: "₹0",
-    per: "INR",
-    includes: null,
-    otherPrice: "Outside India: US$0",
-    tagline: "Get started with résumé tailoring.",
-    credits: `${PRICING.freeCredits} credits, one-time`,
-    features: [
-      "Résumé tailoring with an ATS match score",
-      "Cover letters, interview questions and bullet rewrites",
-      "PDF export",
-    ],
-    cta: "Get Started Free",
-    featured: false,
-  },
-  {
-    name: "Premium",
-    price: INR_PRICE,
-    per: `INR / ${PRICING.premiumDays} days`,
-    includes: `Incl. ${PRICING.gstPercent}% GST and ${PRICING.inrFeePercent}% processing fee`,
-    otherPrice: `Outside India: ${USD_PRICE} / ${PRICING.premiumDays} days, incl. ${PRICING.usdFeePercent}% processing fee`,
-    tagline: "For an active, ongoing job search.",
-    credits: `${PRICING.premiumCredits} credits for ${PRICING.premiumDays} days`,
-    features: [
-      "Everything in Free",
-      `${PRICING.premiumDays} days of Premium per payment`,
-      "No automatic renewal",
-      "Priority support",
-    ],
-    cta: "Get Premium",
-    featured: true,
-  },
-];
 
 export default function PricingPage() {
   return (
@@ -85,54 +34,7 @@ export default function PricingPage() {
             </p>
           </header>
 
-          <div className="grid grid-cols-2 gap-sm sm:gap-gutter">
-            {TIERS.map((tier) => (
-              <section
-                key={tier.name}
-                aria-labelledby={`tier-${tier.name}`}
-                className={`min-w-0 rounded-2xl border p-md sm:p-lg flex flex-col ${
-                  tier.featured
-                    ? "border-primary/40 bg-primary/[0.03] shadow-lg shadow-primary/5"
-                    : "border-outline-variant/40 bg-white/70"
-                }`}
-              >
-                <h2 id={`tier-${tier.name}`} className="text-headline-md text-on-surface font-semibold">{tier.name}</h2>
-                <p className="text-body-sm text-on-surface-variant mt-xs leading-snug">{tier.tagline}</p>
-                <p className="mt-sm flex flex-wrap items-baseline gap-x-xs">
-                  <span data-testid={`price-${tier.name}`} className="text-headline-xl text-on-surface font-bold">{tier.price}</span>
-                  {tier.per && <span className="text-body-md text-on-surface-variant">{tier.per}</span>}
-                </p>
-                {tier.includes && (
-                  <p className="text-body-sm text-on-surface-variant">{tier.includes}</p>
-                )}
-                {tier.otherPrice && (
-                  <p data-testid={`other-price-${tier.name}`} className="mt-xs text-body-sm text-on-surface">{tier.otherPrice}</p>
-                )}
-                <p className="text-body-sm text-on-surface-variant mt-xs flex items-start gap-xs leading-tight">
-                  <Lightning size={14} weight="fill" className="text-primary shrink-0 mt-[2px]" />
-                  {tier.credits}
-                </p>
-                <ul className="mt-md flex flex-col gap-xs sm:gap-sm flex-1">
-                  {tier.features.map((f) => (
-                    <li key={f} className="flex items-start gap-xs sm:gap-sm text-body-sm text-on-surface leading-snug">
-                      <Check size={14} weight="bold" className="text-success-accent shrink-0 mt-[2px]" />
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/register"
-                  className={`mt-lg py-sm sm:py-md rounded-xl text-center text-label-md font-semibold transition-colors ${
-                    tier.featured
-                      ? "bg-primary text-on-primary hover:opacity-90"
-                      : "border border-outline-variant/60 text-on-surface hover:bg-surface-container-high/50"
-                  }`}
-                >
-                  {tier.cta}
-                </Link>
-              </section>
-            ))}
-          </div>
+          <PublicPlanCards />
 
           <section className="flex flex-col gap-sm">
             <h2 className="text-headline-md text-on-surface font-semibold">What the credits cover</h2>

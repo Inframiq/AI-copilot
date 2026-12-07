@@ -1,8 +1,10 @@
 "use client";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
+import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
 
 /** A price as it is written: "600.60", "5.15", "0". */
 export function amount(n: number): string {
@@ -24,6 +26,8 @@ export const plansQuery = {
 
 export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }: Props) {
   const { data } = useQuery<{ plans: Plan[] }>(plansQuery);
+  const [region, setRegion] = useState<PriceRegion>("india");
+  const india = region === "india";
 
   if (!data) {
     return (
@@ -37,6 +41,8 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
   const compact = variant === "compact";
 
   return (
+    <div className="flex flex-col gap-md">
+    <RegionToggle value={region} onChange={setRegion} />
     <div className="grid grid-cols-2 gap-gutter">
       {data.plans.map((plan) => {
         const isCurrent = currentPlan === plan.id;
@@ -88,7 +94,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
 
             <div className="mt-xs sm:mt-sm flex flex-wrap items-baseline gap-x-xs">
               <span className="text-headline-xl text-on-surface font-bold">
-                {plan.price_usd === 0 ? "Free" : `₹${amount(plan.price_inr)}`}
+                {plan.price_usd === 0 ? "Free" : india ? `₹${amount(plan.price_inr)}` : `$${amount(plan.price_usd)}`}
               </span>
               {plan.period && (
                 <span className="text-body-md text-on-surface-variant">/ {plan.period}</span>
@@ -96,7 +102,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
             </div>
             {plan.price_usd > 0 && (
               <p className="text-body-sm text-on-surface-variant">
-                Incl. GST and fees · ${amount(plan.price_usd)} / {plan.period ?? "month"} outside India
+                {india ? "INR, incl. GST and processing fee" : "USD, incl. processing fee"}
               </p>
             )}
             <p className="text-body-sm text-on-surface-variant mt-xs flex items-start sm:items-center gap-xs leading-tight">
@@ -136,6 +142,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

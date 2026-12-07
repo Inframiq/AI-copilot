@@ -44,8 +44,21 @@ describe("PlansComparison", () => {
     expect(await screen.findByRole("heading", { name: "Free" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Premium" })).toBeInTheDocument();
     expect(screen.getByText("₹600.60")).toBeInTheDocument();
-    expect(screen.getByText("Incl. GST and fees · $5.15 / month outside India")).toBeInTheDocument();
+    expect(screen.getByText("INR, incl. GST and processing fee")).toBeInTheDocument();
     expect(screen.getByText("Priority support")).toBeInTheDocument();
+  });
+
+  it("switches between the India and international prices", async () => {
+    vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
+    renderIt();
+    const india = await screen.findByRole("button", { name: "India (₹)" });
+    expect(india.getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "International ($)" }));
+    expect(screen.getByText("$5.15")).toBeInTheDocument();
+    expect(screen.getByText("USD, incl. processing fee")).toBeInTheDocument();
+    expect(screen.queryByText("₹600.60")).not.toBeInTheDocument();
+    await userEvent.click(india);
+    expect(screen.getByText("₹600.60")).toBeInTheDocument();
   });
 
   it("fires onChoosePlan with the plan id", async () => {
