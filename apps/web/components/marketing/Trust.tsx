@@ -9,9 +9,9 @@ const PHRASES = ["Your experience.", "Your facts.", "Your story."];
 
 const PROMISES = [
   "Every suggestion sits next to your original wording.",
-  "You choose which suggestions to use, one by one.",
-  "A number or skill your résumé does not support is flagged and starts switched off.",
-  "KripaX's checks catch a lot, but not everything. Read the finished résumé before you send it.",
+  "A figure or skill your résumé does not support is flagged and starts switched off.",
+  "The job match estimate is KripaX's own measure of keyword coverage, not a score from any applicant tracking system.",
+  "Checks catch a lot, not everything. Read the finished résumé before you send it.",
 ];
 
 /**
@@ -40,10 +40,7 @@ export function Trust() {
         <div className="mt-[80px] grid gap-[56px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-[80px]">
           <FlaggedDemo />
           <div>
-            <p className={`${LEAD} text-[var(--slate)]`}>
-              Tailoring rewords what you did. It does not add achievements, responsibilities or figures you
-              never had.
-            </p>
+            <p className={`${LEAD} text-[var(--slate)]`}>Tailoring rewords what you did. You stay the author.</p>
             <ul className="mt-xl flex flex-col">
               {PROMISES.map((p) => (
                 <li key={p} className="border-t border-[var(--line)] py-md text-[16px] leading-[1.55] text-[var(--ink)]">

@@ -19,13 +19,23 @@ const LINKS = [
 ] as const;
 
 /** An underline that draws in from the left on hover and focus. */
-const UNDERLINE =
-  "relative py-1 transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:outline-none " +
-  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-[var(--ink)] " +
+const UNDERLINE_BASE =
+  "relative py-1 transition-colors focus-visible:outline-none " +
+  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 " +
   "after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100 focus-visible:after:scale-x-100";
+const underline = (onDark: boolean) =>
+  `${UNDERLINE_BASE} ${
+    onDark
+      ? "hover:text-white focus-visible:text-white after:bg-white"
+      : "hover:text-[var(--ink)] focus-visible:text-[var(--ink)] after:bg-[var(--ink)]"
+  }`;
 
-/** The bar along the top: plain until the page scrolls, then a hairline and a frosted white. */
-export function LandingNav() {
+/**
+ * The bar along the top: plain until the page scrolls, then a hairline and a
+ * frosted white. `dark`: the page opens on a dark section (the landing's
+ * hero), so until it scrolls the bar is light-on-dark.
+ */
+export function LandingNav({ dark = false }: { dark?: boolean }) {
   const reduce = useReduced();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -45,6 +55,9 @@ export function LandingNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const onDark = dark && !scrolled && !open;
+  const UNDERLINE = underline(onDark);
+
   return (
     <header
       className={`sticky top-0 z-40 transition-[background-color,border-color] duration-300 ${
@@ -59,10 +72,10 @@ export function LandingNav() {
           aria-label="KripaX home"
           className="flex shrink-0 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
         >
-          <WordmarkLockup width={124} height={27} priority />
+          <WordmarkLockup width={124} height={27} priority onDark={onDark} />
         </Link>
 
-        <div className="hidden items-center gap-xl text-[14px] font-medium text-[var(--slate)] md:flex">
+        <div className={`hidden items-center gap-xl text-[14px] font-medium lg:flex ${onDark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>
           {LINKS.map((l) =>
             l.href.includes("#") ? (
               <a key={l.href} href={l.href} className={UNDERLINE}>{l.label}</a>
@@ -71,7 +84,7 @@ export function LandingNav() {
                 key={l.href}
                 href={l.href}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className={`${UNDERLINE} ${pathname === l.href ? "text-[var(--ink)] after:scale-x-100" : ""}`}
+                className={`${UNDERLINE} ${pathname === l.href ? `${onDark ? "text-white" : "text-[var(--ink)]"} after:scale-x-100` : ""}`}
               >
                 {l.label}
               </Link>
@@ -80,7 +93,7 @@ export function LandingNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-sm">
-          <Link href="/login" className={`hidden text-[14px] font-medium text-[var(--slate)] sm:inline-block ${UNDERLINE}`}>
+          <Link href="/login" className={`hidden text-[14px] font-medium sm:inline-block ${onDark ? "text-[#b9bec8]" : "text-[var(--slate)]"} ${UNDERLINE}`}>
             Sign in
           </Link>
           <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM}`}>
@@ -92,7 +105,9 @@ export function LandingNav() {
             aria-controls="landing-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] md:hidden"
+            className={`flex h-10 w-10 items-center justify-center rounded-full ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] lg:hidden ${
+              onDark ? "text-white ring-white/25" : "text-[var(--ink)] ring-[var(--line)]"
+            }`}
           >
             {open ? <X size={18} /> : <List size={18} />}
           </button>
@@ -109,7 +124,7 @@ export function LandingNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-full border-y border-[var(--line)] bg-white px-gutter pb-lg pt-sm shadow-[0_24px_40px_-24px_rgba(10,12,16,0.25)] md:hidden"
+            className="absolute inset-x-0 top-full border-y border-[var(--line)] bg-white px-gutter pb-lg pt-sm shadow-[0_24px_40px_-24px_rgba(10,12,16,0.25)] lg:hidden"
           >
             <ul className="flex flex-col">
               {[...LINKS, { href: "/login", label: "Sign in" }].map((l) => (

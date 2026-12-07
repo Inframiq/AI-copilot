@@ -5,7 +5,6 @@ import { Problem } from "@/components/marketing/Problem";
 import { Transformation } from "@/components/marketing/Transformation";
 import { Capabilities } from "@/components/marketing/Capabilities";
 import { Trust } from "@/components/marketing/Trust";
-import { Workflow } from "@/components/marketing/Workflow";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { MotionPrefs } from "@/components/marketing/MotionPrefs";
@@ -48,7 +47,7 @@ export default function LandingPage() {
         // eslint-disable-next-line react/no-danger -- static, hardcoded JSON-LD, not user input
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
-      <LandingNav />
+      <LandingNav dark />
       <MotionPrefs>
         <main className="flex-1">
           <Hero />
@@ -56,7 +55,6 @@ export default function LandingPage() {
           <Transformation />
           <Capabilities />
           <Trust />
-          <Workflow />
           <FinalCta />
         </main>
       </MotionPrefs>

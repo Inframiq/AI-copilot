@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useReduced } from "./useReduced";
 import { Check } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, H2, LEAD, MONO } from "./cta";
+import { EXAMPLE_TAG, H2, MONO } from "./cta";
 import { useWide } from "./useWide";
 
 /**
@@ -58,17 +58,10 @@ export function Problem() {
   return (
     <section className="bg-[var(--mist)]">
       <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
-        <div className="grid gap-lg lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
-          <h2 className={`${H2} text-[var(--ink)]`}>
-            One résumé. Every job.
-            <br />
-            <span className="text-[var(--slate-2)]">That&apos;s the problem.</span>
-          </h2>
-          <p className={`${LEAD} max-w-[28rem] text-[var(--slate)]`}>
-            Each role looks for different things. Send the same page to all of them and the experience they
-            want is often there, just not in words their reader is scanning for.
-          </p>
-        </div>
+        <h2 className={`${H2} text-[var(--ink)]`}>
+          Every job scans for different words.{" "}
+          <span className="text-[var(--slate-2)] lg:block">KripaX writes your experience in them.</span>
+        </h2>
 
         {/* Phone: a swipeable row, side by side like the laptop, not a stack. */}
         <div

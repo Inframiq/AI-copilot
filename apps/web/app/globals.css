@@ -855,3 +855,67 @@ html:has([data-app-shell]) body {
     transition: none;
   }
 }
+
+/* Landing hero: the product window's short sequence. Every class holds its
+   final look on its own and only animates in from a starting state, so the
+   hero is complete with no script, and reduced motion shows it settled. */
+@keyframes kx-stage {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+.kx-stage {
+  animation: kx-stage 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kx-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+.kx-pop {
+  animation: kx-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* A highlighter stroke drawn left to right. */
+.kx-mark {
+  border-radius: 3px;
+  background-image: linear-gradient(var(--kx-mark, rgba(41, 82, 255, 0.24)), var(--kx-mark, rgba(41, 82, 255, 0.24)));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: kx-mark 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kx-mark {
+  from {
+    background-size: 0% 100%;
+  }
+}
+/* A dot or chip lighting up: from the idle line colour to its own. */
+.kx-light {
+  animation: kx-light 0.4s ease both;
+}
+@keyframes kx-light {
+  from {
+    background-color: var(--ink-line);
+    color: var(--slate-2);
+  }
+}
+/* A meter filling from --kx-from (a fraction) to its set width. */
+.kx-grow {
+  transform-origin: left;
+  animation: kx-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes kx-grow {
+  from {
+    transform: scaleX(var(--kx-from, 0));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-stage,
+  .kx-pop,
+  .kx-mark,
+  .kx-light,
+  .kx-grow {
+    animation: none;
+  }
+}
