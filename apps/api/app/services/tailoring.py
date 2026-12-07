@@ -596,6 +596,70 @@ def _guard_writer_output(
     return WriterOutput(rewritten_bullets=guarded, updated_skills=writer.updated_skills), reverted
 
 
+def _vary_opening_verbs(
+    indexed_resume: dict,
+    writer: WriterOutput,
+    mapping_plan: "MappingPlan | None" = None,
+    jd_analysis: "JDAnalysis | None" = None,
+) -> WriterOutput:
+    """Vary repeated opening verbs among one entry's rewritten points.
+
+    An entry is a job with its projects (shown together), or a standalone
+    project. Points the writer left unchanged, or that the plan skipped,
+    keep their words; see services/opening_verbs.py.
+    """
+    from app.services.ats import _scored_terms, compute_delta
+    from app.services.opening_verbs import vary_entry
+
+    skipped = {
+        e.original_bullet_id for e in (mapping_plan.mapping_plan if mapping_plan else [])
+        if e.transformation == "SKIP"
+    }
+    rewrites = {
+        rb.bullet_id: rb.rewritten_text for rb in writer.rewritten_bullets
+        if rb.bullet_id not in skipped
+    }
+    terms = _scored_terms(jd_analysis) if jd_analysis is not None else []
+
+    def keeps_terms(old: str, new: str) -> bool:
+        if not terms:
+            return True
+        had = {t.lower() for t in compute_delta(terms, old).matched}
+        return had <= {t.lower() for t in compute_delta(terms, new).matched}
+
+    entries: dict[str, list[tuple[str, str, bool]]] = {}
+    for stem, holder in _bullet_lists(indexed_resume):
+        entry = stem.split("_p")[0]
+        for bullet in holder.get("bullets") or []:
+            if not isinstance(bullet, dict) or not bullet.get("bullet_id"):
+                continue
+            bid, original = bullet["bullet_id"], bullet.get("text", "")
+            text = rewrites.get(bid, original)
+            entries.setdefault(entry, []).append(
+                (bid, text, bid in rewrites and text.strip() != original.strip())
+            )
+
+    varied: dict[str, str] = {}
+    for points in entries.values():
+        texts = vary_entry([(t, r) for _bid, t, r in points], keeps_terms)
+        for (bid, before, _r), after in zip(points, texts):
+            if after != before:
+                varied[bid] = after
+    if not varied:
+        return writer
+    logger.info("varied %d repeated opening verb(s): %s", len(varied), sorted(varied))
+    return WriterOutput(
+        rewritten_bullets=[
+            RewrittenBullet(
+                reasoning=rb.reasoning, bullet_id=rb.bullet_id,
+                rewritten_text=varied.get(rb.bullet_id, rb.rewritten_text),
+            )
+            for rb in writer.rewritten_bullets
+        ],
+        updated_skills=writer.updated_skills,
+    )
+
+
 def _apply_writer_output(
     resume_content: dict,
     writer: WriterOutput,
@@ -2581,6 +2645,12 @@ async def run_tailoring_pipeline(
     # flagged: the review starts it unticked and says why. (A JD term the
     # résumé never mentions is flagged the same way by the review itself —
     # lib/point-kind.ts.)
+    # One verb opening several points of the same job reads machine-written;
+    # across jobs it is fine. Varied before the fact check, so a swapped
+    # point is checked like any other rewrite.
+    tailored_raw = _vary_opening_verbs(
+        indexed_resume, tailored_raw, mapping_plan, analysis.jd_analysis,
+    )
     guarded, reverted_bullets = _guard_writer_output(
         indexed_resume, tailored_raw, mapping_plan, analysis.jd_analysis,
     )
