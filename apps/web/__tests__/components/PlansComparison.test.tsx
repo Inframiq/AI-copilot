@@ -17,7 +17,7 @@ const CATALOG: { plans: Plan[] } = {
       features: ["Includes:", "Résumé tailoring with an ATS match score",
         "Cover letters, interview questions and bullet rewrites",
         "Credits cover up to:", "5 résumé tailoring runs", "16 cover letters", "50 job description analyses"] },
-    { id: "premium", name: "Premium", tagline: "For an active, ongoing job search.", price_usd: 5, price_inr: 499, period: "month",
+    { id: "premium", name: "Premium", tagline: "For an active, ongoing job search.", price_usd: 5.15, price_inr: 600.6, period: "month",
       credits: 600, refills: true,
       features: ["Everything in Free, plus:", "Credits refresh every 30 days", "Priority support",
         "Monthly credits cover up to:", "60 résumé tailoring runs", "200 cover letters", "600 job description analyses"] },
@@ -43,8 +43,8 @@ describe("PlansComparison", () => {
     renderIt();
     expect(await screen.findByRole("heading", { name: "Free" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Premium" })).toBeInTheDocument();
-    expect(screen.getByText("₹499")).toBeInTheDocument();
-    expect(screen.getByText("$5 / month outside India")).toBeInTheDocument();
+    expect(screen.getByText("₹600.60")).toBeInTheDocument();
+    expect(screen.getByText("Incl. GST and fees · $5.15 / month outside India")).toBeInTheDocument();
     expect(screen.getByText("Priority support")).toBeInTheDocument();
   });
 

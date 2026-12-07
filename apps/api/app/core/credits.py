@@ -86,6 +86,22 @@ ACTION_LABELS: dict[str, str] = {
 # sets current_period_end.
 PLAN_CREDITS: dict[str, int] = {"free": 50, "premium": 600}
 
+
+def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:
+    """A price in the smallest unit (paise, cents) with the payment
+    processing fee added, then GST on the whole (GST is due on everything
+    the customer pays, the fee included). Each step rounds to the unit."""
+    with_fee = base + (base * fee_percent + 50) // 100
+    return with_fee + (with_fee * gst_percent + 50) // 100
+
+
+# Premium, all-in, in the smallest unit: what checkout charges and what
+# every page shows (apps/web/lib/pricing.ts must agree - a test checks).
+# India: Rs 499 + 2% processing (Rs 9.98) + 18% GST (Rs 91.62) = Rs 600.60.
+# Outside India: US$5 + 3% international processing (US$0.15) = US$5.15.
+PREMIUM_INR_PAISE = _all_in(49_900, 2, 18)
+PREMIUM_USD_CENTS = _all_in(500, 3, 0)
+
 def _covers(credits: int) -> list[str]:
     """What a credit allowance covers, per action on its own — worked out
     from CREDIT_COSTS so a price change can never leave the page wrong."""
@@ -122,9 +138,10 @@ PLANS: list[dict] = [
         "id": "premium",
         "name": "Premium",
         "tagline": "For an active, ongoing job search.",
-        "price_usd": 5,
-        # Customers in India pay in rupees; everyone else in US dollars.
-        "price_inr": 499,
+        # All-in prices. Customers in India pay in rupees; everyone else in
+        # US dollars.
+        "price_usd": PREMIUM_USD_CENTS / 100,
+        "price_inr": PREMIUM_INR_PAISE / 100,
         "period": "month",
         "credits": PLAN_CREDITS["premium"],
         "refills": True,

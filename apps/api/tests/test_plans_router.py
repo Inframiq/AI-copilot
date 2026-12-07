@@ -2,7 +2,7 @@ import pytest
 from httpx import AsyncClient, ASGITransport
 
 from app.main import app
-from app.core.credits import PLAN_CREDITS
+from app.core.credits import PLAN_CREDITS, PREMIUM_INR_PAISE, PREMIUM_USD_CENTS
 
 
 @pytest.mark.asyncio
@@ -22,9 +22,16 @@ async def test_plans_returns_free_then_premium_without_auth():
     assert isinstance(free["features"], list) and free["features"]
 
     premium = plans[1]
-    assert premium["price_usd"] == 5
-    assert premium["price_inr"] == 499
+    assert premium["price_usd"] == 5.15
+    assert premium["price_inr"] == 600.60
     assert premium["period"] == "month"
     assert premium["refills"] is True
     assert premium["credits"] == PLAN_CREDITS["premium"]
     assert isinstance(premium["features"], list) and premium["features"]
+
+
+def test_premium_prices_include_processing_and_gst():
+    # Rs 499 + 2% processing = 508.98, + 18% GST on that (91.62) = 600.60.
+    assert PREMIUM_INR_PAISE == 60_060
+    # US$5 + 3% international processing, no GST = 5.15.
+    assert PREMIUM_USD_CENTS == 515

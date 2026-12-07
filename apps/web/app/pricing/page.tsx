@@ -4,7 +4,7 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COMPANY } from "@/lib/company";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICING, covers } from "@/lib/pricing";
+import { CURRENCY_RULE, INR_PRICE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, USD_PRICE, covers } from "@/lib/pricing";
 
 export const metadata = {
   title: "Pricing",
@@ -18,6 +18,8 @@ interface Tier {
   name: string;
   price: string;
   per: string | null;
+  /** What the main price includes, under it. */
+  includes: string | null;
   /** The price outside India, under the main one. */
   otherPrice: string | null;
   tagline: string;
@@ -32,7 +34,8 @@ const TIERS: Tier[] = [
     name: "Free",
     price: "₹0",
     per: "INR",
-    otherPrice: "US$0 outside India",
+    includes: null,
+    otherPrice: "Outside India: US$0",
     tagline: "Get started with résumé tailoring.",
     credits: `${PRICING.freeCredits} credits, one-time`,
     features: [
@@ -46,9 +49,10 @@ const TIERS: Tier[] = [
   },
   {
     name: "Premium",
-    price: `₹${PRICING.premiumPriceInr}`,
+    price: INR_PRICE,
     per: `INR / ${PRICING.premiumDays} days`,
-    otherPrice: `US$${PRICING.premiumPriceUsd} / ${PRICING.premiumDays} days outside India`,
+    includes: `Incl. ${PRICING.gstPercent}% GST and ${PRICING.inrFeePercent}% processing fee`,
+    otherPrice: `Outside India: ${USD_PRICE} / ${PRICING.premiumDays} days, incl. ${PRICING.usdFeePercent}% processing fee`,
     tagline: "For an active, ongoing job search.",
     credits: `${PRICING.premiumCredits} credits for ${PRICING.premiumDays} days`,
     features: [
@@ -77,8 +81,8 @@ export default function PricingPage() {
           <header className="flex flex-col gap-sm">
             <h1 className="text-headline-xl text-on-surface">Pricing</h1>
             <p className="text-body-md text-on-surface-variant">
-              Start free. Upgrade to Premium when you need more credits. {CURRENCY_RULE} The amount shown at
-              checkout is the full amount charged.
+              Start free. Upgrade to Premium when you need more credits. {CURRENCY_RULE} Prices include
+              all taxes and fees, and the amount shown at checkout is the full amount charged.
             </p>
           </header>
 
@@ -99,8 +103,11 @@ export default function PricingPage() {
                   <span data-testid={`price-${tier.name}`} className="text-headline-xl text-on-surface font-bold">{tier.price}</span>
                   {tier.per && <span className="text-body-md text-on-surface-variant">{tier.per}</span>}
                 </p>
+                {tier.includes && (
+                  <p className="text-body-sm text-on-surface-variant">{tier.includes}</p>
+                )}
                 {tier.otherPrice && (
-                  <p data-testid={`other-price-${tier.name}`} className="text-body-sm text-on-surface-variant">{tier.otherPrice}</p>
+                  <p data-testid={`other-price-${tier.name}`} className="mt-xs text-body-sm text-on-surface">{tier.otherPrice}</p>
                 )}
                 <p className="text-body-sm text-on-surface-variant mt-xs flex items-start gap-xs leading-tight">
                   <Lightning size={14} weight="fill" className="text-primary shrink-0 mt-[2px]" />
@@ -153,6 +160,9 @@ export default function PricingPage() {
               <li>
                 Premium costs {PREMIUM_PRICE} for {PRICING.premiumDays} days. You pay once, at checkout, before
                 the period starts.
+              </li>
+              <li>
+                {PRICE_BREAKDOWN}
               </li>
               <li>
                 Premium does not renew automatically and your card is never charged again on its own. To keep

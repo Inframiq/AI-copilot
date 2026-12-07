@@ -5,6 +5,7 @@ import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import type { Plan, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
+import { amount } from "@/components/plans/PlansComparison";
 
 /** A plan from the server's catalog, by id. */
 function usePlan(id: "free" | "premium"): Plan | null {
@@ -41,7 +42,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const ended = path === "renew" && subscription?.status !== "active";
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
   const price = premium
-    ? ` · ₹${premium.price_inr} or $${premium.price_usd} a ${premium.period ?? "month"}`
+    ? ` · ₹${amount(premium.price_inr)} or $${amount(premium.price_usd)} a ${premium.period ?? "month"}`
     : "";
   const allowance = premium ? `${premium.credits} credits` : "A fresh credit allowance";
 

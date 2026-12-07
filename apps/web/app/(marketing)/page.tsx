@@ -6,7 +6,7 @@ import { HonestByDesign } from "@/components/marketing/HonestByDesign";
 import { BeyondTheScore } from "@/components/marketing/BeyondTheScore";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
-import { PRICING } from "@/lib/pricing";
+import { PRICING, money } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "AI Resume Builder - Tailor Your Resume to Any Job Description",
@@ -27,8 +27,8 @@ const JSON_LD = {
     "AI resume builder that tailors your resume to a job description, scores how well it matches the job's keywords, and generates targeted interview prep questions.",
   offers: [
     { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Premium", price: String(PRICING.premiumPriceInr), priceCurrency: "INR" },
-    { "@type": "Offer", name: "Premium", price: String(PRICING.premiumPriceUsd), priceCurrency: "USD" },
+    { "@type": "Offer", name: "Premium", price: money(PRICING.inr.total), priceCurrency: "INR" },
+    { "@type": "Offer", name: "Premium", price: money(PRICING.usd.total), priceCurrency: "USD" },
   ],
   url: "https://kripax.inframiq.com",
 };

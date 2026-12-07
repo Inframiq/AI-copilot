@@ -4,6 +4,11 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
 
+/** A price as it is written: "600.60", "5.15", "0". */
+export function amount(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(2);
+}
+
 interface Props {
   currentPlan?: string;
   onChoosePlan: (planId: string) => void;
@@ -83,7 +88,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
 
             <div className="mt-xs sm:mt-sm flex flex-wrap items-baseline gap-x-xs">
               <span className="text-headline-xl text-on-surface font-bold">
-                {plan.price_usd === 0 ? "Free" : `₹${plan.price_inr}`}
+                {plan.price_usd === 0 ? "Free" : `₹${amount(plan.price_inr)}`}
               </span>
               {plan.period && (
                 <span className="text-body-md text-on-surface-variant">/ {plan.period}</span>
@@ -91,7 +96,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
             </div>
             {plan.price_usd > 0 && (
               <p className="text-body-sm text-on-surface-variant">
-                ${plan.price_usd} / {plan.period ?? "month"} outside India
+                Incl. GST and fees · ${amount(plan.price_usd)} / {plan.period ?? "month"} outside India
               </p>
             )}
             <p className="text-body-sm text-on-surface-variant mt-xs flex items-start sm:items-center gap-xs leading-tight">

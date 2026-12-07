@@ -55,7 +55,9 @@ export default function PlansPage() {
 
       <p className="text-caption text-on-surface-variant -mt-md">
         Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars
-        (USD). Premium is paid once for 30 days and does not renew automatically.
+        (USD). Prices include all taxes and fees: 18% GST and a 2% payment processing fee in India, and
+        a 3% payment processing fee outside India. Premium is paid once for 30 days and does not renew
+        automatically.
         Payments are processed by Razorpay. See the{" "}
         <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link> and the{" "}
         <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>.

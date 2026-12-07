@@ -8,11 +8,32 @@
  * (apps/api/app/core/credits.py). A test fails the build when the two
  * disagree, so the price can never read differently in two places.
  */
+
+/** A price in the smallest unit (paise, cents), split into what makes it up. */
+export interface Breakdown {
+  base: number;
+  fee: number;
+  gst: number;
+  total: number;
+}
+
+/** The base price, plus the payment processing fee, plus GST on both (GST is
+ * due on everything the customer pays). Each step rounds to the unit, the
+ * same way the API works it out. */
+export function allIn(base: number, feePercent: number, gstPercent: number): Breakdown {
+  const fee = Math.floor((base * feePercent + 50) / 100);
+  const gst = Math.floor(((base + fee) * gstPercent + 50) / 100);
+  return { base, fee, gst, total: base + fee + gst };
+}
+
 export const PRICING = {
-  /** Premium's price for one 30-day period in India, in Indian rupees. */
-  premiumPriceInr: 499,
-  /** Premium's price for one 30-day period outside India, in US dollars. */
-  premiumPriceUsd: 5,
+  /** Premium in India, in paise: ₹499 + 2% processing + 18% GST. */
+  inr: allIn(49_900, 2, 18),
+  inrFeePercent: 2,
+  gstPercent: 18,
+  /** Premium outside India, in cents: US$5 + 3% international processing. */
+  usd: allIn(500, 3, 0),
+  usdFeePercent: 3,
   /** Days of Premium one payment buys. */
   premiumDays: 30,
   premiumCredits: 600,
@@ -21,8 +42,24 @@ export const PRICING = {
   costs: { tailor: 10, coverLetter: 3, analyze: 1 },
 } as const;
 
+/** An amount in the smallest unit as money: "600.60", "5.15", "0". */
+export function money(units: number): string {
+  return units % 100 === 0 ? String(units / 100) : (units / 100).toFixed(2);
+}
+
+/** Premium's all-in prices: "₹600.60", "US$5.15". */
+export const INR_PRICE = `₹${money(PRICING.inr.total)}`;
+export const USD_PRICE = `US$${money(PRICING.usd.total)}`;
+
 /** Both prices, as the legal pages write them, so the currency is never in doubt. */
-export const PREMIUM_PRICE = `₹${PRICING.premiumPriceInr} (in India) or US$${PRICING.premiumPriceUsd} (outside India)`;
+export const PREMIUM_PRICE = `${INR_PRICE} (in India) or ${USD_PRICE} (outside India)`;
+
+/** What each price is made of. */
+export const PRICE_BREAKDOWN =
+  `Both prices include all taxes and fees. In India, ${INR_PRICE} is ₹${money(PRICING.inr.base)} plus a ` +
+  `${PRICING.inrFeePercent}% payment processing fee (₹${money(PRICING.inr.fee)}) and ${PRICING.gstPercent}% GST ` +
+  `(₹${money(PRICING.inr.gst)}). Outside India, ${USD_PRICE} is US$${money(PRICING.usd.base)} plus a ` +
+  `${PRICING.usdFeePercent}% international payment processing fee (US$${money(PRICING.usd.fee)}).`;
 
 /** Which of the two prices a customer pays. */
 export const CURRENCY_RULE =

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PRICING } from "@/lib/pricing";
+import { PREMIUM_PRICE, PRICING } from "@/lib/pricing";
 
 // The public pages (Pricing, Refunds, Shipping, Terms) state the price from
 // lib/pricing.ts; the signed-in Plans page reads it from the API's catalog.
@@ -17,8 +17,12 @@ function catalogEntry(id: string): string {
 
 describe("one price everywhere", () => {
   it("matches the API catalog's Premium prices in rupees and dollars", () => {
-    expect(catalogEntry("premium")).toMatch(new RegExp(`"price_usd": ${PRICING.premiumPriceUsd},`));
-    expect(catalogEntry("premium")).toMatch(new RegExp(`"price_inr": ${PRICING.premiumPriceInr},`));
+    expect(catalogEntry("premium")).toMatch(/"price_usd": PREMIUM_USD_CENTS \/ 100,/);
+    expect(catalogEntry("premium")).toMatch(/"price_inr": PREMIUM_INR_PAISE \/ 100,/);
+    const args = (name: string) =>
+      credits.match(new RegExp(`${name} = _all_in\\(([\\d_]+), (\\d+), (\\d+)\\)`))?.slice(1).map((n) => Number(n.replace(/_/g, "")));
+    expect(args("PREMIUM_INR_PAISE")).toEqual([PRICING.inr.base, PRICING.inrFeePercent, PRICING.gstPercent]);
+    expect(args("PREMIUM_USD_CENTS")).toEqual([PRICING.usd.base, PRICING.usdFeePercent, 0]);
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
     expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);
   });
@@ -34,6 +38,16 @@ describe("one price everywhere", () => {
 
   it("matches the API's 30-day billing period", () => {
     expect(credits).toMatch(new RegExp(`BILLING_PERIOD = timedelta\\(days=${PRICING.premiumDays}\\)`));
+  });
+});
+
+describe("all-in prices", () => {
+  it("adds the processing fee, then GST on the whole", () => {
+    // ₹499 + 2% (₹9.98) = ₹508.98, + 18% GST (₹91.62) = ₹600.60.
+    expect(PRICING.inr).toEqual({ base: 49_900, fee: 998, gst: 9_162, total: 60_060 });
+    // US$5 + 3% (US$0.15) = US$5.15, no GST.
+    expect(PRICING.usd).toEqual({ base: 500, fee: 15, gst: 0, total: 515 });
+    expect(PREMIUM_PRICE).toBe("₹600.60 (in India) or US$5.15 (outside India)");
   });
 });
 
