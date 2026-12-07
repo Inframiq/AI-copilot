@@ -42,7 +42,6 @@ const TIERS: Tier[] = [
       "Résumé tailoring with an ATS match score",
       "Cover letters, interview questions and bullet rewrites",
       "PDF export",
-      "No card needed",
     ],
     cta: "Get Started Free",
     featured: false,

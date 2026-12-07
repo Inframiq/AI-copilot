@@ -33,8 +33,6 @@ export function LandingHero() {
         <ul className="mt-lg flex flex-wrap gap-x-lg gap-y-xs text-caption text-on-surface-variant">
           <li>Free to start</li>
           <li aria-hidden className="max-sm:hidden">·</li>
-          <li>No card needed</li>
-          <li aria-hidden className="max-sm:hidden">·</li>
           <li>You approve every change</li>
         </ul>
       </div>
