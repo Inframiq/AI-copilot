@@ -164,7 +164,7 @@ export default function PricingPage() {
                 {PRICE_BREAKDOWN}
               </li>
               <li>
-                Premium does not renew automatically and your card is never charged again on its own. To keep
+                Premium does not renew automatically, and nothing is charged again unless you choose to renew. To keep
                 Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.
               </li>
               <li>
