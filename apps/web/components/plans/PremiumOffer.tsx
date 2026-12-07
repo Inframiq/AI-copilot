@@ -40,7 +40,9 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const path = creditPath(subscription);
   const ended = path === "renew" && subscription?.status !== "active";
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
-  const price = premium ? ` · $${premium.price_usd} a ${premium.period ?? "month"}` : "";
+  const price = premium
+    ? ` · ₹${premium.price_inr} or $${premium.price_usd} a ${premium.period ?? "month"}`
+    : "";
   const allowance = premium ? `${premium.credits} credits` : "A fresh credit allowance";
 
   return (

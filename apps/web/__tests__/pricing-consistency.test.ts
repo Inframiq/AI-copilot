@@ -16,10 +16,11 @@ function catalogEntry(id: string): string {
 }
 
 describe("one price everywhere", () => {
-  it("matches the API catalog's Premium price and currency", () => {
+  it("matches the API catalog's Premium prices in rupees and dollars", () => {
     expect(catalogEntry("premium")).toMatch(new RegExp(`"price_usd": ${PRICING.premiumPriceUsd},`));
+    expect(catalogEntry("premium")).toMatch(new RegExp(`"price_inr": ${PRICING.premiumPriceInr},`));
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
-    expect(PRICING.currency).toBe("USD");
+    expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);
   });
 
   it("matches the API's credit allowances and costs", () => {

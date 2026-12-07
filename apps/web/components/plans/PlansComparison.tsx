@@ -83,12 +83,17 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
 
             <div className="mt-xs sm:mt-sm flex flex-wrap items-baseline gap-x-xs">
               <span className="text-headline-xl text-on-surface font-bold">
-                {plan.price_usd === 0 ? "Free" : `$${plan.price_usd}`}
+                {plan.price_usd === 0 ? "Free" : `₹${plan.price_inr}`}
               </span>
               {plan.period && (
                 <span className="text-body-md text-on-surface-variant">/ {plan.period}</span>
               )}
             </div>
+            {plan.price_usd > 0 && (
+              <p className="text-body-sm text-on-surface-variant">
+                ${plan.price_usd} / {plan.period ?? "month"} outside India
+              </p>
+            )}
             <p className="text-body-sm text-on-surface-variant mt-xs flex items-start sm:items-center gap-xs leading-tight">
               <Lightning size={14} weight="fill" className="text-primary shrink-0" />
               {creditsLine}

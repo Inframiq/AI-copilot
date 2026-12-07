@@ -9,7 +9,7 @@ vi.mock("@/lib/api-client", () => ({
     getSubscription: vi.fn(),
     generateJdPrepQuestions: vi.fn(async () => ({ session_id: "run-1", questions_total: 9 })),
     getPlans: vi.fn(async () => ({
-      plans: [{ id: "premium", name: "Premium", price_usd: 5, period: "month", credits: 600, refills: true, features: [] }],
+      plans: [{ id: "premium", name: "Premium", price_usd: 5, price_inr: 499, period: "month", credits: 600, refills: true, features: [] }],
     })),
   },
 }));
@@ -96,7 +96,7 @@ describe("PrepQuestionsOffer", () => {
     expect(await screen.findByText("You have 3 · 2 short")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Make questions/ })).toBeNull();
     // Price and allowance from the server's plan catalog.
-    expect(await screen.findByText("Premium · $5 a month")).toBeInTheDocument();
+    expect(await screen.findByText("Premium · ₹499 or $5 a month")).toBeInTheDocument();
     expect(screen.getByText(/600 credits every 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
   });

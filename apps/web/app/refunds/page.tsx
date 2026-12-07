@@ -3,7 +3,7 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { PREMIUM_PRICE, PRICING } from "@/lib/pricing";
+import { CURRENCY_RULE, PREMIUM_PRICE, PRICING } from "@/lib/pricing";
 
 const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
@@ -58,7 +58,7 @@ export default function RefundPolicyPage() {
               </li>
             </ul>
             <p className="text-body-md text-on-surface-variant">
-              Prices are in US dollars (USD), as shown on our{" "}
+              {CURRENCY_RULE} Current prices are on our{" "}
               <Link href="/pricing" className="text-primary hover:underline">Pricing</Link> page. Payments are
               processed by Razorpay. Premium does not renew automatically: you are charged only when you choose
               to buy or renew it.

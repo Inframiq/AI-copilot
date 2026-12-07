@@ -27,7 +27,8 @@ const JSON_LD = {
     "AI resume builder that tailors your resume to a job description, scores how well it matches the job's keywords, and generates targeted interview prep questions.",
   offers: [
     { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Premium", price: String(PRICING.premiumPriceUsd), priceCurrency: PRICING.currency },
+    { "@type": "Offer", name: "Premium", price: String(PRICING.premiumPriceInr), priceCurrency: "INR" },
+    { "@type": "Offer", name: "Premium", price: String(PRICING.premiumPriceUsd), priceCurrency: "USD" },
   ],
   url: "https://kripax.inframiq.com",
 };

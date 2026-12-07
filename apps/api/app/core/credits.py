@@ -39,7 +39,7 @@ def _is_unlimited_credit_email(email: str | None) -> bool:
 # Credits charged per user-initiated action — every action that calls a
 # model is metered (2026-10-09). Sized so the priciest realistic run still
 # clears margin: ~$0.028 per blended tailor (see docs/ai-pipeline.md) -> a
-# $7 / 600-credit plan = 60 tailors for ~$1.7 of AI cost.
+# $5 / 600-credit plan = 60 tailors for ~$1.7 of AI cost.
 CREDIT_COSTS: dict[str, int] = {
     "tailor": 10,
     # Three model calls: relevance filter, writer, compressor.
@@ -47,7 +47,7 @@ CREDIT_COSTS: dict[str, int] = {
     "cover_letter": 3,
     # Two calls: the premium tier writes up to 15 questions, then the
     # standard tier each one's likely answer and first follow-up. ~$0.028 a
-    # set (2026-10-27); 5 credits ≈ $0.042 on the $7 / 600 plan, so even a
+    # set (2026-10-27); 5 credits ≈ $0.042 on the $5 / 600 plan, so even a
     # user who spends every credit on sets and Regenerate stays above cost.
     "prep_questions": 5,
     # The likely answer to one follow-up, on request (standard tier), with
@@ -106,6 +106,7 @@ PLANS: list[dict] = [
         "name": "Free",
         "tagline": "Get started with résumé tailoring.",
         "price_usd": 0,
+        "price_inr": 0,
         "period": None,
         "credits": PLAN_CREDITS["free"],
         "refills": False,
@@ -121,7 +122,9 @@ PLANS: list[dict] = [
         "id": "premium",
         "name": "Premium",
         "tagline": "For an active, ongoing job search.",
-        "price_usd": 7,
+        "price_usd": 5,
+        # Customers in India pay in rupees; everyone else in US dollars.
+        "price_inr": 499,
         "period": "month",
         "credits": PLAN_CREDITS["premium"],
         "refills": True,

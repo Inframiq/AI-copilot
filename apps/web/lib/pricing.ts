@@ -9,9 +9,10 @@
  * disagree, so the price can never read differently in two places.
  */
 export const PRICING = {
-  currency: "USD",
-  /** Premium's price for one 30-day period, in US dollars. */
-  premiumPriceUsd: 7,
+  /** Premium's price for one 30-day period in India, in Indian rupees. */
+  premiumPriceInr: 499,
+  /** Premium's price for one 30-day period outside India, in US dollars. */
+  premiumPriceUsd: 5,
   /** Days of Premium one payment buys. */
   premiumDays: 30,
   premiumCredits: 600,
@@ -20,8 +21,13 @@ export const PRICING = {
   costs: { tailor: 10, coverLetter: 3, analyze: 1 },
 } as const;
 
-/** "US$7", as the legal pages write it, so the currency is never in doubt. */
-export const PREMIUM_PRICE = `US$${PRICING.premiumPriceUsd}`;
+/** Both prices, as the legal pages write them, so the currency is never in doubt. */
+export const PREMIUM_PRICE = `₹${PRICING.premiumPriceInr} (in India) or US$${PRICING.premiumPriceUsd} (outside India)`;
+
+/** Which of the two prices a customer pays. */
+export const CURRENCY_RULE =
+  "Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars (USD). " +
+  "Checkout shows the price that applies to you before you pay.";
 
 /** What an allowance covers if spent on one action alone. */
 export function covers(credits: number): string[] {

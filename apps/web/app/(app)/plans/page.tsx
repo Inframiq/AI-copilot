@@ -54,7 +54,8 @@ export default function PlansPage() {
       />
 
       <p className="text-caption text-on-surface-variant -mt-md">
-        Prices are in US dollars (USD). Premium is paid once for 30 days and does not renew automatically.
+        Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars
+        (USD). Premium is paid once for 30 days and does not renew automatically.
         Payments are processed by Razorpay. See the{" "}
         <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link> and the{" "}
         <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>.

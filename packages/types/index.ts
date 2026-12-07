@@ -404,7 +404,10 @@ export interface Subscription {
 export interface Plan {
   id: string;
   name: string;
+  /** The price outside India, in US dollars. */
   price_usd: number;
+  /** The price in India, in Indian rupees. */
+  price_inr: number;
   period: "month" | null;
   credits: number;
   refills: boolean;
