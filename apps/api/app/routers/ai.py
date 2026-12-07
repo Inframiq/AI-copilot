@@ -1,7 +1,7 @@
 import hashlib
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, update
@@ -42,6 +42,54 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 logger = logging.getLogger("app")
 
 
+# Agent 1's parse and the semantic verdicts, cached on the JD row: the plain
+# parse under "agent1"/"semantic", one parsed with a company's research under
+# "by_company"[company_key]. A company's version used to be re-run on every
+# analyze and tailor, ~20s of a tailor that must finish in 80-90s (the user's
+# limit, 2026-12-08); its research is itself stored (company intel cache), so
+# re-parsing only re-rolled the same inputs.
+_MAX_CACHED_COMPANIES = 5
+
+
+def _company_slot(company_name: str | None) -> str | None:
+    from app.services.tailoring import company_key
+
+    return company_key(company_name) if company_name and company_name.strip() else None
+
+
+def _jd_cache(parsed: dict | None, company_name: str | None) -> tuple[dict | None, dict | None]:
+    """(agent1, semantic) stored for this JD with this company, or (None, None)."""
+    parsed = parsed or {}
+    slot = _company_slot(company_name)
+    if slot is None:
+        return parsed.get("agent1"), parsed.get("semantic")
+    entry = (parsed.get("by_company") or {}).get(slot) or {}
+    return entry.get("agent1"), entry.get("semantic")
+
+
+def _store_jd_cache(
+    existing: dict, company_name: str | None, agent1: dict | None = None, semantic: dict | None = None,
+) -> bool:
+    """Merge into *existing* (the JD's parsed dict) in place. A stored parse is
+    never replaced: the score on screen was computed from it. True if changed."""
+    slot = _company_slot(company_name)
+    by = dict(existing.get("by_company") or {})
+    target = existing if slot is None else dict(by.get(slot) or {})
+    changed = False
+    if agent1 is not None and not target.get("agent1"):
+        target["agent1"] = agent1
+        changed = True
+    if semantic is not None:
+        target["semantic"] = semantic
+        changed = True
+    if slot is not None and changed:
+        by[slot] = target
+        while len(by) > _MAX_CACHED_COMPANIES:
+            by.pop(next(iter(by)))
+        existing["by_company"] = by
+    return changed
+
+
 @router.post("/analyze", response_model=AnalyzeOut)
 @limiter.limit("20/minute")
 @ai_global_limit
@@ -73,10 +121,9 @@ async def analyze_jd(
         else None
     )
 
-    # Reuse a previously cached Agent 1 parse when no company name is given —
-    # the JD text hasn't changed, so re-parsing it produces the same logical
-    # output but with random LLM variation.  Company-name analyses are always
-    # re-run because company intel can be time-sensitive.
+    # Reuse a previously cached Agent 1 parse — the JD text hasn't changed, so
+    # re-parsing it produces the same logical output but with random LLM
+    # variation. A company's version is cached under its name (_jd_cache).
     #
     # The semantic-verdict cache is keyed by a fingerprint of the resume text
     # (it depends on both resume and JD): a repeat analyze of an unchanged
@@ -84,18 +131,14 @@ async def analyze_jd(
     # score doesn't jitter between clicks.
     cached_jd_analysis: JDAnalysis | None = None
     cached_semantic_verdicts: dict[str, str] | None = None
-    raw_cached = None
-    if not body.company_name:
-        parsed_cache = jd_row.parsed or {}
-        raw_cached = parsed_cache.get("agent1")
-        if raw_cached:
-            try:
-                cached_jd_analysis = JDAnalysis(**raw_cached)
-            except Exception:
-                cached_jd_analysis = None  # corrupt cache — fall back to re-parsing
-        sem_cache = parsed_cache.get("semantic")
-        if sem_cache and resume_fp and sem_cache.get("fingerprint") == resume_fp:
-            cached_semantic_verdicts = sem_cache.get("verdicts") or {}
+    raw_cached, sem_cache = _jd_cache(jd_row.parsed, body.company_name)
+    if raw_cached:
+        try:
+            cached_jd_analysis = JDAnalysis(**raw_cached)
+        except Exception:
+            cached_jd_analysis = None  # corrupt cache — fall back to re-parsing
+    if sem_cache and resume_fp and sem_cache.get("fingerprint") == resume_fp:
+        cached_semantic_verdicts = sem_cache.get("verdicts") or {}
 
     # Charged only when a model actually runs. A repeat analysis of the same
     # JD and résumé comes from the caches above (the JD pages re-run it on
@@ -138,36 +181,33 @@ async def analyze_jd(
             await db.rollback()
             logger.warning("analyze ran a model on a cached path with no credits left (user %s)", uid)
 
-    # Persist Agent 1 + semantic verdicts so future no-company analyses are
-    # deterministic (same JD text → same skill list, same resume → same score).
-    if not body.company_name:
-        # Merged into the cache as it is now, under the JD's row lock — not
-        # written back from the copy read before the model ran. Two analyses
-        # (two tabs) or an analysis and a tailor finishing together each
-        # wrote their stale copy whole, so the later one replaced the cached
-        # Agent 1 parse the first had stored: the parse the displayed score
-        # was computed from, which is never to be overwritten.
-        jd_row = (
-            await db.execute(
-                select(JobDescription).where(JobDescription.id == jd_row.id).with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        ).scalar_one()
-        existing = dict(jd_row.parsed) if jd_row.parsed else {}
-        changed = False
-        if not existing.get("agent1"):
-            existing["agent1"] = analysis.jd_analysis.model_dump()
-            changed = True
-        if resume_fp and cached_semantic_verdicts is None:
-            existing["semantic"] = {
-                "fingerprint": resume_fp,
-                "verdicts": analysis.semantic_verdicts,
-            }
-            changed = True
-        if changed:
-            jd_row.parsed = existing
-            attributes.flag_modified(jd_row, "parsed")
-        await db.commit()  # writes it, or just lets the lock go
+    # Persist Agent 1 + semantic verdicts so future analyses (per company,
+    # see _jd_cache) are deterministic (same JD text → same skill list, same resume → same score).
+    # Merged into the cache as it is now, under the JD's row lock — not
+    # written back from the copy read before the model ran. Two analyses
+    # (two tabs) or an analysis and a tailor finishing together each
+    # wrote their stale copy whole, so the later one replaced the cached
+    # Agent 1 parse the first had stored: the parse the displayed score
+    # was computed from, which is never to be overwritten.
+    jd_row = (
+        await db.execute(
+            select(JobDescription).where(JobDescription.id == jd_row.id).with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    existing = dict(jd_row.parsed) if jd_row.parsed else {}
+    changed = _store_jd_cache(
+        existing, body.company_name,
+        agent1=analysis.jd_analysis.model_dump(),
+        semantic=(
+            {"fingerprint": resume_fp, "verdicts": analysis.semantic_verdicts}
+            if resume_fp and cached_semantic_verdicts is None else None
+        ),
+    )
+    if changed:
+        jd_row.parsed = existing
+        attributes.flag_modified(jd_row, "parsed")
+    await db.commit()  # writes it, or just lets the lock go
 
     return AnalyzeOut(
         ats_score=analysis.ats_score,
@@ -261,7 +301,7 @@ async def _run_tailoring_background(
         # score (the client's refresh swallows the error). Never overwrite an
         # existing cache: it is what the user's displayed score was computed
         # from, and replacing it would make the number jump for no reason.
-        if result.jd_analysis is not None and not company_name:
+        if result.jd_analysis is not None:
             # Locked: an analysis finishing at the same moment checks and
             # writes the same cache (see analyze_jd above).
             jd_row = (
@@ -269,11 +309,11 @@ async def _run_tailoring_background(
                     select(JobDescription).where(JobDescription.id == row.jd_id).with_for_update()
                 )
             ).scalar_one_or_none()
-            if jd_row is not None and not (jd_row.parsed or {}).get("agent1"):
+            if jd_row is not None:
                 parsed = dict(jd_row.parsed) if jd_row.parsed else {}
-                parsed["agent1"] = result.jd_analysis.model_dump()
-                jd_row.parsed = parsed
-                attributes.flag_modified(jd_row, "parsed")
+                if _store_jd_cache(parsed, company_name, agent1=result.jd_analysis.model_dump()):
+                    jd_row.parsed = parsed
+                    attributes.flag_modified(jd_row, "parsed")
 
         session_db.add_all(
             [
@@ -292,6 +332,12 @@ async def _run_tailoring_background(
             ]
         )
         await session_db.commit()
+
+
+# How long a pending tailor counts as still running: well past the longest
+# run (a long résumé with a company's first research, ~110s), under the
+# time a lost run would hold the button.
+_RUNNING_WINDOW = timedelta(minutes=6)
 
 
 @router.post("/tailor", response_model=TailorStartOut, status_code=202)
@@ -325,6 +371,25 @@ async def tailor_resume(
         priority_skills=body.priority_skills,
         company_name=body.company_name,
     )
+    # The same run still going (the page stopped waiting, or a second tab):
+    # pick it up rather than start and charge another. A row older than the
+    # window is a run the server lost (a restart mid-job), not one to wait on.
+    running = (
+        await db.execute(
+            select(TailoringSession)
+            .where(
+                TailoringSession.user_id == uid,
+                TailoringSession.input_fingerprint == fingerprint,
+                TailoringSession.status == "pending",
+                TailoringSession.created_at > datetime.now(timezone.utc) - _RUNNING_WINDOW,
+            )
+            .order_by(TailoringSession.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if running is not None:
+        return TailorStartOut(session_id=running.id, status="pending")
+
     if not body.fresh:
         previous = (
             await db.execute(
@@ -356,20 +421,18 @@ async def tailor_resume(
     # call and could land ~10 points from what the analyzer just showed.
     cached_for_tailor: JDAnalysis | None = None
     semantic_for_tailor: dict[str, str] | None = None
-    if not body.company_name:
-        raw_cached = (jd_row.parsed or {}).get("agent1")
-        if raw_cached:
-            try:
-                cached_for_tailor = JDAnalysis(**raw_cached)
-            except Exception:
-                cached_for_tailor = None
-        sem_cache = (jd_row.parsed or {}).get("semantic")
-        if isinstance(resume_row.content, dict) and sem_cache:
-            resume_fp = hashlib.sha1(
-                build_resume_text(resume_row.content)[0].encode("utf-8")
-            ).hexdigest()
-            if sem_cache.get("fingerprint") == resume_fp:
-                semantic_for_tailor = sem_cache.get("verdicts") or {}
+    raw_cached, sem_cache = _jd_cache(jd_row.parsed, body.company_name)
+    if raw_cached:
+        try:
+            cached_for_tailor = JDAnalysis(**raw_cached)
+        except Exception:
+            cached_for_tailor = None
+    if isinstance(resume_row.content, dict) and sem_cache:
+        resume_fp = hashlib.sha1(
+            build_resume_text(resume_row.content)[0].encode("utf-8")
+        ).hexdigest()
+        if sem_cache.get("fingerprint") == resume_fp:
+            semantic_for_tailor = sem_cache.get("verdicts") or {}
 
     session = TailoringSession(
         user_id=uid,

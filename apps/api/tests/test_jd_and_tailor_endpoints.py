@@ -16,8 +16,9 @@ TEST_USER_ID = "00000000-0000-0000-0000-000000000001"
 
 
 def no_previous_run():
-    """The execute-result for POST /ai/tailor's reuse lookup: no completed
-    session with the same input fingerprint, so the run goes ahead."""
+    """The execute-result for one of POST /ai/tailor's two lookups (a run still
+    going, then a completed run with the same inputs): none, so a new
+    run goes ahead."""
     r = MagicMock()
     r.scalar_one_or_none.return_value = None
     return r
@@ -613,7 +614,7 @@ async def test_analyze_uses_saved_resume_content_by_default():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
 
     fake_analysis = JDMatchAnalysis(
         jd_analysis=JDAnalysis(
@@ -663,7 +664,7 @@ async def test_analyze_uses_content_override_when_provided():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
 
     fake_analysis = JDMatchAnalysis(
         jd_analysis=JDAnalysis(
@@ -952,7 +953,7 @@ async def test_tailor_resume_returns_202_and_creates_pending_session():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
 
     from app.db.models import TailoringSession
 
@@ -1026,7 +1027,7 @@ async def test_tailor_resume_background_task_persists_result_and_forwards_priori
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
 
     created_session = TailoringSession(
         user_id=resume.user_id, resume_id=resume.id, jd_id=jd.id, humanize_level=50, status="pending"
@@ -1106,7 +1107,7 @@ async def test_tailor_resume_background_task_marks_session_failed_on_pipeline_er
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
 
     created_session = TailoringSession(
         user_id=resume.user_id, resume_id=resume.id, jd_id=jd.id, humanize_level=50, status="pending"

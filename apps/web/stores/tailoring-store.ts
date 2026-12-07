@@ -1219,7 +1219,10 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     // for why this exists. The "Tailor Resume" button is disabled while
     // isLoading is true, so this can't overlap with a second call.
     const POLL_INTERVAL_MS = 3000;
-    const MAX_ATTEMPTS = 40; // ~2 minutes ceiling
+    // A tailor takes up to ~90s, a long résumé with a company's first research
+    // a little more; the page waits 4 minutes before it stops. Pressing Tailor
+    // again picks the same run back up on the server, at no extra credits.
+    const MAX_ATTEMPTS = 80;
     const MAX_CONSECUTIVE_FAILURES = 3; // tolerate transient blips (dropped connection, proxy 502)
 
     let consecutiveFailures = 0;
@@ -1364,7 +1367,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
 
     if (get().isLoading) {
       set({
-        error: "Tailoring is taking longer than expected. Please try again in a moment.",
+        error: "Tailoring is still running. Try again in a moment to open the result - no extra credits are used.",
         isLoading: false,
       });
     }

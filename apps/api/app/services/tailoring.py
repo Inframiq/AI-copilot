@@ -203,6 +203,125 @@ def _quote_in(quote: str, text: str) -> bool:
     return 1 <= len(q.split()) <= MAX_PLACEMENT_QUOTE_WORDS and q in norm(text)
 
 
+# A long résumé is planned and written in parts that run side by side. The
+# planner's time grows with its output (~3s a point on gpt-6.2-sol): one call
+# for 23 points took 67s of a 132s tailor, past the 80-90s a tailor may take
+# (the user's limit, 2026-12-08). Parts are whole jobs (a job with its
+# projects) where they fit, so a part mostly sees a job's points together.
+_SPLIT_ABOVE_POINTS = 10
+_POINTS_PER_PART = 8
+
+
+def _plan_parts(indexed_resume: dict) -> list[set[str]]:
+    """Bullet ids per part, in résumé order; one part for a short résumé.
+    A job (with its projects) stays in one part unless it alone is over the
+    part size; then it is halved, so no part holds up the rest."""
+    groups: list[list[str]] = []
+    for stem, holder in _bullet_lists(indexed_resume):
+        ids = [b["bullet_id"] for b in holder.get("bullets") or [] if isinstance(b, dict)]
+        if "_p" in stem and groups and groups[-1] and groups[-1][0].startswith(stem.split("_p")[0] + "_"):
+            groups[-1].extend(ids)
+        else:
+            groups.append(ids)
+    groups = [g for g in groups if g]
+    total = sum(len(g) for g in groups)
+    if total <= _SPLIT_ABOVE_POINTS:
+        return [{i for g in groups for i in g}]
+    # Each part resends the JD and the résumé's outline, so parts are filled
+    # up to the size rather than spread thin.
+    target = _POINTS_PER_PART
+    pieces: list[list[str]] = []
+    for g in groups:
+        if len(g) > target:
+            n = -(-len(g) // target)
+            size = -(-len(g) // n)
+            pieces.extend(g[k:k + size] for k in range(0, len(g), size))
+        else:
+            pieces.append(g)
+    parts: list[list[str]] = []
+    for piece in pieces:
+        if parts and len(parts[-1]) + len(piece) <= target:
+            parts[-1].extend(piece)
+        else:
+            parts.append(list(piece))
+    return [set(p) for p in parts]
+
+
+def _resume_part(indexed_resume: dict, ids: set[str]) -> dict:
+    """The résumé with only the points in *ids*: other jobs keep their header
+    (company, title, dates) as context, without points to plan."""
+    part = deepcopy(indexed_resume)
+    for _stem, holder in _bullet_lists(part):
+        holder["bullets"] = [
+            b for b in holder.get("bullets") or [] if isinstance(b, dict) and b.get("bullet_id") in ids
+        ]
+    return part
+
+
+async def _plan_in_parts(
+    jd_analysis: "JDAnalysis",
+    indexed_resume: dict,
+    provider: "AIProvider",
+    **kwargs,
+) -> "MappingPlan":
+    """Agent 2 over each part at once, merged into one plan in résumé order.
+    A phrase two parts both place is settled by one_home_per_keyword."""
+    parts = _plan_parts(indexed_resume)
+    if len(parts) == 1:
+        return await _agent2_semantic_map(jd_analysis, indexed_resume, provider, **kwargs)
+    covered = _terms_in_bullets(jd_analysis, indexed_resume)
+    plans = await asyncio.gather(*(
+        _agent2_semantic_map(jd_analysis, _resume_part(indexed_resume, ids), provider,
+                             covered_terms=covered, **kwargs)
+        for ids in parts
+    ))
+    merged: list[BulletMapping] = []
+    placements: list[ListedSkillPlacement] = []
+    skills: list[str] = []
+    order = {bid: k for k, bid in enumerate(
+        b["bullet_id"] for _s, h in _bullet_lists(indexed_resume) for b in h.get("bullets") or []
+        if isinstance(b, dict)
+    )}
+    for ids, plan in zip(parts, plans):
+        merged.extend(m for m in plan.mapping_plan if m.original_bullet_id in ids)
+        placements.extend(plan.listed_skill_placements)
+        for skill in plan.plausible_skills_to_add:
+            if skill.strip().lower() not in {x.strip().lower() for x in skills}:
+                skills.append(skill)
+    merged.sort(key=lambda m: order.get(m.original_bullet_id, len(order)))
+    return MappingPlan(listed_skill_placements=placements, mapping_plan=merged,
+                       plausible_skills_to_add=skills)
+
+
+async def _write_in_parts(
+    plan: "MappingPlan",
+    indexed_resume: dict,
+    original_skills: list[str],
+    humanize_level: int,
+    provider: "AIProvider",
+    seniority_indicators: list[str] | None = None,
+) -> "WriterOutput":
+    """Agent 3 over the same parts at once; skills are never its to change."""
+    parts = _plan_parts(indexed_resume)
+    if len(parts) == 1:
+        return await _agent3_write(plan, original_skills, humanize_level, provider,
+                                   seniority_indicators=seniority_indicators)
+    outs = await asyncio.gather(*(
+        _agent3_write(
+            MappingPlan(
+                mapping_plan=[m for m in plan.mapping_plan if m.original_bullet_id in ids],
+                plausible_skills_to_add=plan.plausible_skills_to_add,
+            ),
+            original_skills, humanize_level, provider, seniority_indicators=seniority_indicators,
+        )
+        for ids in parts
+    ))
+    return WriterOutput(
+        rewritten_bullets=[b for out in outs for b in out.rewritten_bullets],
+        updated_skills=list(original_skills),
+    )
+
+
 def _terms_in_bullets(jd_analysis: "JDAnalysis", indexed_resume: dict) -> list[str]:
     """The JD's scored terms some bullet of the résumé already shows, by the
     score's own matcher: covered in context, never to be planned into
@@ -1495,7 +1614,10 @@ async def _agent2_semantic_map(
     missing_terms: list[str] | None = None,
     humanize_level: int = 50,
     skills_only_terms: list[str] | None = None,
+    covered_terms: list[str] | None = None,
 ) -> MappingPlan:
+    if covered_terms is None:
+        covered_terms = _terms_in_bullets(jd_analysis, indexed_resume)
     payload = {
         "jd_analysis": jd_analysis.model_dump(),
         "original_resume": for_model(indexed_resume),
@@ -1509,7 +1631,8 @@ async def _agent2_semantic_map(
         "jd_terms_only_in_skills": list(skills_only_terms or [])[:15],
         # Shown by a bullet already: covered, so never planned into another
         # (rule 3, ALREADY COVERED; one_home_per_keyword holds it in code).
-        "jd_terms_already_in_bullets": _terms_in_bullets(jd_analysis, indexed_resume)[:30],
+        # Of the whole résumé, also when planning a part of it.
+        "jd_terms_already_in_bullets": covered_terms[:30],
         "keyword_intensity": _keyword_intensity(humanize_level),
     }
     # "premium" (not "pro") deliberately — this is the one call in the
@@ -2527,9 +2650,9 @@ async def analyze_jd_match(
     from here into the resume-rewriting agents.
 
     cached_jd_analysis — pass a previously stored JDAnalysis (no-company-name
-    variant) to skip Agent 1 entirely.  The caller is responsible for only
-    passing this when company_name is absent, since company intel changes the
-    Agent 1 output.
+    variant, or the one parsed for this company_name) to skip Agent 1
+    entirely. The caller passes the variant that matches company_name, since
+    company intel changes the Agent 1 output (routers/ai.py _jd_cache).
 
     cached_semantic_verdicts — {phrase_lowercased: verdict} from a previous
     analyze of the *same resume text*; when given, the semantic model call is
@@ -2537,8 +2660,17 @@ async def analyze_jd_match(
     repeat clicks).  Only safe when the resume content is unchanged.
     """
     if cached_jd_analysis:
-        # Use the pre-computed JD analysis — deterministic, no LLM call.
+        # Use the pre-computed JD analysis — deterministic, no LLM call. A
+        # company's version was parsed with its research, which is stored:
+        # read it back for the company keywords, never researched again here.
         company_intel = None
+        if company_name and company_name.strip():
+            try:
+                company_intel = await asyncio.wait_for(
+                    _read_intel_cache(company_key(company_name)), _INTEL_CACHE_TIMEOUT_S,
+                )
+            except Exception:
+                logger.warning("company intel store read failed", exc_info=True)
         jd_analysis = cached_jd_analysis
     elif company_name and company_name.strip():
         company_intel = await get_company_intel(company_name.strip(), provider)
@@ -2700,7 +2832,7 @@ async def run_tailoring_pipeline(
     original_skills = resume_content.get("skills", [])
 
     async def _map_and_write() -> "tuple[MappingPlan, WriterOutput]":
-        plan = await _agent2_semantic_map(
+        plan = await _plan_in_parts(
             analysis.jd_analysis, indexed_resume, provider, priority_skills=priority_skills,
             missing_terms=analysis.missing_skills, humanize_level=humanize_level,
             skills_only_terms=listed_only,
@@ -2708,8 +2840,8 @@ async def run_tailoring_pipeline(
         plan = apply_listed_skill_placements(plan, listed_only[:15])
         plan = one_home_per_keyword(plan)
         # ── Agent 3 — precision bullet rewrite ──────────────────────────────
-        raw = await _agent3_write(
-            plan, original_skills, humanize_level, provider,
+        raw = await _write_in_parts(
+            plan, indexed_resume, original_skills, humanize_level, provider,
             seniority_indicators=analysis.jd_analysis.seniority_indicators,
         )
         return plan, raw
@@ -2773,6 +2905,10 @@ async def run_tailoring_pipeline(
     # state, or "Tailor Resume" appears to do nothing to the ATS score.
     # cached_jd_analysis reuses Agent 1 (same JD) so this is one fast
     # semantic call, not a full re-parse.
+    # The number questions read only the final points, so they are asked now,
+    # beside the re-score and the gap filler (~6s off a long résumé's run);
+    # the AI-written points get theirs once they exist, below.
+    quantify_task = asyncio.create_task(_agent_quantify_questions(tailored_content, provider))
     post = await analyze_jd_match(
         tailored_content, jd_text, provider, company_name,
         cached_jd_analysis=analysis.jd_analysis,
@@ -2927,10 +3063,10 @@ async def run_tailoring_pipeline(
 
     # One question per bullet that still has no number, for the candidate to
     # answer in the review. Asked of the FINAL text, in its own small call.
-    quantify_prompts = await _agent_quantify_questions(
-        tailored_content, provider,
-        extra=[(f"fix:{f.id}", f.text) for f in fixes if f.type == "bullet"],
-    )
+    new_points = [(f"fix:{f.id}", f.text) for f in fixes if f.type == "bullet"]
+    quantify_prompts = await quantify_task
+    if new_points:
+        quantify_prompts.update(await _agent_quantify_questions({}, provider, extra=new_points))
 
     bullet_importance: dict[str, str] = {}
     bullet_rationale: dict[str, dict] = {}

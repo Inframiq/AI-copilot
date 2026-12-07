@@ -82,7 +82,7 @@ async def test_tailor_402_when_out_of_credits(ledger):
     resume, jd = make_resume(), make_jd()
     rr = MagicMock(); rr.scalar_one_or_none.return_value = resume
     jr = MagicMock(); jr.scalar_one_or_none.return_value = jd
-    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run()])
+    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run(), no_previous_run()])
 
     app.dependency_overrides[get_db] = override
     try:
@@ -103,7 +103,7 @@ async def test_tailor_deducts_credits_and_proceeds_when_balance_ok(ledger):
     resume, jd = make_resume(), make_jd()
     rr = MagicMock(); rr.scalar_one_or_none.return_value = resume
     jr = MagicMock(); jr.scalar_one_or_none.return_value = jd
-    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run()])
+    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run(), no_previous_run()])
     db.add = MagicMock(side_effect=lambda o: setattr(o, "id", uuid.uuid4())
                        if isinstance(o, TailoringSession) and o.id is None else None)
 
@@ -130,7 +130,7 @@ async def test_tailor_charges_a_new_user_from_the_free_grant(ledger):
     resume, jd = make_resume(), make_jd()
     rr = MagicMock(); rr.scalar_one_or_none.return_value = resume
     jr = MagicMock(); jr.scalar_one_or_none.return_value = jd
-    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run()])
+    db.execute = AsyncMock(side_effect=[rr, jr, no_previous_run(), no_previous_run()])
     db.add = MagicMock(side_effect=lambda o: setattr(o, "id", uuid.uuid4())
                        if isinstance(o, TailoringSession) and o.id is None else None)
 

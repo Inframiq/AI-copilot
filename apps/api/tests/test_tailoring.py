@@ -2775,3 +2775,63 @@ def test_new_points_follow_their_role_and_are_capped():
     prompt = tailoring._GAP_FILLER_SYSTEM.replace("{max_points}", str(tailoring.MAX_NEW_POINTS))
     assert "at most 4 bullets" in prompt
     assert "experience_index to that role's" in prompt
+
+
+_LONG = {
+    "experience": [
+        {"company": "A", "title": "Eng", "bullets": [f"Built A thing {i}" for i in range(7)]},
+        {"company": "B", "title": "Eng", "bullets": [f"Built B thing {i}" for i in range(5)],
+         "projects": [{"name": "P", "bullets": ["Built P thing"]}]},
+        {"company": "C", "title": "Eng", "bullets": [f"Built C thing {i}" for i in range(4)]},
+    ],
+    "projects": [{"name": "Side", "bullets": ["Wrote a library", "Published benchmarks"]}],
+    "skills": ["Python"],
+}
+
+
+def test_a_long_resume_is_planned_in_parts_of_whole_jobs():
+    """The user's limit (2026-12-08): a tailor takes 80-90s at most. One
+    planner call for 23 points took 67s; parts of whole jobs run at once."""
+    from app.services.tailoring import _POINTS_PER_PART, _bullet_lists, _index_bullets, _plan_parts, _resume_part
+
+    indexed, _ = _index_bullets(_LONG)
+    parts = _plan_parts(indexed)
+    all_ids = [b["bullet_id"] for _s, h in _bullet_lists(indexed) for b in h["bullets"]]
+    assert len(parts) > 1
+    assert sorted(i for p in parts for i in p) == sorted(all_ids)   # every point, once
+    assert max(len(p) for p in parts) <= _POINTS_PER_PART             # no part holds up the rest
+    exp1 = {i for i in all_ids if i.startswith("exp1_")}
+    assert any(exp1 <= p for p in parts)                              # a job keeps its projects
+    part = _resume_part(indexed, parts[0])
+    kept = {b["bullet_id"] for _s, h in _bullet_lists(part) for b in h["bullets"]}
+    assert kept == parts[0]
+    assert len(part["experience"]) == 3  # other jobs stay as context, without points
+    short, _ = _index_bullets({"experience": [{"bullets": ["a", "b"]}]})
+    assert len(_plan_parts(short)) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_parts_plans_merge_into_one_in_resume_order():
+    from app.services import tailoring as t
+
+    indexed, _ = t._index_bullets(_LONG)
+    seen_parts: list[list[str]] = []
+
+    async def fake_map(jd, resume, provider, covered_terms=None, **kw):
+        ids = [b["bullet_id"] for _s, h in t._bullet_lists(resume) for b in h["bullets"]]
+        seen_parts.append(ids)
+        assert covered_terms is not None  # the whole résumé's, not the part's
+        return t.MappingPlan(
+            mapping_plan=[t.BulletMapping(original_bullet_id=i, original_text="", transformation="SKIP",
+                                          target_jd_keywords_to_inject=[], preserved_metrics=[],
+                                          strategic_instruction="") for i in ids + ["exp9_b9"]],
+            plausible_skills_to_add=["Docker", "docker", "Kafka"],
+        )
+
+    with patch.object(t, "_agent2_semantic_map", new=fake_map), \
+         patch.object(t, "_terms_in_bullets", new=lambda jd, r: []):
+        plan = await t._plan_in_parts(MagicMock(), indexed, MagicMock())
+    all_ids = [b["bullet_id"] for _s, h in t._bullet_lists(indexed) for b in h["bullets"]]
+    assert len(seen_parts) > 1
+    assert [m.original_bullet_id for m in plan.mapping_plan] == all_ids  # stray ids dropped
+    assert plan.plausible_skills_to_add == ["Docker", "Kafka"]
