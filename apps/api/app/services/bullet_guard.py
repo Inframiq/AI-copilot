@@ -57,6 +57,13 @@ _TAIL_RE = re.compile(
 )
 
 
+_THIRD_PERSON_RE = re.compile(
+    r"\b(?:the candidate(?:'s)?|candidate's"
+    r"|(?:they|he|she) (?:built|created|wrote|designed|developed|led|ran|made|set up|owned|delivered))\b",
+    re.I,
+)
+
+
 def invented_tail(original: str, rewritten: str) -> str | None:
     """The closing purpose clause *rewritten* adds that *original* never
     stated, or None. Not reported when the original has a tail of its own
@@ -101,8 +108,11 @@ def rewrite_violations(
         if m.lower() not in rewritten.lower() and not (_numbers(m) <= _numbers(rewritten)):
             reasons.append(f"drops a number from your original: {m}")
 
-    # 3. Length — the hard ceiling, not the preferred range.
-    max_words = HARD_LIMITS["bullet_words"]["max"]
+    # 3. Length - the ceiling plus its tolerance, not the preferred range:
+    #    a point a few words over the limit that needs them to make sense is
+    #    fine (the user's call, 2026-12-07).
+    bw = HARD_LIMITS["bullet_words"]
+    max_words = bw["max"] + bw.get("tolerance", 0)
     words = _word_count(rewritten)
     if words > max_words:
         reasons.append(f"runs to {words} words, over the {max_words}-word limit")
@@ -119,6 +129,13 @@ def rewrite_violations(
     tail = invented_tail(original, rewritten)
     if tail:
         reasons.append(f"adds an ending your original doesn't say: \"{tail}\"")
+
+    # 6. A résumé point speaks in the implied first person. The writer
+    #    sometimes leaks its brief's wording ("models the candidate built",
+    #    "models they built"), which reads as written about the person.
+    third = _THIRD_PERSON_RE.search(rewritten)
+    if third and not _THIRD_PERSON_RE.search(original):
+        reasons.append(f'refers to you in the third person: "{third.group(0)}"')
 
     return reasons
 

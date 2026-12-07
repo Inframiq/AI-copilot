@@ -54,7 +54,8 @@ class ValidationResult:
 
 def _check_bullet_length(section: str, label: str, bullet: str, violations: list[Violation]) -> None:
     words = _word_count(bullet)
-    max_words = HARD_LIMITS["bullet_words"]["max"]
+    bw = HARD_LIMITS["bullet_words"]
+    max_words = bw["max"] + bw.get("tolerance", 0)
     if words > max_words:
         violations.append(Violation(section, f"{label} bullet is {words} words: \"{bullet[:60]}...\"", max_words))
     for phrase in BANNED_GENERIC_PHRASES:

@@ -74,7 +74,10 @@ HARD_LIMITS = {
     "interests": {"min": 1, "max": 6},
     "coursework": {"min": 1, "max": 8},
     # Bullet prose style, applies to every bullet regardless of section.
-    "bullet_words": {"prefer_min": 15, "prefer_max": 28, "max": 35},
+    # tolerance: a point may run this many words past max when the extra
+    # words carry real context (the user's call, 2026-12-07: meaning over
+    # word limits). Checks flag a point only past max + tolerance.
+    "bullet_words": {"prefer_min": 15, "prefer_max": 28, "max": 35, "tolerance": 5},
 }
 
 PAGE_LIMITS: dict[CandidateType, dict[str, int]] = {

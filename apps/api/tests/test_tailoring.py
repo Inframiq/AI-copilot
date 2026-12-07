@@ -457,7 +457,10 @@ def test_agent3_system_prompt_enforces_length_and_bans_generic_phrases():
     assert str(bw["prefer_min"]) in prompt
     assert str(bw["prefer_max"]) in prompt
     assert str(bw["max"]) in prompt
-    assert "hard maximum" in prompt.lower()
+    # The ceiling is max plus its tolerance: meaning before the count
+    # (the user's brief, 2026-12-07), and still a ceiling.
+    assert str(bw["max"] + bw["tolerance"]) in prompt
+    assert "ceiling" in prompt.lower()
     for phrase in BANNED_GENERIC_PHRASES:
         assert phrase in prompt
     assert "NEVER FABRICATE" in prompt
@@ -2742,3 +2745,33 @@ def test_only_terms_that_were_sent_are_touched():
     ), ["Tableau"])
     # Kubernetes was never sent; Tableau, placed nowhere, is removed.
     assert plan.mapping_plan[0].target_jd_keywords_to_inject == []
+
+
+
+def test_one_home_per_keyword_keeps_shown_terms_and_one_new_home():
+    """The user's brief (2026-12-07): a JD phrase a bullet already shows is
+    covered - never written into another bullet - and a missing phrase gets
+    one natural home, not several."""
+    from app.services.tailoring import BulletMapping, MappingPlan, one_home_per_keyword
+
+    def m(bid, text, kws):
+        return BulletMapping(original_bullet_id=bid, original_text=text, transformation="INJECT",
+                             target_jd_keywords_to_inject=kws, preserved_metrics=[], strategic_instruction="")
+
+    plan = MappingPlan(mapping_plan=[
+        m("exp0_b0", "Built REST APIs in Python for the mobile app", ["REST APIs", "CI/CD pipelines"]),
+        m("exp0_b1", "Set up automated deployments for every service", ["CI/CD pipelines", "REST APIs"]),
+        m("exp1_b0", "Wrote reports for the ops team", ["CI/CD pipelines", "stakeholder reporting"]),
+    ], plausible_skills_to_add=[])
+    out = {e.original_bullet_id: e.target_jd_keywords_to_inject for e in one_home_per_keyword(plan).mapping_plan}
+    assert out["exp0_b0"] == ["REST APIs", "CI/CD pipelines"]  # its own term kept; first home for the new one
+    assert out["exp0_b1"] == []                                 # REST APIs is shown elsewhere; CI/CD already homed
+    assert out["exp1_b0"] == ["stakeholder reporting"]
+
+
+def test_new_points_follow_their_role_and_are_capped():
+    from app.services import tailoring
+    assert tailoring.MAX_NEW_POINTS == 4
+    prompt = tailoring._GAP_FILLER_SYSTEM.replace("{max_points}", str(tailoring.MAX_NEW_POINTS))
+    assert "at most 4 bullets" in prompt
+    assert "experience_index to that role's" in prompt

@@ -203,6 +203,61 @@ def _quote_in(quote: str, text: str) -> bool:
     return 1 <= len(q.split()) <= MAX_PLACEMENT_QUOTE_WORDS and q in norm(text)
 
 
+def _terms_in_bullets(jd_analysis: "JDAnalysis", indexed_resume: dict) -> list[str]:
+    """The JD's scored terms some bullet of the résumé already shows, by the
+    score's own matcher: covered in context, never to be planned into
+    another bullet (Agent 2 rule 3, ALREADY COVERED)."""
+    from app.services.ats import _exact_pattern, _scored_terms
+
+    bullets = [
+        str(b.get("text", "")) if isinstance(b, dict) else str(b)
+        for _stem, holder in _bullet_lists(indexed_resume)
+        for b in holder.get("bullets") or []
+    ]
+    return [t for t in _scored_terms(jd_analysis) if any(_exact_pattern(t).search(x) for x in bullets)]
+
+
+def one_home_per_keyword(plan: MappingPlan) -> MappingPlan:
+    """Each JD phrase goes where the résumé's own work already is, once.
+
+    The user's brief (2026-12-07): a keyword the résumé already shows in a
+    bullet is covered, so writing it into another bullet is repetition, not
+    coverage; and a phrase the résumé lacks needs one natural home, not
+    several. The planner was told "at most 2 bullets" and spread phrases on
+    purpose, so this holds it in code:
+
+    - a keyword a bullet already contains stays in that bullet's plan (the
+      writer is told to keep it word for word);
+    - a keyword another bullet already contains is taken out of this one;
+    - a new keyword stays only in the first bullet planned to carry it.
+
+    Matching is the score's own (ats._exact_pattern), so "own" a phrase
+    means the same thing here as on the review screen."""
+    from app.services.ats import _exact_pattern
+
+    originals = [(m.original_bullet_id, m.original_text or "") for m in plan.mapping_plan]
+    homed: set[str] = set()
+    for entry in plan.mapping_plan:
+        kept: list[str] = []
+        for kw in entry.target_jd_keywords_to_inject:
+            key = kw.strip().lower()
+            if not key:
+                continue
+            pattern = _exact_pattern(kw.strip())
+            if pattern.search(entry.original_text or ""):
+                kept.append(kw)
+                continue
+            if any(pattern.search(text) for bid, text in originals if bid != entry.original_bullet_id):
+                continue
+            if key in homed:
+                continue
+            homed.add(key)
+            kept.append(kw)
+        if len(kept) != len(entry.target_jd_keywords_to_inject):
+            entry.target_jd_keywords_to_inject = kept
+    return plan
+
+
 def apply_listed_skill_placements(plan: MappingPlan, terms: list[str]) -> MappingPlan:
     """Enforce Agent 2's placements of the JD terms the résumé lists only
     under Skills (rule 3, LISTED BUT NOT SHOWN).
@@ -1082,6 +1137,8 @@ async def _verify_semantic_presence(
 # ── Gap Filler: propose bullets + a headline for post-tailor gaps ─────────────
 
 _MAX_TOKENS_GAP_FILL = 4000
+# New points written from nothing, per run ("Written by AI" in the review).
+MAX_NEW_POINTS = 4
 
 
 class GapFillBullet(BaseModel):
@@ -1111,11 +1168,24 @@ bullet that would close it.
 loosely. If any existing bullet already touches the gap, skip it entirely \
 (omit it from the output) — the résumé's own bullets already speak to it and a \
 second, reworded bullet would just duplicate them.
-2. For a genuine gap, write ONE plausible new bullet for the role. It is \
-speculative: the user keeps it only if it is actually true of them. Always set \
-grounded=false and experience_index=null. Write it as one plain, concrete \
-sentence under 20 words: past-tense action verb + what was done + with what. \
-No buzzwords, no stacked JD phrases, no purpose clause such as ", ensuring…".
+2. Write a new bullet only when the résumé gives it real context: a role \
+in resume.experience whose own bullets, tools or duties make it plausible \
+this candidate did this work there. Set experience_index to that role's \
+position in resume.experience (0 is the first). If no role gives that \
+context, write nothing for the gap: a point with nothing behind it is not \
+worth the candidate's time. Never write one just to fit a keyword in; a gap \
+that is only a tool or skill name belongs in Skills unless a role's work \
+clearly used it. Write at most {max_points} bullets in all, for the gaps \
+that matter most (importance high first).
+   Each is new content the user keeps only if it is true of them: always \
+set grounded=false. Write it as one complete, grammatical sentence of \
+12-25 words in the style of that role's own bullets: past-tense action verb \
++ what was done + with what or for whom. Use the gap's phrase as the JD \
+words it, or with its first word as the past-tense verb that opens the \
+sentence ("own the platform roadmap" → "Owned the platform roadmap for..."), \
+never wrapped in filler such as "took on responsibility to". \
+No buzzwords, no stacked JD phrases, no purpose clause such as ", \
+ensuring…".
 3. Never invent numbers, employers, dates, or tools. A speculative bullet has \
 no metrics — it describes a capability, not a measured result.
 4. If a gap has kind "title", and only then, also return a `headline` \
@@ -1169,7 +1239,7 @@ async def _agent_gap_filler(
     })
     try:
         return await provider.complete_structured(
-            _GAP_FILLER_SYSTEM, payload, GapFillerOutput,
+            _GAP_FILLER_SYSTEM.replace("{max_points}", str(MAX_NEW_POINTS)), payload, GapFillerOutput,
             model_tier="premium", max_output_tokens=_MAX_TOKENS_GAP_FILL,
             call_name="agent_gap_filler",
         )
@@ -1297,13 +1367,21 @@ candidate keeps it only if it is true.
    Never re-label the work as a different domain ("order fulfilment" is not \
 "payment processing"), and never plan a certification or employer the \
 résumé does not show.
-3. COVER THE GAPS: jd_terms_missing_from_resume lists JD phrases the résumé \
-does not contain yet — each one that rule 2 allows is worth ATS points. Make \
-sure every rule-2-supportable missing phrase is assigned to the bullet that \
-best evidences it, spreading them across bullets rather than piling them on \
-one. Use each phrase VERBATIM as the JD spells it — "roadmap \
-prioritisation", not "prioritised the roadmap". Keyword count per bullet \
-follows keyword_intensity. Keywords are short JD phrases of 1-5 words (a \
+3. COVER THE GAPS, IN CONTEXT: jd_terms_missing_from_resume lists JD \
+phrases the résumé does not contain yet. Read what each bullet's work \
+actually was before placing anything. Give a missing phrase to the ONE \
+bullet whose work is that phrase's work — where a hiring manager reading the \
+rewrite would take the phrase as the natural name for what was done. If no \
+bullet is that natural home, put the phrase in no bullet: a later step writes \
+a separate, clearly marked point for a real gap, so an unplaced phrase is not \
+lost, while a phrase forced into unrelated work spoils a good bullet. Use \
+each phrase VERBATIM as the JD spells it — "roadmap prioritisation", not \
+"prioritised the roadmap". Keyword count per bullet follows \
+keyword_intensity, as a ceiling, never a quota.
+   ALREADY COVERED: jd_terms_already_in_bullets lists JD phrases some bullet \
+already shows. A phrase a bullet already contains stays in that bullet's \
+target_jd_keywords_to_inject so the writer keeps it word for word; never \
+plan it into any other bullet — the résumé already shows it in context. Keywords are short JD phrases of 1-5 words (a \
 tool, method or ATS phrase) — never a whole responsibility sentence, which \
 belongs in jd_responsibility_addressed and is shown by the work, not quoted.
    LISTED BUT NOT SHOWN: jd_terms_only_in_skills lists JD terms the résumé \
@@ -1331,8 +1409,8 @@ phrase fits the bullet.
    - REFRAME: same facts, lead with the aspect the JD cares about.
    - REINFORCE: same content, sharper wording in the JD's vocabulary.
    - SKIP: only when the bullet has no honest connection to the JD at all.
-   Use each JD phrase in at most 2 bullets: one match is all the ATS needs, \
-and résumé checkers flag repeated wording.
+   Each JD phrase goes into one bullet at most: one match in the right \
+place is all the ATS needs, and repeated wording reads as stuffing.
 6. SPECIFICITY: never make a bullet more generic. The JD's phrase is added \
 to the bullet's own specifics, never swapped in for them.
 7. strategic_instruction: one or two plain sentences — which phrases go \
@@ -1400,11 +1478,13 @@ def _keyword_intensity(humanize_level: int) -> str:
         return ("natural: at most 1 JD phrase per bullet, only where it reads "
                 "as the obvious way to say it; leave already-strong bullets alone")
     if humanize_level > 70:
-        return ("maximum ATS: up to 3 JD phrases per bullet; land every "
-                "rule-2-supportable missing phrase; SKIP only bullets with no "
-                "honest link to the JD")
-    return ("balanced: up to 2 JD phrases per bullet; land every "
-            "rule-2-supportable missing phrase somewhere in the résumé")
+        return ("maximum ATS: up to 3 JD phrases per bullet; place every "
+                "missing phrase that has a natural home in some bullet's real "
+                "work, and still none in unrelated work; SKIP only bullets "
+                "with no honest link to the JD")
+    return ("balanced: up to 2 JD phrases per bullet, each only where it is "
+            "the natural name for that bullet's work; a phrase with no natural "
+            "home stays out of the bullets")
 
 
 async def _agent2_semantic_map(
@@ -1427,6 +1507,9 @@ async def _agent2_semantic_map(
         # wants each in a bullet too. The same list the ATS check warns on
         # (ats_check.skills_only_terms), so tailoring fixes what it flags.
         "jd_terms_only_in_skills": list(skills_only_terms or [])[:15],
+        # Shown by a bullet already: covered, so never planned into another
+        # (rule 3, ALREADY COVERED; one_home_per_keyword holds it in code).
+        "jd_terms_already_in_bullets": _terms_in_bullets(jd_analysis, indexed_resume)[:30],
         "keyword_intensity": _keyword_intensity(humanize_level),
     }
     # "premium" (not "pro") deliberately — this is the one call in the
@@ -1532,10 +1615,12 @@ past tense like the rest of the bullet — "own the platform roadmap" → \
 "Owned the platform roadmap", "automate data quality checks" → "Automated \
 data quality checks". Never leave a bullet in present tense ("Own…", \
 "Mentor…"). Keyword use is a byproduct of demonstrating \
-jd_responsibility_addressed, not the goal, so build the sentence around the \
-phrase: rework the verb and object until it fits naturally rather than \
-dropping it. Leave a phrase out only if no grammatical, truthful sentence \
-can hold it.
+jd_responsibility_addressed, not the goal: MEANING FIRST. A phrase that \
+sits naturally in what was done goes in; one that would bend the sentence, \
+read as a label, or claim work the bullet does not describe is left out — \
+the bullet stays clear and true, and a separate point covers a real gap. \
+Never bolt a phrase on with "using X as the Y", "as part of X" or "leveraging \
+X": it goes into the sentence's own grammar, or not at all.
    PLACING A PHRASE — give it a real grammatical role:
    - as the work itself: "Partnered with product on roadmap prioritisation \
 for quarterly engineering plans";
@@ -1575,15 +1660,19 @@ done, to what, and (if the original says) with what result.
 label or modifier ("platform development service scaffolding", "to \
 collaborate on modeling data") — if it does not read naturally, drop it.
    - No abstract noun stacks or buzzword chains; plain verbs and concrete nouns.
-5. STRUCTURE: open with a strong past-tense action verb (e.g., Built, Cut, \
-Migrated, Led, Redesigned), then what was done and how, then the result if \
-the original has one. Past tense throughout, current role included. Vary \
+5. STRUCTURE: every bullet is one complete, grammatical sentence a \
+professional résumé writer would sign: a strong past-tense action verb \
+(e.g., Built, Cut, Migrated, Led, Redesigned), then what was done and how, \
+then the result if the original has one. Past tense throughout, current role included. Vary \
 opening verbs across the set. Quantify when the facts support it, not on \
 every bullet — a concrete bullet with no number beats a forced metric.
 6. LENGTH FOLLOWS FACTS: target {bullet_words["prefer_min"]}-\
-{bullet_words["prefer_max"]} words; {bullet_words["max"]} is the hard maximum. \
-The range is a ceiling, never a quota: a short original stays short, and a \
-rewrite is longer only when it carries more real information.
+{bullet_words["prefer_max"]} words, up to {bullet_words["max"]}. Meaning \
+comes before the count: a bullet that needs a few more words of real context \
+(what was built, for whom, with what) to make sense may run to \
+{bullet_words["max"] + bullet_words.get("tolerance", 0)}. The range is a \
+ceiling, never a quota: a short original stays short, and a rewrite is \
+longer only when it carries more real information.
    - NO TRAILING RESTATEMENT: never end with a clause that adds no new fact — \
 ", ensuring…", ", supporting…", ", enabling…", ", aligned with business \
 goals", "to enhance…". If the original does not state a purpose or benefit, \
@@ -2617,6 +2706,7 @@ async def run_tailoring_pipeline(
             skills_only_terms=listed_only,
         )
         plan = apply_listed_skill_placements(plan, listed_only[:15])
+        plan = one_home_per_keyword(plan)
         # ── Agent 3 — precision bullet rewrite ──────────────────────────────
         raw = await _agent3_write(
             plan, original_skills, humanize_level, provider,
@@ -2774,14 +2864,31 @@ async def run_tailoring_pipeline(
         *(analysis.jd_analysis.exact_technical_tools or []),
         *(analysis.jd_analysis.methodologies_and_frameworks or []),
     ])
-    for b in gap_out.bullets:
+    # The most important gaps first, and only a few: a new point is for a
+    # real gap the résumé's own points can't hold, not one per missing
+    # keyword (the user's brief, 2026-12-07).
+    rank = {"high": 0, "medium": 1, "low": 2}
+    new_points = sorted(gap_out.bullets, key=lambda b: rank.get(_imp(b.gap), 1))
+    added_points = 0
+    for b in new_points:
+        if added_points >= MAX_NEW_POINTS:
+            break
         if bullet_already_present(all_bullets, b.bullet_text):
             continue
         assumed = invented_numbers(b.bullet_text, number_evidence)
         if assumed:
             logger.info("gap-fill bullet dropped, assumed numbers %s: %r", assumed, b.bullet_text)
             continue
-        exp_idx = 0 if n_roles > 0 else None
+        # Under the role whose work gives the point its context, as the
+        # writer chose; the most recent role when it named none (or one that
+        # doesn't exist). The review lets the user move it.
+        if n_roles == 0:
+            exp_idx = None
+        elif b.experience_index is not None and 0 <= b.experience_index < n_roles:
+            exp_idx = b.experience_index
+        else:
+            exp_idx = 0
+        added_points += 1
         fixes.append(AtsFix(
             id=fix_slug("bullet", b.gap), type="bullet", gap=b.gap,
             importance=_imp(b.gap), grounded=False, text=b.bullet_text,

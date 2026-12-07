@@ -174,3 +174,17 @@ def test_missing_figure_names_what_the_rewrite_left_out():
 def test_invented_numbers_against_the_evidence():
     assert invented_numbers("Cut costs 40% with Python 3.", "Python 3 scripts") == ["40"]
     assert invented_numbers("Prepared an ISO 27001 audit.", "ISO 27001") == []
+
+
+
+def test_a_rewrite_about_the_candidate_in_the_third_person_is_rejected():
+    """Seen in the 2026-12-07 evals: "spreadsheet models the candidate
+    built", "models they built". A résumé point is implied first person."""
+    from app.services.bullet_guard import rewrite_violations
+
+    orig = "Built spreadsheet models that forecast quarterly campaign spend"
+    for bad in ("Forecast quarterly campaign spend using spreadsheet models the candidate built.",
+                "Forecast quarterly campaign spend using spreadsheet models they built."):
+        assert any("third person" in r for r in rewrite_violations(orig, bad))
+    ok = "Built spreadsheet models that helped teams plan what they shipped each quarter."
+    assert not any("third person" in r for r in rewrite_violations(orig, ok))

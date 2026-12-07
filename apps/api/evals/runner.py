@@ -234,7 +234,53 @@ async def evaluate_fixture(
     ]
     report["reverted"] = result.reverted_bullets
     report.update(skills_only_metrics(fixture, result))
+    report.update(placement_metrics(original_bullets, tailored_bullets, result))
     return report
+
+
+def placement_metrics(original_bullets: list[str], tailored_bullets: list[str], result) -> dict:
+    """The user's tailoring brief (2026-12-07), measured.
+
+    repeat_injections: a JD term written into a bullet that did not have it
+    while another of the candidate's bullets already showed it - the brief's
+    "if a keyword already exists naturally... do not insert it again". 0 is
+    the goal.
+    new_term_spread: JD terms the résumé's bullets lacked that now sit in
+    more than one bullet. 0 is the goal: one natural home is enough.
+    new_points: the points written from nothing ("Written by AI"), with the
+    role each was placed under, for a human to read for context and sense.
+    """
+    from app.services.ats import _exact_pattern
+
+    if result.jd_analysis is None:
+        return {}
+    from app.services.ats import _scored_terms
+
+    terms = _scored_terms(result.jd_analysis)
+    pats = {t: _exact_pattern(t) for t in terms}
+    def has(text: str, t: str) -> bool:
+        return bool(pats[t].search(text or ""))
+    repeats: list[str] = []
+    for i, (o, t) in enumerate(zip(original_bullets, tailored_bullets)):
+        for term in terms:
+            if has(t, term) and not has(o, term) and any(
+                has(other, term) for j, other in enumerate(original_bullets) if j != i
+            ):
+                repeats.append(f"{term} -> {t[:70]}")
+    spread = [
+        term for term in terms
+        if not any(has(o, term) for o in original_bullets)
+        and sum(1 for t in tailored_bullets if has(t, term)) > 1
+    ]
+    points = [
+        {"gap": f.gap, "text": f.text, "experience_index": f.experience_index}
+        for f in result.ats_fixes if f.type == "bullet"
+    ]
+    return {
+        "repeat_injections": len(repeats), "repeat_injection_terms": repeats,
+        "new_term_spread": len(spread), "new_term_spread_terms": spread,
+        "new_points": len(points), "new_point_texts": points,
+    }
 
 
 def skills_only_metrics(fixture: Fixture, result) -> dict:
@@ -265,6 +311,7 @@ def skills_only_metrics(fixture: Fixture, result) -> dict:
 _NON_METRIC_KEYS = {
     "name", "description", "bullets", "reverted", "error", "keyword_overuse", "token_calls",
     "repeated_phrases", "questions", "skills_only_terms", "skills_only_shown_terms", "forced_skills_terms",
+    "repeat_injection_terms", "new_term_spread_terms", "new_point_texts",
 }
 
 
