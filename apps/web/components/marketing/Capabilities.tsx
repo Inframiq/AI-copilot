@@ -76,7 +76,7 @@ function Copy({ label, title, text, dark = false }: { label: string; title: stri
     <Reveal>
       <p className={`${EYEBROW} ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>{label}</p>
       <h3 className={`${H3} mt-sm ${dark ? "text-white" : "text-[var(--ink)]"}`}>{title}</h3>
-      {text && <p className={`mt-md max-w-[32rem] text-[17px] leading-[1.6] ${dark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>{text}</p>}
+      {text && <p className={`mt-md max-w-[32rem] text-[17px] leading-[1.6] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{text}</p>}
     </Reveal>
   );
 }
@@ -86,7 +86,7 @@ function Column({ title, text, children }: { title: string; text: string; childr
     <div className="flex w-[84%] shrink-0 snap-start scroll-ml-gutter flex-col gap-md sm:w-[60%] lg:w-auto">
       <div>
         <p className="text-[18px] font-semibold tracking-[-0.01em] text-white">{title}</p>
-        <p className="mt-[6px] text-[15px] leading-[1.55] text-[#b9bec8]">{text}</p>
+        <p className="mt-[6px] text-[15px] leading-[1.55] text-[#b5b5b5]">{text}</p>
       </div>
       {children}
     </div>
@@ -111,14 +111,14 @@ function QuestionCard() {
   return (
     <div className={DARK_CARD}>
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-[#b9bec8]">Data Analyst</span>
+        <span className="text-[13px] font-medium text-[#b5b5b5]">Data Analyst</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
       <ol className="mt-md flex flex-col divide-y divide-[var(--ink-line)]">
         {questions.map((q, i) => (
           <li key={q.text} className="py-[12px]">
             <div className="flex flex-wrap items-center gap-xs">
-              <span className={`${MONO} rounded-full bg-[var(--ink-line)] px-sm py-[2px] text-[11px] uppercase tracking-[0.08em] text-[#d6d9df]`}>
+              <span className={`${MONO} rounded-full bg-[var(--ink-line)] px-sm py-[2px] text-[11px] uppercase tracking-[0.08em] text-[#d4d4d4]`}>
                 {q.kind}
               </span>
               <span className={`text-[12px] ${i === 1 ? "text-[var(--blue-on-dark)]" : "text-[var(--slate-2)]"}`}>{q.source}</span>
@@ -140,7 +140,7 @@ function LearningCard() {
   return (
     <div className={DARK_CARD}>
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-[#b9bec8]">Learning Path</span>
+        <span className="text-[13px] font-medium text-[#b5b5b5]">Learning Path</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
       <ul className="mt-md divide-y divide-[var(--ink-line)]">
@@ -152,7 +152,7 @@ function LearningCard() {
             </div>
             <span
               className={`${MONO} shrink-0 rounded-full px-sm py-[3px] text-[12px] ${
-                it.status === "Learning" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b9bec8]"
+                it.status === "Learning" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b5b5b5]"
               }`}
             >
               {it.status}

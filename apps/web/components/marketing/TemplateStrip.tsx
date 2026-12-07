@@ -12,7 +12,7 @@ export function TemplateStrip() {
   const row = (copy: boolean) =>
     RESUME_TEMPLATES.map((t) => (
       <figure key={`${copy ? "b" : "a"}-${t.id}`} className="w-[150px] shrink-0 sm:w-[184px]" aria-hidden={copy || undefined}>
-        <div className="relative aspect-[834/1179] overflow-hidden rounded-[4px] bg-white shadow-[0_0_0_1px_rgba(10,12,16,0.08),0_20px_40px_-28px_rgba(10,12,16,0.4)]">
+        <div className="relative aspect-[834/1179] overflow-hidden rounded-[4px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_20px_40px_-28px_rgba(0,0,0,0.4)]">
           <Image
             src={`/resume-templates/${t.id}.png`}
             alt={copy ? "" : `${t.label} résumé template`}

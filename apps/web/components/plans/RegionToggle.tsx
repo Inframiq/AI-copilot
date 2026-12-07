@@ -44,7 +44,7 @@ export function RegionToggle({
             className={
               site
                 ? `h-9 rounded-full px-md text-[14px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] ${
-                    active ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(10,12,16,0.12)]" : "text-[var(--slate)] hover:text-[var(--ink)]"
+                    active ? "bg-white text-[var(--ink)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "text-[var(--slate)] hover:text-[var(--ink)]"
                   }`
                 : `rounded-full px-md py-1.5 text-label-md transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
                     active ? "bg-white text-on-surface shadow-sm font-semibold" : "text-on-surface-variant hover:text-on-surface"

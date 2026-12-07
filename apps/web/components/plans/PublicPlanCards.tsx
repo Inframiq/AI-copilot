@@ -77,8 +77,8 @@ export function PublicPlanCards() {
               aria-labelledby={`tier-${tier.name}`}
               className={`flex min-w-0 flex-col rounded-[8px] p-md sm:p-xl ${
                 dark
-                  ? "bg-[var(--ink)] text-white shadow-[0_40px_80px_-40px_rgba(10,12,16,0.6)]"
-                  : "bg-white text-[var(--ink)] shadow-[0_0_0_1px_var(--line),0_30px_60px_-44px_rgba(10,12,16,0.35)]"
+                  ? "bg-[var(--ink)] text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,0.6)]"
+                  : "bg-white text-[var(--ink)] shadow-[0_0_0_1px_var(--line),0_30px_60px_-44px_rgba(0,0,0,0.35)]"
               }`}
             >
               <h2
@@ -87,7 +87,7 @@ export function PublicPlanCards() {
               >
                 {tier.name}
               </h2>
-              <p className={`mt-sm text-[13px] leading-snug sm:text-[15px] ${dark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>{tier.tagline}</p>
+              <p className={`mt-sm text-[13px] leading-snug sm:text-[15px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.tagline}</p>
               <p className="mt-md flex flex-wrap items-baseline gap-x-xs">
                 <span
                   data-testid={`price-${tier.name}`}
@@ -97,14 +97,14 @@ export function PublicPlanCards() {
                 </span>
                 <span className={`${MONO} text-[11px] sm:text-[13px] ${dark ? "text-[var(--slate-2)]" : "text-[var(--slate-2)]"}`}>{tier.per}</span>
               </p>
-              {tier.includes && <p className={`mt-xs text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b9bec8]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
+              {tier.includes && <p className={`mt-xs text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
               <p className={`mt-sm flex items-start gap-xs text-[12px] leading-tight sm:text-[14px] ${dark ? "text-white" : "text-[var(--ink)]"}`}>
                 <Lightning size={14} weight="fill" className={`mt-[1px] shrink-0 ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`} />
                 {tier.credits}
               </p>
               <ul className={`mt-md flex flex-1 flex-col gap-xs border-t pt-md sm:gap-sm ${dark ? "border-[var(--ink-line)]" : "border-[var(--line)]"}`}>
                 {tier.features.map((f) => (
-                  <li key={f} className={`flex items-start gap-xs text-[12px] leading-snug sm:gap-sm sm:text-[14px] ${dark ? "text-[#d6d9df]" : "text-[var(--ink)]"}`}>
+                  <li key={f} className={`flex items-start gap-xs text-[12px] leading-snug sm:gap-sm sm:text-[14px] ${dark ? "text-[#d4d4d4]" : "text-[var(--ink)]"}`}>
                     <Check size={14} weight="bold" className={`mt-[2px] shrink-0 ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`} />
                     {f}
                   </li>

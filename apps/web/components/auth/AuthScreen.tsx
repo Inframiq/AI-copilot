@@ -45,7 +45,7 @@ export function AuthScreen({
             <p className="mt-lg max-w-[28rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">{lead}</p>
           </div>
           <div
-            className="kx-fade rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_var(--line),0_40px_80px_-48px_rgba(10,12,16,0.45)] sm:p-xl"
+            className="kx-fade rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_var(--line),0_40px_80px_-48px_rgba(0,0,0,0.45)] sm:p-xl"
             style={{ animationDelay: "0.1s" }}
           >
             {children}

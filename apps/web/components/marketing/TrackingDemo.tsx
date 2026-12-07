@@ -40,7 +40,7 @@ export function TrackingDemo() {
   return (
     <div ref={ref} className="rounded-[8px] bg-[var(--ink-2)] p-lg shadow-[0_0_0_1px_var(--ink-line)]">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-[#b9bec8]">Saved jobs</span>
+        <span className="text-[13px] font-medium text-[#b5b5b5]">Saved jobs</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
       <ul className="mt-md divide-y divide-[var(--ink-line)]">
@@ -58,7 +58,7 @@ export function TrackingDemo() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
                 className={`${MONO} shrink-0 rounded-full px-sm py-[3px] text-[12px] ${
-                  status === "Interview" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b9bec8]"
+                  status === "Interview" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b5b5b5]"
                 }`}
               >
                 {status}

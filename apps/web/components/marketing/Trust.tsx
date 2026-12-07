@@ -79,7 +79,7 @@ function FlaggedDemo() {
       </div>
 
       <div className="mt-lg grid grid-cols-2 gap-sm sm:gap-md">
-        <div className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(10,12,16,0.06)] sm:p-md">
+        <div className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md">
           <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Your original</p>
           <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">Improved the onboarding flow for new users</p>
         </div>
@@ -87,7 +87,7 @@ function FlaggedDemo() {
           initial={false}
           animate={{ opacity: keepOriginal ? 0.45 : 1 }}
           transition={{ duration: reduce ? 0 : 0.3 }}
-          className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(10,12,16,0.06)] sm:p-md"
+          className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md"
         >
           <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Suggested</p>
           <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">
@@ -99,7 +99,7 @@ function FlaggedDemo() {
         </motion.div>
       </div>
 
-      <div className="mt-md flex items-start gap-sm rounded-[6px] bg-white p-md text-[14px] leading-[1.55] text-[var(--ink)] shadow-[0_0_0_1px_rgba(10,12,16,0.06)]">
+      <div className="mt-md flex items-start gap-sm rounded-[6px] bg-white p-md text-[14px] leading-[1.55] text-[var(--ink)] shadow-[0_0_0_1px_rgba(0,0,0,0.06)]">
         <Warning size={18} weight="fill" className="mt-[1px] shrink-0 text-[#b26a00]" aria-hidden />
         <div className="min-w-0 flex-1">
           <p>

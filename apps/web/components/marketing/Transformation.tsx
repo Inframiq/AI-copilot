@@ -104,7 +104,7 @@ function Pinned() {
                     {s.title}
                   </p>
                   <div className="kx-collapse" data-open={i === step}>
-                    <p className="text-[15px] leading-[1.55] text-[#b9bec8]">
+                    <p className="text-[15px] leading-[1.55] text-[#b5b5b5]">
                       <span className="block pt-[6px]">{s.text}</span>
                     </p>
                   </div>
@@ -141,7 +141,7 @@ function Stepped() {
         ))}
       </div>
       <p className="mt-md text-[20px] font-semibold tracking-[-0.01em]">{STEPS[step].title}</p>
-      <p className="mt-[6px] text-[15px] leading-[1.55] text-[#b9bec8]">{STEPS[step].text}</p>
+      <p className="mt-[6px] text-[15px] leading-[1.55] text-[#b5b5b5]">{STEPS[step].text}</p>
       <div className="mt-lg">
         <ReviewPanel step={step} />
       </div>
@@ -182,7 +182,7 @@ function ReviewPanel({ step }: { step: number }) {
   return (
     <div className="overflow-hidden rounded-[8px] bg-[var(--ink-2)] shadow-[0_0_0_1px_var(--ink-line),0_40px_80px_-40px_rgba(0,0,0,0.8)]">
       <div className="flex items-center justify-between border-b border-[var(--ink-line)] px-lg py-sm">
-        <span className="text-[13px] font-medium text-[#b9bec8]">Review · Data Analyst</span>
+        <span className="text-[13px] font-medium text-[#b5b5b5]">Review · Data Analyst</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
 
@@ -269,12 +269,12 @@ function ReviewPanel({ step }: { step: number }) {
               type="button"
               disabled={!decided || !useRewrite}
               onClick={() => setUseRewrite(false)}
-              className="flex items-center gap-[6px] text-[14px] text-[#b9bec8] transition-colors hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
+              className="flex items-center gap-[6px] text-[14px] text-[#b5b5b5] transition-colors hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
             >
               <ArrowCounterClockwise size={14} aria-hidden />
               Keep original
             </button>
-            <span className="ml-auto text-[13px] text-[#b9bec8]">
+            <span className="ml-auto text-[13px] text-[#b5b5b5]">
               Job match estimate{" "}
               <motion.span key={score} initial={{ opacity: 0.3 }} animate={{ opacity: 1 }} className={`${MONO} text-[15px] font-medium text-white`}>
                 {score}

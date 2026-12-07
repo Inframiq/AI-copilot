@@ -100,7 +100,7 @@ function JobCard({
   return (
     <motion.article
       style={animate ? { x, rotate, zIndex: index === 1 ? 2 : 1 } : undefined}
-      className="w-[72%] shrink-0 snap-start scroll-ml-gutter rounded-[6px] bg-white p-md shadow-[0_0_0_1px_rgba(10,12,16,0.06),0_24px_48px_-32px_rgba(10,12,16,0.3)] md:w-auto md:p-lg"
+      className="w-[72%] shrink-0 snap-start scroll-ml-gutter rounded-[6px] bg-white p-md shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_24px_48px_-32px_rgba(0,0,0,0.3)] md:w-auto md:p-lg"
     >
       <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Job description</p>
       <h3 className="mt-[6px] text-[16px] font-semibold md:text-[18px] tracking-[-0.01em] text-[var(--ink)]">{job.title}</h3>

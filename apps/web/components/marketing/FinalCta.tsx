@@ -52,7 +52,7 @@ export function FinalCta() {
         <h2 className={`${DISPLAY_FONT} mx-auto max-w-[16ch] text-[clamp(40px,6.4vw,88px)] font-semibold leading-[1] tracking-[-0.045em]`}>
           Stop sending the same résumé everywhere.
         </h2>
-        <p className="mx-auto mt-lg max-w-[30rem] text-[17px] leading-[1.6] text-[#b9bec8] sm:text-[19px]">
+        <p className="mx-auto mt-lg max-w-[30rem] text-[17px] leading-[1.6] text-[#b5b5b5] sm:text-[19px]">
           Bring the résumé you have. Leave with one written for the job in front of you.
         </p>
         <div className="mt-xl flex flex-col items-center justify-center gap-md sm:flex-row">
@@ -60,7 +60,7 @@ export function FinalCta() {
             Get started free
             <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
-          <Link href="/login" className="text-[15px] font-medium text-[#b9bec8] underline-offset-4 transition-colors hover:text-white hover:underline">
+          <Link href="/login" className="text-[15px] font-medium text-[#b5b5b5] underline-offset-4 transition-colors hover:text-white hover:underline">
             I already have an account
           </Link>
         </div>

@@ -37,7 +37,7 @@ export function HumanizeDemo() {
   const version = VERSIONS.find((v) => value <= v.upTo) ?? VERSIONS[2];
 
   return (
-    <div className="rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_rgba(10,12,16,0.06),0_30px_60px_-40px_rgba(10,12,16,0.35)] sm:p-xl">
+    <div className="rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_60px_-40px_rgba(0,0,0,0.35)] sm:p-xl">
       <div className="flex items-center justify-between">
         <span className="text-[14px] font-medium text-[var(--ink)]">Humanize level</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Try it</span>
