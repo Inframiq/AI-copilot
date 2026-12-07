@@ -66,7 +66,7 @@ export function StudioHeader({
   }
 
   return (
-    <header className="flex shrink-0 items-center gap-sm sm:gap-lg border-b border-outline-variant/30 bg-surface px-sm sm:px-lg py-sm">
+    <header className="flex shrink-0 items-center gap-sm lg:gap-md xl:gap-lg border-b border-outline-variant/30 bg-surface px-sm sm:px-lg py-sm">
       <button
         type="button"
         onClick={onBack}
@@ -74,12 +74,15 @@ export function StudioHeader({
         className={`flex shrink-0 items-center gap-xs rounded-lg p-sm -m-sm text-label-md text-on-surface-variant transition-colors hover:text-on-surface ${FOCUS_RING}`}
       >
         <ArrowLeft size={16} />
-        {/* Back, title, two tabs and Export do not fit a phone; the two text
-            labels collapse to their icons and keep their names via aria. */}
-        <span className="hidden sm:inline">{backLabel}</span>
+        {/* Back, the modes, the controls, Save to JD and Export fit a laptop
+            only from 1280px with every label; below that the labels collapse
+            to their icons (Back first, then Save and Export below 1024px)
+            and keep their names via aria. They used to run past a 1024px
+            screen, Export half off it. */}
+        <span className="hidden xl:inline">{backLabel}</span>
       </button>
 
-      <h1 className="hidden sm:block truncate text-label-md font-semibold text-on-surface">{title}</h1>
+      <h1 className="hidden sm:block lg:hidden xl:block truncate text-label-md font-semibold text-on-surface">{title}</h1>
       <BetaBadge />
 
       <div
@@ -121,7 +124,7 @@ export function StudioHeader({
           className={`flex h-9 shrink-0 items-center gap-xs rounded-xl px-xs sm:px-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
         >
           <ArrowClockwise size={16} className={isRefreshing ? "animate-spin" : undefined} />
-          <span className="hidden lg:inline">Refresh</span>
+          <span className="hidden xl:inline">Refresh</span>
         </button>
       )}
 
@@ -139,7 +142,7 @@ export function StudioHeader({
         ) : (
           <DownloadSimple size={16} />
         )}
-        <span className="hidden sm:inline">Export PDF</span>
+        <span className="hidden lg:inline">Export PDF</span>
       </button>
     </header>
   );

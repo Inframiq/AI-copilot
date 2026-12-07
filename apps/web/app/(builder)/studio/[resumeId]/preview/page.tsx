@@ -127,6 +127,27 @@ export default function StudioPreviewPage({
   });
   const savedToJd = !draftJdId && (!!ownJdId || (!!jd && jd.tailored_resume_id === resumeId));
 
+  // Typing in a point reaches the résumé only when the point loses focus,
+  // so until then the store reads saved. Save to JD must not say "Saved"
+  // over words still being typed: any input in the document counts as
+  // unsaved until the edit is committed (content changes) or the point is
+  // left. Input events cross the canvas's shadow root.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const onInput = (event: Event) => {
+      if (event.composedPath().some((n) => n instanceof HTMLElement && n.hasAttribute("data-canvas"))) {
+        setTyping(true);
+      }
+    };
+    const onLeave = () => setTyping(false);
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("focusout", onLeave, true);
+    return () => {
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("focusout", onLeave, true);
+    };
+  }, []);
+
   // "Choose points" on a job or project: the entry's path while open. Its
   // pool is the profile, the résumé this was tailored from, and the JD's
   // latest run, loaded only once it is asked for.
@@ -569,7 +590,7 @@ export default function StudioPreviewPage({
         saveSlot={
           linkedJdId && (draftJdId || savedToJd) ? (
             <SaveToJd
-              saved={savedToJd && !unsavedEdits}
+              saved={savedToJd && !unsavedEdits && !typing}
               isSaving={isSaving}
               onSave={handleSaveToJd}
             />

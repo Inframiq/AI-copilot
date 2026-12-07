@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle, EnvelopeSimple, Microphone, X } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, CircleNotch, EnvelopeSimple, Microphone, X } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import type { JDCoverLetter, JDDetails } from "@career-copilot/types";
@@ -48,7 +48,14 @@ export function NextSteps({
     queryFn: () => apiClient.getJdDetails(jdId),
   });
   const preparing = usePrepQuestionsStore((s) => jdId in s.pending);
-  const haveQuestions = (details?.questions_total ?? 0) > 0 || preparing;
+  const prepError = usePrepQuestionsStore((s) => s.errors[jdId] ?? null);
+  const ready = (details?.questions_total ?? 0) > 0;
+  const haveQuestions = ready || preparing;
+  // What the button says. After "Make questions" the offer closes and the
+  // set is made in the background: the button used to stay as it was, so
+  // the click read as one that did nothing, and a failure showed only on
+  // the job's page.
+  const questionsLabel = preparing ? "Preparing questions…" : ready ? "Open interview questions" : "Interview questions";
 
   function handleQuestions() {
     if (haveQuestions) {
@@ -117,9 +124,9 @@ export function NextSteps({
           onClick={handleQuestions}
           className={`flex items-center gap-xs rounded-xl border border-primary/40 px-sm py-xs text-label-sm text-primary transition-colors hover:bg-primary/10 sm:px-md ${FOCUS_RING}`}
         >
-          <Microphone size={16} />
-          <span className="sm:hidden">Interview</span>
-          <span className="hidden sm:inline">Interview questions</span>
+          {preparing ? <CircleNotch size={16} className="animate-spin" /> : <Microphone size={16} />}
+          <span className="sm:hidden">{preparing ? "Preparing…" : "Interview"}</span>
+          <span className="hidden sm:inline">{questionsLabel}</span>
         </button>
         <button
           type="button"
@@ -130,7 +137,12 @@ export function NextSteps({
           <X size={14} />
         </button>
       </div>
-      {error && <p role="alert" className="basis-full text-caption text-error">{error}</p>}
+      {(error ?? (preparing ? null : prepError)) && (
+        <p role="alert" className="basis-full text-caption text-error">
+          {error ?? prepError}
+        </p>
+      )}
+      <span role="status" className="sr-only">{preparing ? "Preparing interview questions." : ""}</span>
     </section>
   );
 }

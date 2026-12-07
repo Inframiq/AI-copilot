@@ -261,6 +261,29 @@ describe("Studio preview page", () => {
     expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
   });
 
+  // Regression (user, 2026-12-07): after "Make questions" the offer closed
+  // and nothing on the Studio changed, so the click looked lost.
+  it("shows the questions being made, then the failure, on Next steps", async () => {
+    searchParams = new URLSearchParams("done=saved");
+    useTailoringStore.setState({ jdId: "jd1", sessionId: "sess-9" } as never);
+    vi.mocked(apiClient.getJd).mockResolvedValue({ id: "jd1", title: "Platform Engineer", tailored_resume_id: "r1" } as never);
+    let fail: (e: Error) => void = () => {};
+    vi.mocked(apiClient.generateJdPrepQuestions).mockReturnValueOnce(
+      new Promise((_, reject) => { fail = reject; }) as never,
+    );
+    await renderPage();
+    const next = await screen.findByRole("region", { name: /next steps/i });
+    await waitFor(() => expect(apiClient.getJdDetails).toHaveBeenCalledWith("jd1"));
+
+    fireEvent.click(within(next).getByRole("button", { name: /interview questions/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /make questions/i }));
+
+    expect(await within(next).findByRole("button", { name: /preparing questions/i })).toBeTruthy();
+    await act(async () => fail(new Error("The model is busy. Try again.")));
+    expect(await within(next).findByText("The model is busy. Try again.")).toBeTruthy();
+    expect(within(next).queryByRole("button", { name: /preparing/i })).toBeNull();
+  });
+
   it("opens the job's questions from Next steps when it has a set", async () => {
     searchParams = new URLSearchParams("done=saved");
     useTailoringStore.setState({ jdId: "jd1" } as never);
@@ -273,7 +296,7 @@ describe("Studio preview page", () => {
     await waitFor(() => expect(apiClient.getJdDetails).toHaveBeenCalled());
     await act(async () => {});
 
-    fireEvent.click(within(next).getByRole("button", { name: /interview questions/i }));
+    fireEvent.click(within(next).getByRole("button", { name: /open interview questions/i }));
 
     expect(push).toHaveBeenCalledWith("/interview?jd=jd1");
   });
@@ -351,7 +374,7 @@ describe("Studio preview page", () => {
 
     it("is the button again while an edit isn't saved, and writes it at once", async () => {
       const { container } = await renderPage();
-      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Saved to JD" })).toBeTruthy();
 
       const node = await canvasField(container);
       node.textContent = "New summary.";
@@ -365,7 +388,31 @@ describe("Studio preview page", () => {
           "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
         ),
       );
-      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Saved to JD" })).toBeTruthy();
+    });
+
+    // Regression (user, 2026-12-07): Save to JD and Export "glitched". A
+    // press on any header control right after typing commits the edit, and
+    // the status line used to become a wider button mid-click, moving the
+    // controls (Export partly off a 1024px screen) so the click was lost.
+    it("is one button in every state, so a press never lands on a moved control", async () => {
+      const { container } = await renderPage();
+      const saved = await screen.findByRole("button", { name: "Saved to JD" });
+      const node = await canvasField(container);
+      node.textContent = "New summary.";
+      fireEvent.blur(node);
+      const unsaved = await screen.findByRole("button", { name: "Save to JD" });
+      expect(unsaved).toBe(saved);
+    });
+
+    it("reads unsaved while a point is still being typed in", async () => {
+      const { container } = await renderPage();
+      await screen.findByRole("button", { name: "Saved to JD" });
+      const node = await canvasField(container);
+      node.textContent = "New summ";
+      node.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      expect(await screen.findByRole("button", { name: "Save to JD" })).toBeTruthy();
+      expect(apiClient.updateResume).not.toHaveBeenCalled();
     });
 
     it("says why when the save is refused, instead of reading saved", async () => {
@@ -376,7 +423,7 @@ describe("Studio preview page", () => {
       fireEvent.blur(node);
       fireEvent.click(await screen.findByRole("button", { name: "Save to JD" }));
       expect(await screen.findByText(/couldn't save: offline/i)).toBeTruthy();
-      expect(screen.queryByText("Saved to JD")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Saved to JD" })).toBeNull();
       expect(screen.getByRole("button", { name: "Save to JD" })).toBeTruthy();
     });
 
@@ -390,7 +437,7 @@ describe("Studio preview page", () => {
         ({ id, title: "Platform Engineer", tailored_resume_id: id === "jd1" ? "r1" : null }) as never,
       );
       await renderPage();
-      expect(await screen.findByText("Saved to JD")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Saved to JD" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /back to analyzer/i }));
       await waitFor(() => expect(push).toHaveBeenCalledWith("/jd/jd1"));
     });
@@ -420,7 +467,7 @@ describe("Studio preview page", () => {
         "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
       ));
       // Saved: nothing left to ask about.
-      await screen.findByText("Saved to JD");
+      await screen.findByRole("button", { name: "Saved to JD" });
       const again = new Event("beforeunload", { cancelable: true });
       window.dispatchEvent(again);
       expect(again.defaultPrevented).toBe(false);

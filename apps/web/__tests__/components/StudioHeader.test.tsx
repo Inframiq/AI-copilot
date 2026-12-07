@@ -100,16 +100,18 @@ describe("StudioHeader", () => {
     expect(unringed.map((b) => b.textContent)).toEqual([]);
   });
 
-  // Back label + title + two tabs + Export does not fit a phone. The two
-  // text labels collapse to their icons and carry their names explicitly.
+  // The full header fits only from 1280px. Below that the text labels
+  // collapse to their icons (Back below 1280px, Export below 1024px) and
+  // carry their names explicitly. They used to stay until phone width and
+  // ran past a 1024px screen, Export half off it.
   it.each([
-    ["Back to Builder"],
-    ["Export PDF"],
-  ])("keeps %s named when its label is collapsed", (name) => {
+    ["Back to Builder", "xl:inline"],
+    ["Export PDF", "lg:inline"],
+  ])("keeps %s named when its label is collapsed", (name, shownFrom) => {
     render(<StudioHeader {...props} />);
     const button = screen.getByRole("button", { name });
     expect(button.getAttribute("aria-label")).toBe(name);
-    expect(button.querySelector("span.hidden")?.className).toContain("sm:inline");
+    expect(button.querySelector("span.hidden")?.className).toContain(shownFrom);
   });
 });
 
