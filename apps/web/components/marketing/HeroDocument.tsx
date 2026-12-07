@@ -84,6 +84,17 @@ export function HeroDocument() {
         className="relative lg:pl-[33%]"
         aria-label="Illustrative example: a résumé re-set in a job description's wording"
       >
+        {/* The stage: a soft grey plate with a fine dot grid, so the sheet
+            and the job slip read as one product view on the white page. */}
+        <div
+          aria-hidden
+          className="absolute -inset-x-[6px] -bottom-[16px] -top-[16px] rounded-[16px] bg-[var(--mist)] sm:-inset-x-[16px] sm:-bottom-[24px] sm:-top-[24px] lg:left-[18%] lg:-right-[16px]"
+          style={{
+            backgroundImage: "radial-gradient(rgba(0,0,0,0.09) 1px, transparent 1px)",
+            backgroundSize: "16px 16px",
+          }}
+        />
+
         {/* The résumé sheet */}
         <div className="relative rounded-[6px] bg-white p-[22px] shadow-[0_1px_0_rgba(0,0,0,0.04),0_40px_80px_-40px_rgba(0,0,0,0.35),0_0_0_1px_rgba(0,0,0,0.06)] sm:p-[30px]">
           <div className="flex items-start justify-between gap-md">
@@ -141,8 +152,15 @@ export function HeroDocument() {
           <div className="mt-[24px] border-t border-[var(--line)] pt-[14px]">
             <div className="flex items-baseline justify-between">
               <span className="text-[12px] font-medium text-[var(--slate)]">Job match estimate</span>
-              <span className={`${MONO} text-[13px] font-medium tabular-nums text-[var(--ink)]`} aria-hidden>
-                {score}
+              <span className="flex items-baseline gap-[8px]" aria-hidden>
+                <span
+                  className={`${MONO} rounded-full bg-[var(--blue-soft)] px-[7px] py-[1px] text-[11px] font-medium text-[var(--blue)] transition-opacity duration-300 ${
+                    score > SCORES[0] ? "opacity-100" : "opacity-0"
+                  }`}
+                >
+                  +{score - SCORES[0]}
+                </span>
+                <span className={`${MONO} text-[13px] font-medium tabular-nums text-[var(--ink)]`}>{score}</span>
               </span>
             </div>
             <div className="mt-[8px] h-[4px] overflow-hidden rounded-full bg-[var(--mist)]" aria-hidden>

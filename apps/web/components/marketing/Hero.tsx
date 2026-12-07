@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "@phosphor-icons/react/dist/ssr";
-import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, LEAD } from "./cta";
+import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, LEAD } from "./cta";
 import { HeroDocument } from "./HeroDocument";
 import { Magnetic } from "./Magnetic";
+
+/** Phone: two buttons side by side, so a shorter pill; laptop: the large one. */
+const CTA_SIZE = "h-12 px-[18px] text-[14px] sm:h-14 sm:px-[28px] sm:text-[15px]";
 
 /** The headline, word by word: each rises into place in turn (CSS, globals.css). */
 const WORDS = ["Your", "experience", "deserves", "a", "better", "application."];
@@ -35,18 +38,17 @@ export function Hero() {
         <div className="mt-[40px] grid gap-[56px] lg:mt-[56px] lg:grid-cols-2 lg:gap-[40px] xl:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] xl:gap-[64px]">
           <div className="lg:pt-[8px]">
             <p style={delay(0.45)} className={`kx-fade ${LEAD} max-w-[30rem] text-[var(--slate)]`}>
-              KripaX turns the résumé you already have into one written for a specific job. See where you
-              match, reword your real experience in the job&apos;s language, and prepare for the interview
-              that follows.
+              Turn the résumé you already have into one written for each job, in the job&apos;s own words, and
+              prepare for the interview that follows.
             </p>
-            <div style={delay(0.55)} className="kx-fade mt-[36px] flex flex-col gap-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-md">
-              <Magnetic className="w-full sm:w-auto">
-                <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_LG} group w-full sm:w-auto`}>
+            <div style={delay(0.55)} className="kx-fade mt-[32px] flex flex-row flex-wrap items-center gap-sm sm:gap-md">
+              <Magnetic className="min-w-0 flex-1 sm:flex-none">
+                <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE} group w-full sm:w-auto`}>
                   Get started free
                   <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
               </Magnetic>
-              <a href="#transformation" className={`${CTA_SECONDARY} ${CTA_SIZE_LG} group`}>
+              <a href="#transformation" className={`${CTA_SECONDARY} ${CTA_SIZE} group min-w-0 flex-1 sm:flex-none`}>
                 See how it works
                 <ArrowDown size={16} className="transition-transform duration-300 group-hover:translate-y-0.5" />
               </a>
