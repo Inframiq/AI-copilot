@@ -16,7 +16,7 @@ type Step =
   | { kind: "starting" }
   | { kind: "paying" }
   | { kind: "confirming" }
-  | { kind: "done"; until: string | null }
+  | { kind: "done"; until: string | null; balance: number }
   | { kind: "waiting" }
   | { kind: "failed"; message: string };
 
@@ -66,7 +66,7 @@ export function CheckoutSheet({
     queryClient.setQueryData(["subscription"], result.subscription);
     void queryClient.invalidateQueries({ queryKey: ["subscription"] });
     if (result.status === "paid" && result.subscription.plan === "premium") {
-      setStep({ kind: "done", until: dateOf(result.subscription) });
+      setStep({ kind: "done", until: dateOf(result.subscription), balance: result.subscription.credits_remaining });
       onPaid?.();
       return true;
     }
@@ -146,11 +146,22 @@ export function CheckoutSheet({
       <SheetBody>
         {step.kind === "done" ? (
           <>
-            <SheetHeader eyebrow="Premium" titleId="checkout-title" title="Premium is active" descriptionId="checkout-help">
-              {PRICING.premiumCredits} credits added to your balance.
-              {step.until ? ` Premium runs until ${step.until} and does not renew automatically.` : ""}
-            </SheetHeader>
-            <CheckCircle size={40} weight="fill" className="text-success-accent" aria-hidden />
+            <div className="flex flex-col items-center text-center gap-sm pt-sm">
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-primary-fixed" aria-hidden>
+                <CheckCircle size={40} weight="fill" className="text-success-accent" />
+              </span>
+              <p className="font-label-caps text-label-caps uppercase text-primary mt-xs">Payment confirmed</p>
+              <h2 id="checkout-title" className="text-headline-md text-on-surface">
+                Premium is active
+              </h2>
+              <p id="checkout-help" className="text-body-md text-on-surface-variant max-w-[28rem]">
+                {PRICING.premiumCredits} credits added to your balance. Premium does not renew automatically.
+              </p>
+            </div>
+            <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
+              <Row label="Credits now" value={step.balance.toLocaleString("en-IN")} strong />
+              {step.until && <Row label="Premium until" value={step.until} />}
+            </dl>
             <button type="button" onClick={onClose} data-autofocus className={primaryBtn}>Done</button>
           </>
         ) : step.kind === "waiting" ? (

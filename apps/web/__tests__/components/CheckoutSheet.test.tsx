@@ -81,6 +81,8 @@ describe("CheckoutSheet", () => {
     await act(async () => { await checkout.onSuccess(SUCCESS); });
     expect(apiClient.verifyPremiumPayment).toHaveBeenCalledWith(SUCCESS);
     expect(await screen.findByText("Premium is active")).toBeInTheDocument();
+    // The balance the API returned, not a number the browser worked out.
+    expect(screen.getByText("Credits now").nextElementSibling).toHaveTextContent("600");
     expect(onPaid).toHaveBeenCalledOnce();
     expect(qc.getQueryData(["subscription"])).toMatchObject({ plan: "premium" });
   });
