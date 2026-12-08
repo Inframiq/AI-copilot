@@ -173,9 +173,22 @@ describe("Studio preview page", () => {
   // Regression: Export generated the PDF and threw the link away — the
   // button spun, then nothing downloaded. The deleted workbench used to
   // fetch the file and save it; that step never made it to this page.
-  it("downloads the PDF, named after the candidate", async () => {
+  // The user, 2026-12-08: a résumé of just the header doesn't go out, and
+  // no summary is written for it from nothing.
+  it("won't export a résumé with nothing below the header", async () => {
     useResumeStore.setState({
       content: { contact: { name: "Jane Doe" }, summary: "", experience: [], education: [], skills: [] },
+    } as never);
+    await renderPage();
+    await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
+    fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
+    expect(await screen.findByText(/Nothing below the header yet/)).toBeInTheDocument();
+    expect(apiClient.generatePdf).not.toHaveBeenCalled();
+  });
+
+  it("downloads the PDF, named after the candidate", async () => {
+    useResumeStore.setState({
+      content: { contact: { name: "Jane Doe" }, summary: "", experience: [], education: [], skills: ["Java"] },
     } as never);
     const fetchMock = vi.fn(async () => new Response("%PDF", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

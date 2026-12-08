@@ -1,4 +1,5 @@
 "use client";
+import { hasBody } from "@/lib/resume-minimum";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -409,6 +410,12 @@ export default function StudioPreviewPage({
       // A résumé goes out with a professional summary: a missing one is
       // written and shown first, and the next Export sends it.
       const now = useResumeStore.getState().content;
+      // A résumé of just the header doesn't go out (lib/resume-minimum), and
+      // isn't sent to have a summary written from nothing.
+      if (!hasBody(now)) {
+        setExportError("Nothing below the header yet. Add a summary, skills and a job or education first.");
+        return;
+      }
       const summary = now ? await writeMissingSummary(resumeId, now) : null;
       if (summary) {
         updateContent({ summary });

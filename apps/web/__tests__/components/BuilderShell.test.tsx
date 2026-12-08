@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // fireEvent, not node.click(): a raw DOM click fires the handler but is not
 // wrapped in act(), so React never flushes the state update and the next
 // section does not render.
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 
 // The six editors are existing, already-tested components; mounting them
 // would pull the whole store graph into what is a navigation test.
@@ -21,6 +21,13 @@ const CONTENT = {
   experience: [],
   education: [],
   skills: [],
+};
+
+const READY = {
+  ...CONTENT,
+  summary: "Backend engineer with five years of Java services.",
+  skills: ["Java", "Spring Boot", "SQL"],
+  education: [{ institution: "GITAM", degree: "B.Tech" }],
 };
 
 function renderShell(onPreview = () => {}) {
@@ -66,11 +73,48 @@ describe("BuilderShell", () => {
   });
 
   it("calls onPreview from the last section", () => {
+    useResumeStore.setState({ content: READY } as never);
     const onPreview = vi.fn();
     renderShell(onPreview);
     fireEvent.click(screen.getByTestId("step-extras"));
     fireEvent.click(screen.getByRole("button", { name: /preview resume/i }));
     expect(onPreview).toHaveBeenCalled();
+  });
+
+  // The user, 2026-12-08: skipping every section made a résumé of just the
+  // header. Preview lists what's missing instead, each item a jump.
+  it("won't preview a résumé below the minimum, and says what to add", () => {
+    const onPreview = vi.fn();
+    renderShell(onPreview);
+    fireEvent.click(screen.getByTestId("step-extras"));
+    fireEvent.click(screen.getByRole("button", { name: /preview resume/i }));
+    expect(onPreview).not.toHaveBeenCalled();
+    const sheet = screen.getByRole("dialog", { name: "Add these to continue" });
+    expect(sheet.textContent).toContain("A professional summary");
+    expect(sheet.textContent).toContain("At least 3 skills");
+    expect(sheet.textContent).toContain("A job or an education entry");
+    expect(sheet.textContent).not.toContain("Name and email"); // CONTENT has both
+  });
+
+  it("each missing item jumps to its section", () => {
+    renderShell();
+    fireEvent.click(screen.getByTestId("step-extras"));
+    fireEvent.click(screen.getByRole("button", { name: /preview resume/i }));
+    fireEvent.click(screen.getByRole("button", { name: /at least 3 skills/i }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("body-skills")).toBeTruthy();
+  });
+
+  it("checks the minimum before Tailor too", () => {
+    const onTailor = vi.fn();
+    render(<BuilderShell title="R" onBack={() => {}} backLabel="Back" onPreview={() => {}} onTailor={onTailor} />);
+    fireEvent.click(screen.getByRole("button", { name: /tailor to a job description/i }));
+    expect(onTailor).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Add these to continue" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    act(() => useResumeStore.setState({ content: READY } as never));
+    fireEvent.click(screen.getByRole("button", { name: /tailor to a job description/i }));
+    expect(onTailor).toHaveBeenCalled();
   });
 
   it("hides the context rail without a JD", () => {

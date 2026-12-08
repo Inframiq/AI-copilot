@@ -7,6 +7,8 @@ import { SectionStepper } from "./SectionStepper";
 import { SectionBody } from "./SectionBody";
 import { BuilderNav } from "./BuilderNav";
 import { ContextRail } from "./ContextRail";
+import { MinimumSheet } from "./MinimumSheet";
+import { missingForResume, type MinimumGap } from "@/lib/resume-minimum";
 
 /**
  * The guided Builder: one section at a time, with two-way navigation.
@@ -33,6 +35,14 @@ export function BuilderShell({
   const [current, setCurrent] = useState<SectionId>("contact");
   const i = SECTION_ORDER.indexOf(current);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // What the résumé still needs before Preview or Tailor (lib/resume-
+  // minimum): skipping every section made a résumé of just the header.
+  const [gaps, setGaps] = useState<MinimumGap[] | null>(null);
+  const onlyWhenReady = (go: () => void) => () => {
+    const missing = missingForResume(content);
+    if (missing.length) setGaps(missing);
+    else go();
+  };
 
   // Sections replace each other inside one scroll container, so without this
   // you arrive at a new section already scrolled into its middle, heading
@@ -57,15 +67,23 @@ export function BuilderShell({
         <main key={current} className="section-enter w-full max-w-3xl">
           <SectionBody id={current} />
         </main>
-        <ContextRail onTailor={onTailor} />
+        <ContextRail onTailor={onTailor && onlyWhenReady(onTailor)} />
       </div>
 
       <BuilderNav
         current={current}
         onPrevious={() => i > 0 && setCurrent(SECTION_ORDER[i - 1])}
         onNext={() => i < SECTION_ORDER.length - 1 && setCurrent(SECTION_ORDER[i + 1])}
-        onPreview={onPreview}
+        onPreview={onlyWhenReady(onPreview)}
       />
+
+      {gaps && (
+        <MinimumSheet
+          gaps={gaps}
+          onGo={(section) => { setGaps(null); setCurrent(section); }}
+          onClose={() => setGaps(null)}
+        />
+      )}
     </div>
   );
 }
