@@ -25,7 +25,7 @@ from app.db.session import get_db
 
 # The current versions. Must equal apps/web/lib/legal-versions.ts — a test
 # fails the build when they differ.
-TERMS_VERSION = "2026-12-07"
+TERMS_VERSION = "2026-12-08"
 PRIVACY_VERSION = "2026-12-07"
 
 POLICY_UPDATE_REQUIRED = "policy_update_required"

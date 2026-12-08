@@ -6,7 +6,7 @@ import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COMPANY } from "@/lib/company";
 import { PREMIUM_PRICE, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 7, 2026";
+const LAST_UPDATED = "December 8, 2026";
 const ENTITY_NAME = COMPANY.legalName;
 const CONTACT_EMAIL = COMPANY.email;
 const LINK = "text-primary hover:underline";
