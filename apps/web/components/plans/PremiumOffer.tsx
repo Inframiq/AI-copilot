@@ -6,6 +6,7 @@ import type { Plan, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import { amount } from "@/components/plans/PlansComparison";
+import { formatDate } from "@/lib/format-date";
 
 /** A plan from the server's catalog, by id. */
 function usePlan(id: "free" | "premium"): Plan | null {
@@ -21,13 +22,13 @@ function usePlan(id: "free" | "premium"): Plan | null {
  * paid period doesn't refill: see endDate. */
 export function refillDate(sub: Subscription | undefined): string | null {
   if (!sub?.renews || !sub.current_period_end) return null;
-  return new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return formatDate(sub.current_period_end);
 }
 
 /** When a paid Premium period ends, as words ("12 Nov"). */
 export function endDate(sub: Subscription | undefined): string | null {
   if (!sub?.paid || !sub.current_period_end) return null;
-  return new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return formatDate(sub.current_period_end);
 }
 
 /** Every plan is the same app with a different number of credits, so the

@@ -11,6 +11,7 @@ import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { DeleteLetter } from "@/components/cover-letter/DeleteLetter";
 import type { CoverLetter, Resume, JobDescription } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 export default function CoverLettersPage() {
   const router = useRouter();
@@ -213,7 +214,7 @@ export default function CoverLettersPage() {
               </button>
               <div className="flex items-center justify-between gap-sm px-md pb-sm">
                 <p className="text-caption text-on-surface-variant">
-                  {new Date(letter.created_at).toLocaleDateString()}
+                  {formatDate(letter.created_at)}
                 </p>
                 <DeleteLetter compact onDelete={() => handleDelete(letter)} />
               </div>

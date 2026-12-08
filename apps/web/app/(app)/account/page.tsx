@@ -10,6 +10,7 @@ import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { careerProfileQuery, settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import type { Subscription } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 // Every action that calls a model costs credits; the server's price list
 // (sub.costs) is the source of truth, these are just its names.
@@ -170,11 +171,18 @@ export default function AccountPage() {
                 </span>
               </div>
               <p className="text-body-sm text-on-surface-variant mt-xs">
-                {sub.paid && sub.current_period_end
-                  ? `Premium ends on ${new Date(sub.current_period_end).toLocaleDateString()} and does not renew automatically.`
-                  : sub.renews && sub.current_period_end
-                    ? `Credits refill on ${new Date(sub.current_period_end).toLocaleDateString()}.`
-                    : "One-time credit grant - it does not refill each month."}
+                {sub.paid && sub.current_period_end ? (
+                  <>
+                    Premium ends on <span className="whitespace-nowrap">{formatDate(sub.current_period_end)}</span> and
+                    does not renew automatically.
+                  </>
+                ) : sub.renews && sub.current_period_end ? (
+                  <>
+                    Credits refill on <span className="whitespace-nowrap">{formatDate(sub.current_period_end)}</span>.
+                  </>
+                ) : (
+                  "One-time credit grant - it does not refill each month."
+                )}
               </p>
             </div>
             <Sparkle size={32} weight="fill" className="hidden sm:block text-primary shrink-0" />

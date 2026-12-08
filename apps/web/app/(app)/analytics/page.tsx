@@ -17,6 +17,7 @@ import { apiClient } from "@/lib/api-client";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import type { JobDescription } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 // ATS scores live on the JD (each JD's latest completed tailoring session),
 // not on Resume — a resume has no single score, since it can be tailored
@@ -313,7 +314,7 @@ export default function AnalyticsPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-label-md text-on-surface truncate">{jd.title}</p>
                   <p className="text-caption text-on-surface-variant">
-                    {new Date(jd.created_at).toLocaleDateString()}
+                    {formatDate(jd.created_at)}
                   </p>
                 </div>
                 <div className="flex items-center gap-md shrink-0">

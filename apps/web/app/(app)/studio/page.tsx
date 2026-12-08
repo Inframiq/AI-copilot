@@ -14,6 +14,7 @@ import { TemplatePreviewSheet } from "@/components/studio/TemplatePreviewSheet";
 import { fileUnplacedPoints, getCareerProfile, profileToResumeContent } from "@/lib/career-profile-client";
 import { usePageReady } from "@/lib/reveal";
 import type { Resume } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 const SETS: TemplateSet[] = ["student", "professional"];
 
@@ -254,7 +255,7 @@ export default function StudioIndexPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-label-md text-on-surface font-semibold truncate">{r.title}</p>
                   <p className="text-caption text-on-surface-variant">
-                    Last edited {new Date(r.updated_at).toLocaleDateString()}
+                    Last edited {formatDate(r.updated_at)}
                   </p>
                   {/* The profile's master résumé is deleted from Profile only. */}
                   {r.is_master && (

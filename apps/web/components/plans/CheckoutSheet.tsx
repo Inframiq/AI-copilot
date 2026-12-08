@@ -9,6 +9,7 @@ import { apiClient, ApiError, type PaymentStatus } from "@/lib/api-client";
 import { openCheckout } from "@/lib/razorpay-checkout";
 import { INR_PRICE, PRICING, money } from "@/lib/pricing";
 import type { Subscription } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 type Step =
   | { kind: "ready" }
@@ -26,7 +27,7 @@ const POLL_FOR_MS = 60_000;
 
 const dateOf = (sub: Subscription) =>
   sub.current_period_end
-    ? new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    ? formatDate(sub.current_period_end)
     : null;
 
 /**

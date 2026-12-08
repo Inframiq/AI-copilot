@@ -71,6 +71,7 @@ import { UPLOAD_COST, WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingS
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import type { ResumeContent, UnplacedSection, WorkProject } from "@career-copilot/types";
 import { useRouter } from "next/navigation";
+import { formatDate } from "@/lib/format-date";
 import { ResumePreviewModal } from "@/components/resume/ResumePreviewModal";
 import { ProfilePhotoCard } from "@/components/profile/ProfilePhotoCard";
 import { PointsTextarea } from "@/components/profile/PointsTextarea";
@@ -1606,7 +1607,7 @@ export default function ProfilePage() {
             {(phoneFixedUntil || savedPhone) && (
               <p id="profile-phone-note" className="text-caption text-on-surface-variant">
                 {phoneFixedUntil
-                  ? `Can be changed again on ${phoneFixedUntil.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.`
+                  ? `Can be changed again on ${formatDate(phoneFixedUntil)}.`
                   : `After a change, it stays for ${PHONE_CHANGE_DAYS} days.`}
               </p>
             )}

@@ -7,6 +7,7 @@ import { downloadFile } from "@/lib/download";
 import { FOCUS_RING } from "@/lib/focus";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { useResumeLimitStore, type LimitResume, type ResumeLimitInfo } from "@/stores/resume-limit-store";
+import { formatDate } from "@/lib/format-date";
 
 /**
  * Asks before a new résumé pushes an old one out (the server refuses past
@@ -28,7 +29,7 @@ function edited(iso: string | null): string {
   if (days <= 0) return "Edited today";
   if (days === 1) return "Edited yesterday";
   if (days < 30) return `Edited ${days} days ago`;
-  return `Edited ${new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+  return `Edited ${formatDate(iso)}`;
 }
 
 /** "Jane's Resume — Acme.pdf": the title, minus what a file system rejects. */

@@ -22,6 +22,7 @@ import { useTailoringStore } from "@/stores/tailoring-store";
 import { createBrowserClient } from "@/lib/supabase";
 import { firstName, greeting, isNewAccount, type Greeting } from "@/lib/greeting";
 import type { Resume, JobDescription, LearningItem, PrepQuestionWithJdOut } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS_CYCLE: Record<LearningItem["status"], LearningItem["status"]> = {
   not_started: "learning",
@@ -479,7 +480,7 @@ export default function DashboardPage() {
                     <div className="flex min-w-0 flex-col">
                       <span className="text-label-md text-on-surface truncate">{r.title}</span>
                       <span className="text-caption text-on-surface-variant">
-                        {new Date(r.updated_at).toLocaleDateString()}
+                        {formatDate(r.updated_at)}
                       </span>
                     </div>
                   </div>

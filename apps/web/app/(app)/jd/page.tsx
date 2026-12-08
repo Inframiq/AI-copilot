@@ -42,6 +42,7 @@ import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS_LABEL: Record<JDStatus, string> = {
   not_applied: "Not Applied",
@@ -591,7 +592,7 @@ export default function JDIndexPage() {
                   <UploadSimple size={18} className="text-primary shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-label-sm text-on-surface font-semibold truncate">{r.title}</p>
-                    <p className="text-caption text-on-surface-variant">{new Date(r.updated_at).toLocaleDateString()}</p>
+                    <p className="text-caption text-on-surface-variant">{formatDate(r.updated_at)}</p>
                   </div>
                 </button>
               ))}
@@ -976,7 +977,7 @@ export default function JDIndexPage() {
                 </div>
 
                 <p className="text-caption text-on-surface-variant -mt-xs px-xs">
-                  {new Date(jd.created_at).toLocaleDateString()} ·{" "}
+                  {formatDate(jd.created_at)} ·{" "}
                   <button onClick={() => router.push(`/jd/${jd.id}`)} className="py-sm -my-sm hover:text-primary transition-colors">
                     <span className="sm:hidden">View →</span>
                     <span className="hidden sm:inline">View analysis →</span>

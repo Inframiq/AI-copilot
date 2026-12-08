@@ -25,6 +25,7 @@ import {
   Microphone,
   EnvelopeSimple,
 } from "@phosphor-icons/react";
+import { formatDate } from "@/lib/format-date";
 
 export default function JDPage({
   params,
@@ -396,7 +397,7 @@ export default function JDPage({
               <div className="px-sm sm:px-md py-sm rounded-xl border border-outline-variant/20 bg-surface-container/40">
                 <p className="text-label-md text-on-surface font-semibold truncate">{masterResume.title}</p>
                 <p className="text-caption text-on-surface-variant mt-xs">
-                  Updated {new Date(masterResume.updated_at).toLocaleDateString()}
+                  Updated {formatDate(masterResume.updated_at)}
                 </p>
               </div>
 
@@ -451,7 +452,7 @@ export default function JDPage({
                   <p className="text-caption text-on-surface-variant">
                     {jdDetails.ats_score !== null ? `${jdDetails.ats_score}% ATS match` : "Tailored"}
                     {jdDetails.session_created_at &&
-                      ` · ${new Date(jdDetails.session_created_at).toLocaleDateString()}`}
+                      ` · ${formatDate(jdDetails.session_created_at)}`}
                   </p>
                 </div>
                 <button
@@ -515,7 +516,7 @@ export default function JDPage({
               <p className="text-label-md text-on-surface font-semibold">Cover Letter</p>
               <p className="text-caption text-on-surface-variant">
                 {coverLetter?.status === "completed"
-                  ? `Generated ${coverLetter.created_at ? new Date(coverLetter.created_at).toLocaleDateString() : ""}`
+                  ? `Generated ${coverLetter.created_at ? formatDate(coverLetter.created_at) : ""}`
                   : coverLetter?.status === "pending"
                   ? "Generating…"
                   : coverLetter?.status === "failed"
