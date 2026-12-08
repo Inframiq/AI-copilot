@@ -77,7 +77,11 @@ class JDOut(BaseModel):
         """
         if not self.parsed:
             return []
-        agent1 = self.parsed.get("agent1")
+        # The job's one reading: its company's, when it has one
+        # (services/job_reading), so these chips are the terms it scores.
+        from app.services.job_reading import shown_reading
+
+        agent1 = shown_reading(self.parsed, self.company_name)
         if agent1:
             buckets = (
                 "exact_technical_tools",

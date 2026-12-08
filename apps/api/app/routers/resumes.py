@@ -21,6 +21,7 @@ from app.schemas.resume import (
 )
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
 from app.services import account_contact
+from app.services.job_reading import shown_reading
 from app.services.pdf import (
     UPLOAD_FONT,
     generate_pdf, generate_pdf_with_meta, upload_pdf, get_signed_url,
@@ -674,7 +675,8 @@ async def ats_check_endpoint(
         )).scalar_one_or_none()
         if not jd_row:
             raise HTTPException(status_code=404, detail="JD not found")
-        raw = (jd_row.parsed or {}).get("agent1") if isinstance(jd_row.parsed, dict) else None
+        # The job's one reading (services/job_reading): what its score uses.
+        raw = shown_reading(jd_row.parsed, jd_row.company_name) if isinstance(jd_row.parsed, dict) else None
         if raw:
             try:
                 jd_analysis = with_requirements(JDAnalysis(**raw), jd_row.raw_text)

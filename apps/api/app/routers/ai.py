@@ -38,6 +38,8 @@ from app.services.ats import (
     verdicts_with_rewrites, with_carried_terms, review_score,
 )
 
+from app.services.job_reading import company_slot, job_company, reading, shown_reading
+
 router = APIRouter(prefix="/ai", tags=["ai"])
 logger = logging.getLogger("app")
 
@@ -52,19 +54,12 @@ _MAX_CACHED_COMPANIES = 5
 
 
 def _company_slot(company_name: str | None) -> str | None:
-    from app.services.tailoring import company_key
-
-    return company_key(company_name) if company_name and company_name.strip() else None
+    return company_slot(company_name)
 
 
 def _jd_cache(parsed: dict | None, company_name: str | None) -> tuple[dict | None, dict | None]:
     """(agent1, semantic) stored for this JD with this company, or (None, None)."""
-    parsed = parsed or {}
-    slot = _company_slot(company_name)
-    if slot is None:
-        return parsed.get("agent1"), parsed.get("semantic")
-    entry = (parsed.get("by_company") or {}).get(slot) or {}
-    return entry.get("agent1"), entry.get("semantic")
+    return reading(parsed, company_name)
 
 
 def _store_jd_cache(
@@ -131,7 +126,11 @@ async def analyze_jd(
     # score doesn't jitter between clicks.
     cached_jd_analysis: JDAnalysis | None = None
     cached_semantic_verdicts: dict[str, str] | None = None
-    raw_cached, sem_cache = _jd_cache(jd_row.parsed, body.company_name)
+    # One reading per job (services/job_reading): the company typed for this
+    # analysis, else the job's saved one. The job page sends none, and used
+    # to score the plain reading while the Studio scored the company's.
+    company = job_company(body.company_name, jd_row.company_name)
+    raw_cached, sem_cache = _jd_cache(jd_row.parsed, company)
     if raw_cached:
         try:
             cached_jd_analysis = JDAnalysis(**raw_cached)
@@ -159,7 +158,7 @@ async def analyze_jd(
                 content_for_analysis,
                 jd_row.raw_text,
                 provider,
-                company_name=body.company_name,
+                company_name=company,
                 cached_jd_analysis=cached_jd_analysis,
                 cached_semantic_verdicts=cached_semantic_verdicts,
             )
@@ -197,7 +196,7 @@ async def analyze_jd(
     ).scalar_one()
     existing = dict(jd_row.parsed) if jd_row.parsed else {}
     changed = _store_jd_cache(
-        existing, body.company_name,
+        existing, company,
         agent1=analysis.jd_analysis.model_dump(),
         semantic=(
             {"fingerprint": resume_fp, "verdicts": analysis.semantic_verdicts}
@@ -207,6 +206,10 @@ async def analyze_jd(
     if changed:
         jd_row.parsed = existing
         attributes.flag_modified(jd_row, "parsed")
+    # A company typed for this analysis becomes the job's: the next visit to
+    # the job page reads the post the same way.
+    if company and company != jd_row.company_name:
+        jd_row.company_name = company
     await db.commit()  # writes it, or just lets the lock go
 
     return AnalyzeOut(
@@ -359,6 +362,10 @@ async def tailor_resume(
     ).scalar_one_or_none()
     if not resume_row or not jd_row:
         raise HTTPException(status_code=404, detail="Resume or JD not found")
+    # One reading per job (services/job_reading): the company typed for this
+    # run, else the job's saved one. Resolved before the fingerprint, so a
+    # run reused is one made with the same company.
+    company = job_company(body.company_name, jd_row.company_name)
 
     # Reproducibility: the model takes no temperature or seed, so re-running
     # identical inputs rewords every time. Hand back the last completed run
@@ -369,7 +376,7 @@ async def tailor_resume(
         jd_text=jd_row.raw_text,
         humanize_level=body.humanize_level,
         priority_skills=body.priority_skills,
-        company_name=body.company_name,
+        company_name=company,
     )
     # The same run still going (the page stopped waiting, or a second tab):
     # pick it up rather than start and charge another. A row older than the
@@ -421,7 +428,7 @@ async def tailor_resume(
     # call and could land ~10 points from what the analyzer just showed.
     cached_for_tailor: JDAnalysis | None = None
     semantic_for_tailor: dict[str, str] | None = None
-    raw_cached, sem_cache = _jd_cache(jd_row.parsed, body.company_name)
+    raw_cached, sem_cache = _jd_cache(jd_row.parsed, company)
     if raw_cached:
         try:
             cached_for_tailor = JDAnalysis(**raw_cached)
@@ -443,6 +450,10 @@ async def tailor_resume(
         input_fingerprint=fingerprint,
     )
     db.add(session)
+    # A company typed for this run becomes the job's, committed with the
+    # session: the job page then reads the post the way this run did.
+    if company and company != jd_row.company_name:
+        jd_row.company_name = company
     await db.commit()
     await db.refresh(session)
 
@@ -456,7 +467,7 @@ async def tailor_resume(
         jd_row.raw_text,
         body.humanize_level,
         provider,
-        body.company_name,
+        company,
         body.priority_skills,
         cached_for_tailor,
         user.get("email"),
@@ -647,7 +658,7 @@ async def _completed_session_jd(
     # half of them found nothing and a review opened at 36 for a résumé
     # that started at 57 (session 1bca085e, 2026-12-07).
     agent1 = (session.score_verdicts or {}).get("jd_analysis") or (
-        _jd_cache(jd_row.parsed, None)[0] if jd_row else None
+        shown_reading(jd_row.parsed, jd_row.company_name) if jd_row else None
     )
     if not agent1:
         raise HTTPException(status_code=409, detail="Session JD has no cached analysis")

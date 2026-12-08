@@ -12,6 +12,15 @@ import {
   LIST_SECTIONS, defaultDestination, type ListSection, type MiscDestination, type MiscPoint,
 } from "@/lib/misc-points";
 
+// A company typed for an analysis or a tailor is saved onto the job by the
+// server (one reading per job: services/job_reading.py), so the cached job
+// reloads and its company box shows the company as saved.
+function refreshJobCompany(jdId: string | null | undefined, companyName: string | null | undefined) {
+  if (!jdId || !companyName?.trim()) return;
+  queryClient.invalidateQueries({ queryKey: ["jds"] });
+  queryClient.invalidateQueries({ queryKey: ["jd", jdId] });
+}
+
 // Bullet-per-role ceiling — mirrors HARD_LIMITS["experience_bullets_per_role"]
 // ["max"] on the backend (resume_spec.py). A gap-filler bullet fix past this
 // for its role is dropped rather than pushing the role over the limit.
@@ -1107,6 +1116,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       const result = await apiClient.analyzeJd(resumeId, jdId, companyName || undefined);
       // A fresh analysis costs a credit (a cached one is free).
       queryClient.invalidateQueries({ queryKey: ["subscription"] });
+      refreshJobCompany(jdId, companyName);
       if (get().jdText !== startedForJdText) return;
       set({
         // Recorded twice on purpose: profileAnalysis is the analyzer's own
@@ -1208,6 +1218,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         companyName || undefined,
         opts?.fresh ?? false,
       );
+      refreshJobCompany(jdId, companyName);
     } catch (e: unknown) {
       set({ error: e instanceof Error ? e.message : "Tailoring failed", isLoading: false });
       return;
