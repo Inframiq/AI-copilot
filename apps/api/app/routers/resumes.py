@@ -7,7 +7,7 @@ from datetime import timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status, UploadFile, File, Form
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from app.db.session import get_db, AsyncSessionLocal
 from app.db.models import Resume, JobDescription, ResumeDeletionLog
 from app.core.security import get_current_user
@@ -17,7 +17,7 @@ from app.core.nul_chars import _without_nul
 from app.core.usage import record_ai_usage
 from app.schemas.resume import (
     ResumeCreate, ResumeUpdate, ResumeOut, UploadedResumeOut, UnplacedSection, PdfGenerateRequest,
-    OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText,
+    OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText, ResumesMadeOut,
 )
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
 from app.services.skill_identity import tidy_skills
@@ -227,6 +227,25 @@ async def list_resumes(user=Depends(get_current_user), db: AsyncSession = Depend
     return resumes
 
 
+@router.get("/made", response_model=ResumesMadeOut)
+async def resumes_made(user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """How many résumés this account has built and tailored, deleted ones
+    included (the Dashboard's fourth card; the user, 2026-12-08). Uploads
+    aren't counted, and deletions from before migration 061 aren't on
+    record."""
+    uid = uuid.UUID(user["sub"])
+    counts = {"built": 0, "tailored": 0}
+    for model in (Resume, ResumeDeletionLog):
+        rows = await db.execute(
+            select(model.origin, func.count())
+            .where(model.user_id == uid, model.origin.in_(tuple(counts)))
+            .group_by(model.origin)
+        )
+        for origin, n in rows.all():
+            counts[origin] += n
+    return ResumesMadeOut(**counts, total=counts["built"] + counts["tailored"])
+
+
 @router.post("", response_model=ResumeOut, status_code=status.HTTP_201_CREATED)
 async def create_resume(body: ResumeCreate, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     # Saving with jd_id is what makes the JD's interview prep questions: the
@@ -281,7 +300,8 @@ async def create_resume(body: ResumeCreate, user=Depends(get_current_user), db: 
                 return existing
 
     await _claim_room_for_a_new_resume(db, uid)
-    resume = Resume(user_id=uid, **payload)
+    # Saved to a job is a tailored copy; anything else made here is built.
+    resume = Resume(user_id=uid, **payload, origin="tailored" if jd else "built")
     db.add(resume)
     # One commit for the résumé and the JD's link to it: committing the
     # résumé first released the JD lock before the link existed, and a
@@ -432,6 +452,8 @@ async def delete_resume(
         # user's name. The ids answer "who deleted what, when" without it.
         title="",
         was_master_resume=was_master_resume,
+        # Kept, so the count of résumés made doesn't drop (GET /resumes/made).
+        origin=resume.origin,
     ))
 
     # Captured before delete/commit — accessing ORM attributes on `resume`
@@ -818,6 +840,7 @@ async def generate_resume_endpoint(
                 title=final_title[:255],
                 template_id=body.template_id,
                 content=generated.resume_content,
+                origin="built",
             )
             db.add(resume)
             await db.commit()
@@ -1098,6 +1121,7 @@ async def parse_and_create_resume(
             font_choice=UPLOAD_FONT.get(template_id, "sans"),
             content=parsed,
             original_file_path=original_path,
+            origin="uploaded",
             original_file_name=file_name,
         )
         db.add(resume)
@@ -1227,6 +1251,7 @@ async def save_uploaded_resume(
                 template_id=template_id, content=fields,
                 font_choice=UPLOAD_FONT.get(template_id, "sans"),
                 original_file_path=stored_path, original_file_name=file_name,
+                origin="uploaded",
             )
             db.add(resume)
         await db.commit()

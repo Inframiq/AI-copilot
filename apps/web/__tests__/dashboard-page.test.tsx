@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
     getResumes: vi.fn().mockResolvedValue([]),
+    getResumesMade: vi.fn().mockResolvedValue({ built: 0, tailored: 0, total: 0 }),
     getJds: vi.fn().mockResolvedValue([]),
     getLearningItems: vi.fn().mockResolvedValue([]),
     getMyQuestions: vi.fn().mockResolvedValue([]),
@@ -121,5 +122,27 @@ describe("Dashboard page", () => {
     expect(container.querySelector("h1")).toHaveTextContent("Jane");
     // Name and email: 8 of the 100 points.
     expect(screen.getByRole("button", { name: /Profile Health/ })).toHaveTextContent("8%");
+  });
+
+  // The user, 2026-12-08: the fourth card counts every résumé built or
+  // tailored, deleted ones included (GET /resumes/made).
+  describe("Resumes Made", () => {
+    it("shows the lifetime count, built and tailored", async () => {
+      vi.mocked(apiClient.getResumesMade).mockResolvedValueOnce({ built: 4, tailored: 7, total: 11 });
+      renderPage();
+      const card = await screen.findByRole("button", { name: /Resumes Made/ });
+      await waitFor(() => expect(card.textContent).toContain("11"));
+      expect(card.textContent).toContain("4 built · 7 tailored");
+      await userEvent.click(card);
+      expect(push).toHaveBeenCalledWith("/studio");
+    });
+
+    it("points to the JD Analyzer before the first one", async () => {
+      renderPage();
+      const card = await screen.findByRole("button", { name: /Resumes Made/ });
+      await waitFor(() => expect(card.textContent).toContain("Build or tailor one"));
+      await userEvent.click(card);
+      expect(push).toHaveBeenCalledWith("/jd");
+    });
   });
 });

@@ -215,3 +215,10 @@ class ReadUploadOut(BaseModel):
 class OriginalFileOut(BaseModel):
     signed_url: str
     file_name: str | None
+
+
+class ResumesMadeOut(BaseModel):
+    """GET /resumes/made: résumés built and tailored, deleted ones included."""
+    built: int
+    tailored: int
+    total: int

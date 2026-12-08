@@ -16,7 +16,7 @@ import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { apiClient } from "@/lib/api-client";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
-import type { Resume, JobDescription } from "@career-copilot/types";
+import type { JobDescription } from "@career-copilot/types";
 
 // ATS scores live on the JD (each JD's latest completed tailoring session),
 // not on Resume — a resume has no single score, since it can be tailored
@@ -55,18 +55,20 @@ export default function AnalyticsPage() {
   const router = useRouter();
   const sessionId = useTailoringStore((s) => s.sessionId);
 
-  const resumesQuery = useQuery<Resume[]>({
-    queryKey: ["resumes"],
-    queryFn: () => apiClient.getResumes(),
+  // The Dashboard's count of résumés made, deleted ones included
+  // (GET /resumes/made); under ["resumes"], so saves and deletes refresh it.
+  const madeQuery = useQuery({
+    queryKey: ["resumes", "made"],
+    queryFn: () => apiClient.getResumesMade(),
   });
+  const made = madeQuery.data;
   const jdsQuery = useQuery<JobDescription[]>({
     queryKey: ["jds"],
     queryFn: () => apiClient.getJds(),
   });
-  const resumes = resumesQuery.data ?? [];
   const jds = jdsQuery.data ?? [];
   // Every figure and chart and the shell appear together (lib/reveal).
-  const ready = usePageReady(settled(resumesQuery, jdsQuery));
+  const ready = usePageReady(settled(madeQuery, jdsQuery));
 
   const scoredJds = jds.filter((jd) => jd.ats_score != null);
   const avgAts =
@@ -143,9 +145,9 @@ export default function AnalyticsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter">
         {[
           {
-            label: "Resumes Created",
-            tooltip: "The total number of resumes you've saved in Resume Builder, tailored or not.",
-            value: resumes.length > 0 ? resumes.length : "-",
+            label: "Resumes Made",
+            tooltip: "Every resume you've built in Resume Builder or tailored to a job, including ones you've since deleted. Uploads aren't counted, and resumes deleted before 8 Dec 2026 aren't on record.",
+            value: made?.total ? made.total : "-",
             trend: null as null | "up" | "down",
             icon: FileDashed,
           },

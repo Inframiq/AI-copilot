@@ -47,6 +47,11 @@ class Resume(Base):
     # copy" Preview shows verbatim — never the AI-parsed/templated version.
     original_file_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     original_file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # How it was made: "built" (Resume Builder, or generated from the
+    # profile), "tailored" (saved to a job) or "uploaded" (migration 061).
+    # Copied to resume_deletion_log on delete, so the Dashboard's count of
+    # résumés made doesn't drop when one is deleted.
+    origin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -81,6 +86,9 @@ class ResumeDeletionLog(Base):
     # moment of deletion — the exact condition behind the 2026-08-23 "my
     # resume disappeared" incident, answerable directly from this log now.
     was_master_resume: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # The résumé's origin (Resume.origin). NULL for deletions before
+    # migration 061: not on record, so not counted.
+    origin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     deleted_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
 
 

@@ -182,6 +182,12 @@ export interface PolicyAcceptance {
 
 /** Why one bullet was transformed: the JD responsibility the rewrite is meant
  * to demonstrate, and the JD keywords woven in to do it. */
+export interface ResumesMade {
+  built: number;
+  tailored: number;
+  total: number;
+}
+
 export interface BulletRationale {
   responsibility: string;
   keywords: string[];
@@ -227,6 +233,9 @@ export type SummaryRework = {
 export const apiClient = {
   // ── Resumes ──────────────────────────────────────────────────────────────
   getResumes: (): Promise<Resume[]> => request<Resume[]>("GET", "/resumes"),
+
+  /** Résumés built and tailored, deleted ones included (the Dashboard). */
+  getResumesMade: (): Promise<ResumesMade> => request<ResumesMade>("GET", "/resumes/made"),
 
   getResume: (id: string): Promise<Resume> =>
     request<Resume>("GET", `/resumes/${id}`),

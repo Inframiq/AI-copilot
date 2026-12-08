@@ -66,6 +66,14 @@ export default function DashboardPage() {
   });
   const resumes = resumesQuery.data ?? [];
 
+  // Under ["resumes"], so every save or delete that refreshes the list
+  // refreshes this count too.
+  const madeQuery = useQuery({
+    queryKey: ["resumes", "made"],
+    queryFn: () => apiClient.getResumesMade(),
+    staleTime: 2 * 60 * 1000,
+  });
+  const made = madeQuery.data;
   const jdsQuery = useQuery<JobDescription[]>({
     queryKey: ["jds"],
     queryFn: () => apiClient.getJds(),
@@ -180,7 +188,7 @@ export default function DashboardPage() {
   const shellReady = useShellDataReady();
   const ready =
     shellReady &&
-    [resumesQuery, jdsQuery, learningQuery, profileQuery, questionsQuery, authUserQuery].every((q) => !q.isPending);
+    [resumesQuery, madeQuery, jdsQuery, learningQuery, profileQuery, questionsQuery, authUserQuery].every((q) => !q.isPending);
   useHoldShell(!ready);
 
   // Picked once per visit. Never part of the server render: no query has
@@ -197,10 +205,6 @@ export default function DashboardPage() {
   const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const jdsThisWeek = jds.filter((jd) => new Date(jd.created_at).getTime() >= oneWeekAgo).length;
 
-  // A resume only counts as "tailored" once it's been run against a JD —
-  // jd.ats_score is non-null exactly when that JD has a completed tailoring
-  // session. A plain resume uploaded in My Profile is not a tailored version.
-  const tailoredCount = jds.filter((jd) => jd.ats_score != null).length;
 
   // Same formula as Interview Center's Overall Readiness gauge — each
   // milestone is worth 20 pts, practiced-question ratio fills the last 40.
@@ -254,14 +258,17 @@ export default function DashboardPage() {
       barWidth: `${interviewReadiness}%`,
       action: () => router.push("/interview"),
     },
+    // Every résumé made, deleted ones included (GET /resumes/made; the
+    // user, 2026-12-08): the five-résumé limit makes people delete, and a
+    // count of what's there now dropped with each one.
     {
-      label: "Tailored Resumes",
-      tooltip: "How many resume versions you've tailored to a specific job description in Resume Builder.",
-      value: tailoredCount > 0 ? String(tailoredCount) : "-",
-      badge: tailoredCount > 0 ? "Versions saved" : "Tailor to a JD",
+      label: "Resumes Made",
+      tooltip: "Every resume you've built in Resume Builder or tailored to a job, including ones you've since deleted. Uploads aren't counted, and resumes deleted before 8 Dec 2026 aren't on record.",
+      value: made?.total ? String(made.total) : "-",
+      badge: made?.total ? `${made.built} built · ${made.tailored} tailored` : "Build or tailor one",
       icon: FileDashed,
       barWidth: null,
-      action: tailoredCount > 0 ? () => router.push("/studio") : () => router.push("/jd"),
+      action: () => router.push(made?.total ? "/studio" : "/jd"),
     },
   ];
 
