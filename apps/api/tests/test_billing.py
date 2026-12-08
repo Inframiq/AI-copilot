@@ -41,7 +41,7 @@ async def Session(pg_uri, monkeypatch):
     from app.db.session import Base
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: Base.metadata.create_all(c, checkfirst=True))
-        await conn.execute(text("TRUNCATE payments, subscriptions"))
+        await conn.execute(text("TRUNCATE invoices, invoice_counters, payments, subscriptions"))
     Session = async_sessionmaker(engine, expire_on_commit=False)
 
     async def real_db():

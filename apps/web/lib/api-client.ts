@@ -3,6 +3,7 @@ import { withResumeRoom } from "@/stores/resume-limit-store";
 import { confirmHeadline } from "@/stores/headline-confirm-store";
 import { reportCreditRefusal } from "@/stores/credits-store";
 import { reportPolicyRefusal } from "@/stores/policy-store";
+import { saveBlob } from "@/lib/download";
 import type {
   AtsCheckOut,
   PageSize,
@@ -192,6 +193,25 @@ export interface PremiumOrder {
   email: string | null;
 }
 
+/** A business's GST details for the tax invoice: both or neither. */
+export interface BusinessDetails {
+  business_gstin: string;
+  business_name: string;
+}
+
+/** A GST tax invoice or a credit note against one (GET /billing/invoices). */
+export interface BillingDocument {
+  id: string;
+  kind: "invoice" | "credit_note";
+  number: string;
+  refers_to: string | null;
+  issued_at: string;
+  /** Smallest unit (paise). */
+  total: number;
+  currency: string;
+  order_id: string;
+}
+
 export interface PaymentStatus {
   /** "paid" | "created" (not confirmed yet) | "failed" | "refunded" */
   status: string;
@@ -251,7 +271,24 @@ export const apiClient = {
   getResumes: (): Promise<Resume[]> => request<Resume[]>("GET", "/resumes"),
 
   /** Premium: a Razorpay order at the server's price (app/routers/billing). */
-  createPremiumOrder: (): Promise<PremiumOrder> => request<PremiumOrder>("POST", "/billing/orders"),
+  createPremiumOrder: (business?: BusinessDetails): Promise<PremiumOrder> =>
+    request<PremiumOrder>("POST", "/billing/orders", business),
+
+  /** The account's tax invoices and credit notes, newest first. */
+  listInvoices: (): Promise<BillingDocument[]> => request<BillingDocument[]>("GET", "/billing/invoices"),
+
+  /** One of them as a PDF, saved under its number. */
+  downloadInvoice: async (doc: Pick<BillingDocument, "id" | "number">): Promise<void> => {
+    const token = await getToken();
+    const res = await send(`${BASE}/billing/invoices/${encodeURIComponent(doc.id)}/pdf`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new ApiError(res.status, detailMessage(err.detail, "Could not download the invoice."), err.detail);
+    }
+    saveBlob(await res.blob(), `${doc.number.replace(/\//g, "-")}.pdf`);
+  },
 
   /** The checkout's success handler reports back; the API checks the
    * signature and asks Razorpay before adding anything. */

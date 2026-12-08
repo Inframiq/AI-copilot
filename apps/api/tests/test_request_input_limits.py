@@ -51,6 +51,9 @@ KNOWN_VALUES = {
     "razorpay_order_id": "order_Abc123456",
     "razorpay_payment_id": "pay_Abc123456",
     "razorpay_signature": "0" * 64,
+    # POST /billing/orders: a real GSTIN (check character and all), with a name.
+    "business_gstin": "29AAGCB7383J1Z4",
+    "business_name": "Acme",
 }
 # The same for a field of type dict only: a résumé with something in it.
 # /ai/write-summary refuses an empty one before charging (there is nothing
@@ -71,6 +74,23 @@ class _FakeSession:
 
 async def _fake_db():
     yield _FakeSession()
+
+
+@pytest.fixture(autouse=True)
+def _razorpay_configured(monkeypatch):
+    """POST /billing/orders asks Razorpay for an order before it stores
+    one: configured, with Razorpay's answer made up, so a good request gets
+    through to the database (tests/conftest.py blanks the real keys)."""
+    from app.core.config import settings
+    from app.services import razorpay
+
+    monkeypatch.setattr(settings, "razorpay_key_id", "rzp_test_abc123")
+    monkeypatch.setattr(settings, "razorpay_key_secret", "made-up")  # pragma: allowlist secret
+
+    async def fake_order(amount, currency, receipt, notes):
+        return {"id": "order_Abc123456", "amount": amount, "currency": currency}
+
+    monkeypatch.setattr(razorpay, "create_order", fake_order)
 
 
 @app.exception_handler(_ReachedTheDatabase)

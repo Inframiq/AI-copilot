@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lightning, Sparkle, Info, User, ArrowRight, SignOut, Warning, Trash, Compass, Question } from "@phosphor-icons/react";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import { DeleteAccountModal } from "@/components/account/DeleteAccountModal";
+import { InvoicesCard } from "@/components/account/InvoicesCard";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/components/support/HelpButton";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
@@ -231,6 +232,8 @@ export default function AccountPage() {
               you&apos;ve already done, or interview questions you already have, is free.
             </p>
           </div>
+
+          <InvoicesCard />
 
         </>
       )}

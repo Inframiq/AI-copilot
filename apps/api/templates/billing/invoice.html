@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ "Tax Invoice" if doc.kind == "invoice" else "Credit Note" }} {{ doc.number }}</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Resume Sans", "Resume Lato", Arial, sans-serif; font-size: 9.5pt; color: #1a1c22; line-height: 1.45; margin: 0; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1b3a8f; padding-bottom: 10pt; }
+  .brand { font-size: 17pt; font-weight: 700; color: #1b3a8f; letter-spacing: -0.3pt; }
+  .brand small { display: block; font-size: 8.5pt; font-weight: 400; color: #5a5f6b; letter-spacing: 0; }
+  .title { text-align: right; }
+  .title h1 { margin: 0; font-size: 15pt; letter-spacing: 0.6pt; text-transform: uppercase; }
+  .title p { margin: 2pt 0 0; color: #5a5f6b; font-size: 8.5pt; }
+  .grid { display: flex; gap: 14pt; margin-top: 12pt; }
+  .box { flex: 1; border: 1px solid #d9dce3; border-radius: 4pt; padding: 8pt 10pt; }
+  .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.6pt; color: #5a5f6b; margin: 0 0 3pt; }
+  .box p { margin: 0; }
+  .strong { font-weight: 700; }
+  table.meta { width: 100%; border-collapse: collapse; }
+  table.meta td { padding: 1.5pt 0; vertical-align: top; }
+  table.meta td:first-child { color: #5a5f6b; width: 44%; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 14pt; }
+  table.items th { background: #eef1f8; text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.4pt; padding: 6pt 8pt; border-bottom: 1px solid #c9cedb; }
+  table.items td { padding: 6pt 8pt; border-bottom: 1px solid #e4e6ec; }
+  .num, table.items th.num { text-align: right; white-space: nowrap; }
+  table.sum { width: 52%; margin: 10pt 0 0 auto; border-collapse: collapse; }
+  table.sum td { padding: 3pt 8pt; }
+  table.sum tr.total td { border-top: 1.5px solid #1a1c22; font-weight: 700; font-size: 11pt; padding-top: 6pt; }
+  .words { margin-top: 10pt; padding: 7pt 10pt; background: #f6f7fa; border-radius: 4pt; }
+  .foot { margin-top: 18pt; display: flex; justify-content: space-between; align-items: flex-end; gap: 20pt; }
+  .notes { color: #5a5f6b; font-size: 8pt; flex: 1; }
+  .notes p { margin: 0 0 2pt; }
+  .sign { text-align: right; font-size: 8.5pt; min-width: 170pt; }
+  .sign .line { margin-top: 26pt; border-top: 1px solid #1a1c22; padding-top: 3pt; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">KripaX<small>by {{ supplier.legal_name }}</small></div>
+    <div class="title">
+      <h1>{{ "Tax Invoice" if doc.kind == "invoice" else "Credit Note" }}</h1>
+      <p>Original for recipient</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <p class="label">Supplier</p>
+      <p class="strong">{{ supplier.legal_name }}</p>
+      {% for line in supplier.address %}<p>{{ line }}</p>{% endfor %}
+      <p>GSTIN: <span class="strong">{{ supplier.gstin }}</span></p>
+      <p>State: {{ supplier_state }} (Code {{ supplier.state_code }})</p>
+      <p>{{ supplier.email }} &middot; {{ supplier.phone }}</p>
+    </div>
+    <div class="box">
+      <table class="meta">
+        <tr><td>{{ "Invoice no." if doc.kind == "invoice" else "Credit note no." }}</td><td class="strong">{{ doc.number }}</td></tr>
+        <tr><td>Date</td><td>{{ doc.issued_at | date }}</td></tr>
+        {% if original %}
+        <tr><td>Against invoice</td><td>{{ original.number }}, {{ original.issued_at | date }}</td></tr>
+        {% endif %}
+        <tr><td>Place of supply</td><td>{{ supply_state }} (Code {{ doc.supply_state_code }})</td></tr>
+        <tr><td>Reverse charge</td><td>No</td></tr>
+        <tr><td>Payment</td><td>Razorpay{% if payment.payment_id %}, {{ payment.payment_id }}{% endif %}</td></tr>
+        <tr><td>Order</td><td>{{ payment.order_id }}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <p class="label">Billed to</p>
+      {% if doc.customer_business_name %}<p class="strong">{{ doc.customer_business_name }}</p>{% endif %}
+      {% if doc.customer_name %}<p class="{{ '' if doc.customer_business_name else 'strong' }}">{{ doc.customer_name }}</p>{% endif %}
+      {% if doc.customer_email %}<p>{{ doc.customer_email }}</p>{% endif %}
+      {% if doc.customer_gstin %}
+      <p>GSTIN: <span class="strong">{{ doc.customer_gstin }}</span></p>
+      <p>State: {{ customer_state }} (Code {{ doc.customer_gstin[:2] }})</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr><th style="width:6%">#</th><th>Description</th>{% if doc.sac %}<th style="width:12%">SAC</th>{% endif %}<th class="num" style="width:8%">Qty</th><th class="num" style="width:18%">Amount (&#8377;)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>{{ doc.description }}</td>{% if doc.sac %}<td>{{ doc.sac }}</td>{% endif %}<td class="num">1</td><td class="num">{{ doc.base | money }}</td></tr>
+      <tr><td>2</td><td>Payment processing fee ({{ fee_percent }}%)</td>{% if doc.sac %}<td>{{ doc.sac }}</td>{% endif %}<td class="num">1</td><td class="num">{{ doc.fee | money }}</td></tr>
+    </tbody>
+  </table>
+
+  <table class="sum">
+    <tr><td>Taxable value</td><td class="num">{{ doc.taxable | money }}</td></tr>
+    {% if doc.igst %}
+    <tr><td>IGST @ {{ gst_percent }}%</td><td class="num">{{ doc.igst | money }}</td></tr>
+    {% else %}
+    <tr><td>CGST @ {{ half_gst }}%</td><td class="num">{{ doc.cgst | money }}</td></tr>
+    <tr><td>SGST @ {{ half_gst }}%</td><td class="num">{{ doc.sgst | money }}</td></tr>
+    {% endif %}
+    <tr class="total"><td>{{ "Total" if doc.kind == "invoice" else "Total credited" }}</td><td class="num">&#8377;{{ doc.total | money }}</td></tr>
+  </table>
+
+  <div class="words"><span class="label">Amount in words</span><br>{{ words }}</div>
+
+  <div class="foot">
+    <div class="notes">
+      {% if doc.kind == "invoice" %}
+      <p>Paid in full through Razorpay. Premium does not renew automatically.</p>
+      {% else %}
+      <p>Refunded through Razorpay to the original payment method.</p>
+      {% endif %}
+      <p>This is a computer-generated document.</p>
+      <p>{{ supplier.website }}</p>
+    </div>
+    <div class="sign">
+      For {{ supplier.legal_name }}
+      <div class="line">Authorised signatory</div>
+    </div>
+  </div>
+</body>
+</html>

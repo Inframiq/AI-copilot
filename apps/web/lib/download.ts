@@ -26,6 +26,11 @@ export async function downloadFile(url: string, fileName: string): Promise<void>
       return;
     }
   }
+  saveBlob(blob, fileName);
+}
+
+/** Saves a file already in hand under `fileName`. */
+export function saveBlob(blob: Blob, fileName: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = objectUrl;

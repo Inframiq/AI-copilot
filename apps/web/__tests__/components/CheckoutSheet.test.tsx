@@ -11,7 +11,10 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ApiError: actual.ApiError,
-    apiClient: { createPremiumOrder: vi.fn(), verifyPremiumPayment: vi.fn(), getPremiumOrder: vi.fn() },
+    apiClient: {
+      createPremiumOrder: vi.fn(), verifyPremiumPayment: vi.fn(), getPremiumOrder: vi.fn(),
+      listInvoices: vi.fn(), downloadInvoice: vi.fn(),
+    },
   };
 });
 vi.mock("@/lib/razorpay-checkout", () => ({ openCheckout: vi.fn() }));
@@ -155,5 +158,46 @@ describe("CheckoutSheet", () => {
     setup({ mode: "renew" });
     expect(screen.getByRole("heading", { name: "Renew Premium" })).toBeInTheDocument();
     expect(screen.getByText(/keeps the credits left and adds 30 days to the end date/)).toBeInTheDocument();
+  });
+
+  it("sends no business details unless both are given", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith(undefined);
+  });
+
+  it("puts a business's GSTIN on the order, and holds Pay until it checks out", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: /Add GST details for a business/ }));
+    const pay = screen.getByRole("button", { name: "Pay ₹600.60" });
+    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1za");  // wrong check character
+    await userEvent.type(screen.getByLabelText("Business name"), "  Acme   Talent ");
+    expect(pay).toBeDisabled();
+    expect(screen.getByText("Enter a valid 15-character GSTIN.")).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText("GSTIN"));
+    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1z4");
+    expect(pay).toBeEnabled();
+    await userEvent.click(pay);
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({
+      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme Talent",
+    });
+  });
+
+  it("downloads this payment's tax invoice from the confirmation", async () => {
+    setup();
+    vi.mocked(apiClient.verifyPremiumPayment).mockResolvedValue({ status: "paid", subscription: premium() as never });
+    const doc = {
+      id: "inv-1", kind: "invoice" as const, number: "KX/26-27/00001", refers_to: null,
+      issued_at: "2026-12-08T10:00:00Z", total: 60060, currency: "INR", order_id: "order_Test000001",
+    };
+    vi.mocked(apiClient.listInvoices).mockResolvedValue([
+      { ...doc, id: "other", order_id: "order_Other00001" },
+      doc,
+    ]);
+    vi.mocked(apiClient.downloadInvoice).mockResolvedValue();
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
+    await act(async () => { await checkout.onSuccess(SUCCESS); });
+    await userEvent.click(await screen.findByRole("button", { name: /Download tax invoice/ }));
+    expect(apiClient.downloadInvoice).toHaveBeenCalledWith(doc);
   });
 });

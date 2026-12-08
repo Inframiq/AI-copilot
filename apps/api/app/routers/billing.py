@@ -4,6 +4,8 @@
   POST /billing/verify            the checkout's success handler reports back
   GET  /billing/orders/{order_id} the order's status, asking Razorpay if open
   POST /billing/webhook           Razorpay's own events (signed)
+  GET  /billing/invoices          the account's tax invoices and credit notes
+  GET  /billing/invoices/{id}/pdf one of them as a PDF
 
 Premium is added in one place (app.core.billing.settle → grant_premium) and
 only on Razorpay's word that the payment was captured for this order's
@@ -19,16 +21,19 @@ import json
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel, Field
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field, field_validator, model_validator
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import billing
+from app.core import billing, invoicing
 from app.core.config import settings
 from app.core.credits import PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user
-from app.db.models import Payment
+from app.db.models import Invoice, Payment
 from app.db.session import get_db
 from app.services import razorpay
 
@@ -43,6 +48,37 @@ DESCRIPTION = f"Premium - 30 days, {PLAN_CREDITS['premium']} credits"
 def _require_configured() -> None:
     if not razorpay.configured():
         raise HTTPException(status_code=503, detail="Payments are not available right now. Please try again later.")
+
+
+class OrderIn(BaseModel):
+    """Optional: a business's GST details, printed on the tax invoice so it
+    can claim the GST back. Both or neither."""
+    business_gstin: str | None = Field(default=None, max_length=15)
+    business_name: str | None = Field(default=None, max_length=200)
+
+    @field_validator("business_gstin", "business_name", mode="before")
+    @classmethod
+    def _blank_is_none(cls, value):
+        if isinstance(value, str):
+            value = " ".join(value.split())
+            return value or None
+        return value
+
+    @field_validator("business_gstin")
+    @classmethod
+    def _gstin(cls, value):
+        if value is None:
+            return None
+        value = value.upper()
+        if not invoicing.gstin_valid(value):
+            raise ValueError("Enter a valid 15-character GSTIN.")
+        return value
+
+    @model_validator(mode="after")
+    def _both_or_neither(self):
+        if (self.business_gstin is None) != (self.business_name is None):
+            raise ValueError("Give both the GSTIN and the business name, or neither.")
+        return self
 
 
 class OrderOut(BaseModel):
@@ -72,11 +108,21 @@ async def _status(db: AsyncSession, row: Payment, user: dict) -> PaymentStatusOu
     return PaymentStatusOut(status=row.status, subscription=subscription_public(sub))
 
 
+def _person_name(user: dict) -> str | None:
+    """The name the sign-in gave (Google sets it), for the invoice."""
+    meta = user.get("user_metadata") or {}
+    name = meta.get("full_name") or meta.get("name")
+    return " ".join(str(name).split())[:200] or None if name else None
+
+
 @router.post("/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("10/minute")
-async def create_order(request: Request, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def create_order(
+    request: Request, body: OrderIn | None = None, user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
     """A Razorpay order for one Premium period, at the price set here."""
     _require_configured()
+    body = body or OrderIn()
     uid = uuid.UUID(user["sub"])
     row_id = uuid.uuid4()
     try:
@@ -90,6 +136,9 @@ async def create_order(request: Request, user=Depends(get_current_user), db: Asy
     db.add(Payment(
         id=row_id, user_id=uid, provider="razorpay",
         amount=PREMIUM_INR_PAISE, currency=CURRENCY, order_id=order["id"], status="created",
+        mode="live" if settings.razorpay_key_id.startswith("rzp_live_") else "test",
+        billing_name=_person_name(user), billing_email=user.get("email"),
+        billing_gstin=body.business_gstin, billing_business_name=body.business_name,
     ))
     await db.commit()
     return OrderOut(
@@ -197,3 +246,88 @@ async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
             if isinstance(refunded, int) and refunded > 0:
                 await billing.revoke_for_refund(db, row, refunded)
     return {"ok": True}
+
+
+class InvoiceOut(BaseModel):
+    id: uuid.UUID
+    kind: str  # "invoice" | "credit_note"
+    number: str
+    refers_to: str | None
+    issued_at: datetime
+    total: int
+    currency: str
+    order_id: str
+
+
+@router.get("/invoices", response_model=list[InvoiceOut])
+@limiter.limit("30/minute")
+async def list_invoices(request: Request, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """The account's tax invoices and credit notes, newest first. Any a
+    paid payment is still owed (one whose invoice failed to issue, or paid
+    before invoices existed) is issued first."""
+    uid = uuid.UUID(user["sub"])
+    owed = (
+        await db.execute(
+            select(Payment.id).where(
+                Payment.user_id == uid,
+                Payment.granted_at.is_not(None),
+                ~select(Invoice.id).where(Invoice.payment_id == Payment.id, Invoice.kind == "invoice").exists(),
+            )
+        )
+    ).scalars().all()
+    if owed:
+        # Paid before billing details were taken: the sign-in's.
+        await db.execute(
+            update(Payment)
+            .where(Payment.id.in_(owed), Payment.billing_email.is_(None))
+            .values(billing_email=user.get("email"), billing_name=_person_name(user))
+            .execution_options(synchronize_session=False)
+        )
+        await db.commit()
+    refunds = select(Payment.id).where(
+        Payment.user_id == uid, Payment.granted_at.is_not(None), Payment.refunded_amount > 0
+    )
+    for payment_id in {*owed, *(await db.execute(refunds)).scalars().all()}:
+        await invoicing.settle_documents(db, payment_id)
+    rows = (
+        await db.execute(
+            select(Invoice, Payment.order_id)
+            .join(Payment, Payment.id == Invoice.payment_id)
+            .where(Invoice.user_id == uid)
+            .order_by(Invoice.issued_at.desc())
+        )
+    ).all()
+    return [
+        InvoiceOut(
+            id=doc.id, kind=doc.kind, number=doc.number, refers_to=doc.refers_to,
+            issued_at=doc.issued_at, total=doc.total, currency=doc.currency, order_id=order_id,
+        )
+        for doc, order_id in rows
+    ]
+
+
+@router.get("/invoices/{invoice_id}/pdf")
+@limiter.limit("30/minute")
+async def invoice_pdf(
+    request: Request, invoice_id: uuid.UUID, user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    """One of the account's own invoices or credit notes as a PDF."""
+    uid = uuid.UUID(user["sub"])
+    doc = (
+        await db.execute(select(Invoice).where(Invoice.id == invoice_id, Invoice.user_id == uid))
+    ).scalar_one_or_none()
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Invoice not found.")
+    payment = (await db.execute(select(Payment).where(Payment.id == doc.payment_id))).scalar_one()
+    original = None
+    if doc.kind == "credit_note":
+        original = (
+            await db.execute(select(Invoice).where(Invoice.payment_id == doc.payment_id, Invoice.kind == "invoice"))
+        ).scalar_one_or_none()
+    pdf = await invoicing.render_pdf(doc, payment, original)
+    filename = doc.number.replace("/", "-") + ".pdf"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},
+    )

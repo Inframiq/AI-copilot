@@ -5,7 +5,7 @@
 // whichever one changes in substance when editing app/terms or app/privacy —
 // keep in sync with each page's own LAST_UPDATED display string.
 export const TERMS_VERSION = "2026-12-08";
-export const PRIVACY_VERSION = "2026-12-07";
+export const PRIVACY_VERSION = "2026-12-09";
 
 // Carries the login/register checkbox across the Google redirect. Only
 // /callback reads it, and records agreement only when it is there: a

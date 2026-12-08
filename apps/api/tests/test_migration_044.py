@@ -40,10 +40,11 @@ def test_every_table_with_a_user_id_is_linked_to_the_account():
     assert with_user - RETAINED == set(_migration().TABLES)
 
 
-# Kept after the account is deleted, on purpose: payment records are
+# Kept after the account is deleted, on purpose: payment records and the tax
+# invoices issued for them are
 # retained 8 years for Indian tax law (Privacy Policy, Section 8), so they
 # are never linked to auth.users with ON DELETE CASCADE.
-RETAINED = {"payments"}
+RETAINED = {"payments", "invoices"}
 
 
 def test_retained_tables_never_follow_the_account():

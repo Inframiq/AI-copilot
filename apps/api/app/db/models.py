@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, Integer, Boolean, Text, ARRAY, ForeignKey, Float, UniqueConstraint
+from sqlalchemy import String, Integer, Boolean, Text, ARRAY, ForeignKey, Float, UniqueConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB, TIMESTAMP
 from app.db.session import Base
@@ -353,6 +353,62 @@ class Payment(Base):
     granted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
+    # "test" or "live", from the Razorpay key the order was made with: test
+    # payments get their own invoice series (app.core.invoicing).
+    mode: Mapped[str] = mapped_column(String(4), nullable=False, default="test", server_default="test")
+    # Who the invoice is to, as given when the order was made.
+    billing_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    billing_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    billing_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    billing_business_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class Invoice(Base):
+    """A GST tax invoice (one per payment) or credit note (one per refund),
+    issued by app.core.invoicing and never changed afterwards: everything
+    printed on it is stored here as it was issued. Kept after account
+    deletion, like payments."""
+
+    __tablename__ = "invoices"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    payment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("payments.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(12), nullable=False)  # "invoice" | "credit_note"
+    number: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    refers_to: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    issued_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+    customer_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    customer_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    customer_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    customer_business_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    supply_state_code: Mapped[str] = mapped_column(String(2), nullable=False)
+    description: Mapped[str] = mapped_column(String(200), nullable=False)
+    sac: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    # Smallest unit (paise).
+    base: Mapped[int] = mapped_column(Integer, nullable=False)
+    fee: Mapped[int] = mapped_column(Integer, nullable=False)
+    taxable: Mapped[int] = mapped_column(Integer, nullable=False)
+    cgst: Mapped[int] = mapped_column(Integer, nullable=False)
+    sgst: Mapped[int] = mapped_column(Integer, nullable=False)
+    igst: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+
+    __table_args__ = (
+        Index("uq_invoices_one_per_payment", "payment_id", unique=True, postgresql_where=text("kind = 'invoice'")),
+    )
+
+
+class InvoiceCounter(Base):
+    """The last number issued in each invoice series ("KX/26-27"), so the
+    next is one more, with no gaps: taken in the same transaction as the
+    invoice it numbers."""
+
+    __tablename__ = "invoice_counters"
+
+    series: Mapped[str] = mapped_column(String(24), primary_key=True)
+    last: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class PolicyAcceptance(Base):

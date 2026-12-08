@@ -21,7 +21,14 @@ describe("one price everywhere", () => {
     expect(catalogEntry("premium")).toMatch(/"price_inr": PREMIUM_INR_PAISE \/ 100,/);
     const args = (name: string) =>
       credits.match(new RegExp(`${name} = _all_in\\(([\\d_]+), (\\d+), (\\d+)\\)`))?.slice(1).map((n) => Number(n.replace(/_/g, "")));
-    expect(args("PREMIUM_INR_PAISE")).toEqual([PRICING.inr.base, PRICING.inrFeePercent, PRICING.gstPercent]);
+    // The rupee price is built from named parts (the GST invoice prints each).
+    const constant = (name: string) => Number(credits.match(new RegExp(`^${name} = ([\\d_]+)\\s*$`, "m"))?.[1].replace(/_/g, ""));
+    expect(credits).toMatch(/PREMIUM_INR_PAISE = _all_in\(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT\)/);
+    expect([constant("PREMIUM_INR_BASE_PAISE"), constant("PREMIUM_INR_FEE_PERCENT"), constant("GST_PERCENT")]).toEqual([
+      PRICING.inr.base,
+      PRICING.inrFeePercent,
+      PRICING.gstPercent,
+    ]);
     expect(args("PREMIUM_USD_CENTS")).toEqual([PRICING.usd.base, PRICING.usdFeePercent, 0]);
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
     expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);

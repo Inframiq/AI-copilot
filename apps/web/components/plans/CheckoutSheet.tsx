@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, CircleNotch, WarningCircle } from "@phosphor-icons/react";
+import { CaretDown, CheckCircle, CircleNotch, DownloadSimple, WarningCircle } from "@phosphor-icons/react";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FOCUS_RING } from "@/lib/focus";
 import { apiClient, ApiError, type PaymentStatus } from "@/lib/api-client";
@@ -10,13 +10,14 @@ import { openCheckout } from "@/lib/razorpay-checkout";
 import { INR_PRICE, PRICING, money } from "@/lib/pricing";
 import type { Subscription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
+import { gstinValid, normalizeGstin } from "@/lib/gstin";
 
 type Step =
   | { kind: "ready" }
   | { kind: "starting" }
   | { kind: "paying" }
   | { kind: "confirming" }
-  | { kind: "done"; until: string | null; balance: number }
+  | { kind: "done"; until: string | null; balance: number; orderId: string }
   | { kind: "waiting" }
   | { kind: "failed"; message: string };
 
@@ -50,6 +51,8 @@ export function CheckoutSheet({
   const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>({ kind: "ready" });
   const failureRef = useRef<string | null>(null);
+  const [business, setBusiness] = useState({ open: false, gstin: "", name: "" });
+  const [invoiceState, setInvoiceState] = useState<"idle" | "busy" | "error">("idle");
   const alive = useRef(true);
   // Set in the effect too, not just the ref's start: React mounts twice in
   // development, and a cleanup-only flag stayed false after the remount.
@@ -62,11 +65,17 @@ export function CheckoutSheet({
 
   const busy = step.kind === "starting" || step.kind === "paying" || step.kind === "confirming";
 
-  function settled(result: PaymentStatus) {
+  function settled(result: PaymentStatus, orderId: string) {
     queryClient.setQueryData(["subscription"], result.subscription);
     void queryClient.invalidateQueries({ queryKey: ["subscription"] });
+    void queryClient.invalidateQueries({ queryKey: ["invoices"] });
     if (result.status === "paid" && result.subscription.plan === "premium") {
-      setStep({ kind: "done", until: dateOf(result.subscription), balance: result.subscription.credits_remaining });
+      setStep({
+        kind: "done",
+        until: dateOf(result.subscription),
+        balance: result.subscription.credits_remaining,
+        orderId,
+      });
       onPaid?.();
       return true;
     }
@@ -80,7 +89,7 @@ export function CheckoutSheet({
       try {
         const result = await apiClient.getPremiumOrder(orderId);
         if (!alive.current) return;
-        if (settled(result)) return;
+        if (settled(result, orderId)) return;
       } catch {
         // Keep asking until the time is up.
       }
@@ -88,12 +97,38 @@ export function CheckoutSheet({
     if (alive.current) setStep({ kind: "waiting" });
   }
 
+  const gstin = normalizeGstin(business.gstin);
+  const businessName = business.name.trim().replace(/\s+/g, " ");
+  const wantsBusiness = business.open && (gstin !== "" || businessName !== "");
+  const businessError = !wantsBusiness
+    ? null
+    : !gstinValid(gstin)
+      ? "Enter a valid 15-character GSTIN."
+      : !businessName
+        ? "Enter the business name as registered for GST."
+        : null;
+
+  async function downloadInvoice(orderId: string) {
+    setInvoiceState("busy");
+    try {
+      const doc = (await apiClient.listInvoices()).find((d) => d.kind === "invoice" && d.order_id === orderId);
+      if (!doc) throw new Error("not issued yet");
+      await apiClient.downloadInvoice(doc);
+      if (alive.current) setInvoiceState("idle");
+    } catch {
+      if (alive.current) setInvoiceState("error");
+    }
+  }
+
   async function pay() {
+    if (businessError) return;
     failureRef.current = null;
     setStep({ kind: "starting" });
     let order;
     try {
-      order = await apiClient.createPremiumOrder();
+      order = await apiClient.createPremiumOrder(
+        wantsBusiness ? { business_gstin: gstin, business_name: businessName } : undefined
+      );
     } catch (err) {
       setStep({ kind: "failed", message: err instanceof Error ? err.message : "Could not start the payment." });
       return;
@@ -111,7 +146,7 @@ export function CheckoutSheet({
           setStep({ kind: "confirming" });
           try {
             const result = await apiClient.verifyPremiumPayment(response);
-            if (!alive.current || settled(result)) return;
+            if (!alive.current || settled(result, order.order_id)) return;
             await poll(order.order_id);
           } catch (err) {
             if (!alive.current) return;
@@ -162,7 +197,29 @@ export function CheckoutSheet({
               <Row label="Credits now" value={step.balance.toLocaleString("en-IN")} strong />
               {step.until && <Row label="Premium until" value={step.until} />}
             </dl>
-            <button type="button" onClick={onClose} data-autofocus className={primaryBtn}>Done</button>
+            <div className="flex flex-col gap-xs">
+              <button type="button" onClick={onClose} data-autofocus className={primaryBtn}>Done</button>
+              <button
+                type="button"
+                onClick={() => downloadInvoice(step.orderId)}
+                disabled={invoiceState === "busy"}
+                className={secondaryBtn}
+              >
+                <span className="inline-flex items-center gap-xs">
+                  {invoiceState === "busy" ? (
+                    <CircleNotch size={16} className="animate-spin" />
+                  ) : (
+                    <DownloadSimple size={16} />
+                  )}
+                  Download tax invoice
+                </span>
+              </button>
+              {invoiceState === "error" && (
+                <p role="alert" className="text-caption text-on-surface-variant text-center">
+                  The invoice could not be downloaded right now. It is also under Account, Invoices.
+                </p>
+              )}
+            </div>
           </>
         ) : step.kind === "waiting" ? (
           <>
@@ -203,6 +260,54 @@ export function CheckoutSheet({
               <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.
             </p>
 
+            <div className="rounded-xl border border-outline-variant/30">
+              <button
+                type="button"
+                aria-expanded={business.open}
+                aria-controls="checkout-business"
+                onClick={() => setBusiness((b) => ({ ...b, open: !b.open }))}
+                disabled={busy}
+                className={`w-full flex items-center justify-between gap-sm px-md py-xs text-body-sm text-on-surface rounded-xl ${FOCUS_RING}`}
+              >
+                Add GST details for a business (optional)
+                <CaretDown size={14} className={`shrink-0 transition-transform ${business.open ? "rotate-180" : ""}`} />
+              </button>
+              {business.open && (
+                <div id="checkout-business" className="flex flex-col gap-xs px-md pb-sm">
+                  <p className="text-caption text-on-surface-variant">
+                    Printed on the tax invoice so the business can claim the GST. Leave empty for a personal invoice.
+                  </p>
+                  <label className="flex flex-col gap-1 text-caption text-on-surface-variant">
+                    GSTIN
+                    <input
+                      value={business.gstin}
+                      onChange={(e) => setBusiness((b) => ({ ...b, gstin: e.target.value }))}
+                      maxLength={20}
+                      autoComplete="off"
+                      spellCheck={false}
+                      disabled={busy}
+                      placeholder="15 characters"
+                      className={`${inputCls} uppercase`}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-caption text-on-surface-variant">
+                    Business name
+                    <input
+                      value={business.name}
+                      onChange={(e) => setBusiness((b) => ({ ...b, name: e.target.value }))}
+                      maxLength={200}
+                      autoComplete="organization"
+                      disabled={busy}
+                      className={inputCls}
+                    />
+                  </label>
+                  {businessError && (business.gstin.length >= 15 || business.name) && (
+                    <p className="text-caption text-error">{businessError}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             {step.kind === "failed" && (
               <p role="alert" className="flex items-start gap-xs text-body-sm text-error">
                 <WarningCircle size={18} className="shrink-0 mt-0.5" />
@@ -210,7 +315,13 @@ export function CheckoutSheet({
               </p>
             )}
 
-            <button type="button" onClick={pay} disabled={busy} data-autofocus className={primaryBtn}>
+            <button
+              type="button"
+              onClick={pay}
+              disabled={busy || businessError !== null}
+              data-autofocus
+              className={primaryBtn}
+            >
               {busy ? (
                 <span className="inline-flex items-center gap-xs">
                   <CircleNotch size={16} className="animate-spin" />
@@ -230,6 +341,10 @@ export function CheckoutSheet({
 }
 
 const primaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-60 ${FOCUS_RING}`;
+
+const secondaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold text-primary border border-outline-variant/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 ${FOCUS_RING}`;
+
+const inputCls = `w-full rounded-lg border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface ${FOCUS_RING}`;
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (

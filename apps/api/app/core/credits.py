@@ -109,7 +109,12 @@ def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:
 # every page shows (apps/web/lib/pricing.ts must agree - a test checks).
 # India: Rs 499 + 2% processing (Rs 9.98) + 18% GST (Rs 91.62) = Rs 600.60.
 # Outside India: US$5 + 3% international processing (US$0.15) = US$5.15.
-PREMIUM_INR_PAISE = _all_in(49_900, 2, 18)
+# What makes up the INR price: the base, the processing fee on it, and GST
+# on both (app.core.invoicing prints each line).
+PREMIUM_INR_BASE_PAISE = 49_900
+PREMIUM_INR_FEE_PERCENT = 2
+GST_PERCENT = 18
+PREMIUM_INR_PAISE = _all_in(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT)
 PREMIUM_USD_CENTS = _all_in(500, 3, 0)
 
 def _covers(credits: int) -> list[str]:

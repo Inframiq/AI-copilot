@@ -28,6 +28,7 @@ import uuid
 from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import invoicing
 from app.core.credits import BILLING_PERIOD, PLAN_CREDITS, resolve_subscription
 from app.db.models import Payment, Subscription, utcnow
 from app.services import razorpay
@@ -110,7 +111,10 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
             return row.status
         status = rp.get("status")
     if status == "captured":
-        await grant_premium(db, row, rp["id"])
+        if await grant_premium(db, row, rp["id"]):
+            # The tax invoice, once Premium is safely granted; a failure
+            # there never undoes the grant (the next listing issues it).
+            await invoicing.settle_documents(db, row.id)
         await db.refresh(row)
         return row.status
     if status == "failed":
@@ -180,6 +184,8 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
         )
         logger.info("premium_refunded user_id=%s payment=%s", row.user_id, row.id)
     await db.commit()
+    # A credit note for what was refunded, against the payment's invoice.
+    await invoicing.settle_documents(db, row.id)
 
 
 async def payment_for_order(db: AsyncSession, order_id: str, user_id: uuid.UUID | None = None) -> Payment | None:

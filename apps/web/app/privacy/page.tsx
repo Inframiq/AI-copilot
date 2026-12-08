@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 
-const LAST_UPDATED = "December 7, 2026";
+const LAST_UPDATED = "December 9, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const JURISDICTION = "Visakhapatnam, Andhra Pradesh, India";
@@ -95,7 +95,9 @@ export default function PrivacyPolicyPage() {
                 you enter at checkout (such as your card or bank details, name, email address, and phone
                 number) under its own privacy policy. We receive and store a payment reference, the plan, the
                 amount, the currency, and the payment status, never your full card number, CVV, or bank
-                credentials.
+                credentials. For each payment we issue a GST tax invoice (and a credit note for any refund)
+                showing your name and email address, and, if you add them at checkout, your business&apos;s
+                GSTIN and registered name.
               </li>
               <li>
                 <strong className="text-on-surface">Support communications</strong> - anything you send us at{" "}

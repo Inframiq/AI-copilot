@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
+    # SAC code printed on GST invoices (app.core.invoicing); left off the
+    # invoice until set. The user is confirming it with their CA (2026-12-08).
+    invoice_sac: str = ""
     admin_emails: str = "bharathrockz.k@gmail.com,tanishqkundrapu@gmail.com"  # comma-separated emails allowed to access admin endpoints
     # Subset of admin_emails with NO normal app access at all — see
     # app.main's admin_only_restriction_middleware. Both current admins are
