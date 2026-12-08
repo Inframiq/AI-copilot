@@ -30,8 +30,8 @@ from app.main import app
 from app.services import razorpay
 from tests.test_resume_limit import USER, auth
 
-KEY_SECRET = "test_key_secret_123"
-HOOK_SECRET = "test_webhook_secret_456"
+KEY_SECRET = "test_key_secret_123"  # pragma: allowlist secret (made up, tests only)
+HOOK_SECRET = "test_webhook_secret_456"  # pragma: allowlist secret (made up, tests only)
 OTHER = uuid.UUID("00000000-0000-0000-0000-0000000000b2")
 
 
@@ -270,7 +270,7 @@ async def test_the_handler_and_the_webhook_at_once_grant_once(Session, rp, caplo
 async def test_a_webhook_with_a_bad_signature_is_refused(Session, rp):
     oid = await order()
     pid = rp.pay(oid)
-    r = await hook("payment.captured", rp.payments[pid], secret="wrong")
+    r = await hook("payment.captured", rp.payments[pid], secret="wrong")  # pragma: allowlist secret
     assert r.status_code == 400
     assert not is_premium(await sub(Session))
 
