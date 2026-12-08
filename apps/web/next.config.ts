@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+/** Pages where the Premium checkout opens. */
+export const CHECKOUT_PAGES = ["/plans", "/onboarding"];
+
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
@@ -35,6 +38,17 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
+      // The pages that open Razorpay Checkout (components/plans/
+      // CheckoutSheet). Its card and bank step runs in a popup it opens and
+      // steers; "same-origin" cut that popup off, so Razorpay took over this
+      // tab with the bank page instead and the payment's result never came
+      // back here (found 2026-12-08). "same-origin-allow-popups" keeps the
+      // other half: a site that opens this page still gets no handle on it.
+      // Later rules win (Next's headers docs), so only these paths change.
+      ...CHECKOUT_PAGES.map((source) => ({
+        source,
+        headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
+      })),
     ];
   },
 };
