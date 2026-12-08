@@ -6,6 +6,7 @@ import re
 import json
 from pathlib import Path
 from pydantic import BaseModel
+from app.services.skill_identity import unique_skills
 from app.services.ai_engine.base import AIProvider
 from app.services.phone import tidy_phone
 from app.services.plain_text import _BULLETS, plain_deep, plain_text
@@ -1346,7 +1347,9 @@ def _clean_skills(value) -> list[str]:
                 if base != key:
                     seen.add(base)
                 out.append(name)
-    return out
+    # Then the same skill in other wording ("Problem-Solving" / "Problem
+    # Solving", "MS Excel" / "Microsoft Excel"): skill_identity.
+    return unique_skills(out)
 
 
 # A skills list scraped from the résumé's own sentences (the Kaggle /

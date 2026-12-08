@@ -20,6 +20,7 @@ from app.schemas.resume import (
     OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText,
 )
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
+from app.services.skill_identity import tidy_skills
 from app.services import account_contact
 from app.services.job_reading import shown_reading
 from app.services.pdf import (
@@ -235,6 +236,9 @@ async def create_resume(body: ResumeCreate, user=Depends(get_current_user), db: 
     payload = body.model_dump(exclude={"jd_id"})
     # The account's name, email and phone, whatever the request says.
     payload["content"] = account_contact.onto(payload.get("content") or {}, await account_contact.load(db, user))
+    # Each skill once (skill_identity): a tailored copy merged its own
+    # skills with the ones picked in review and could hold both spellings.
+    payload["content"] = tidy_skills(payload["content"])
     # The size columns are NOT NULL; None means "not chosen", which the
     # column default already encodes. Passing it through writes a NULL.
     for field in ("heading_size_delta", "body_size_delta"):
@@ -350,7 +354,7 @@ async def update_resume(
     # The account's name, email and phone, whatever the request says. Read
     # before the row is locked, to keep the lock short.
     if body.content is not None:
-        body.content = account_contact.onto(body.content, await account_contact.load(db, user))
+        body.content = tidy_skills(account_contact.onto(body.content, await account_contact.load(db, user)))
     # Locked, so two saves made from the same version can't both pass the
     # check below: the second waits, then sees the first's updated_at.
     result = await db.execute(

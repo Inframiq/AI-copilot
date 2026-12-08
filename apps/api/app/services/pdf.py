@@ -12,6 +12,7 @@ from app.services.phone import tidy_phone
 from app.services.resume_dates import tidy_resume_dates
 from app.services.rich_text import sanitize_inline
 from app.services.plain_text import plain_deep, plain_text
+from app.services.skill_identity import tidy_skills
 from app.services import sandbox
 
 from app.core.config import settings
@@ -817,6 +818,8 @@ def _render_html_meta(
     # Keyboard text only, whatever was saved before services/plain_text.py
     # existed: every preview, export and page count renders from this.
     resume_content = plain_deep(resume_content)
+    # Each skill once (skill_identity), a résumé saved with repeats included.
+    resume_content = tidy_skills(resume_content)
     resume_content, photo_status = _sanitize_resume_content(resume_content)
     used_placeholder = False
     if template_id in TEMPLATES_REQUIRING_PHOTO:

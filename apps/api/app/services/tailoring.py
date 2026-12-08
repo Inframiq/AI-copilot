@@ -24,6 +24,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.ai_budget import jd_for_model
+from app.services.skill_identity import skill_key
 from app.services.ai_engine.base import AIProvider
 from app.services.ats import (
     compute_delta, blend_scores, build_resume_text, title_match_verdict,
@@ -569,16 +570,18 @@ def skill_candidates(
     Missing first: a gap the JD names outranks one the mapper merely thinks
     plausible.
     """
-    seen = {" ".join(str(e).split()).lower() for e in existing}
+    # The same skill in other wording counts as there (skill_identity):
+    # "Problem Solving" isn't offered beside "Problem-Solving".
+    seen = {skill_key(str(e)) for e in existing}
     out: list[str] = []
     for name in list(missing) + list(plausible):
         raw = str(name).strip()
         # Four words at most, each capitalised (skill_display): the JD's
         # phrasing arrives lowercase or shouted.
         shown = suggested_skill(raw) if raw and _looks_like_a_skill(raw) else None
-        if not shown or shown.lower() in seen:
+        if not shown or skill_key(shown) in seen:
             continue
-        seen.add(shown.lower())
+        seen.add(skill_key(shown))
         out.append(shown)
     return out
 
@@ -590,8 +593,8 @@ def offered_skills(skills: list[str]) -> list[str]:
     seen: set[str] = set()
     for skill in _sanitize_skill_list(list(skills)):
         shown = suggested_skill(skill)
-        if shown and shown.lower() not in seen:
-            seen.add(shown.lower())
+        if shown and skill_key(shown) not in seen:
+            seen.add(skill_key(shown))
             out.append(shown)
     return out
 
@@ -3171,13 +3174,16 @@ async def run_tailoring_pipeline(
 
     # ── merge in the user's priority skills — a code-level guarantee, not
     #    just a prompt instruction, that they show up for review ─────────────
-    suggested = offered_skills(mapping_plan.plausible_skills_to_add)
+    # Never one the résumé already has, in any wording (skill_identity): the
+    # review merged both, and the tailored copy listed the skill twice.
+    have = {skill_key(s) for s in tailored_content.get("skills") or [] if isinstance(s, str)}
+    suggested = [s for s in offered_skills(mapping_plan.plausible_skills_to_add) if skill_key(s) not in have]
     if priority_skills:
-        seen_lower = {s.lower() for s in suggested}
+        seen = have | {skill_key(s) for s in suggested}
         for skill in offered_skills(priority_skills):
-            if skill.lower() not in seen_lower:
+            if skill_key(skill) not in seen:
                 suggested.append(skill)
-                seen_lower.add(skill.lower())
+                seen.add(skill_key(skill))
 
     return TailoringResult(
         tailored_content=tailored_content,

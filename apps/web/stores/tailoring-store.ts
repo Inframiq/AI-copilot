@@ -1,3 +1,4 @@
+import { skillKey, uniqueSkills } from "@/lib/skill-identity";
 import { create } from "zustand";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework, type PointTarget } from "@/lib/api-client";
@@ -349,7 +350,9 @@ export function buildMergedContent(
   const keptOriginalSkills = originalContent.skills.filter(
     (s) => (bulletDecisions[`skill_keep:${s}`] ?? keepDefault) === "accept",
   );
-  const keptOriginalSet = new Set(keptOriginalSkills);
+  // The same skill in other wording counts as kept (lib/skill-identity):
+  // "jQuery" picked beside the résumé's "JQuery" listed it twice.
+  const keptKeys = new Set(keptOriginalSkills.map(skillKey));
   // A suggestion that is also a skill fix is decided by the fix alone — the
   // review shows one chip for it, wired to `fix:${id}`. Counting its
   // `skill_add:` seed too meant deselecting the chip changed nothing.
@@ -359,10 +362,10 @@ export function buildMergedContent(
   const userSelectedSkills = suggestedSkills.filter(
     (s) =>
       bulletDecisions[`skill_add:${s}`] === "accept" &&
-      !keptOriginalSet.has(s) &&
+      !keptKeys.has(skillKey(s)) &&
       !fixSkillNames.has(s.toLowerCase()),
   );
-  const mergedSkills = [...keptOriginalSkills, ...userSelectedSkills].slice(0, MAX_MERGED_SKILLS);
+  const mergedSkills = uniqueSkills([...keptOriginalSkills, ...userSelectedSkills]).slice(0, MAX_MERGED_SKILLS);
 
   // Fold in the accepted "gap → fix" items last, on top of the already-merged
   // pieces: a skill fix appends (under the cap, no dupes), a bullet fix
@@ -376,7 +379,7 @@ export function buildMergedContent(
   for (const f of acceptedFixes) {
     if (f.type === "skill") {
       if (
-        !skillsWithFixes.some((s) => s.toLowerCase() === f.text.toLowerCase()) &&
+        !skillsWithFixes.some((s) => skillKey(s) === skillKey(f.text)) &&
         skillsWithFixes.length < MAX_MERGED_SKILLS
       ) {
         skillsWithFixes.push(f.text);
@@ -453,7 +456,7 @@ export function applyMiscPoints(
         entry.bullets.push(text);
       }
     } else if (dest === "skills") {
-      if (out.skills.length < MAX_MERGED_SKILLS && !out.skills.some((s) => same(s, text))) out.skills.push(text);
+      if (out.skills.length < MAX_MERGED_SKILLS && !out.skills.some((s) => skillKey(s) === skillKey(text))) out.skills.push(text);
     } else if ((LIST_SECTIONS as readonly string[]).includes(dest)) {
       const key = dest as ListSection;
       const list = [...(out[key] ?? [])];
