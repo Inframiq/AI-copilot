@@ -45,7 +45,10 @@ function names(rows: LimitResume[]): string {
 function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeRoom: boolean) => void }) {
   const queryClient = useQueryClient();
   const single = info.need === 1;
-  const [chosen, setChosen] = useState<string[]>(info.suggested.slice(0, info.need));
+  const masterId = info.resumes.find((r) => r.is_master)?.id;
+  const [chosen, setChosen] = useState<string[]>(
+    info.suggested.filter((id) => id !== masterId).slice(0, info.need),
+  );
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
@@ -60,6 +63,8 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
   }, []);
 
   function toggle(id: string) {
+    // The master résumé is deleted from Profile only.
+    if (info.resumes.find((r) => r.id === id)?.is_master) return;
     setError(null);
     if (single) return setChosen([id]);
     setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
@@ -106,7 +111,6 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
   }
 
   const warnings = chosenRows.flatMap((r) => [
-    ...(r.is_master ? [`“${r.title}” is your profile's main résumé - your profile will stop pointing to it.`] : []),
     ...(r.jd_title
       ? [`“${r.title}” is the résumé saved for ${r.jd_title}. The job stays, but you'll need to save a résumé to it again.`]
       : []),
@@ -148,20 +152,20 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
                       on ? "border-error/40 bg-error/5" : "border-outline-variant/30 hover:bg-surface-container-low"
                     }`}
                   >
-                    <label className="flex-1 min-w-0 flex items-center gap-sm cursor-pointer">
+                    <label className={`flex-1 min-w-0 flex items-center gap-sm ${r.is_master ? "cursor-default" : "cursor-pointer"}`}>
                       <input
                         type={single ? "radio" : "checkbox"}
                         name="resume-to-delete"
                         checked={on}
                         onChange={() => toggle(r.id)}
-                        disabled={deleting}
+                        disabled={deleting || r.is_master}
                         className="w-4 h-4 shrink-0 accent-error"
                       />
                       <span className="flex-1 min-w-0">
                         <span className="block text-label-md text-on-surface truncate">{r.title}</span>
                         <span className="flex flex-wrap items-center gap-x-sm gap-y-0.5 text-caption text-on-surface-variant">
                           <span>{edited(r.updated_at)}</span>
-                          {r.is_master && <span className="text-primary">Main résumé</span>}
+                          {r.is_master && <span className="text-primary">Master résumé · delete it from Profile</span>}
                           {r.jd_title && <span className="text-primary truncate max-w-[12rem]">Saved for {r.jd_title}</span>}
                           {on && <span className="text-error font-semibold">Will be deleted</span>}
                         </span>

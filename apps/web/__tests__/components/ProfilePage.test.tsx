@@ -30,6 +30,7 @@ vi.mock("@/lib/api-client", () => ({
     readResumeFile: vi.fn(),
     saveUploadedResume: vi.fn(),
     getOriginalResumeFile: vi.fn(),
+    deleteResume: vi.fn(),
   },
   ApiError: class ApiError extends Error { status = 0; },
 }));
@@ -444,6 +445,22 @@ describe("My Profile — resume re-parse & unsaved-changes guard", () => {
     expect(upsertCareerProfile.mock.calls[0][0].contact).toMatchObject({ name: "Jane", location: "Hyderabad" });
     await waitFor(() =>
       expect(screen.queryByRole("region", { name: "Details from the uploaded résumé" })).toBeNull());
+  });
+
+  // The user, 2026-12-08: the master résumé is deleted from Profile only.
+  it("Delete asks twice, deletes the master from Profile and leaves nothing unsaved", async () => {
+    (apiClient.deleteResume as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+    renderPage();
+    await screen.findByText("Jane's Resume");
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(apiClient.deleteResume).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(apiClient.deleteResume).toHaveBeenCalledWith("r1", { fromProfile: true }));
+    await waitFor(() => expect(screen.queryByText("Jane's Resume")).not.toBeInTheDocument());
+    // The server already unlinked it: no unsaved changes to warn about.
+    const leave = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(false);
   });
 
   it("prompts before leaving once the form has unsaved edits", async () => {

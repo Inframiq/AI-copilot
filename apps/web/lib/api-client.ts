@@ -288,8 +288,10 @@ export const apiClient = {
     }
   ): Promise<Resume> => request<Resume>("PATCH", `/resumes/${id}`, payload),
 
-  deleteResume: (id: string): Promise<void> =>
-    request<void>("DELETE", `/resumes/${id}`),
+  /** The profile's master résumé is refused (409 master_resume) unless
+   * `fromProfile`: it is deleted from Profile only. */
+  deleteResume: (id: string, opts?: { fromProfile?: boolean }): Promise<void> =>
+    request<void>("DELETE", `/resumes/${id}${opts?.fromProfile ? "?from_profile=true" : ""}`),
 
   /** The rendered document the Studio edits in place.
    *

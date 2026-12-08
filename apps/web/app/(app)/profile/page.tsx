@@ -136,6 +136,9 @@ export default function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [reparsing, setReparsing] = useState(false);
+  // Delete asks twice, like the Builder's list: the first click arms it.
+  const [deleteArmed, setDeleteArmed] = useState(false);
+  const [deletingMaster, setDeletingMaster] = useState(false);
   const [saveOk, setSaveOk] = useState(false);
   const [summaryAdded, setSummaryAdded] = useState(false);
   const [error, setErrorText] = useState<string | null>(null);
@@ -438,6 +441,8 @@ export default function ProfilePage() {
         // The Builder opens this copy straight away instead of the one it
         // held before the upload (lib/use-hydrated-resume).
         queryClient.setQueryData(["resume", saved.id], saved);
+        // The Builder's list marks the master (no Delete there).
+        void queryClient.invalidateQueries({ queryKey: ["resumes"] });
       }
       const profileInput: CareerProfileInput = {
         master_resume_id: resumeId,
@@ -655,6 +660,38 @@ export default function ProfilePage() {
       );
     } finally {
       setDownloading(false);
+    }
+  }
+
+  // ── delete the master résumé ───────────────────────────────────────────────
+  // The only place it can be deleted (the user's rule, 2026-12-08): the
+  // Builder's list and the résumé-limit dialog refuse it. The server unlinks
+  // it from the profile in the same step; the profile's details stay.
+  async function handleDeleteMaster() {
+    if (!masterResumeId) return;
+    if (!deleteArmed) { setDeleteArmed(true); return; }
+    const id = masterResumeId;
+    setDeleteArmed(false);
+    setDeletingMaster(true);
+    setError(null);
+    try {
+      await apiClient.deleteResume(id, { fromProfile: true });
+      setMasterResumeId(null);
+      setMasterResumeTitle(null);
+      setMasterResumeDeleted(false);
+      // The server already cleared master_resume_id, so this isn't an
+      // unsaved change.
+      if (savedSnapshotRef.current) {
+        savedSnapshotRef.current = JSON.stringify({ ...JSON.parse(savedSnapshotRef.current), masterResumeId: null });
+      }
+      queryClient.removeQueries({ queryKey: ["resume", id] });
+      for (const key of [["resumes"], careerProfileQuery.queryKey, ["jds"], ["jdDetails"]]) {
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't delete the résumé. Try again.");
+    } finally {
+      setDeletingMaster(false);
     }
   }
 
@@ -1382,16 +1419,18 @@ export default function ProfilePage() {
             <div>
               <p className="text-label-md text-on-surface font-semibold">Your uploaded resume was deleted</p>
               <p className="text-caption text-on-surface-variant mt-xs">
-                The resume file linked to your profile no longer exists - it was likely removed from Resume Builder.
-                Your profile details below are unaffected; upload a new resume to link one again.
+                The resume file linked to your profile no longer exists. Your profile details below are
+                unaffected; upload a new resume to link one again.
               </p>
             </div>
           </div>
         )}
 
         {pendingUpload || (masterResumeId && masterResumeTitle) ? (
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-sm sm:gap-md p-sm sm:p-md rounded-xl bg-surface-container-lowest/60 border border-outline-variant/40 mb-md transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-            <div className="flex items-start gap-md min-w-0 md:flex-1">
+          <div className="flex flex-col gap-sm sm:gap-md p-sm sm:p-md rounded-xl bg-surface-container-lowest/60 border border-outline-variant/40 mb-md transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+            {/* The title on its own row, the six actions under it: beside
+                the title they squeezed it to a few letters at 1440. */}
+            <div className="flex items-start gap-md min-w-0">
               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-error-container to-error-container/60 text-error flex items-center justify-center shrink-0 border border-error-container/50">
                 <FilePdf size={22} />
               </div>
@@ -1406,7 +1445,7 @@ export default function ProfilePage() {
             </div>
             <div className={pendingUpload
               ? "flex justify-end"
-              : "grid grid-cols-5 gap-xs sm:flex sm:items-center sm:gap-sm sm:flex-wrap md:justify-end"}>
+              : "grid grid-cols-3 gap-xs sm:flex sm:items-center sm:gap-sm sm:flex-wrap"}>
               {/* The saved résumé's actions; an unsaved upload has only Replace. */}
               {!pendingUpload && <>
               <button
@@ -1441,6 +1480,21 @@ export default function ProfilePage() {
                 {uploading && !reparsing && <Spinner size={14} className="animate-spin" />}
                 {uploading && !reparsing ? "Replacing…" : "Replace"}
               </button>
+              {!pendingUpload && (
+                <button
+                  onClick={handleDeleteMaster}
+                  onBlur={() => setDeleteArmed(false)}
+                  disabled={uploading || reparsing || deletingMaster}
+                  title="Deletes the résumé file and its Builder copy. Profile details stay."
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold rounded-lg px-xs sm:px-md py-sm border transition-all disabled:opacity-50 ${
+                    deleteArmed
+                      ? "bg-error text-on-primary border-error"
+                      : "text-on-surface bg-surface-container-lowest border-outline-variant/40 hover:border-error/50 hover:text-error"
+                  }`}>
+                  {deletingMaster ? <Spinner size={14} className="animate-spin" /> : <Trash size={14} />}
+                  {deletingMaster ? "Deleting…" : deleteArmed ? "Confirm" : "Delete"}
+                </button>
+              )}
             </div>
           </div>
         ) : (

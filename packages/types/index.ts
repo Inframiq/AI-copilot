@@ -166,6 +166,8 @@ export interface Resume {
   page_size?: PageSize;
   /** "#RRGGBB", or null to use the template's own default accent color. */
   accent_color: string | null;
+  /** The profile's master résumé (GET /resumes): deleted from Profile only. */
+  is_master?: boolean;
   /** Points added to the sizes the template declares, headings and body
    *  content independently. 0 is "standard" — the template's own numbers,
    *  which are already inside the 10-12pt band résumé guidance asks for. */

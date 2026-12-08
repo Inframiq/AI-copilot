@@ -256,8 +256,13 @@ export default function StudioIndexPage() {
                   <p className="text-caption text-on-surface-variant">
                     Last edited {new Date(r.updated_at).toLocaleDateString()}
                   </p>
+                  {/* The profile's master résumé is deleted from Profile only. */}
+                  {r.is_master && (
+                    <p className="text-caption text-primary">Master résumé · delete it from Profile</p>
+                  )}
                 </div>
               </button>
+              {!r.is_master && (
               <div className="flex flex-col items-end gap-xs shrink-0">
                 <button
                   onClick={() => handleDeleteResume(r.id)}
@@ -274,6 +279,7 @@ export default function StudioIndexPage() {
                   <span className="text-caption text-error whitespace-nowrap">Click again to confirm</span>
                 )}
               </div>
+              )}
             </div>
           ))}
         </div>

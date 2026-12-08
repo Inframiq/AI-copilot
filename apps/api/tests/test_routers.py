@@ -69,6 +69,7 @@ async def test_list_resumes_returns_200_with_valid_token():
     mock_scalars.all.return_value = []
     mock_result = MagicMock()
     mock_result.scalars.return_value = mock_scalars
+    mock_result.scalar_one_or_none.return_value = None  # no master résumé set
     mock_session.execute.return_value = mock_result
 
     app.dependency_overrides[get_db] = override
@@ -344,6 +345,7 @@ async def test_delete_resume_204():
         updated_at=datetime.now(timezone.utc),
     )
     mock_result.scalar_one_or_none.return_value = existing
+    mock_result.first.return_value = None  # not the profile's master résumé
     mock_session.execute.return_value = mock_result
 
     app.dependency_overrides[get_db] = override
@@ -405,7 +407,7 @@ async def test_delete_resume_clears_dangling_career_profile_master_resume_id():
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             r = await client.delete(
-                f"/resumes/{existing.id}",
+                f"/resumes/{existing.id}?from_profile=true",  # the master: from Profile only
                 headers=make_auth_header(),
             )
         assert r.status_code == 204
@@ -445,7 +447,7 @@ async def test_delete_resume_writes_audit_log_entry():
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             r = await client.delete(
-                f"/resumes/{existing.id}",
+                f"/resumes/{existing.id}?from_profile=true",  # the master: from Profile only
                 headers=make_auth_header(),
             )
         assert r.status_code == 204

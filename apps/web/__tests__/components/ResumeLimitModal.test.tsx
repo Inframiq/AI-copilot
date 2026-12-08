@@ -102,6 +102,18 @@ describe("ResumeLimitModal", () => {
     expect(screen.getByText(/the résumé saved for Backend @ Acme/)).toBeInTheDocument();
   });
 
+  it("the master résumé can't be chosen: it is deleted from Profile only", async () => {
+    useResumeLimitStore.setState({ info: info({ suggested: ["r4"] }), resolve: vi.fn() });
+    mount();
+    const master = screen.getByRole("radio", { name: /Main CV/ });
+    expect(master).toBeDisabled();
+    expect(master).not.toBeChecked();
+    expect(screen.getByText("Master résumé · delete it from Profile")).toBeInTheDocument();
+    await userEvent.click(master);
+    expect(master).not.toBeChecked();
+    expect(screen.queryByRole("heading", { name: /Main CV/ })).not.toBeInTheDocument();
+  });
+
   it("Delete & continue deletes the choice, then reports room made", async () => {
     vi.mocked(apiClient.deleteResume).mockResolvedValue(undefined);
     const resolve = vi.fn();

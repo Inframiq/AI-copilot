@@ -88,16 +88,7 @@ async def _ensure_room_for_a_new_resume(db: AsyncSession, user_id: uuid.UUID) ->
     if len(rows) < _MAX_RESUMES_PER_USER:
         return
 
-    master = (
-        await db.execute(
-            text(
-                "SELECT master_resume_id FROM career_profiles "
-                "WHERE user_id = :uid AND master_resume_id IS NOT NULL"
-            ),
-            {"uid": str(user_id)},
-        )
-    ).scalar_one_or_none()
-    master_id = uuid.UUID(str(master)) if master else None
+    master_id = await _master_resume_id(db, user_id)
     jd_for: dict[uuid.UUID, str] = {
         rid: title
         for rid, title in (
@@ -112,8 +103,9 @@ async def _ensure_room_for_a_new_resume(db: AsyncSession, user_id: uuid.UUID) ->
 
     need = len(rows) - _MAX_RESUMES_PER_USER + 1
     oldest_first = list(reversed(rows))
+    # The master résumé is never suggested: it is deleted from Profile only.
     unprotected = [r.id for r in oldest_first if r.id != master_id and r.id not in jd_for]
-    protected = [r.id for r in oldest_first if r.id == master_id or r.id in jd_for]
+    protected = [r.id for r in oldest_first if r.id != master_id and r.id in jd_for]
     suggested = (unprotected + protected)[:need]
 
     raise HTTPException(
@@ -156,6 +148,20 @@ async def _claim_room_for_a_new_resume(db: AsyncSession, user_id: uuid.UUID) -> 
         {"key": f"kripax:resumes:{user_id}"},
     )
     await _ensure_room_for_a_new_resume(db, user_id)
+
+
+async def _master_resume_id(db: AsyncSession, user_id: uuid.UUID) -> uuid.UUID | None:
+    """career_profiles.master_resume_id for this user, if set."""
+    master = (
+        await db.execute(
+            text(
+                "SELECT master_resume_id FROM career_profiles "
+                "WHERE user_id = :uid AND master_resume_id IS NOT NULL"
+            ),
+            {"uid": str(user_id)},
+        )
+    ).scalar_one_or_none()
+    return uuid.UUID(str(master)) if master else None
 
 
 async def _is_master_resume(db: AsyncSession, user_id: uuid.UUID, resume_id: uuid.UUID) -> bool:
@@ -209,8 +215,15 @@ def _check_magic_bytes(data: bytes) -> None:
 
 @router.get("", response_model=list[ResumeOut])
 async def list_resumes(user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Resume).where(Resume.user_id == uuid.UUID(user["sub"])))
-    return result.scalars().all()
+    uid = uuid.UUID(user["sub"])
+    result = await db.execute(select(Resume).where(Resume.user_id == uid))
+    resumes = result.scalars().all()
+    # Which one is the profile's master résumé: the lists mark it, and offer
+    # no Delete for it (it is deleted from Profile only, see delete_resume).
+    master_id = await _master_resume_id(db, uid)
+    for r in resumes:
+        r.is_master = r.id == master_id
+    return resumes
 
 
 @router.post("", response_model=ResumeOut, status_code=status.HTTP_201_CREATED)
@@ -372,7 +385,16 @@ async def update_resume(
 
 
 @router.delete("/{resume_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_resume(resume_id: uuid.UUID, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def delete_resume(
+    resume_id: uuid.UUID,
+    from_profile: bool = False,
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete a résumé. The profile's master résumé only from Profile
+    (from_profile=true; the user's rule, 2026-12-08): the Builder list and
+    the résumé-limit dialog took it out from under the profile, which then
+    showed "Your uploaded resume was deleted"."""
     result = await db.execute(
         select(Resume).where(Resume.id == resume_id, Resume.user_id == uuid.UUID(user["sub"]))
     )
@@ -390,6 +412,14 @@ async def delete_resume(resume_id: uuid.UUID, user=Depends(get_current_user), db
         {"uid": str(resume.user_id), "rid": str(resume_id)},
     )
     was_master_resume = master_check.first() is not None
+    if was_master_resume and not from_profile:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "master_resume",
+                "message": "The master résumé can only be deleted from Profile.",
+            },
+        )
 
     db.add(ResumeDeletionLog(
         resume_id=resume_id,

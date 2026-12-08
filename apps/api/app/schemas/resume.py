@@ -144,6 +144,8 @@ class ResumeOut(BaseModel):
         lambda v: "A4" if v is None else v
     )
     accent_color: str | None
+    # The profile's master résumé (GET /resumes only): deleted from Profile only.
+    is_master: bool = False
     heading_size_delta: int = 0
     body_size_delta: int = 0
     _sizes_default = field_validator(

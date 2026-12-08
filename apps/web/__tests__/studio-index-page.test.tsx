@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
-  apiClient: { getResumes: vi.fn(async () => []) },
+  apiClient: { getResumes: vi.fn(async () => []), deleteResume: vi.fn(async () => undefined) },
 }));
 vi.mock("@/lib/career-profile-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/career-profile-client")>()),
@@ -14,6 +14,7 @@ vi.mock("@/lib/career-profile-client", async (importOriginal) => ({
 }));
 
 import StudioIndexPage from "../app/(app)/studio/page";
+import { apiClient } from "@/lib/api-client";
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -45,5 +46,22 @@ describe("Resume Builder", () => {
     renderPage();
     const create = await screen.findByRole("button", { name: "Create Resume" });
     expect(follows(create, screen.getByText("Choose a template"))).toBe(true);
+  });
+
+  // The user, 2026-12-08: the master résumé is deleted from Profile only.
+  it("offers no Delete for the master résumé, only for the others", async () => {
+    const resume = (id: string, title: string, is_master: boolean) => ({
+      id, title, is_master, updated_at: new Date().toISOString(), template_id: "ats_clean", content: {},
+    });
+    vi.mocked(apiClient.getResumes).mockResolvedValueOnce([
+      resume("m", "Master CV", true), resume("o", "Other CV", false),
+    ] as never);
+    renderPage();
+    await screen.findByText("Master CV");
+    expect(screen.getAllByRole("button", { name: "Delete resume" })).toHaveLength(1);
+    expect(screen.getByText("Master résumé · delete it from Profile")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete resume" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete resume" }));
+    await waitFor(() => expect(apiClient.deleteResume).toHaveBeenCalledWith("o"));
   });
 });
