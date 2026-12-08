@@ -639,11 +639,15 @@ async def _completed_session_jd(
     jd_row = (
         await db.execute(select(JobDescription).where(JobDescription.id == session.jd_id))
     ).scalar_one_or_none()
-    # The JD's cached parse, else the one this run used: a run with a company
-    # name never caches Agent 1 on the JD, and 409ing here showed the review
-    # an error instead of a score.
-    agent1 = ((jd_row.parsed or {}).get("agent1") if jd_row else None) or (
-        (session.score_verdicts or {}).get("jd_analysis")
+    # The parse this run scored with, else the JD's cached one (a session
+    # stored before runs kept their parse). Never the JD's cache first: a run
+    # with a company name parses the post again with the company's research,
+    # so the JD's no-company parse is a different term list. The run's
+    # verdicts are keyed on its own terms; scored against the other list,
+    # half of them found nothing and a review opened at 36 for a résumé
+    # that started at 57 (session 1bca085e, 2026-12-07).
+    agent1 = (session.score_verdicts or {}).get("jd_analysis") or (
+        _jd_cache(jd_row.parsed, None)[0] if jd_row else None
     )
     if not agent1:
         raise HTTPException(status_code=409, detail="Session JD has no cached analysis")
@@ -742,12 +746,17 @@ async def project_score(
     """
     uid = uuid.UUID(user["sub"])
     session, jd_row, jd_analysis = await _completed_session_jd(db, uid, body.session_id)
-    verdicts = (jd_row.parsed or {}).get("semantic", {}).get("verdicts", {}) or {}
+    stored = session.score_verdicts or {}
+    # The run's own before-verdicts, keyed on the terms of the parse above.
+    # The JD's cached verdicts only for a session stored before runs kept
+    # them: those belong to whichever analysis last ran on the JD.
+    verdicts = stored.get("before")
+    if verdicts is None:
+        verdicts = ((jd_row.parsed if jd_row else None) or {}).get("semantic", {}).get("verdicts", {}) or {}
 
     # With the session's before/after verdicts and the list of kept
     # rewrites, credit each kept rewrite for what it targeted. Without them
-    # (older sessions, older clients) fall back to the JD's cached verdicts.
-    stored = session.score_verdicts or {}
+    # (older sessions, older clients) fall back to the verdicts above.
     # The soft skills / years / degree this run's scores counted. A session
     # from before they existed has none and is re-scored without them, so
     # its projection stays on the footing of its own "before".

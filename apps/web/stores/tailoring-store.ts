@@ -1268,10 +1268,13 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
             // And one the fact-lock flagged (an invented number or ending) is
             // kept for the candidate to judge, so it starts unticked too.
             const flagged = new Set((session.reverted_bullets ?? []).map((r) => r.bullet_id));
+            // Tailoring never starts the résumé below where it was: a
+            // rewrite that scores lower than the original starts unticked.
             for (const change of deriveBulletChanges(session.tailored_content, originalContent)) {
               const { kind } = classifyChange(change, rationale[change.key], originalContent, jdTerms);
               initialDecisions[change.key] =
-                kind === "reworded" && !flagged.has(change.key) ? "accept" : "reject";
+                kind === "reworded" && !flagged.has(change.key) && !rationale[change.key]?.lowers_score
+                  ? "accept" : "reject";
             }
             // The summary tailoring wrote: on when every check passed, off
             // (the user's own stays) when one failed — the card says why.

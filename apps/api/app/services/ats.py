@@ -775,6 +775,17 @@ def estimate_fix_delta(
     return after - base_score
 
 
+def fix_lowers_score(content: dict, jd_analysis, semantic_verdicts: dict[str, str], fix: "AtsFix") -> bool:
+    """True when applying *fix* to *content* scores lower than without it,
+    unrounded. Pure. A headline that drops a side term only the old one
+    named is the usual case: it is offered, but must not start switched on."""
+    base = score_content(content, jd_analysis, semantic_verdicts).exact
+    after = score_content(
+        apply_fix(content, fix), jd_analysis, verdicts_with_fixes(semantic_verdicts, [fix]),
+    ).exact
+    return after < base - 1e-9
+
+
 # ── Evidence: every kept point moves the JD match score ─────────────────────
 #
 # Coverage alone (score_content) is a checklist: a JD item is matched or it

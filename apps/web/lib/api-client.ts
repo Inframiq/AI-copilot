@@ -190,6 +190,9 @@ export interface BulletRationale {
   /** Scored JD terms this rewrite brings that the original résumé got no
    * credit for, by the score's own matcher. Absent on older sessions. */
   new_terms?: string[];
+  /** Kept, this rewrite scores lower than the original point, so the review
+   * starts it switched off. Absent on older sessions. */
+  lowers_score?: boolean;
 }
 
 /** A JD item a review point targets: its wording, its importance to the job

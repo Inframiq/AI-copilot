@@ -27,7 +27,7 @@ from app.core.ai_budget import jd_for_model
 from app.services.ai_engine.base import AIProvider
 from app.services.ats import (
     compute_delta, blend_scores, build_resume_text, title_match_verdict,
-    default_importance, score_content, AtsFix, fix_slug, estimate_fix_delta,
+    default_importance, score_content, AtsFix, fix_slug, estimate_fix_delta, fix_lowers_score,
     bullet_already_present, verdicts_with_rewrites, lost_jd_terms, with_carried_terms,
     credited_terms, new_jd_terms, headline_rewrite_ok, honest_headline, same_role_by_wording,
 )
@@ -2745,7 +2745,10 @@ async def analyze_jd_match(
 # 8: AI-written points carry no assumed number (dropped in code) and get a
 #    question asking the candidate for the real figure (quantify_prompts
 #    under "fix:<id>").
-TAILOR_PIPELINE_VERSION = "8"
+# 9: whatever lowers the score starts switched off: rewrites carry
+#    "lowers_score", such fixes aren't default-accepted, such a summary is
+#    flagged — and the review scores with the run's own JD parse.
+TAILOR_PIPELINE_VERSION = "9"
 
 
 def tailor_fingerprint(
@@ -3118,7 +3121,14 @@ async def run_tailoring_pipeline(
             _bullet_text(tailored_content, bid) or "", analysis.jd_analysis, credited,
         )
     full_verdicts = verdicts_with_rewrites(before_verdicts, after_verdicts, bullet_rationale, rewritten_ids)
-    full_score = score_content(tailored_content, analysis.jd_analysis, full_verdicts).ats_score
+    full = score_content(tailored_content, analysis.jd_analysis, full_verdicts)
+    full_score = full.ats_score
+    # Tailoring must never leave the résumé scoring lower than it started
+    # (the user's rule, 2026-12-08). Whatever is measured to lower the score
+    # is still offered, but starts switched off: a rewrite marked
+    # "lowers_score", a fix not default-accepted, the summary flagged with
+    # its reason. Measured unrounded — a rewrite that costs 0.4 rounds to 0
+    # and would slip through on ats_score.
     for bid in rewritten_ids:
         without = score_content(
             _with_bullet(tailored_content, bid, _bullet_text(resume_content, bid) or ""),
@@ -3127,14 +3137,36 @@ async def run_tailoring_pipeline(
                 before_verdicts, after_verdicts, bullet_rationale,
                 [b for b in rewritten_ids if b != bid],
             ),
-        ).ats_score
+        )
         # Signed: a rewrite that loses a JD term is worth negative points.
-        bullet_rationale[bid]["score_delta"] = full_score - without
+        bullet_rationale[bid]["score_delta"] = full_score - without.ats_score
+        bullet_rationale[bid]["lowers_score"] = full.exact < without.exact - 1e-9
+
+    own_summary = str(resume_content.get("summary") or "")
+    flagged_summary = any(r.get("bullet_id") == "summary" for r in reverted_bullets)
+    if summary.text and not flagged_summary:
+        with_own = score_content(
+            {**tailored_content, "summary": own_summary}, analysis.jd_analysis, full_verdicts,
+        )
+        if full.exact < with_own.exact - 1e-9:
+            lost = lost_jd_terms(own_summary, summary.text, analysis.jd_analysis)
+            reverted_bullets.append({
+                "bullet_id": "summary",
+                "original_text": own_summary,
+                "rejected_text": summary.text,
+                "reasons": [
+                    f"leaves out {', '.join(lost[:3])}, which the current summary names"
+                    if lost else "matches the job less well than the current summary"
+                ],
+            })
+            logger.info("summary flagged, lowers the score: lost %s", lost)
 
     for f in fixes:
         f.score_delta = estimate_fix_delta(
             tailored_content, analysis.jd_analysis, full_verdicts, full_score, f,
         )
+        if f.default_accept and fix_lowers_score(tailored_content, analysis.jd_analysis, full_verdicts, f):
+            f.default_accept = False
     fixes.sort(key=lambda f: (_IMPORTANCE_RANK[f.importance], -f.score_delta))
 
     # ── merge in the user's priority skills — a code-level guarantee, not
