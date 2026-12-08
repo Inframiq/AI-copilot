@@ -1,4 +1,5 @@
 "use client";
+import { SkillOverlapNotes } from "@/components/resume/SkillOverlapNotes";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { safeHref } from "@/lib/safe-url";
@@ -875,6 +876,7 @@ export default function ProfilePage() {
                   ))}
                 </div>
               )}
+              <SkillOverlapNotes skills={skills} onRemove={removeSkill} />
             </div>
           </section>
       </>

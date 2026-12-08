@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useResumeStore } from "@/stores/resume-store";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { canonicalFor, findRepeat } from "@/lib/suggest/client";
+import { SkillOverlapNotes } from "@/components/resume/SkillOverlapNotes";
 
 // A chip editor, not the old newline-joined textarea: skills are discrete
 // values and editing them as one blob made reordering and de-duping a
@@ -86,6 +87,10 @@ export function SkillsSection() {
         className="w-full px-md py-sm rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
       />
       <p id="builder-skill-note" role="status" className="text-caption text-on-surface-variant empty:hidden">{note}</p>
+      <SkillOverlapNotes
+        skills={skills}
+        onRemove={(skill) => updateContent({ skills: skills.filter((s) => s !== skill) })}
+      />
     </section>
   );
 }
