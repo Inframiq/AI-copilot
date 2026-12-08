@@ -51,7 +51,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
   const ends = path === "renew" && !ended ? endDate(subscription) : null;
   const price = premium ? ` · ₹${amount(premium.price_inr)} for ${premium.period ?? "30 days"}` : "";
-  const allowance = premium ? `${premium.credits} credits` : "A fresh credit allowance";
+  const allowance = premium ? `${premium.credits} credits` : "More credits";
 
   return (
     <div className="rounded-xl border border-primary/25 bg-primary-fixed/40 p-md flex flex-col gap-sm">
@@ -63,11 +63,11 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
           </p>
           <p className="text-body-sm text-on-surface-variant">
             {path === "upgrade"
-              ? `${allowance} for 30 days${free ? `, instead of a one-time ${free.credits}` : ""} - enough for an active job search.`
+              ? `Adds ${allowance} to your balance for 30 days - enough for an active job search.`
               : ended
-                ? `Renew to get ${premium ? `${premium.credits} credits` : "fresh credits"} for another 30 days.`
-                : `${allowance} now, starting a new 30-day period${
-                    ends ? ` (the current one ends on ${ends})` : when ? ` (otherwise they refill on ${when})` : ""
+                ? `Renew to add ${allowance} for another 30 days.`
+                : `Adds ${allowance} to the ones left and 30 more days of Premium${
+                    ends ? ` (it now ends on ${ends})` : when ? ` (credits otherwise refill on ${when})` : ""
                   }.`}
           </p>
         </div>

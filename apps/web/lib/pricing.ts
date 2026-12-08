@@ -51,6 +51,14 @@ export function money(units: number): string {
 export const INR_PRICE = `₹${money(PRICING.inr.total)}`;
 export const USD_PRICE = `US$${money(PRICING.usd.total)}`;
 
+/** How Premium's credits add up, the same words on every page that says
+ * it (the user, 2026-12-08: a payment adds to the balance, renewing early
+ * extends, everything left expires when Premium ends). */
+export const CREDITS_ADD_UP =
+  `Each Premium payment adds ${PRICING.premiumCredits} credits to the credits already on your account. ` +
+  `Renewing before Premium ends keeps the credits left and moves the end date ${PRICING.premiumDays} days later. ` +
+  `Credits left when Premium ends expire. Credits have no cash value.`;
+
 /** Both prices, as the legal pages write them, so the currency is never in doubt. */
 export const PREMIUM_PRICE = `${INR_PRICE} (in India) or ${USD_PRICE} (outside India)`;
 

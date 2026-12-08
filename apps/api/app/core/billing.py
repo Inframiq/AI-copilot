@@ -8,18 +8,24 @@ one conditional UPDATE sets granted_at only where it is still NULL, and only
 the request that wins it touches the subscription. All of it is one
 transaction.
 
-A paid period is 30 days and doesn't renew (Terms, Refund policy): it starts
-when the payment is granted, with a fresh PLAN_CREDITS["premium"]; buying
-again while Premium starts a new period now, its credits replacing what was
-left. At the period's end app.core.credits.resolve_subscription moves the
-account to Free. A full refund ends it at once (revoke_for_refund).
+A payment adds to what the account has (the user, 2026-12-08): its
+PLAN_CREDITS["premium"] go on top of the credits left - Free's included -
+and its 30 days go on top of the Premium still to run, so renewing early
+loses nothing. Premium starts at the payment when none is running. It
+doesn't renew; at the end app.core.credits.resolve_subscription moves the
+account to Free and every credit left expires (the user's choice: credits
+carried in from Free too). A full refund takes back what that payment
+added (revoke_for_refund).
+
+Both are single UPDATEs computed by Postgres from the row as it stands, so
+a credit being spent at the same moment is never overwritten.
 """
 from __future__ import annotations
 
 import logging
 import uuid
 
-from sqlalchemy import select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.credits import BILLING_PERIOD, PLAN_CREDITS, resolve_subscription
@@ -55,17 +61,23 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str) -> bool
     if won is None:
         await db.rollback()
         return False
+    # Ends a period that is over first (paid Premium to Free, its credits
+    # gone), so nothing expired is carried.
     await resolve_subscription(db, row.user_id)
+    added = PLAN_CREDITS["premium"]
+    running = (Subscription.plan == "premium") & (Subscription.current_period_end > func.now())
     await db.execute(
         update(Subscription)
         .where(Subscription.user_id == row.user_id)
         .values(
             plan="premium",
             status="active",
-            credits_allotment=PLAN_CREDITS["premium"],
-            credits_remaining=PLAN_CREDITS["premium"],
-            current_period_start=now,
-            current_period_end=now + BILLING_PERIOD,
+            credits_remaining=Subscription.credits_remaining + added,
+            credits_allotment=Subscription.credits_remaining + added,
+            current_period_start=case((running, Subscription.current_period_start), else_=now),
+            current_period_end=case(
+                (running, Subscription.current_period_end + BILLING_PERIOD), else_=now + BILLING_PERIOD
+            ),
             provider="razorpay",
             provider_subscription_id=payment_id,
         )
@@ -120,31 +132,49 @@ async def mark_failed(db: AsyncSession, row: Payment) -> None:
 
 
 async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int) -> None:
-    """Record a refund of *row*. A full refund ends the Premium period it
-    paid for, at once, its credits removed (Refund policy, Section 3); a
-    partial one (unused days) leaves the plan as it is."""
+    """Record a refund of *row*. A full refund takes back what the payment
+    added - its credits (those left, down to none) and its 30 days - from
+    the Premium still running; with no paid days left after that, the
+    account is on Free with nothing left (Refund policy, Section 3). A
+    partial one (unused days) leaves the plan as it is. Once only: a
+    payment already marked refunded changes nothing more."""
     now = utcnow()
     full = amount_refunded >= row.amount
-    await db.execute(
-        update(Payment)
-        .where(Payment.id == row.id)
-        .values(refunded_amount=amount_refunded, status="refunded" if full else row.status, updated_at=now)
-        .execution_options(synchronize_session=False)
-    )
-    if full and row.payment_id:
+    first_full = (
+        await db.execute(
+            update(Payment)
+            .where(Payment.id == row.id, Payment.status != "refunded")
+            .values(refunded_amount=amount_refunded, status="refunded" if full else row.status, updated_at=now)
+            .returning(Payment.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).first() is not None and full
+    if first_full and row.granted_at is not None:
+        # Only Premium this payment is part of: paid, still running, and
+        # begun no later than the payment (an earlier, finished stretch of
+        # Premium isn't touched).
+        added = PLAN_CREDITS["premium"]
+        left = Subscription.current_period_end - BILLING_PERIOD
+        ends_now = left <= func.now()
         await db.execute(
             update(Subscription)
             .where(
                 Subscription.user_id == row.user_id,
                 Subscription.provider == "razorpay",
-                Subscription.provider_subscription_id == row.payment_id,
+                Subscription.current_period_end > func.now(),
+                Subscription.current_period_start <= row.granted_at,
             )
             .values(
-                plan="free",
-                credits_allotment=PLAN_CREDITS["free"],
-                credits_remaining=0,
-                current_period_start=now,
-                current_period_end=None,
+                plan=case((ends_now, "free"), else_="premium"),
+                credits_remaining=case(
+                    (ends_now, 0), else_=func.greatest(Subscription.credits_remaining - added, 0)
+                ),
+                credits_allotment=case(
+                    (ends_now, PLAN_CREDITS["free"]),
+                    else_=func.greatest(Subscription.credits_allotment - added, 0),
+                ),
+                current_period_start=case((ends_now, now), else_=Subscription.current_period_start),
+                current_period_end=case((ends_now, None), else_=left),
             )
             .execution_options(synchronize_session=False)
         )

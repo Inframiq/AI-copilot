@@ -174,7 +174,8 @@ async def test_a_captured_payment_with_a_good_signature_adds_premium(Session, rp
     r = await verify(oid, pid)
     assert r.status_code == 200 and r.json()["status"] == "paid"
     s = await sub(Session)
-    assert is_premium(s) and s.credits_remaining == PLAN_CREDITS["premium"] == s.credits_allotment
+    # Free's one-time credits stay, the payment's go on top.
+    assert is_premium(s) and s.credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"] == s.credits_allotment
     assert s.provider_subscription_id == pid
     assert timedelta(days=29, hours=23) < s.current_period_end - s.current_period_start <= timedelta(days=30)
     row = await payment(Session, oid)
@@ -323,6 +324,12 @@ async def test_a_late_captured_event_for_a_refunded_payment_grants_nothing(Sessi
     assert not is_premium(await sub(Session))
 
 
+async def set_sub(Session, **values):
+    async with Session() as s:
+        await s.execute(update(Subscription).where(Subscription.user_id == USER).values(**values))
+        await s.commit()
+
+
 async def test_a_full_refund_ends_premium_and_a_partial_one_doesnt(Session, rp):
     oid = await order()
     pid = rp.pay(oid)
@@ -336,16 +343,46 @@ async def test_a_full_refund_ends_premium_and_a_partial_one_doesnt(Session, rp):
     assert (await payment(Session, oid)).status == "refunded"
 
 
-async def test_refunding_an_old_payment_leaves_a_newer_period_alone(Session, rp):
+async def test_refunding_one_of_two_payments_takes_back_only_its_credits_and_days(Session, rp):
     first = await order()
     p1 = rp.pay(first)
     await verify(first, p1)
     second = await order()
     p2 = rp.pay(second)
     await verify(second, p2)
+    before = await sub(Session)
     await hook("refund.processed", {**rp.payments[p1], "amount_refunded": PREMIUM_INR_PAISE})
     s = await sub(Session)
     assert is_premium(s) and s.provider_subscription_id == p2
+    assert s.credits_remaining == before.credits_remaining - PLAN_CREDITS["premium"]
+    assert s.current_period_end == before.current_period_end - timedelta(days=30)
+    # The same refund reported again takes nothing more.
+    await hook("refund.processed", {**rp.payments[p1], "amount_refunded": PREMIUM_INR_PAISE})
+    assert (await sub(Session)).credits_remaining == s.credits_remaining
+
+
+async def test_a_refund_never_takes_the_balance_below_nothing(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    second = await order()
+    await verify(oid, pid)
+    await verify(second, rp.pay(second))
+    await set_sub(Session, credits_remaining=100)  # most of it spent
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
+    s = await sub(Session)
+    assert is_premium(s) and s.credits_remaining == 0
+
+
+async def test_a_refund_after_premium_ended_changes_nothing(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    await set_sub(Session, current_period_end=utcnow() - timedelta(seconds=1))
+    await call("GET", "/me/subscription")  # ends it: Free, nothing left
+    await set_sub(Session, credits_remaining=9)
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
+    s = await sub(Session)
+    assert (s.plan, s.credits_remaining) == ("free", 9)
 
 
 # ── the period ───────────────────────────────────────────────────────────────
@@ -372,15 +409,58 @@ async def test_premium_set_by_hand_still_refills(Session, rp):
     assert (r.json()["plan"], r.json()["credits_remaining"], r.json()["renews"]) == ("premium", PLAN_CREDITS["premium"], True)
 
 
-async def test_buying_again_starts_a_new_period_now(Session, rp):
+async def test_upgrading_keeps_the_free_credits_left(Session, rp):
+    """The user's case, 2026-12-08: 13 credits left on Free, then 600 paid
+    for, and the 13 were gone."""
+    await call("GET", "/me/subscription")  # the Free row
+    await set_sub(Session, credits_remaining=13)
+    oid = await order()
+    await verify(oid, rp.pay(oid))
+    s = await sub(Session)
+    assert s.credits_remaining == 13 + PLAN_CREDITS["premium"] == s.credits_allotment
+
+
+async def test_renewing_early_adds_the_credits_and_the_days(Session, rp):
     first = await order()
     await verify(first, rp.pay(first))
-    async with Session() as s:
-        await s.execute(update(Subscription).where(Subscription.user_id == USER).values(credits_remaining=7))
-        await s.commit()
+    start, end = utcnow() - timedelta(days=20), utcnow() + timedelta(days=10)
+    await set_sub(Session, credits_remaining=200, current_period_start=start, current_period_end=end)
     second = await order()
     await verify(second, rp.pay(second))
-    assert (await sub(Session)).credits_remaining == PLAN_CREDITS["premium"]
+    s = await sub(Session)
+    assert s.credits_remaining == 200 + PLAN_CREDITS["premium"] == s.credits_allotment
+    assert s.current_period_end == end + timedelta(days=30)  # 10 days left + 30
+    assert s.current_period_start == start
+
+
+async def test_buying_after_premium_ended_carries_nothing_that_expired(Session, rp):
+    first = await order()
+    await verify(first, rp.pay(first))
+    await set_sub(Session, credits_remaining=300, current_period_end=utcnow() - timedelta(minutes=1))
+    second = await order()
+    await verify(second, rp.pay(second))
+    s = await sub(Session)
+    assert s.credits_remaining == PLAN_CREDITS["premium"]
+    assert timedelta(days=29, hours=23) < s.current_period_end - utcnow() <= timedelta(days=30)
+
+
+async def test_credits_spent_while_a_payment_lands_are_all_counted(Session, rp):
+    """Real Postgres: the grant adds to the balance as it stands, so spends
+    racing it are never overwritten."""
+    from app.core.credits import CREDIT_COSTS, spend_credits
+    await call("GET", "/me/subscription")
+    await set_sub(Session, credits_remaining=40)
+    oid = await order()
+    pid = rp.pay(oid)
+
+    async def spend():
+        async with Session() as db:
+            await spend_credits(db, USER, "analyze")
+            await db.commit()
+
+    await asyncio.gather(verify(oid, pid), *[spend() for _ in range(4)])
+    s = await sub(Session)
+    assert s.credits_remaining == 40 + PLAN_CREDITS["premium"] - 4 * CREDIT_COSTS["analyze"]
 
 
 async def test_the_status_poll_finishes_a_payment_the_handler_never_reported(Session, rp):

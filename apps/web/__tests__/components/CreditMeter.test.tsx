@@ -60,27 +60,29 @@ describe("CreditMeter", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByRole("link")).toBeNull();
     finish(null);
-    expect(await screen.findByRole("link")).toHaveTextContent("34 of 50 left");
+    expect(await screen.findByRole("link")).toHaveTextContent("34 left");
   });
 
   // "34 / 50" didn't say whether 34 had been used or was left.
-  it("says the balance is what's left, out of the allotment (compact)", async () => {
+  it("says the balance is what's left, with no total (compact)", async () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue(SUB);
     renderMeter("compact");
     const link = await screen.findByRole("link");
     expect(link).toHaveAttribute("href", "/account");
-    expect(link).toHaveTextContent("34 of 50 left");
-    expect(link).toHaveAttribute("title", "34 of 50 credits left");
-    expect(link).toHaveAttribute("aria-label", "34 of 50 credits left");
+    expect(link).toHaveTextContent("34 left");
+    expect(link).toHaveAttribute("title", "34 credits left");
+    expect(link).toHaveAttribute("aria-label", "34 credits left");
   });
 
-  it("says the balance is what's left, with the plan and a progress bar (full)", async () => {
+  it("says the balance is what's left, with the plan and no total (full)", async () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue(SUB);
     renderMeter("full");
     await screen.findByRole("link");
     expect(screen.getByText(/free plan/i)).toBeInTheDocument();
     expect(screen.getByText("Credits left")).toBeInTheDocument();
-    expect(screen.getByRole("link")).toHaveTextContent("34 of 50");
+    expect(screen.getByRole("link")).toHaveTextContent("34");
+    // A payment adds to the balance: there is no fixed total to show.
+    expect(screen.getByRole("link")).not.toHaveTextContent(/of 50/);
   });
 
   it("flags a low balance (below the tailor cost)", async () => {
@@ -117,8 +119,8 @@ describe("CreditMeter rail variant", () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue(SUB);
     renderMeter("rail");
     const link = await screen.findByRole("link");
-    expect(link).toHaveAttribute("aria-label", "34 of 50 credits left");
-    expect(link).toHaveAttribute("title", "34 of 50 credits left");
+    expect(link).toHaveAttribute("aria-label", "34 credits left");
+    expect(link).toHaveAttribute("title", "34 credits left");
   });
 
   it("still links to /account", async () => {

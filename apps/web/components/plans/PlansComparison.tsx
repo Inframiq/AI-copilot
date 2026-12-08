@@ -49,9 +49,12 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
         const isPremium = plan.id === "premium";
         // The credits line is printed above the list already; the catalog
         // also lists it as a feature, which showed it twice on every card.
-        const creditsLine = `${plan.credits} credits${
-          plan.refills ? " per month" : plan.period ? ` for ${plan.period}` : ", one-time"
-        }`;
+        // Premium adds its credits to the balance; Free's are a one-time grant.
+        const creditsLine = plan.refills
+          ? `${plan.credits} credits per month`
+          : plan.period
+            ? `Adds ${plan.credits} credits for ${plan.period}`
+            : `${plan.credits} credits, one-time`;
         const listed = plan.features.filter(
           (f) => !f.trim().toLowerCase().startsWith(`${plan.credits} credits`),
         );

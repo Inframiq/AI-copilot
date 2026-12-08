@@ -143,9 +143,15 @@ describe("CheckoutSheet", () => {
     expect(openCheckout).not.toHaveBeenCalled();
   });
 
-  it("renewing says the new period starts today", () => {
+  it("says Premium adds its credits to the balance", () => {
+    setup();
+    expect(screen.getByText(/Adds 600 credits to your balance, for 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Credits already on the account are kept/)).toBeInTheDocument();
+  });
+
+  it("renewing says the credits left are kept and the end date moves", () => {
     setup({ mode: "renew" });
     expect(screen.getByRole("heading", { name: "Renew Premium" })).toBeInTheDocument();
-    expect(screen.getByText(/starts a new 30-day period today/)).toBeInTheDocument();
+    expect(screen.getByText(/keeps the credits left and adds 30 days to the end date/)).toBeInTheDocument();
   });
 });

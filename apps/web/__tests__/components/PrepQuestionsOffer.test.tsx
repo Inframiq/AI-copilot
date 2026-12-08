@@ -97,7 +97,7 @@ describe("PrepQuestionsOffer", () => {
     expect(screen.queryByRole("button", { name: /Make questions/ })).toBeNull();
     // Price and allowance from the server's plan catalog.
     expect(await screen.findByText("Premium · ₹600.60 for 30 days")).toBeInTheDocument();
-    expect(screen.getByText(/600 credits for 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
   });
 
@@ -110,7 +110,7 @@ describe("PrepQuestionsOffer", () => {
     renderOffer();
 
     expect(await screen.findByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
-    expect(screen.getByText(/otherwise they refill on/)).toBeInTheDocument();
+    expect(screen.getByText(/credits otherwise refill on/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
   });
 

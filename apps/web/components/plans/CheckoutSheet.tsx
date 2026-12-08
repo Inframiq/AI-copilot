@@ -147,7 +147,7 @@ export function CheckoutSheet({
         {step.kind === "done" ? (
           <>
             <SheetHeader eyebrow="Premium" titleId="checkout-title" title="Premium is active" descriptionId="checkout-help">
-              {PRICING.premiumCredits} credits added.
+              {PRICING.premiumCredits} credits added to your balance.
               {step.until ? ` Premium runs until ${step.until} and does not renew automatically.` : ""}
             </SheetHeader>
             <CheckCircle size={40} weight="fill" className="text-success-accent" aria-hidden />
@@ -169,7 +169,8 @@ export function CheckoutSheet({
               title={mode === "renew" ? "Renew Premium" : "Upgrade to Premium"}
               descriptionId="checkout-help"
             >
-              {PRICING.premiumCredits} credits for {PRICING.premiumDays} days. One payment, no automatic renewal.
+              Adds {PRICING.premiumCredits} credits to your balance, for {PRICING.premiumDays} days. One payment,
+              no automatic renewal.
             </SheetHeader>
 
             <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
@@ -179,12 +180,12 @@ export function CheckoutSheet({
               <Row label="Total" value={INR_PRICE} strong />
             </dl>
 
-            {mode === "renew" && (
-              <p className="text-body-sm text-on-surface-variant">
-                Renewing starts a new 30-day period today. Credits left from the current period are replaced by{" "}
-                {PRICING.premiumCredits} new ones.
-              </p>
-            )}
+            <p className="text-body-sm text-on-surface-variant">
+              {mode === "renew"
+                ? `Renewing before Premium ends keeps the credits left and adds ${PRICING.premiumDays} days to the end date.`
+                : "Credits already on the account are kept."}{" "}
+              Credits left when Premium ends expire.
+            </p>
             <p className="text-caption text-on-surface-variant">
               Paid in Indian rupees through Razorpay. Cards issued outside India can&apos;t be used yet. By paying, you
               agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}

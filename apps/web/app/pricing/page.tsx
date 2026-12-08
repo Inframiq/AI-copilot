@@ -3,7 +3,7 @@ import { LandingNav } from "@/components/marketing/LandingNav";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
 import { COMPANY } from "@/lib/company";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers } from "@/lib/pricing";
+import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers, CREDITS_ADD_UP } from "@/lib/pricing";
 import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
 
 export const metadata = {
@@ -83,7 +83,8 @@ export default function PricingPage() {
                 <li className="border-t border-[var(--line)] py-md">{PRICE_BREAKDOWN}</li>
                 <li className="border-t border-[var(--line)] py-md">
                   Premium does not renew automatically, and nothing is charged again unless you choose to renew. To keep
-                  Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.
+                  Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.{" "}
+                  {CREDITS_ADD_UP}
                 </li>
                 <li className="border-t border-[var(--line)] py-md">
                   Payments are processed securely by Razorpay. KripaX does not see or store your payment details.

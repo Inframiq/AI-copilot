@@ -64,10 +64,6 @@ export default function AccountPage() {
     leaveSignedOut();
   }
 
-  const pct =
-    sub && sub.credits_allotment > 0
-      ? Math.max(0, Math.min(100, (sub.credits_remaining / sub.credits_allotment) * 100))
-      : 0;
   const tailorCost = sub?.costs?.tailor ?? 20;
   const low = !!sub && sub.credits_remaining < tailorCost;
   const tailorsLeft = sub ? Math.floor(sub.credits_remaining / tailorCost) : 0;
@@ -199,17 +195,7 @@ export default function AccountPage() {
               </span>
               <span className={`text-headline-xl font-bold ${low ? "text-error" : "text-on-surface"}`}>
                 {sub.credits_remaining}
-                <span className="text-headline-md text-on-surface-variant/60 font-normal">
-                  {" "}
-                  of {sub.credits_allotment}
-                </span>
               </span>
-            </div>
-            <div className="h-2 rounded-full bg-surface-container-high overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-700 ${low ? "bg-error" : "bg-primary"}`}
-                style={{ width: `${pct}%` }}
-              />
             </div>
             <p className="text-body-sm text-on-surface-variant mt-sm">
               {low

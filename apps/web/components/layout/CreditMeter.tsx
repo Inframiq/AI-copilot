@@ -59,15 +59,13 @@ export function CreditMeter({
   const ghost = !loaded || !revealed;
   const data = ghost ? PLACEHOLDER : loaded;
 
-  const { credits_remaining, credits_allotment, plan } = data;
+  const { credits_remaining, plan } = data;
   const tailorCost = data.costs?.tailor ?? 20;
   const low = credits_remaining < tailorCost;
-  // Always "left": a bare "34 / 50" reads as either used or remaining.
-  const summary = `${credits_remaining} of ${credits_allotment} credits left`;
-  const pct =
-    credits_allotment > 0
-      ? Math.max(0, Math.min(100, (credits_remaining / credits_allotment) * 100))
-      : 0;
+  // The count alone, no "of N": a payment adds to the balance, so there is
+  // no fixed total to measure against (the user, 2026-12-08). Always
+  // "left": a bare number reads as either used or remaining.
+  const summary = `${credits_remaining} ${credits_remaining === 1 ? "credit" : "credits"} left`;
 
   if (variant === "rail") {
     return (
@@ -81,8 +79,6 @@ export function CreditMeter({
         }`}
       >
         <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
-        {/* Remaining only — the "/ allotment" is what made this too wide.
-            Both numbers stay in the tooltip and the accessible name. */}
         {credits_remaining}
       </MeterBox>
     );
@@ -105,9 +101,6 @@ export function CreditMeter({
             The tooltip and accessible name keep the full sentence. */}
         <span>
           {credits_remaining}
-          <span className="hidden lg:inline text-on-surface-variant/60 font-normal">
-            {" "}of {credits_allotment}
-          </span>
           <span className="hidden sm:inline font-normal"> left</span>
         </span>
       </MeterBox>
@@ -126,14 +119,7 @@ export function CreditMeter({
         </span>
         <span className={`text-label-sm font-bold ${low ? "text-error" : "text-on-surface"}`}>
           {credits_remaining}
-          <span className="text-on-surface-variant/60 font-normal"> of {credits_allotment}</span>
         </span>
-      </div>
-      <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${low ? "bg-error" : "bg-primary"}`}
-          style={{ width: `${pct}%` }}
-        />
       </div>
       <span className="text-caption text-on-surface-variant/70 capitalize">{plan} plan</span>
     </MeterBox>

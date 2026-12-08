@@ -75,7 +75,7 @@ describe("OutOfCreditsDialog", () => {
     expect(dialog).toHaveTextContent("You have 4");
     expect(dialog).toHaveTextContent("Nothing was charged");
     expect(await screen.findByText("Premium · ₹600.60 for 30 days")).toBeInTheDocument();
-    expect(await screen.findByText(/600 credits for 30 days, instead of a one-time 50/)).toBeInTheDocument();
+    expect(await screen.findByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
     expect(screen.queryByRole("link", { name: /Renew/ })).toBeNull();
   });
@@ -89,7 +89,7 @@ describe("OutOfCreditsDialog", () => {
     renderDialog();
 
     expect(await screen.findByText("Renew Premium · ₹600.60 for 30 days")).toBeInTheDocument();
-    expect(screen.getByText(/starting a new 30-day period \(otherwise they refill on/)).toBeInTheDocument();
+    expect(screen.getByText(/Adds 600 credits to the ones left and 30 more days of Premium \(credits otherwise refill on/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
   });
@@ -102,7 +102,7 @@ describe("OutOfCreditsDialog", () => {
     reportCreditRefusal(REFUSAL);
     renderDialog();
 
-    expect(await screen.findByText(/starting a new 30-day period \(the current one ends on/)).toBeInTheDocument();
+    expect(await screen.findByText(/Adds 600 credits to the ones left and 30 more days of Premium \(it now ends on/)).toBeInTheDocument();
     expect(screen.queryByText(/refill/)).toBeNull();
   });
 

@@ -3,7 +3,7 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING } from "@/lib/pricing";
+import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
 const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
@@ -52,9 +52,7 @@ export default function RefundPolicyPage() {
               </li>
               <li>
                 <strong className="text-on-surface">Premium plan</strong> - {PREMIUM_PRICE} for{" "}
-                {PRICING.premiumDays} days, paid once at checkout before the period starts. Each payment comes
-                with {PRICING.premiumCredits} credits. Credits you don&apos;t use expire at the end of the
-                period and do not carry over. Credits have no cash value.
+                {PRICING.premiumDays} days, paid once at checkout before the period starts. {CREDITS_ADD_UP}
               </li>
             </ul>
             <p className="text-body-md text-on-surface-variant">
@@ -88,8 +86,9 @@ export default function RefundPolicyPage() {
               <strong className="text-on-surface">7-day money-back guarantee.</strong> If Premium isn&apos;t
               right for you, ask for a refund within 7 days of your first Premium payment and we will refund
               it in full. You don&apos;t need to give a reason. This applies once per account, to the first
-              Premium payment only, and not to renewals. When we refund it, your account moves back to the
-              Free plan straight away and any Premium credits left are removed.
+              Premium payment only, and not to renewals. When we refund it, the {PRICING.premiumCredits} credits and{" "}
+              {PRICING.premiumDays} days it added are removed straight away; if that leaves no Premium days, your
+              account moves back to the Free plan.
             </p>
             <p className="text-body-md text-on-surface-variant">
               We also refund the full amount of a payment in these cases:

@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COMPANY } from "@/lib/company";
-import { PREMIUM_PRICE, PRICING } from "@/lib/pricing";
+import { PREMIUM_PRICE, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
 const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = COMPANY.legalName;
@@ -55,8 +55,8 @@ export default function ShippingPolicyPage() {
             <h2 className="text-headline-md text-on-surface font-semibold">2. What is delivered</h2>
             <p className="text-body-md text-on-surface-variant">
               A Premium payment of {PREMIUM_PRICE} gives your account the Premium plan for{" "}
-              {PRICING.premiumDays} days, with {PRICING.premiumCredits} credits to use on the Service&apos;s AI
-              features during that period. The current plans and prices are on the{" "}
+              {PRICING.premiumDays} days and adds {PRICING.premiumCredits} credits to use on the Service&apos;s
+              AI features. {CREDITS_ADD_UP} The current plans and prices are on the{" "}
               <Link href="/pricing" className={LINK}>Pricing</Link> page.
             </p>
           </section>

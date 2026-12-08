@@ -3,7 +3,7 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING } from "@/lib/pricing";
+import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
 const LAST_UPDATED = "December 7, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
@@ -125,15 +125,14 @@ export default function TermsOfServicePage() {
             <p className="text-body-md text-on-surface-variant">
               Certain features consume credits allotted under your plan. We offer a Free plan, with a
               one-time allowance of {PRICING.freeCredits} credits, and a Premium plan, which costs{" "}
-              {PREMIUM_PRICE} for {PRICING.premiumDays} days and comes with {PRICING.premiumCredits} credits
-              for that period. Current plans and prices are shown on our{" "}
+              {PREMIUM_PRICE} for {PRICING.premiumDays} days and adds {PRICING.premiumCredits} credits to your
+              account. Current plans and prices are shown on our{" "}
               <Link href="/pricing" className="text-primary hover:underline">Pricing</Link> page.{" "}
               {CURRENCY_RULE} {PRICE_BREAKDOWN} Premium is paid in advance, once per period, at checkout, where the price,
               period, and credit allowance are shown to you and require your confirmation before you are
               charged; the terms shown at checkout control if they conflict with this section. Premium does
               not renew automatically: you are charged only when you choose to buy or renew it, and when a
-              period ends your account moves to the Free plan. Credits you don&apos;t use expire at the end
-              of the period they come with. Payments are processed by Razorpay, a third-party payment
+              period ends your account moves to the Free plan. {CREDITS_ADD_UP} Payments are processed by Razorpay, a third-party payment
               processor; we do not see or store your full card details. If a payment fails or is declined,
               Premium is not added to your account. Premium is delivered to your account as soon as the
               payment is confirmed, as our{" "}
