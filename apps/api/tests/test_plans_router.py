@@ -24,8 +24,8 @@ async def test_plans_returns_free_then_premium_without_auth():
     premium = plans[1]
     assert premium["price_usd"] == 5.15
     assert premium["price_inr"] == 600.60
-    assert premium["period"] == "month"
-    assert premium["refills"] is True
+    assert premium["period"] == "30 days"
+    assert premium["refills"] is False  # paid once, no automatic renewal
     assert premium["credits"] == PLAN_CREDITS["premium"]
     assert isinstance(premium["features"], list) and premium["features"]
 

@@ -398,6 +398,9 @@ export interface Subscription {
   // the free plan's one-time grant (never refills).
   current_period_end: string | null;
   renews: boolean;
+  // A paid Premium period (Razorpay): it ends at current_period_end and
+  // does not renew. False for Free and for Premium set by hand.
+  paid?: boolean;
   // Per-action credit cost, e.g. { tailor: 10, cover_letter: 3, analyze: 0 }.
   costs: Record<string, number>;
 }
@@ -410,7 +413,7 @@ export interface Plan {
   price_usd: number;
   /** The price in India, in Indian rupees. */
   price_inr: number;
-  period: "month" | null;
+  period: string | null; // "30 days" for Premium (paid once, no renewal)
   credits: number;
   refills: boolean;
   /** One line under the plan name: who the plan is for. */

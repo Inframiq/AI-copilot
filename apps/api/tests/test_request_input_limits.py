@@ -47,6 +47,10 @@ def _reached_codes(path: str) -> tuple[int, ...]:
 KNOWN_VALUES = {
     "template_id": "ats_clean",
     "expected_updated_at": datetime(2026, 1, 1, tzinfo=timezone.utc).isoformat(),
+    # Razorpay's id shapes (POST /billing/verify).
+    "razorpay_order_id": "order_Abc123456",
+    "razorpay_payment_id": "pay_Abc123456",
+    "razorpay_signature": "0" * 64,
 }
 # The same for a field of type dict only: a résumé with something in it.
 # /ai/write-summary refuses an empty one before charging (there is nothing

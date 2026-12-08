@@ -32,7 +32,7 @@ import type { Plan } from "@career-copilot/types";
 const CATALOG: { plans: Plan[] } = {
   plans: [
     { id: "free", name: "Free", price_usd: 0, price_inr: 0, period: null, credits: 50, refills: false, features: ["a", "b", "c", "d"] },
-    { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "month", credits: 600, refills: true, features: ["a", "b", "c", "d"] },
+    { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "30 days", credits: 600, refills: false, features: ["a", "b", "c", "d"] },
   ],
 };
 
@@ -85,13 +85,14 @@ describe("Onboarding — plan step", () => {
     expect(pushMock).toHaveBeenCalledWith("/dashboard?tour=1");
   });
 
-  it("opens the upgrade modal for 'Upgrade to Premium', then finishes on 'OK'", async () => {
+  it("opens checkout for 'Upgrade to Premium', then finishes when it closes", async () => {
     const user = userEvent.setup();
     renderOnboarding();
     await advanceToPlanStep(user);
 
     await user.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
-    await user.click(await screen.findByRole("button", { name: /^ok$/i }));
+    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close" }));
     expect(pushMock).toHaveBeenCalledWith("/dashboard?tour=1");
   });
 });

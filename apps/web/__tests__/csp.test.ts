@@ -26,7 +26,17 @@ describe("buildCsp", () => {
 
   it("drops a missing or malformed URL instead of writing a broken source", () => {
     const csp = buildCsp("n", { apiUrl: "not a url", supabaseUrl: undefined, isDev: false });
-    expect(csp).toContain("connect-src 'self';");
+    expect(csp).toContain("connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com;");
+  });
+
+  it("lets Razorpay Checkout frame and call home, and adds no script source for it", () => {
+    const csp = buildCsp("n", ENV);
+    const directive = (name: string) => csp.split("; ").find((d) => d.startsWith(`${name} `)) ?? "";
+    expect(directive("frame-src")).toContain("https://api.razorpay.com https://checkout.razorpay.com");
+    expect(directive("connect-src")).toContain("https://lumberjack.razorpay.com");
+    // checkout.js gets in only because our own nonced code adds it.
+    expect(directive("script-src")).not.toContain("razorpay");
+    expect(directive("form-action")).toBe("form-action 'self'");
   });
 });
 

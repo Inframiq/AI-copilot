@@ -17,9 +17,16 @@ function usePlan(id: "free" | "premium"): Plan | null {
   return data?.plans.find((p) => p.id === id) ?? null;
 }
 
-/** When a paid plan's credits come back, as words ("12 Nov"). */
+/** When a hand-set Premium's credits come back, as words ("12 Nov"). A
+ * paid period doesn't refill: see endDate. */
 export function refillDate(sub: Subscription | undefined): string | null {
   if (!sub?.renews || !sub.current_period_end) return null;
+  return new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** When a paid Premium period ends, as words ("12 Nov"). */
+export function endDate(sub: Subscription | undefined): string | null {
+  if (!sub?.paid || !sub.current_period_end) return null;
   return new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
@@ -41,9 +48,8 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const path = creditPath(subscription);
   const ended = path === "renew" && subscription?.status !== "active";
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
-  const price = premium
-    ? ` · ₹${amount(premium.price_inr)} or $${amount(premium.price_usd)} a ${premium.period ?? "month"}`
-    : "";
+  const ends = path === "renew" && !ended ? endDate(subscription) : null;
+  const price = premium ? ` · ₹${amount(premium.price_inr)} for ${premium.period ?? "30 days"}` : "";
   const allowance = premium ? `${premium.credits} credits` : "A fresh credit allowance";
 
   return (
@@ -56,10 +62,12 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
           </p>
           <p className="text-body-sm text-on-surface-variant">
             {path === "upgrade"
-              ? `${allowance} every 30 days${free ? `, instead of a one-time ${free.credits}` : ""} - enough for an active job search.`
+              ? `${allowance} for 30 days${free ? `, instead of a one-time ${free.credits}` : ""} - enough for an active job search.`
               : ended
-                ? `Renew to get ${premium ? `${premium.credits} credits` : "your credits"} every 30 days again.`
-                : `${allowance} now, starting a new 30-day period${when ? ` (otherwise they refill on ${when})` : ""}.`}
+                ? `Renew to get ${premium ? `${premium.credits} credits` : "fresh credits"} for another 30 days.`
+                : `${allowance} now, starting a new 30-day period${
+                    ends ? ` (the current one ends on ${ends})` : when ? ` (otherwise they refill on ${when})` : ""
+                  }.`}
           </p>
         </div>
       </div>

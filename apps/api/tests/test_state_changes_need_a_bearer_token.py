@@ -23,7 +23,9 @@ APP_DIR = pathlib.Path(__file__).parents[1] / "app"
 
 # Changes data without signing in, on purpose: the deletion-request form is
 # for people who often can't sign in, and it acts for no one's account.
-PUBLIC_WRITES = {("POST", "/data-requests/deletion")}
+# Razorpay's webhook carries Razorpay's signature instead of a sign-in;
+# test_billing proves an unsigned or wrongly signed call changes nothing.
+PUBLIC_WRITES = {("POST", "/data-requests/deletion"), ("POST", "/billing/webhook")}
 
 WRITES = [
     (method, path, route, deps)

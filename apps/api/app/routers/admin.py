@@ -88,6 +88,10 @@ async def update_user_plan(
         sub.current_period_end = utcnow() + BILLING_PERIOD
     else:
         sub.current_period_end = None
+    # Set by hand, not paid for: it refills like the hand-set Premium before
+    # billing (app.core.credits), and no payment's refund can end it.
+    sub.provider = None
+    sub.provider_subscription_id = None
     await db.commit()
 
     return _to_admin_user_out(_get_auth_user_or_404(user_id), sub)

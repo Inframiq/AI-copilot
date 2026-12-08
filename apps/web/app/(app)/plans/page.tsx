@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Plan, Subscription } from "@career-copilot/types";
 import { PlansComparison, plansQuery } from "@/components/plans/PlansComparison";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
-import { UpgradeModal } from "@/components/plans/UpgradeModal";
+import { CheckoutSheet } from "@/components/plans/CheckoutSheet";
 
 export default function PlansPage() {
   const [showUpgrade, setShowUpgrade] = useState(false);
@@ -54,8 +54,8 @@ export default function PlansPage() {
       />
 
       <p className="text-caption text-on-surface-variant -mt-md">
-        Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars
-        (USD). Prices include all taxes and fees: 18% GST and a 2% payment processing fee in India, and
+        Customers in India pay in Indian rupees (INR); payment in US dollars (USD) from outside India
+        opens later. Prices include all taxes and fees: 18% GST and a 2% payment processing fee in India, and
         a 3% payment processing fee outside India. Premium is paid once for 30 days and does not renew
         automatically.
         Payments are processed by Razorpay. See the{" "}
@@ -72,7 +72,7 @@ export default function PlansPage() {
       )}
 
       {showUpgrade && (
-        <UpgradeModal mode={sub && sub.plan !== "free" ? "renew" : "upgrade"} onClose={() => setShowUpgrade(false)} />
+        <CheckoutSheet mode={sub && sub.plan !== "free" ? "renew" : "upgrade"} onClose={() => setShowUpgrade(false)} />
       )}
     </div>
   );

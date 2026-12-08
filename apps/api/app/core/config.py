@@ -62,6 +62,13 @@ class Settings(BaseSettings):
     # (set ENABLE_API_DOCS=true locally).
     enable_api_docs: bool = False
     unlimited_credit_emails: str = ""  # comma-separated emails exempt from credit metering (QA/test accounts)
+    # Razorpay (Premium payments, app.routers.billing). The key id is public
+    # (Checkout needs it); the key secret and the webhook secret never leave
+    # the server. Unset, purchases answer 503 and nothing else changes.
+    # Test keys (rzp_test_...) until the go-live checklist is done.
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
     admin_emails: str = "bharathrockz.k@gmail.com,tanishqkundrapu@gmail.com"  # comma-separated emails allowed to access admin endpoints
     # Subset of admin_emails with NO normal app access at all — see
     # app.main's admin_only_restriction_middleware. Both current admins are

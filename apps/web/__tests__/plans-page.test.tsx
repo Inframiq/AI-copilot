@@ -15,7 +15,7 @@ import type { Plan } from "@career-copilot/types";
 const CATALOG: { plans: Plan[] } = {
   plans: [
     { id: "free", name: "Free", price_usd: 0, price_inr: 0, period: null, credits: 50, refills: false, features: ["a", "b", "c", "d"] },
-    { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "month", credits: 600, refills: true, features: ["a", "b", "c", "d"] },
+    { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "30 days", credits: 600, refills: false, features: ["a", "b", "c", "d"] },
   ],
 };
 
@@ -37,10 +37,10 @@ describe("Plans page", () => {
     });
   });
 
-  it("opens the upgrade modal when Upgrade to Premium is clicked", async () => {
+  it("opens checkout when Upgrade to Premium is clicked", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
-    expect(await screen.findByText(/premium is not yet available/i)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
   });
 
   it("explains that credits are shared across actions, and links to the full rates", async () => {

@@ -92,8 +92,8 @@ ACTION_LABELS: dict[str, str] = {
 }
 
 # Starting balance per plan. "free" is a ONE-TIME grant (current_period_end
-# stays NULL -> never refills). "premium" refills every 30 days once billing
-# sets current_period_end.
+# stays NULL -> never refills). Paid "premium" lasts 30 days and ends
+# (provider "razorpay"); Premium set by hand refills every 30 days.
 PLAN_CREDITS: dict[str, int] = {"free": 50, "premium": 600}
 
 
@@ -152,15 +152,16 @@ PLANS: list[dict] = [
         # US dollars.
         "price_usd": PREMIUM_USD_CENTS / 100,
         "price_inr": PREMIUM_INR_PAISE / 100,
-        "period": "month",
+        # One payment buys 30 days; it doesn't renew.
+        "period": "30 days",
         "credits": PLAN_CREDITS["premium"],
-        "refills": True,
+        "refills": False,
         "features": [
             "Everything in Free, plus:",
             "30 days of Premium per payment",
             "No automatic renewal",
             "Priority support",
-            "Monthly credits cover up to:",
+            "Credits cover up to:",
             *_covers(PLAN_CREDITS["premium"]),
         ],
     },
@@ -227,7 +228,28 @@ async def resolve_subscription(db: AsyncSession, user_id, email: str | None = No
         )
         return await _load(db, user_id)
 
-    if sub.current_period_end is not None:
+    if sub.current_period_end is not None and sub.provider == "razorpay":
+        # A paid period doesn't renew (Terms, Refund policy): at its end the
+        # account moves to Free and the period's unused credits expire.
+        # Conditional on the period it ends, like the refill below.
+        now = utcnow()
+        if now >= sub.current_period_end:
+            await db.execute(
+                update(Subscription)
+                .where(Subscription.user_id == user_id, Subscription.current_period_end == sub.current_period_end)
+                .values(
+                    plan="free",
+                    credits_allotment=PLAN_CREDITS["free"],
+                    credits_remaining=0,
+                    current_period_start=now,
+                    current_period_end=None,
+                )
+                .execution_options(synchronize_session=False)
+            )
+            sub = await _load(db, user_id)
+    elif sub.current_period_end is not None:
+        # Premium set by hand (provider NULL) refills every 30 days, as it
+        # always has (the user's choice, 2026-12-08).
         now = utcnow()
         if now >= sub.current_period_end:
             ended = sub.current_period_end
@@ -327,6 +349,8 @@ def subscription_public(sub: Subscription) -> dict:
         "current_period_end": (
             sub.current_period_end.isoformat() if sub.current_period_end else None
         ),
-        "renews": sub.current_period_end is not None,
+        # Refills by itself only when set by hand; a paid period ends.
+        "renews": sub.current_period_end is not None and sub.provider != "razorpay",
+        "paid": sub.provider == "razorpay" and sub.current_period_end is not None,
         "costs": CREDIT_COSTS,
     }

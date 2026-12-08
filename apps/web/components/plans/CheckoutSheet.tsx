@@ -1,0 +1,228 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckCircle, CircleNotch, WarningCircle } from "@phosphor-icons/react";
+import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { FOCUS_RING } from "@/lib/focus";
+import { apiClient, ApiError, type PaymentStatus } from "@/lib/api-client";
+import { openCheckout } from "@/lib/razorpay-checkout";
+import { INR_PRICE, PRICING, money } from "@/lib/pricing";
+import type { Subscription } from "@career-copilot/types";
+
+type Step =
+  | { kind: "ready" }
+  | { kind: "starting" }
+  | { kind: "paying" }
+  | { kind: "confirming" }
+  | { kind: "done"; until: string | null }
+  | { kind: "waiting" }
+  | { kind: "failed"; message: string };
+
+// How long the sheet keeps asking before it says the payment is still
+// being confirmed. The API asks Razorpay on every poll.
+const POLL_MS = 3000;
+const POLL_FOR_MS = 60_000;
+
+const dateOf = (sub: Subscription) =>
+  sub.current_period_end
+    ? new Date(sub.current_period_end).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    : null;
+
+/**
+ * Premium through Razorpay Checkout: the API makes the order at its own
+ * price, Checkout takes the payment, and the API decides whether it went
+ * through (signature, then Razorpay's own record). Premium shows as added
+ * only from the API's answer, never from Checkout's handler alone.
+ */
+export function CheckoutSheet({
+  mode = "upgrade",
+  prefill,
+  onClose,
+  onPaid,
+}: {
+  mode?: "upgrade" | "renew";
+  prefill?: { name?: string; contact?: string };
+  onClose: () => void;
+  onPaid?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState<Step>({ kind: "ready" });
+  const failureRef = useRef<string | null>(null);
+  const alive = useRef(true);
+  // Set in the effect too, not just the ref's start: React mounts twice in
+  // development, and a cleanup-only flag stayed false after the remount.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  const busy = step.kind === "starting" || step.kind === "paying" || step.kind === "confirming";
+
+  function settled(result: PaymentStatus) {
+    queryClient.setQueryData(["subscription"], result.subscription);
+    void queryClient.invalidateQueries({ queryKey: ["subscription"] });
+    if (result.status === "paid" && result.subscription.plan === "premium") {
+      setStep({ kind: "done", until: dateOf(result.subscription) });
+      onPaid?.();
+      return true;
+    }
+    return false;
+  }
+
+  async function poll(orderId: string) {
+    const until = Date.now() + POLL_FOR_MS;
+    while (alive.current && Date.now() < until) {
+      await new Promise((r) => setTimeout(r, POLL_MS));
+      try {
+        const result = await apiClient.getPremiumOrder(orderId);
+        if (!alive.current) return;
+        if (settled(result)) return;
+      } catch {
+        // Keep asking until the time is up.
+      }
+    }
+    if (alive.current) setStep({ kind: "waiting" });
+  }
+
+  async function pay() {
+    failureRef.current = null;
+    setStep({ kind: "starting" });
+    let order;
+    try {
+      order = await apiClient.createPremiumOrder();
+    } catch (err) {
+      setStep({ kind: "failed", message: err instanceof Error ? err.message : "Could not start the payment." });
+      return;
+    }
+    try {
+      await openCheckout({
+        key: order.key_id,
+        orderId: order.order_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: order.name,
+        description: order.description,
+        prefill: { name: prefill?.name, email: order.email ?? undefined, contact: prefill?.contact },
+        onSuccess: async (response) => {
+          setStep({ kind: "confirming" });
+          try {
+            const result = await apiClient.verifyPremiumPayment(response);
+            if (!alive.current || settled(result)) return;
+            await poll(order.order_id);
+          } catch (err) {
+            if (!alive.current) return;
+            if (err instanceof ApiError && err.status === 400) {
+              setStep({
+                kind: "failed",
+                message: "This payment could not be verified, so Premium was not added. If money left the account, Razorpay returns it, or contact support.",
+              });
+            } else {
+              // The payment may well have gone through: keep asking.
+              await poll(order.order_id);
+            }
+          }
+        },
+        onFailure: (r) => {
+          failureRef.current = r.error?.description || "The payment did not go through.";
+        },
+        onDismiss: () => {
+          if (!alive.current) return;
+          setStep(failureRef.current ? { kind: "failed", message: failureRef.current } : { kind: "ready" });
+        },
+      });
+      setStep((s) => (s.kind === "starting" ? { kind: "paying" } : s));
+    } catch (err) {
+      setStep({ kind: "failed", message: err instanceof Error ? err.message : "Checkout could not open." });
+    }
+  }
+
+  const price = PRICING.inr;
+  return (
+    <Sheet labelledBy="checkout-title" describedBy="checkout-help" onClose={onClose} dismissible={!busy}>
+      <SheetBody>
+        {step.kind === "done" ? (
+          <>
+            <SheetHeader eyebrow="Premium" titleId="checkout-title" title="Premium is active" descriptionId="checkout-help">
+              {PRICING.premiumCredits} credits added.
+              {step.until ? ` Premium runs until ${step.until} and does not renew automatically.` : ""}
+            </SheetHeader>
+            <CheckCircle size={40} weight="fill" className="text-success-accent" aria-hidden />
+            <button type="button" onClick={onClose} data-autofocus className={primaryBtn}>Done</button>
+          </>
+        ) : step.kind === "waiting" ? (
+          <>
+            <SheetHeader eyebrow="Premium" titleId="checkout-title" title="Confirming the payment" descriptionId="checkout-help">
+              Razorpay has not confirmed the payment yet. Premium is added as soon as it does, usually within a few
+              minutes. There is no need to pay again.
+            </SheetHeader>
+            <button type="button" onClick={onClose} data-autofocus className={primaryBtn}>Close</button>
+          </>
+        ) : (
+          <>
+            <SheetHeader
+              eyebrow="Premium"
+              titleId="checkout-title"
+              title={mode === "renew" ? "Renew Premium" : "Upgrade to Premium"}
+              descriptionId="checkout-help"
+            >
+              {PRICING.premiumCredits} credits for {PRICING.premiumDays} days. One payment, no automatic renewal.
+            </SheetHeader>
+
+            <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
+              <Row label="Premium, 30 days" value={`₹${money(price.base)}`} />
+              <Row label={`Payment processing (${PRICING.inrFeePercent}%)`} value={`₹${money(price.fee)}`} />
+              <Row label={`GST (${PRICING.gstPercent}%)`} value={`₹${money(price.gst)}`} />
+              <Row label="Total" value={INR_PRICE} strong />
+            </dl>
+
+            {mode === "renew" && (
+              <p className="text-body-sm text-on-surface-variant">
+                Renewing starts a new 30-day period today. Credits left from the current period are replaced by{" "}
+                {PRICING.premiumCredits} new ones.
+              </p>
+            )}
+            <p className="text-caption text-on-surface-variant">
+              Paid in Indian rupees through Razorpay. Cards issued outside India can&apos;t be used yet. By paying, you
+              agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}
+              <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.
+            </p>
+
+            {step.kind === "failed" && (
+              <p role="alert" className="flex items-start gap-xs text-body-sm text-error">
+                <WarningCircle size={18} className="shrink-0 mt-0.5" />
+                {step.message}
+              </p>
+            )}
+
+            <button type="button" onClick={pay} disabled={busy} data-autofocus className={primaryBtn}>
+              {busy ? (
+                <span className="inline-flex items-center gap-xs">
+                  <CircleNotch size={16} className="animate-spin" />
+                  {step.kind === "confirming" ? "Confirming the payment..." : "Opening checkout..."}
+                </span>
+              ) : step.kind === "failed" ? (
+                "Try again"
+              ) : (
+                `Pay ${INR_PRICE}`
+              )}
+            </button>
+          </>
+        )}
+      </SheetBody>
+    </Sheet>
+  );
+}
+
+const primaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-60 ${FOCUS_RING}`;
+
+function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between gap-sm px-md py-xs ${strong ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  );
+}

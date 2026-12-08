@@ -9,6 +9,14 @@
  * style attributes, and the Studio writes a <style> into the résumé's shadow
  * root. Injected CSS can't run code, so this costs little.
  */
+/** What Razorpay Checkout needs (its CSP guidance). checkout.js itself is
+ * added by our own nonced code, which 'strict-dynamic' already trusts. */
+export const RAZORPAY = {
+  frame: ["https://api.razorpay.com", "https://checkout.razorpay.com"],
+  connect: ["https://api.razorpay.com", "https://lumberjack.razorpay.com"],
+  img: ["https://cdn.razorpay.com"],
+} as const;
+
 export function buildCsp(
   nonce: string,
   { apiUrl, supabaseUrl, isDev }: { apiUrl?: string; supabaseUrl?: string; isDev: boolean },
@@ -32,14 +40,15 @@ export function buildCsp(
     "style-src": ["'self'", "'unsafe-inline'"],
     // Photos come through Supabase signed links; PDF thumbnails and the
     // placeholder avatar are data: URIs.
-    "img-src": ["'self'", "data:", "blob:", supabase],
+    "img-src": ["'self'", "data:", "blob:", supabase, ...RAZORPAY.img],
     "font-src": ["'self'", "data:"],
     // The API, Supabase auth/database/storage, and Vercel's analytics
     // endpoints (same origin, under /_vercel).
-    "connect-src": ["'self'", api, supabase, supabaseWs],
+    "connect-src": ["'self'", api, supabase, supabaseWs, ...RAZORPAY.connect],
     // The résumé preview iframe shows either a signed Storage link or the
     // PDF the API returned as a data: URI.
-    "frame-src": ["'self'", "data:", "blob:", supabase],
+    // Razorpay Checkout opens in its own frame (lib/razorpay-checkout).
+    "frame-src": ["'self'", "data:", "blob:", supabase, ...RAZORPAY.frame],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

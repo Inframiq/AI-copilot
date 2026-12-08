@@ -229,3 +229,15 @@ def no_ai_spend_ceiling(monkeypatch):
     monkeypatch.setitem(ai_budget._cache, "day", None)
     monkeypatch.setitem(ai_budget._cache, "spent", 0.0)
     monkeypatch.setitem(ai_budget._cache, "read_at", 0.0)
+
+
+@pytest.fixture(autouse=True)
+def no_real_razorpay_keys(monkeypatch):
+    """The local .env holds real Razorpay (test-mode) keys; a test must
+    never reach Razorpay with them. Blank here, so every billing call stops
+    at "not configured" before the network - test_billing sets fake keys
+    and replaces the API calls."""
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "razorpay_key_id", "")
+    monkeypatch.setattr(settings, "razorpay_key_secret", "")
+    monkeypatch.setattr(settings, "razorpay_webhook_secret", "")

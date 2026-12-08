@@ -22,8 +22,10 @@ from app.main import app
 from tests.test_admin_routes_guarded import _calls, _flatten
 
 # Open without signing in, on purpose: the health check, the public price
-# list, and the deletion-request form for people who can't sign in.
-PUBLIC = {("GET", "/health"), ("GET", "/plans"), ("POST", "/data-requests/deletion")}
+# list, the deletion-request form for people who can't sign in, and
+# Razorpay's webhook (signed by Razorpay instead: test_billing proves an
+# unsigned call, a sign-in token in its place included, changes nothing).
+PUBLIC = {("GET", "/health"), ("GET", "/plans"), ("POST", "/data-requests/deletion"), ("POST", "/billing/webhook")}
 
 ROUTES = [
     (method, path, route, deps)

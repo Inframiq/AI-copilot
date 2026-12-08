@@ -311,9 +311,46 @@ class Subscription(Base):
     # it's the end of the current monthly cycle: on/after it, credits refill
     # to credits_allotment and this advances by 30 days. Paid plans set it.
     current_period_end: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
-    # Populated by the payment webhook (not built yet — billing lands with GST).
+    # "razorpay" while the current Premium period was paid for
+    # (app.core.billing): it ends at current_period_end and the account moves
+    # to Free. NULL is Premium set by hand (admin), which refills every 30
+    # days as before (the user's choice, 2026-12-08).
     provider: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # The Razorpay payment id behind the current paid period - a full refund
+    # of that payment ends it.
     provider_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Payment(Base):
+    """One row per Premium order (app.routers.billing). Created with the
+    Razorpay order, before the customer pays; Premium is added only by
+    app.core.billing.grant_premium, once Razorpay confirms the payment was
+    captured for exactly this order's amount and currency - granted_at says
+    it happened, and is set once.
+
+    What the Privacy Policy says is stored: a payment reference, the plan,
+    the amount, the currency and the status. No card details ever reach us.
+    No foreign key to anything, and account deletion leaves it: payment
+    records are kept 8 years for Indian tax law (Privacy Policy, Section 8).
+    """
+
+    __tablename__ = "payments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False, default="razorpay")
+    plan: Mapped[str] = mapped_column(String(20), nullable=False, default="premium")
+    # Smallest unit (paise), as Razorpay takes it.
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    order_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    # created -> paid | failed; paid -> refunded (a full refund).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="created")
+    refunded_amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    granted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
 

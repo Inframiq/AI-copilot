@@ -158,7 +158,7 @@ export default function AccountPage() {
                 <span className="text-headline-md text-on-surface font-semibold capitalize">
                   {sub.plan} plan
                 </span>
-                <InfoTooltip text="Your plan sets how many credits you get and whether they refill monthly or are a one-time grant." />
+                <InfoTooltip text="Your plan sets how many credits you get and how long they last." />
                 <span
                   className={`text-caption font-semibold px-sm py-[2px] rounded-full capitalize ${
                     sub.status === "active"
@@ -170,9 +170,11 @@ export default function AccountPage() {
                 </span>
               </div>
               <p className="text-body-sm text-on-surface-variant mt-xs">
-                {sub.renews && sub.current_period_end
-                  ? `Credits refill on ${new Date(sub.current_period_end).toLocaleDateString()}.`
-                  : "One-time credit grant - it does not refill each month."}
+                {sub.paid && sub.current_period_end
+                  ? `Premium ends on ${new Date(sub.current_period_end).toLocaleDateString()} and does not renew automatically.`
+                  : sub.renews && sub.current_period_end
+                    ? `Credits refill on ${new Date(sub.current_period_end).toLocaleDateString()}.`
+                    : "One-time credit grant - it does not refill each month."}
               </p>
             </div>
             <Sparkle size={32} weight="fill" className="hidden sm:block text-primary shrink-0" />
@@ -252,7 +254,7 @@ export default function AccountPage() {
                 <p className="text-body-md text-on-surface font-medium">Need more credits?</p>
                 <p className="text-body-sm text-on-surface-variant mt-xs">
                   <span className="sm:hidden">See plans</span>
-                  <span className="hidden sm:inline">See plans - Premium refills your credits every month.</span>
+                  <span className="hidden sm:inline">See plans - Premium adds 600 credits for 30 days.</span>
                 </p>
               </div>
             </div>

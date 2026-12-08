@@ -19,7 +19,7 @@ import { PlansComparison } from "@/components/plans/PlansComparison";
 import { mergeParsedContact } from "@/lib/contact-lock";
 import { tidyPhone } from "@/lib/phone";
 import { tidyContactLinks } from "@/lib/social-links";
-import { UpgradeModal } from "@/components/plans/UpgradeModal";
+import { CheckoutSheet } from "@/components/plans/CheckoutSheet";
 
 const inputCls = "w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant/50 transition-all";
 
@@ -226,7 +226,7 @@ export default function OnboardingPage() {
             onChoosePlan={(id) => (id === "premium" ? setShowUpgrade(true) : finish())}
           />
           {showUpgrade && (
-            <UpgradeModal
+            <CheckoutSheet
               onClose={() => {
                 setShowUpgrade(false);
                 finish();

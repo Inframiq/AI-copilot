@@ -182,6 +182,22 @@ export interface PolicyAcceptance {
 
 /** Why one bullet was transformed: the JD responsibility the rewrite is meant
  * to demonstrate, and the JD keywords woven in to do it. */
+export interface PremiumOrder {
+  key_id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  email: string | null;
+}
+
+export interface PaymentStatus {
+  /** "paid" | "created" (not confirmed yet) | "failed" | "refunded" */
+  status: string;
+  subscription: Subscription;
+}
+
 export interface ResumesMade {
   built: number;
   tailored: number;
@@ -233,6 +249,20 @@ export type SummaryRework = {
 export const apiClient = {
   // ── Resumes ──────────────────────────────────────────────────────────────
   getResumes: (): Promise<Resume[]> => request<Resume[]>("GET", "/resumes"),
+
+  /** Premium: a Razorpay order at the server's price (app/routers/billing). */
+  createPremiumOrder: (): Promise<PremiumOrder> => request<PremiumOrder>("POST", "/billing/orders"),
+
+  /** The checkout's success handler reports back; the API checks the
+   * signature and asks Razorpay before adding anything. */
+  verifyPremiumPayment: (body: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }): Promise<PaymentStatus> => request<PaymentStatus>("POST", "/billing/verify", body),
+
+  getPremiumOrder: (orderId: string): Promise<PaymentStatus> =>
+    request<PaymentStatus>("GET", `/billing/orders/${encodeURIComponent(orderId)}`),
 
   /** Résumés built and tailored, deleted ones included (the Dashboard). */
   getResumesMade: (): Promise<ResumesMade> => request<ResumesMade>("GET", "/resumes/made"),

@@ -9,7 +9,7 @@ vi.mock("@/lib/api-client", () => ({
     getPlans: vi.fn(async () => ({
       plans: [
         { id: "free", name: "Free", price_usd: 0, price_inr: 0, period: null, credits: 50, refills: false, features: [] },
-        { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "month", credits: 600, refills: true, features: [] },
+        { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "30 days", credits: 600, refills: false, features: [] },
       ],
     })),
   },
@@ -74,8 +74,8 @@ describe("OutOfCreditsDialog", () => {
     expect(dialog).toHaveTextContent("10 credits");
     expect(dialog).toHaveTextContent("You have 4");
     expect(dialog).toHaveTextContent("Nothing was charged");
-    expect(await screen.findByText("Premium · ₹600.60 or $5.15 a month")).toBeInTheDocument();
-    expect(await screen.findByText(/600 credits every 30 days, instead of a one-time 50/)).toBeInTheDocument();
+    expect(await screen.findByText("Premium · ₹600.60 for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText(/600 credits for 30 days, instead of a one-time 50/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
     expect(screen.queryByRole("link", { name: /Renew/ })).toBeNull();
   });
@@ -88,10 +88,22 @@ describe("OutOfCreditsDialog", () => {
     reportCreditRefusal(REFUSAL);
     renderDialog();
 
-    expect(await screen.findByText("Renew Premium · ₹600.60 or $5.15 a month")).toBeInTheDocument();
+    expect(await screen.findByText("Renew Premium · ₹600.60 for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/starting a new 30-day period \(otherwise they refill on/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
+  });
+
+  it("on paid Premium, says when the current period ends instead of a refill", async () => {
+    vi.mocked(apiClient.getSubscription).mockResolvedValue({
+      plan: "premium", status: "active", credits_remaining: 4, credits_allotment: 600, renews: false, paid: true,
+      current_period_end: "2026-11-12T00:00:00Z",
+    } as never);
+    reportCreditRefusal(REFUSAL);
+    renderDialog();
+
+    expect(await screen.findByText(/starting a new 30-day period \(the current one ends on/)).toBeInTheDocument();
+    expect(screen.queryByText(/refill/)).toBeNull();
   });
 
   it("when Premium has ended, says so and offers to renew", async () => {

@@ -37,7 +37,23 @@ def test_every_table_with_a_user_id_is_linked_to_the_account():
     from app.db.models import Base
 
     with_user = {t.name for t in Base.metadata.sorted_tables if "user_id" in t.c}
-    assert with_user == set(_migration().TABLES)
+    assert with_user - RETAINED == set(_migration().TABLES)
+
+
+# Kept after the account is deleted, on purpose: payment records are
+# retained 8 years for Indian tax law (Privacy Policy, Section 8), so they
+# are never linked to auth.users with ON DELETE CASCADE.
+RETAINED = {"payments"}
+
+
+def test_retained_tables_never_follow_the_account():
+    versions = pathlib.Path(__file__).parents[1] / "alembic/versions"
+    for name in RETAINED:
+        for mig in versions.glob("*.py"):
+            sql = mig.read_text(encoding="utf-8")
+            if f"public.{name}" in sql or f"'{name}'" in sql:
+                assert "REFERENCES auth.users" not in sql or mig.name.startswith("044"), mig.name
+    assert not RETAINED & set(_migration().TABLES)
 
 
 @pytest.fixture
