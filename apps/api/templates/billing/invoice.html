@@ -34,9 +34,16 @@
   .notes p { margin: 0 0 2pt; }
   .sign { text-align: right; font-size: 8.5pt; min-width: 170pt; }
   .sign .line { margin-top: 26pt; border-top: 1px solid #1a1c22; padding-top: 3pt; }
+  /* GSTIN closes its party's section, after a thin rule. */
+  .box p.gstin { margin-top: 5pt; padding-top: 5pt; border-top: 1px solid #e4e6ec; }
+  /* The KripaX logo, faint and centred on every page (fixed boxes repeat on
+     each page in print). Its faintness is in the image itself. */
+  .watermark { position: fixed; left: 50%; top: 50%; width: 150mm; margin-left: -75mm; margin-top: -18.1mm;
+    transform: rotate(-28deg); z-index: -1; }
 </style>
 </head>
 <body>
+  <img class="watermark" src="data:image/png;base64,{{ watermark }}" alt="">
   <div class="top">
     <div class="brand">KripaX<small>by {{ supplier.legal_name }}</small></div>
     <div class="title">
@@ -50,9 +57,9 @@
       <p class="label">Supplier</p>
       <p class="strong">{{ supplier.legal_name }}</p>
       {% for line in supplier.address %}<p>{{ line }}</p>{% endfor %}
-      <p>GSTIN: <span class="strong">{{ supplier.gstin }}</span></p>
       <p>State: {{ supplier_state }} (Code {{ supplier.state_code }})</p>
       <p>{{ supplier.email }} &middot; {{ supplier.phone }}</p>
+      <p class="gstin">GSTIN: <span class="strong">{{ supplier.gstin }}</span></p>
     </div>
     <div class="box">
       <table class="meta">
@@ -76,8 +83,8 @@
       {% if doc.customer_name %}<p class="{{ '' if doc.customer_business_name else 'strong' }}">{{ doc.customer_name }}</p>{% endif %}
       {% if doc.customer_email %}<p>{{ doc.customer_email }}</p>{% endif %}
       {% if doc.customer_gstin %}
-      <p>GSTIN: <span class="strong">{{ doc.customer_gstin }}</span></p>
       <p>State: {{ customer_state }} (Code {{ doc.customer_gstin[:2] }})</p>
+      <p class="gstin">GSTIN: <span class="strong">{{ doc.customer_gstin }}</span></p>
       {% endif %}
     </div>
   </div>

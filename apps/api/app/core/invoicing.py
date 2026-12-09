@@ -18,6 +18,7 @@ webhook and a retry can't issue the same invoice or credit note twice.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import re
 import uuid
@@ -311,6 +312,13 @@ _env = Environment(
 _env.filters["money"] = money
 _env.filters["date"] = _date
 
+# The KripaX logo behind every page: the wordmark, faint (7% alpha baked in)
+# and palette-reduced to about 11 KB, inlined because the PDF renderer
+# fetches nothing (data: URIs only).
+_WATERMARK = base64.b64encode(
+    (Path(__file__).parent.parent.parent / "templates" / "billing" / "watermark.png").read_bytes()
+).decode("ascii")
+
 
 def render_html(doc: Invoice, payment: Payment, original: Invoice | None = None) -> str:
     return _env.get_template("invoice.html").render(
@@ -325,6 +333,7 @@ def render_html(doc: Invoice, payment: Payment, original: Invoice | None = None)
         half_gst=f"{GST_PERCENT / 2:g}",
         fee_percent=PREMIUM_INR_FEE_PERCENT,
         words=amount_in_words(doc.total),
+        watermark=_WATERMARK,
     )
 
 

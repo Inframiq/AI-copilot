@@ -267,6 +267,30 @@ def test_the_invoice_shows_what_gst_requires():
     assert "—" not in html  # no em dashes (house style)
 
 
+def test_each_gstin_closes_its_partys_section_and_the_logo_is_behind_every_page():
+    """The user, 2026-12-09: GSTIN at the bottom of its section, and the
+    KripaX logo as a watermark on the whole document."""
+    import re
+    pay = Payment(order_id="order_X", payment_id="pay_X", amount=60060, currency="INR")
+    inv = Invoice(
+        kind="invoice", number="KX/26-27/00008", issued_at=utcnow(), customer_name="A Person",
+        customer_email="a@b.c", customer_gstin="29AAGCB7383J1Z4", customer_business_name="Acme",
+        supply_state_code="29", description=invoicing.DESCRIPTION, sac=None,
+        currency="INR", **invoicing.tax_lines(60060, "29"),
+    )
+    html = invoicing.render_html(inv, pay)
+    boxes = re.findall(r'<div class="box">(.*?)</div>', html, flags=re.S)
+    supplier = next(b for b in boxes if "Supplier" in b)
+    billed = next(b for b in boxes if "Billed to" in b)
+    for box, gstin in ((supplier, OWN_GSTIN), (billed, "29AAGCB7383J1Z4")):
+        lines = re.findall(r"<p[^>]*>(.*?)</p>", box, flags=re.S)
+        assert gstin in lines[-1] and "GSTIN" in lines[-1]
+    # The watermark: inlined (the renderer fetches nothing), fixed so it
+    # repeats on each page, and an image, so it adds no text to the PDF.
+    assert re.search(r'<img class="watermark" src="data:image/png;base64,[A-Za-z0-9+/=]{1000,}"', html)
+    assert "position: fixed" in html
+
+
 def test_issued_documents_are_never_changed_or_deleted():
     """Only app.core.invoicing writes invoices, and only by adding them; the
     API's login may not UPDATE or DELETE them (migration 063)."""
