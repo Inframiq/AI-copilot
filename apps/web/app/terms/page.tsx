@@ -5,7 +5,7 @@ import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 8, 2026";
+const LAST_UPDATED = "December 9, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const SEAT_CITY = "Visakhapatnam, Andhra Pradesh, India";
@@ -133,7 +133,8 @@ export default function TermsOfServicePage() {
               charged; the terms shown at checkout control if they conflict with this section. Premium does
               not renew automatically: you are charged only when you choose to buy or renew it, and when a
               period ends your account moves to the Free plan. {CREDITS_ADD_UP} Payments are processed by Razorpay, a third-party payment
-              processor; we do not see or store your full card details. If a payment fails or is declined,
+              processor; we do not see or store your full card details. The checkout does not offer to save
+              your card for later payments. If a payment fails or is declined,
               Premium is not added to your account. Premium is delivered to your account as soon as the
               payment is confirmed, as our{" "}
               <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>{" "}

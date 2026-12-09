@@ -95,7 +95,7 @@ export default function PrivacyPolicyPage() {
                 you enter at checkout (such as your card or bank details, name, email address, and phone
                 number) under its own privacy policy. We receive and store a payment reference, the plan, the
                 amount, the currency, and the payment status, never your full card number, CVV, or bank
-                credentials. For each payment we issue a GST tax invoice (and a credit note for any refund)
+                credentials. The checkout does not offer to save your card for later payments. For each payment we issue a GST tax invoice (and a credit note for any refund)
                 showing your name and email address, and, if you add them at checkout, your business&apos;s
                 GSTIN and registered name.
               </li>
