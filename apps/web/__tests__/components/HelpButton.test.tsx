@@ -1,13 +1,55 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { SupportRequest } from "@career-copilot/types";
+
+const api = vi.hoisted(() => ({
+  getSupportRequests: vi.fn(),
+  raiseSupportRequest: vi.fn(),
+  markSupportRepliesSeen: vi.fn(),
+}));
+vi.mock("@/lib/api-client", () => ({ apiClient: api }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/plans" }));
+
 import { HelpButton, SUPPORT_EMAIL } from "@/components/support/HelpButton";
+
+function renderButton() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <HelpButton />
+    </QueryClientProvider>,
+  );
+}
+
+const request = (over: Partial<SupportRequest> = {}): SupportRequest => ({
+  id: "r1",
+  category: "payment",
+  message: "I paid but Premium did not show up.",
+  status: "open",
+  reply: null,
+  replied_at: null,
+  created_at: "2026-12-09T10:00:00Z",
+  unread: false,
+  ...over,
+});
+
+beforeEach(() => {
+  api.getSupportRequests.mockReset().mockResolvedValue([]);
+  api.raiseSupportRequest.mockReset();
+  api.markSupportRepliesSeen.mockReset().mockResolvedValue(undefined);
+});
+
+async function open() {
+  await userEvent.click(await screen.findByRole("button", { name: /need help\?/i }));
+}
 
 describe("HelpButton", () => {
   it("opens a panel with the support address, an email link and a copy button", async () => {
-    render(<HelpButton />);
-    await userEvent.click(screen.getByRole("button", { name: "Need help?" }));
+    renderButton();
+    await open();
     expect(screen.getByRole("dialog", { name: "Need help?" })).toBeInTheDocument();
     expect(screen.getByText(SUPPORT_EMAIL)).toBeInTheDocument();
     const email = screen.getByRole("link", { name: /email support/i });
@@ -17,17 +59,76 @@ describe("HelpButton", () => {
   it("copies the address", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    render(<HelpButton />);
-    await userEvent.click(screen.getByRole("button", { name: "Need help?" }));
+    renderButton();
+    await open();
     await userEvent.click(screen.getByRole("button", { name: /copy address/i }));
     expect(writeText).toHaveBeenCalledWith(SUPPORT_EMAIL);
     await waitFor(() => expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument());
   });
 
   it("closes on Escape", async () => {
-    render(<HelpButton />);
-    await userEvent.click(screen.getByRole("button", { name: "Need help?" }));
+    renderButton();
+    await open();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("sends a request with a topic and a message, from the page it was opened on", async () => {
+    api.raiseSupportRequest.mockResolvedValue(request());
+    renderButton();
+    await open();
+    const send = screen.getByRole("button", { name: "Send request" });
+    expect(send).toBeDisabled();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "payment");
+    await userEvent.type(screen.getByRole("textbox"), "short");
+    expect(send).toBeDisabled(); // under 10 characters
+    await userEvent.type(screen.getByRole("textbox"), " but now long enough");
+    await userEvent.click(send);
+    expect(api.raiseSupportRequest).toHaveBeenCalledWith({
+      category: "payment",
+      message: "short but now long enough",
+      page: "/plans",
+    });
+    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+  });
+
+  it("warns never to share card details on a payment request", async () => {
+    renderButton();
+    await open();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "payment");
+    expect(screen.getByText(/never share card numbers, cvv, upi pin or otps/i)).toBeInTheDocument();
+  });
+
+  it("shows why a request was refused", async () => {
+    api.raiseSupportRequest.mockRejectedValue(new Error("5 requests are already waiting for a reply."));
+    renderButton();
+    await open();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "other");
+    await userEvent.type(screen.getByRole("textbox"), "A question about templates.");
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already waiting for a reply");
+  });
+
+  it("marks an unread reply on the button, opens on it, and reads it", async () => {
+    api.getSupportRequests.mockResolvedValue([
+      request({ status: "answered", reply: "Premium is on your account now.", replied_at: "2026-12-09T12:00:00Z", unread: true }),
+    ]);
+    renderButton();
+    expect(await screen.findByTestId("support-unread-dot")).toBeInTheDocument();
+    await open();
+    expect(screen.getByRole("tab", { name: /your requests/i })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Premium is on your account now.")).toBeInTheDocument();
+    await waitFor(() => expect(api.markSupportRepliesSeen).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId("support-unread-dot")).toBeNull());
+  });
+
+  it("without an unread reply, no dot and nothing marked read", async () => {
+    api.getSupportRequests.mockResolvedValue([request()]);
+    renderButton();
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: /your requests/i }));
+    expect(screen.getByText("Waiting for a reply")).toBeInTheDocument();
+    expect(screen.queryByTestId("support-unread-dot")).toBeNull();
+    expect(api.markSupportRepliesSeen).not.toHaveBeenCalled();
   });
 });

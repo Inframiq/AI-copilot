@@ -5,6 +5,12 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const leaveMock = vi.fn();
+const support = vi.hoisted(() => ({
+  getSupportRequestsAdmin: vi.fn().mockResolvedValue([]),
+  updateSupportRequest: vi.fn().mockResolvedValue({}),
+  getDuplicatePayments: vi.fn().mockResolvedValue([]),
+  updateDuplicatePayment: vi.fn(),
+}));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/api-client", () => ({
@@ -15,6 +21,7 @@ vi.mock("@/lib/api-client", () => ({
     updateUserPlan: vi.fn(),
     refreshUserCredits: vi.fn(),
     updateDeletionRequest: vi.fn(),
+    ...support,
   },
   ApiError: class ApiError extends Error {},
 }));
@@ -41,5 +48,53 @@ describe("Admin page", () => {
     await waitFor(() => expect(leaveMock).toHaveBeenCalledTimes(1));
     expect(signOutMock).toHaveBeenCalledTimes(1);
     expect(signOutMock.mock.invocationCallOrder[0]).toBeLessThan(leaveMock.mock.invocationCallOrder[0]);
+  });
+
+  it("warns about a customer charged twice from any tab, with the payment to refund", async () => {
+    support.getDuplicatePayments.mockResolvedValue([
+      {
+        id: "d1", user_id: "u1", email: "buyer@example.com", order_id: "order_Abc123456", payment_id: "pay_Late000001",
+        amount: 60060, currency: "INR", mode: "live", detected_at: "2026-12-09T10:00:00Z", refunded_amount: 0,
+        resolved_at: null, resolution_note: null,
+      },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 customer was charged twice for one order.");
+    await userEvent.click(screen.getByRole("button", { name: "View" }));
+    expect(screen.getByText("pay_Late000001")).toBeInTheDocument();
+    expect(screen.getByText("₹600.60")).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull(); // the tab itself is open
+  });
+
+  it("replies to a support request", async () => {
+    support.getDuplicatePayments.mockResolvedValue([]);
+    support.getSupportRequestsAdmin.mockResolvedValue([
+      {
+        id: "s1", user_id: "u1", email: "buyer@example.com", category: "payment",
+        message: "Paid twice?", page: "/plans", status: "open", reply: null, replied_at: null,
+        created_at: "2026-12-09T10:00:00Z",
+        account: { plan: "premium", status: "active", credits_remaining: 650, current_period_end: null },
+        payments: [],
+      },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /^Support/ }));
+    expect(screen.getByText("Paid twice?")).toBeInTheDocument();
+    const send = screen.getByRole("button", { name: "Send reply" });
+    expect(send).toBeDisabled();
+    await userEvent.type(screen.getByPlaceholderText("The customer reads this in the app."), "Refunded today.");
+    await userEvent.click(send);
+    await waitFor(() => expect(support.updateSupportRequest).toHaveBeenCalledWith("s1", "answered", "Refunded today."));
   });
 });

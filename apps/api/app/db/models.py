@@ -366,6 +366,58 @@ class Payment(Base):
     dispute_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
+class DuplicatePayment(Base):
+    """A second payment Razorpay captured on an order that another payment
+    had already made Premium (a bank confirming an earlier attempt late):
+    the customer paid twice and got one period. Recorded by
+    app.core.billing.note_duplicate and shown on Admin, where the owner
+    refunds it from the Razorpay Dashboard: nothing here moves money (the
+    user, 2026-12-09). A refund webhook for the payment marks it refunded.
+    Kept after account deletion, like payments."""
+
+    __tablename__ = "duplicate_payments"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # The order's row in payments (the one whose other payment added Premium).
+    order_row_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("payments.id"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    order_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    payment_id: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    mode: Mapped[str] = mapped_column(String(4), nullable=False)
+    detected_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False)
+    refunded_amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Set when refunded in full (webhook) or closed by hand on Admin.
+    resolved_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class SupportRequest(Base):
+    """A question or issue a signed-in customer raised from "Need help?"
+    (app.routers.support), and the reply from Admin, which the customer
+    reads in the same panel. Deleted with the account, like feedback."""
+
+    __tablename__ = "support_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    # The sign-in email when it was sent, so a reply by email is possible.
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    # "payment" | "account" | "credits" | "bug" | "other"
+    category: Mapped[str] = mapped_column(String(20), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    page: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # "open" -> "answered" (a reply was sent) -> "closed"; reopened as "open".
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open", index=True)
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    # When the customer last opened their requests after a reply.
+    reply_seen_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
 class Invoice(Base):
     """A GST tax invoice (one per payment) or credit note (one per refund),
     issued by app.core.invoicing and never changed afterwards: everything

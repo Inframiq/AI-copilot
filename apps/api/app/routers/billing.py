@@ -168,6 +168,14 @@ async def verify_payment(
     if row is None:
         raise HTTPException(status_code=404, detail="Order not found.")
     if row.granted_at is not None:
+        if body.razorpay_payment_id != row.payment_id and razorpay.payment_signature_ok(
+            row.order_id, body.razorpay_payment_id, body.razorpay_signature
+        ):
+            # A second payment on an order already paid: recorded for a refund.
+            try:
+                await billing.settle(db, row, await razorpay.fetch_payment(body.razorpay_payment_id))
+            except razorpay.RazorpayError as exc:
+                logger.warning("payment_fetch_failed payment=%s: %s", row.id, exc)
         return await _status(db, row, user)
     _require_configured()
     if not razorpay.payment_signature_ok(row.order_id, body.razorpay_payment_id, body.razorpay_signature):
@@ -205,11 +213,13 @@ async def _ask_razorpay(db: AsyncSession, row: Payment) -> None:
     except razorpay.RazorpayError as exc:
         logger.warning("order_poll_failed payment=%s: %s", row.id, exc)
         return
-    captured = [p for p in attempts if p.get("status") in ("captured", "authorized")]
+    # Captured ones first, so an authorized one is never captured once the
+    # order is paid; every one is looked at, so a second captured payment
+    # is recorded (billing.note_duplicate).
+    captured = [p for p in attempts if p.get("status") == "captured"]
+    captured += [p for p in attempts if p.get("status") == "authorized"]
     for attempt in captured or attempts[:1]:
         await billing.settle(db, row, attempt)
-        if row.granted_at is not None:
-            break
 
 
 # An order is looked at again for this long after it was made, the newest
@@ -292,11 +302,13 @@ async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
         return {"ok": True}
 
     if name in ("payment.captured", "order.paid", "payment.authorized"):
-        if row.granted_at is not None:
+        if row.granted_at is not None and entity.get("id") == row.payment_id:
             # Already granted (the handler got there first): only make sure
             # its tax invoice exists, in case issuing it failed then.
             await invoicing.settle_documents(db, row.id)
             return {"ok": True}
+        # Not granted yet, or another payment on an order already paid
+        # (settle records that one for a refund).
         # The event is Razorpay's, but it may be late or out of order: read
         # the payment as it stands now (a refunded one no longer says
         # captured). Razorpay unreachable, the signed event stands in.
@@ -317,6 +329,11 @@ async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
             refunded = entity.get("amount_refunded")
             if isinstance(refunded, int) and refunded > 0:
                 await billing.revoke_for_refund(db, row, refunded)
+        elif razorpay.PAYMENT_ID.match(str(entity.get("id", ""))) and entity.get("currency") == row.currency:
+            # A refund of a second payment on this order (note_duplicate).
+            refunded = entity.get("amount_refunded")
+            if isinstance(refunded, int) and refunded > 0:
+                await billing.record_duplicate_refund(db, entity["id"], row.currency, refunded)
     elif name.startswith("payment.dispute."):
         # created, under_review, action_required, won, lost, closed. Only a
         # chargeback against the payment that added Premium counts; the

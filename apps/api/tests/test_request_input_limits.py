@@ -54,6 +54,8 @@ KNOWN_VALUES = {
     # POST /billing/orders: a real GSTIN (check character and all), with a name.
     "business_gstin": "29AAGCB7383J1Z4",
     "business_name": "Acme",
+    # POST /support: at least 10 characters after trimming.
+    "message": "A question about credits.",
 }
 # The same for a field of type dict only: a résumé with something in it.
 # /ai/write-summary refuses an empty one before charging (there is nothing

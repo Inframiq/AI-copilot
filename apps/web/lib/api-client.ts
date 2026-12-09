@@ -29,6 +29,11 @@ import type {
   AdminUser,
   DeletionRequestAdmin,
   DeletionRequestStatus,
+  DuplicatePaymentAdmin,
+  SupportCategory,
+  SupportRequest,
+  SupportRequestAdmin,
+  SupportStatus,
   OtherPerson,
   LeftOutText,
 } from "@career-copilot/types";
@@ -907,6 +912,32 @@ export const apiClient = {
     resolution_note: string | null,
   ): Promise<DeletionRequestAdmin> =>
     request<DeletionRequestAdmin>("PATCH", `/admin/deletion-requests/${id}`, { status, resolution_note }),
+
+  /** A question or issue from "Need help?" (POST /support). */
+  raiseSupportRequest: (payload: { category: SupportCategory; message: string; page?: string }): Promise<SupportRequest> =>
+    request<SupportRequest>("POST", "/support", payload),
+
+  /** The account's own requests and replies, newest first. */
+  getSupportRequests: (): Promise<SupportRequest[]> => request<SupportRequest[]>("GET", "/support"),
+
+  /** Every reply so far has been read. */
+  markSupportRepliesSeen: (): Promise<void> => request<void>("POST", "/support/seen"),
+
+  /** Admin only. */
+  getSupportRequestsAdmin: (): Promise<SupportRequestAdmin[]> =>
+    request<SupportRequestAdmin[]>("GET", "/admin/support-requests"),
+
+  /** Admin only: reply, close or reopen. */
+  updateSupportRequest: (id: string, status: SupportStatus, reply: string | null): Promise<SupportRequestAdmin> =>
+    request<SupportRequestAdmin>("PATCH", `/admin/support-requests/${id}`, { status, reply }),
+
+  /** Admin only: customers charged twice for one order. */
+  getDuplicatePayments: (): Promise<DuplicatePaymentAdmin[]> =>
+    request<DuplicatePaymentAdmin[]>("GET", "/admin/duplicate-payments"),
+
+  /** Admin only: close one with a note, or reopen it. */
+  updateDuplicatePayment: (id: string, resolved: boolean, note: string | null): Promise<DuplicatePaymentAdmin> =>
+    request<DuplicatePaymentAdmin>("PATCH", `/admin/duplicate-payments/${id}`, { resolved, note }),
 };
 
 export interface DeletionRequestInput {

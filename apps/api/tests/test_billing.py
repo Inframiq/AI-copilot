@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core.config import settings
 from app.core.credits import PLAN_CREDITS, PREMIUM_INR_PAISE
 from app.core.rate_limit import limiter
-from app.db.models import Payment, Subscription, utcnow
+from app.db.models import DuplicatePayment, Payment, Subscription, utcnow
 from app.db.session import get_db
 from app.main import app
 from app.services import razorpay
@@ -41,7 +41,7 @@ async def Session(pg_uri, monkeypatch):
     from app.db.session import Base
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: Base.metadata.create_all(c, checkfirst=True))
-        await conn.execute(text("TRUNCATE invoices, invoice_counters, payments, subscriptions"))
+        await conn.execute(text("TRUNCATE duplicate_payments, invoices, invoice_counters, payments, subscriptions"))
     Session = async_sessionmaker(engine, expire_on_commit=False)
 
     async def real_db():
@@ -921,6 +921,160 @@ async def test_an_unsigned_dispute_event_is_refused(Session, rp):
     r = await dispute_hook("payment.dispute.lost", rp.payments[pid],
                            {**rp.disputes[did], "status": "lost"}, secret="wrong")  # pragma: allowlist secret
     assert r.status_code == 400 and is_premium(await sub(Session))
+
+
+# ── a second payment on an order already paid (the user, 2026-12-09) ──────────
+# Recorded for the owner to refund by hand from the Razorpay Dashboard; the
+# server never moves money, and the order's Premium is added only once.
+
+async def duplicates(Session):
+    async with Session() as s:
+        return (await s.execute(select(DuplicatePayment).order_by(DuplicatePayment.detected_at))).scalars().all()
+
+
+async def test_a_second_captured_payment_on_a_paid_order_is_recorded_not_granted(Session, rp, caplog):
+    oid = await order()
+    first = rp.pay(oid)
+    await verify(oid, first)
+    credits = (await sub(Session)).credits_remaining
+    late = rp.pay(oid, pid="pay_LateBank0001")
+    caplog.set_level(logging.INFO, logger="app")
+    for _ in range(2):  # replayed: recorded once
+        assert (await hook("payment.captured", rp.payments[late])).status_code == 200
+    s = await sub(Session)
+    assert s.credits_remaining == credits and s.provider_subscription_id == first
+    assert (await payment(Session, oid)).payment_id == first
+    [dup] = await duplicates(Session)
+    assert (dup.payment_id, dup.order_id, dup.user_id, dup.amount, dup.currency) == (late, oid, USER, PREMIUM_INR_PAISE, "INR")
+    assert dup.resolved_at is None and dup.refunded_amount == 0
+    alerts = [r for r in caplog.records if "duplicate_payment " in r.message]
+    assert len(alerts) == 1 and alerts[0].levelno == logging.ERROR
+    assert rp.captured_with == []  # nothing captured by the server
+
+
+async def test_the_checkout_reporting_a_second_payment_records_it(Session, rp):
+    oid = await order()
+    first = rp.pay(oid)
+    await verify(oid, first)
+    late = rp.pay(oid, pid="pay_LateBank0002")
+    r = await verify(oid, late)
+    assert r.status_code == 200 and r.json()["status"] == "paid"
+    assert [d.payment_id for d in await duplicates(Session)] == [late]
+    # A bad signature records nothing.
+    other = rp.pay(oid, pid="pay_LateBank0003")
+    await verify(oid, other, signature=sign(oid, other, secret="wrong"))
+    assert [d.payment_id for d in await duplicates(Session)] == [late]
+
+
+async def test_the_same_payment_reported_again_is_not_a_second_payment(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    await verify(oid, pid)
+    await hook("payment.captured", rp.payments[pid])
+    await hook("order.paid", rp.payments[pid])
+    assert await duplicates(Session) == []
+
+
+@pytest.mark.parametrize("change", [
+    {"status": "authorized"}, {"status": "failed"}, {"status": "refunded"},
+    {"amount": 100}, {"currency": "USD"}, {"order_id": "order_Elsewhere1"},
+])
+async def test_only_a_captured_payment_for_this_order_counts_as_a_second_payment(Session, rp, change):
+    oid = await order()
+    await verify(oid, rp.pay(oid))
+    late = rp.pay(oid, pid="pay_LateBank0004")
+    rp.payments[late].update(change)
+    await hook("payment.captured", {**rp.payments[late], "order_id": oid})
+    assert await duplicates(Session) == []
+    assert rp.captured_with == []  # an authorized one is never captured on a paid order
+
+
+async def test_two_captured_payments_at_once_grant_once_and_record_the_other(Session, rp):
+    oid = await order()
+    a, b = rp.pay(oid, pid="pay_AtOnce000001"), rp.pay(oid, pid="pay_AtOnce000002")
+    await asyncio.gather(verify(oid, a), hook("payment.captured", rp.payments[b]), verify(oid, a),
+                         hook("payment.captured", rp.payments[b]))
+    s = await sub(Session)
+    assert s.credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"]
+    granted = (await payment(Session, oid)).payment_id
+    assert granted in (a, b)
+    assert [d.payment_id for d in await duplicates(Session)] == [b if granted == a else a]
+
+
+async def test_the_status_check_grants_one_and_records_the_other(Session, rp):
+    oid = await order()
+    a, b = rp.pay(oid, pid="pay_Poll00000001"), rp.pay(oid, pid="pay_Poll00000002")
+    r = await call("GET", f"/billing/orders/{oid}")
+    assert r.json()["status"] == "paid"
+    assert (await sub(Session)).credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"]
+    assert len(await duplicates(Session)) == 1
+
+
+async def test_a_captured_payment_wins_over_capturing_an_authorized_one(Session, rp):
+    """Never capture an authorized attempt to grant, when another attempt on
+    the order is already captured: that would take the money twice."""
+    oid = await order()
+    rp.pay(oid, status="authorized", pid="pay_Authorized01")
+    done = rp.pay(oid, pid="pay_Captured0001")
+    await call("POST", "/billing/reconcile")
+    assert (await payment(Session, oid)).payment_id == done
+    assert rp.captured_with == [] and await duplicates(Session) == []
+
+
+async def test_refunding_the_second_payment_closes_it_and_keeps_premium(Session, rp):
+    oid = await order()
+    first = rp.pay(oid)
+    await verify(oid, first)
+    late = rp.pay(oid, pid="pay_LateBank0005")
+    await hook("payment.captured", rp.payments[late])
+    before = await sub(Session)
+    await hook("refund.processed", {**rp.payments[late], "amount_refunded": 30000})
+    [dup] = await duplicates(Session)
+    assert (dup.refunded_amount, dup.resolved_at) == (30000, None)
+    await hook("refund.processed", {**rp.payments[late], "amount_refunded": PREMIUM_INR_PAISE})
+    [dup] = await duplicates(Session)
+    assert dup.refunded_amount == PREMIUM_INR_PAISE and dup.resolved_at is not None
+    assert dup.resolution_note == "Refunded in full."
+    after = await sub(Session)
+    assert is_premium(after) and after.credits_remaining == before.credits_remaining
+    assert after.current_period_end == before.current_period_end
+    row = await payment(Session, oid)
+    assert (row.status, row.refunded_amount) == ("paid", 0)
+
+
+async def test_admin_sees_second_payments_and_can_close_one(Session, rp, monkeypatch):
+    from tests.test_admin import admin_auth
+    oid = await order()
+    await verify(oid, rp.pay(oid))
+    late = rp.pay(oid, pid="pay_LateBank0006")
+    await hook("payment.captured", rp.payments[late])
+    assert (await call("GET", "/admin/duplicate-payments")).status_code == 403  # not for customers
+    r = await call("GET", "/admin/duplicate-payments", headers=admin_auth())
+    assert r.status_code == 200
+    [item] = r.json()
+    assert (item["payment_id"], item["order_id"], item["amount"], item["resolved_at"]) == (late, oid, PREMIUM_INR_PAISE, None)
+    assert item["email"] is not None
+    r = await call("PATCH", f"/admin/duplicate-payments/{item['id']}", headers=admin_auth(),
+                   json={"resolved": True, "note": "Refunded from the Dashboard"})
+    assert r.status_code == 200 and r.json()["resolved_at"] is not None
+    assert (await duplicates(Session))[0].resolution_note == "Refunded from the Dashboard"
+
+
+def test_second_payment_records_are_never_deleted():
+    me = (APP / "routers/me.py").read_text(encoding="utf-8")
+    assert "DuplicatePayment" not in me
+    migration = (APP.parent / "alembic/versions/065_duplicate_payments.py").read_text(encoding="utf-8")
+    assert "GRANT SELECT, INSERT, UPDATE ON public.duplicate_payments TO kripax_api" in migration
+    assert "DELETE ON public.duplicate_payments" not in migration
+
+
+def test_the_server_never_refunds_on_its_own():
+    """The user, 2026-12-09: a second payment is refunded by hand. No code
+    calls Razorpay's refund API."""
+    for path in APP.rglob("*.py"):
+        src = path.read_text(encoding="utf-8")
+        assert "/refund" not in src, path
 
 
 # ── never ────────────────────────────────────────────────────────────────────

@@ -1,9 +1,12 @@
 import uuid
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.db.session import get_db
-from app.db.models import Subscription, utcnow
+from app.db.models import DuplicatePayment, Payment, Subscription, utcnow
 from app.core.security import require_admin
 from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
 from app.core.supabase_admin import get_supabase_admin, extract_name, list_all_auth_users
@@ -109,3 +112,67 @@ async def refresh_user_credits(
     await db.commit()
 
     return _to_admin_user_out(_get_auth_user_or_404(user_id), sub)
+
+
+# ── second payments on an order already paid (app.core.billing.note_duplicate)
+
+class DuplicatePaymentOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    email: str | None
+    order_id: str
+    payment_id: str
+    amount: int
+    currency: str
+    mode: str
+    detected_at: datetime
+    refunded_amount: int
+    resolved_at: datetime | None
+    resolution_note: str | None
+
+
+class DuplicatePaymentUpdate(BaseModel):
+    resolved: bool
+    note: str | None = Field(default=None, max_length=2000)
+
+
+async def _duplicate_out(db: AsyncSession, dup: DuplicatePayment) -> DuplicatePaymentOut:
+    email = (
+        await db.execute(select(Payment.billing_email).where(Payment.id == dup.order_row_id))
+    ).scalar_one_or_none()
+    return DuplicatePaymentOut(
+        id=dup.id, user_id=dup.user_id, email=email, order_id=dup.order_id, payment_id=dup.payment_id,
+        amount=dup.amount, currency=dup.currency, mode=dup.mode, detected_at=dup.detected_at,
+        refunded_amount=dup.refunded_amount, resolved_at=dup.resolved_at, resolution_note=dup.resolution_note,
+    )
+
+
+@router.get("/duplicate-payments", response_model=list[DuplicatePaymentOut])
+async def list_duplicate_payments(user=Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    """Customers charged twice for one order: open ones first, newest first.
+    Each is refunded from the Razorpay Dashboard; a full refund closes it."""
+    rows = (
+        await db.execute(
+            select(DuplicatePayment).order_by(
+                DuplicatePayment.resolved_at.is_not(None), DuplicatePayment.detected_at.desc()
+            )
+        )
+    ).scalars().all()
+    return [await _duplicate_out(db, dup) for dup in rows]
+
+
+@router.patch("/duplicate-payments/{duplicate_id}", response_model=DuplicatePaymentOut)
+async def update_duplicate_payment(
+    duplicate_id: uuid.UUID, body: DuplicatePaymentUpdate,
+    user=Depends(require_admin), db: AsyncSession = Depends(get_db),
+):
+    """Close one by hand (refunded some other way, or not a double charge
+    after all), with a note kept as the record; or reopen it."""
+    dup = await db.get(DuplicatePayment, duplicate_id)
+    if dup is None:
+        raise HTTPException(status_code=404, detail="Not found.")
+    dup.resolved_at = utcnow() if body.resolved else None
+    dup.resolution_note = (body.note or "").strip() or None
+    await db.commit()
+    await db.refresh(dup)
+    return await _duplicate_out(db, dup)

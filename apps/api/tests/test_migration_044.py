@@ -37,14 +37,25 @@ def test_every_table_with_a_user_id_is_linked_to_the_account():
     from app.db.models import Base
 
     with_user = {t.name for t in Base.metadata.sorted_tables if "user_id" in t.c}
-    assert with_user - RETAINED == set(_migration().TABLES)
+    assert with_user - RETAINED - set(LINKED_AFTER_044) == set(_migration().TABLES)
 
 
 # Kept after the account is deleted, on purpose: payment records and the tax
 # invoices issued for them are
 # retained 8 years for Indian tax law (Privacy Policy, Section 8), so they
 # are never linked to auth.users with ON DELETE CASCADE.
-RETAINED = {"payments", "invoices"}
+RETAINED = {"payments", "invoices", "duplicate_payments"}
+
+# Tables made after 044, each linked by its own migration the same way.
+LINKED_AFTER_044 = {"support_requests": "066_support_requests.py"}
+
+
+def test_tables_made_after_044_are_linked_the_same_way():
+    versions = pathlib.Path(__file__).parents[1] / "alembic/versions"
+    for table, name in LINKED_AFTER_044.items():
+        sql = " ".join((versions / name).read_text(encoding="utf-8").split())
+        assert f"ALTER TABLE public.{table} ADD CONSTRAINT {table}_user_id_fkey" in sql
+        assert "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE" in sql
 
 
 def test_retained_tables_never_follow_the_account():

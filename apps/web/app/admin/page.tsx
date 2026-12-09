@@ -6,14 +6,23 @@ import { apiClient, ApiError } from "@/lib/api-client";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import type { FeedbackAdmin, AdminUser, DeletionRequestAdmin, DeletionRequestStatus } from "@career-copilot/types";
 import { BetaBadge } from "@/components/ui/BetaBadge";
+import {
+  DuplicatePaymentsTab,
+  SupportRequestsTab,
+  useDuplicatePayments,
+  useSupportRequestsAdmin,
+} from "@/components/admin/SupportAdmin";
 
-type Tab = "users" | "feedback" | "deletion";
+type Tab = "users" | "support" | "charged-twice" | "feedback" | "deletion";
 
 const TAB_LABELS: Record<Tab, string> = {
   users: "Users",
+  support: "Support",
+  "charged-twice": "Charged twice",
   feedback: "Feedback",
   deletion: "Deletion requests",
 };
+const TABS: Tab[] = ["users", "support", "charged-twice", "feedback", "deletion"];
 
 // Admin-only — every endpoint here returns 403 for any account not in the
 // backend's ADMIN_EMAILS allowlist, surfaced below as a plain "no access"
@@ -21,6 +30,14 @@ const TAB_LABELS: Record<Tab, string> = {
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>("users");
   const queryClient = useQueryClient();
+  // Counts on the tabs, and a banner for anyone charged twice, whichever
+  // tab is open.
+  const support = useSupportRequestsAdmin();
+  const duplicates = useDuplicatePayments();
+  const waiting: Partial<Record<Tab, number>> = {
+    support: support.data?.filter((r) => r.status === "open").length ?? 0,
+    "charged-twice": duplicates.data?.filter((d) => !d.resolved_at).length ?? 0,
+  };
 
   // Admin-only accounts are kept off every other page (middleware.ts),
   // Account included, so this is their only way out.
@@ -46,23 +63,55 @@ export default function AdminPage() {
         </button>
       </div>
 
-      <div className="flex items-center gap-sm border-b border-outline-variant/20">
-        {(["users", "feedback", "deletion"] as const).map((t) => (
+      {(waiting["charged-twice"] ?? 0) > 0 && tab !== "charged-twice" && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-sm rounded-xl border border-error/40 bg-error/5 px-md py-sm">
+          <span className="text-body-sm text-on-surface">
+            {waiting["charged-twice"] === 1
+              ? "1 customer was charged twice for one order."
+              : `${waiting["charged-twice"]} customers were charged twice for one order.`}{" "}
+            Refund the second payment from the Razorpay Dashboard.
+          </span>
+          <button
+            onClick={() => setTab("charged-twice")}
+            className="text-label-sm font-semibold text-error hover:underline"
+          >
+            View
+          </button>
+        </div>
+      )}
+
+      <div className="flex items-center gap-sm border-b border-outline-variant/20 overflow-x-auto">
+        {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-lg py-sm text-label-sm font-semibold border-b-2 -mb-px transition-colors ${
+            className={`px-lg py-sm text-label-sm font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${
               tab === t
                 ? "border-primary text-primary"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
             {TAB_LABELS[t]}
+            {(waiting[t] ?? 0) > 0 && (
+              <span className="ml-xs inline-flex min-w-5 justify-center rounded-full bg-error px-1 text-label-sm text-on-error">
+                {waiting[t]}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
-      {tab === "users" ? <UsersTab /> : tab === "feedback" ? <FeedbackTab /> : <DeletionRequestsTab />}
+      {tab === "users" ? (
+        <UsersTab />
+      ) : tab === "support" ? (
+        <SupportRequestsTab denied={<AccessDenied />} />
+      ) : tab === "charged-twice" ? (
+        <DuplicatePaymentsTab denied={<AccessDenied />} />
+      ) : tab === "feedback" ? (
+        <FeedbackTab />
+      ) : (
+        <DeletionRequestsTab />
+      )}
     </div>
   );
 }

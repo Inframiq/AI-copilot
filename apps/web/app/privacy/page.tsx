@@ -101,7 +101,7 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong className="text-on-surface">Support communications</strong> - anything you send us at{" "}
-                {CONTACT_EMAIL} or through an in-app feedback form, including your email address and the
+                {CONTACT_EMAIL} or through the in-app feedback and support forms, including your email address and the
                 content of your message.
               </li>
               <li>
@@ -290,7 +290,7 @@ export default function PrivacyPolicyPage() {
               <li>Payment/transaction records: retained for 8 years to meet Indian tax and accounting record-
                 keeping obligations, even after account deletion.</li>
               <li>Support communications: retained for up to 24 months after your last contact, then deleted
-                or anonymized. Feedback sent through the in-app form is deleted with your account.</li>
+                or anonymized. Feedback and support requests sent through the in-app forms are deleted with your account.</li>
               <li>Encrypted database backups: rolled over on a cycle of no more than 90 days.</li>
               <li>Deletion requests: a record of the request (the email address, what was asked, and what we
                 did) for 3 years, to show it was handled. It never contains the data that was deleted.</li>

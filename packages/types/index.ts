@@ -373,6 +373,68 @@ export interface DeletionRequestAdmin {
   has_account: boolean;
 }
 
+// A customer's question or issue, raised from "Need help?" (POST/GET /support).
+export type SupportCategory = "payment" | "account" | "credits" | "bug" | "other";
+export type SupportStatus = "open" | "answered" | "closed";
+export interface SupportRequest {
+  id: string;
+  category: SupportCategory;
+  message: string;
+  status: SupportStatus;
+  reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+  /** A reply the customer has not opened the panel to read yet. */
+  unread: boolean;
+}
+
+// GET /admin/support-requests (admin only): with the account's plan and
+// newest payments beside a payment or credits request.
+export interface SupportPaymentAdmin {
+  order_id: string;
+  payment_id: string | null;
+  status: string;
+  amount: number;
+  currency: string;
+  mode: string;
+  created_at: string | null;
+  granted_at: string | null;
+  refunded_amount: number;
+  dispute_status: string | null;
+}
+export interface SupportRequestAdmin {
+  id: string;
+  user_id: string;
+  email: string | null;
+  category: SupportCategory;
+  message: string;
+  page: string | null;
+  status: SupportStatus;
+  reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+  account: { plan: string; status: string; credits_remaining: number; current_period_end: string | null } | null;
+  payments: SupportPaymentAdmin[];
+}
+
+// GET /admin/duplicate-payments (admin only): a second payment Razorpay
+// captured on an order that had already added Premium. Refunded by hand
+// from the Razorpay Dashboard; a full refund closes it.
+export interface DuplicatePaymentAdmin {
+  id: string;
+  user_id: string;
+  email: string | null;
+  order_id: string;
+  payment_id: string;
+  amount: number;
+  currency: string;
+  mode: string;
+  detected_at: string;
+  refunded_amount: number;
+  resolved_at: string | null;
+  resolution_note: string | null;
+}
+
 // GET /admin/users (admin only) — every signed-up user joined with their
 // plan/credit state, for the manual plan-override / credit-refresh tools.
 export interface AdminUser {

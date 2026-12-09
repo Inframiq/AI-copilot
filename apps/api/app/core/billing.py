@@ -25,13 +25,14 @@ from __future__ import annotations
 import logging
 import uuid
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import and_, case, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import invoicing
 from app.core.config import settings
 from app.core.credits import BILLING_PERIOD, PAUSED, PLAN_CREDITS, resolve_subscription
-from app.db.models import Payment, Subscription, utcnow
+from app.db.models import DuplicatePayment, Payment, Subscription, utcnow
 from app.services import razorpay
 
 logger = logging.getLogger("app")
@@ -105,8 +106,12 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str) -> bool
 async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
     """Act on Razorpay's own record of a payment for *row*: grant Premium
     if it is captured and matches. Returns the row's status afterwards:
-    "paid", "created" (not captured yet) or "failed"."""
+    "paid", "created" (not captured yet) or "failed".
+
+    An order whose Premium is already added is never captured or granted
+    again: another captured payment on it is recorded (note_duplicate)."""
     if row.granted_at is not None:
+        await note_duplicate(db, row, rp)
         return row.status
     if row.mode != "live" and not test_purchase_allowed(row.billing_email):
         # No real money was paid: nothing is added, whoever reports it.
@@ -132,11 +137,81 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
             # The tax invoice, once Premium is safely granted; a failure
             # there never undoes the grant (the next listing issues it).
             await invoicing.settle_documents(db, row.id)
+        else:
+            # Another report got there first. If it was another payment,
+            # this one was taken as well.
+            await db.refresh(row)
+            await note_duplicate(db, row, rp)
         await db.refresh(row)
         return row.status
     if status == "failed":
         await mark_failed(db, row)
     return row.status
+
+
+async def note_duplicate(db: AsyncSession, row: Payment, rp: dict) -> bool:
+    """Record a payment Razorpay captured on *row*'s order when another
+    payment already added its Premium (a bank confirming an earlier attempt
+    late): the customer has paid twice for one period. Shown on Admin for
+    the owner to refund from the Razorpay Dashboard; nothing here moves
+    money (the user, 2026-12-09). Once per payment. True if recorded now.
+    Commits."""
+    pid = str(rp.get("id", ""))
+    if (
+        row.granted_at is None
+        or row.payment_id is None
+        or pid == row.payment_id
+        or rp.get("status") != "captured"
+        or not _matches(row, rp)
+        or not razorpay.PAYMENT_ID.match(pid)
+    ):
+        return False
+    added = (
+        await db.execute(
+            pg_insert(DuplicatePayment)
+            .values(
+                id=uuid.uuid4(), order_row_id=row.id, user_id=row.user_id, order_id=row.order_id,
+                payment_id=pid, amount=row.amount, currency=row.currency, mode=row.mode, detected_at=utcnow(),
+            )
+            .on_conflict_do_nothing(index_elements=[DuplicatePayment.payment_id])
+            .returning(DuplicatePayment.id)
+        )
+    ).first()
+    await db.commit()
+    if added is not None:
+        logger.error(
+            "duplicate_payment duplicate=%s payment=%s user_id=%s: refund it from the Razorpay Dashboard",
+            added[0], row.id, row.user_id,
+        )
+    return added is not None
+
+
+async def record_duplicate_refund(db: AsyncSession, payment_id: str, currency: str, amount_refunded: int) -> bool:
+    """A refund of a payment note_duplicate recorded: refunded in full, it
+    is resolved. True if *payment_id* is one. Commits."""
+    full = DuplicatePayment.amount <= amount_refunded
+    done = (
+        await db.execute(
+            update(DuplicatePayment)
+            .where(DuplicatePayment.payment_id == payment_id, DuplicatePayment.currency == currency)
+            .values(
+                refunded_amount=func.greatest(DuplicatePayment.refunded_amount, amount_refunded),
+                resolved_at=case(
+                    (and_(full, DuplicatePayment.resolved_at.is_(None)), utcnow()), else_=DuplicatePayment.resolved_at
+                ),
+                resolution_note=case(
+                    (and_(full, DuplicatePayment.resolution_note.is_(None)), "Refunded in full."),
+                    else_=DuplicatePayment.resolution_note,
+                ),
+            )
+            .returning(DuplicatePayment.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).first()
+    await db.commit()
+    if done is not None:
+        logger.info("duplicate_payment_refunded duplicate=%s", done[0])
+    return done is not None
 
 
 async def mark_failed(db: AsyncSession, row: Payment) -> None:
