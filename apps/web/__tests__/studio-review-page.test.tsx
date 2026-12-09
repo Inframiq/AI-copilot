@@ -315,6 +315,56 @@ describe("Studio review page — Auto-select", () => {
     expect(s.bulletDecisions["fix:bullet:k8s"]).toBeUndefined();
   });
 
+  // The user, 2026-12-09: one Auto-select takes the best points AND the
+  // best skills; only skills the résumé backs (option A), read again against
+  // the résumé as the chosen points make it.
+  const skill = (id: string, text: string, delta: number, vouched: boolean) => ({
+    id: `skill:${id}`, type: "skill", gap: text, importance: "high", grounded: true,
+    text, experience_index: null, score_delta: delta, default_accept: vouched,
+  });
+  const SKILLS = [
+    skill("docker", "Docker", 2, true), // vouched by the run
+    skill("kubernetes", "Kubernetes", 3, false), // shown only by the AI point
+    skill("cicd", "CI/CD", 1, false), // shown by the user's own rewritten point
+    skill("terraform", "Terraform", 4, false), // nothing backs it
+  ];
+
+  it("also picks the skills the résumé backs, read against the chosen points", async () => {
+    useTailoringStore.setState({ atsFixes: [AI, LOW, ...SKILLS] } as never);
+    await renderPage();
+    clickAutoSelect();
+    const dialog = await screen.findByRole("dialog", { name: /select the best points/i });
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: /i have checked the ticked points/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /select best/i }));
+    const d = useTailoringStore.getState().bulletDecisions;
+    expect(d["fix:bullet:k8s"]).toBe("accept");
+    expect(d["fix:skill:docker"]).toBe("accept");
+    expect(d["fix:skill:kubernetes"]).toBe("accept");
+    expect(d["fix:skill:cicd"]).toBe("accept");
+    expect(d["fix:skill:terraform"]).toBe("reject");
+    expect(d["skill_keep:Python"]).toBe("accept");
+  });
+
+  it("leaves a skill off when only an AI point it did not take would back it", async () => {
+    useTailoringStore.setState({ atsFixes: [AI, LOW, ...SKILLS] } as never);
+    await renderPage();
+    clickAutoSelect();
+    const dialog = await screen.findByRole("dialog", { name: /select the best points/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /only my points/i }));
+    const d = useTailoringStore.getState().bulletDecisions;
+    expect(d["fix:skill:kubernetes"]).toBe("reject");
+    expect(d["fix:skill:docker"]).toBe("accept");
+  });
+
+  it("keeps a skill the user ticked, backed or not", async () => {
+    useTailoringStore.setState({
+      atsFixes: SKILLS, bulletDecisions: { exp0_b0: "reject", "fix:skill:terraform": "accept" },
+    } as never);
+    await renderPage();
+    clickAutoSelect();
+    expect(useTailoringStore.getState().bulletDecisions["fix:skill:terraform"]).toBe("accept");
+  });
+
   it("selects straight away when no AI-written point is waiting", async () => {
     useTailoringStore.setState({ atsFixes: [] } as never);
     await renderPage();

@@ -545,7 +545,7 @@ const PROVENANCE: Record<Provenance, { label: string; dot: string; bar: string }
 };
 
 export const AUTO_SELECT_TITLE =
-  "Turns on every point built on your own bullets. AI-written points are added only once you confirm them.";
+  "Turns on every point built on your own bullets, then the skills your résumé backs, biggest gain first. AI-written points need your confirmation; other skills wait for your tick.";
 
 /** "1 AI-written point needs your confirmation" / "3 … points need …". */
 export function confirmLine(n: number): string {

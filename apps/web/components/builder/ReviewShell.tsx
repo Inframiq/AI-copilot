@@ -23,6 +23,7 @@ import {
 import { formatScore, signedScore } from "@/components/studio/review/ScoreRail";
 import { bestAiPicks, impactTiers, strongestFirst } from "@/lib/point-impact";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
+import { autoSelectSkillDecisions, resumeText, skillCandidates } from "@/lib/auto-select-skills";
 import { AutoSelectDialog } from "@/components/studio/review/AutoSelectDialog";
 import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
 import { MiscNotesCanvas } from "@/components/misc/MiscNotesCanvas";
@@ -371,15 +372,35 @@ export function ReviewShell({
     ]),
   );
   /** Every point built on the user's bullets, the headline rename, every
-   * confirmed AI point, and `confirmNow` — confirmed in AutoSelectDialog. */
+   * confirmed AI point, and `confirmNow` — confirmed in AutoSelectDialog.
+   * Then the skills (the user, 2026-12-09): read against the résumé as
+   * those points make it, the best the résumé backs, as Add strongest
+   * first orders them (lib/auto-select-skills). One apply, one re-score. */
   const autoSelect = (confirmNow: string[]) => {
     for (const id of confirmNow) setVouched(id, true);
-    applyBulletDecisions(
-      autoSelectDecisions(
-        bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes,
-        { ...vouched, ...Object.fromEntries(confirmNow.map((id) => [id, true])) },
-      ),
+    const points = autoSelectDecisions(
+      bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes,
+      { ...vouched, ...Object.fromEntries(confirmNow.map((id) => [id, true])) },
     );
+    if (!pendingContent || !originalContent) return applyBulletDecisions(points);
+    const after = buildMergedContent(
+      pendingContent, originalContent, { ...bulletDecisions, ...points }, suggestedSkills, atsFixes, fixExperienceIndex,
+      { points: miscPoints, destinations: miscDestinations },
+    );
+    const skills = autoSelectSkillDecisions({
+      original: originalContent.skills ?? [],
+      matched: matchedSkills,
+      candidates: skillCandidates({
+        originalSkills: originalContent.skills ?? [],
+        suggestedSkills: dedupedSuggestedSkills,
+        skillFixes,
+        liveDeltas: fixDeltas,
+        shownDeltas: shownFixDeltas,
+      }),
+      decisions: bulletDecisions,
+      text: resumeText(after),
+    });
+    applyBulletDecisions({ ...points, ...skills });
   };
   const handleAutoSelect = () => (waitingAi.length > 0 ? setAutoSelectAsk(true) : autoSelect([]));
   const skillsAdded =

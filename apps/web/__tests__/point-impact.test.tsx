@@ -113,8 +113,8 @@ describe("ScoreRail", () => {
     render(<ScoreRail {...props({ unconfirmedAi: 2, onShowUnconfirmed })} />);
     fireEvent.click(screen.getByText("2 AI-written points need your confirmation"));
     expect(onShowUnconfirmed).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /auto-select points/i }).getAttribute("title")).toMatch(
-      /AI-written points are added only once you confirm them/,
+    expect(screen.getByRole("button", { name: /^auto-select$/i }).getAttribute("title")).toMatch(
+      /the skills your résumé backs.*AI-written points need your confirmation/,
     );
   });
 

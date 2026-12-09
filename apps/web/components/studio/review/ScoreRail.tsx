@@ -345,7 +345,7 @@ export function ScoreRail(props: ScoreRailProps) {
           title={AUTO_SELECT_TITLE}
           className={`flex items-center justify-center gap-xs rounded-xl bg-primary/10 px-md py-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
         >
-          <Checks size={16} weight="bold" /> Auto-select points
+          <Checks size={16} weight="bold" /> Auto-select
         </button>
         {(props.unconfirmedAi ?? 0) > 0 && (
           <button

@@ -3,10 +3,10 @@ import { ArrowCounterClockwise, Check, ListNumbers, Plus } from "@phosphor-icons
 import type { AtsFix } from "@/lib/api-client";
 import { MAX_MERGED_SKILLS, defaultSkillKeepDecision } from "@/stores/tailoring-store";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
+import { skillCandidates } from "@/lib/auto-select-skills";
 
 type Decision = "accept" | "reject";
 
-const IMPORTANCE_RANK: Record<AtsFix["importance"], number> = { high: 0, medium: 1, low: 2 };
 const IMPORTANCE_WORD: Record<AtsFix["importance"], string> = { high: "High", medium: "Medium", low: "Low" };
 
 /**
@@ -83,38 +83,9 @@ export function SkillsCard({
     return null;
   }
 
-  // Every candidate to add, best JD match gain first. A fix carries its own
-  // estimate; a plain suggestion has none and goes last.
-  const shownDelta = (f: AtsFix) => shownDeltas?.[f.id] ?? f.score_delta;
-  // What adding it would do now, for "Add strongest first".
-  const liveDelta = (f: AtsFix) => liveDeltas?.[f.id] ?? shownDelta(f);
-  // Nothing already on the résumé is an "addition", and a name arriving from
-  // both a fix and a plain suggestion is still one skill. The server filters
-  // the same way; this is the belt to its braces, and it also covers sessions
-  // whose fixes were built before that filter existed.
-  const onResume = new Set(originalSkills.map((k) => k.trim().toLowerCase()));
-  const offered = new Set<string>();
-  const unseen = (name: string) => {
-    const key = name.trim().toLowerCase();
-    if (!key || onResume.has(key) || offered.has(key)) return false;
-    offered.add(key);
-    return true;
-  };
-  const toAdd = [
-    ...[...skillFixes]
-      .sort(
-        (a, b) =>
-          shownDelta(b) - shownDelta(a) ||
-          IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance] ||
-          Number(b.default_accept) - Number(a.default_accept) ||
-          a.text.localeCompare(b.text),
-      )
-      .filter((f) => unseen(f.text))
-      .map((f) => ({ name: f.text, key: `fix:${f.id}`, fix: f as AtsFix | null, delta: shownDelta(f), live: liveDelta(f) })),
-    ...suggestedSkills
-      .filter(unseen)
-      .map((k) => ({ name: k, key: `skill_add:${k}`, fix: null as AtsFix | null, delta: 0, live: 0 })),
-  ];
+  // Every candidate to add, best JD match gain first (shared with
+  // Auto-select: lib/auto-select-skills).
+  const toAdd = skillCandidates({ originalSkills, suggestedSkills, skillFixes, liveDeltas, shownDeltas });
 
   const isMatched = new Set(matchedSkills.map((m) => m.toLowerCase()));
   const current = [
