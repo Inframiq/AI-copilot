@@ -106,31 +106,8 @@ export function shownInText(skill: string, text: string): boolean {
   return false;
 }
 
-/**
- * Auto-select's skills (the user, 2026-12-09: one Auto-select takes the
- * best points and the best skills; option A: only skills the résumé backs).
- * Within MAX_MERGED_SKILLS, in this order:
- *
- *   1. the résumé's skills the job asks for;
- *   2. skills to add the résumé backs, biggest JD match gain first. Backed:
- *      the run vouched for it (default_accept: evidenced by the résumé, or
- *      a priority pick), or the résumé as these picks make it shows it
- *      (`text`, read again after the points are chosen), or the user
- *      already ticked it. A skill that gains nothing is left off;
- *   3. skills the user ticked that gain nothing: their call, kept;
- *   4. the résumé's other skills.
- *
- * A skill nothing backs stays off: it waits for the user's own tick, as an
- * unconfirmed AI-written point does.
- */
-export function autoSelectSkillDecisions({
-  original,
-  matched,
-  candidates,
-  decisions,
-  text,
-  cap = MAX_MERGED_SKILLS,
-}: {
+/** The inputs both of the functions below read. */
+export interface SkillPickInput {
   original: string[];
   matched: string[];
   candidates: SkillCandidate[];
@@ -139,11 +116,43 @@ export function autoSelectSkillDecisions({
   /** The résumé's text as the chosen points make it (resumeText). */
   text: string;
   cap?: number;
-}): Record<string, Decision> {
+}
+
+/** Backed by the résumé: the run vouched for it (default_accept: evidenced,
+ *  or a priority pick), the user ticked it, or `text` shows it. */
+function backedBy(input: SkillPickInput) {
+  return (c: SkillCandidate) =>
+    !!c.fix?.default_accept || input.decisions[c.key] === "accept" || shownInText(c.name, input.text);
+}
+
+/**
+ * Auto-select's skills (the user, 2026-12-09: one Auto-select takes the
+ * best points and the best skills). Within MAX_MERGED_SKILLS, in order:
+ *
+ *   1. the résumé's skills the job asks for;
+ *   2. skills to add, biggest JD match gain first: the ones the résumé
+ *      backs (read again after the points are chosen), and the ones the
+ *      user confirmed in AutoSelectDialog (`confirmed`). A skill that gains
+ *      nothing is left off;
+ *   3. skills the user ticked that gain nothing: their call, kept;
+ *   4. the résumé's other skills.
+ *
+ * A skill nothing backs goes on only with the user's yes in the dialog, as
+ * an AI-written point does; one they unticked there (`declined`) stays off
+ * whatever backs it.
+ */
+export function autoSelectSkillDecisions(
+  input: SkillPickInput & { confirmed?: ReadonlySet<string>; declined?: ReadonlySet<string> },
+): Record<string, Decision> {
+  const { original, matched, candidates, decisions, cap = MAX_MERGED_SKILLS } = input;
+  const confirmed = input.confirmed ?? new Set<string>();
+  const declined = input.declined ?? new Set<string>();
   const isMatched = new Set(matched.map((m) => m.toLowerCase()));
-  const ticked = (c: SkillCandidate) => decisions[c.key] === "accept";
-  const backed = (c: SkillCandidate) => !!c.fix?.default_accept || ticked(c) || shownInText(c.name, text);
-  const gaining = candidates.filter((c) => c.live > 0 && backed(c)).sort((a, b) => b.live - a.live);
+  const backed = backedBy(input);
+  const ticked = (c: SkillCandidate) => decisions[c.key] === "accept" && !declined.has(c.key);
+  const gaining = candidates
+    .filter((c) => c.live > 0 && !declined.has(c.key) && (confirmed.has(c.key) || backed(c)))
+    .sort((a, b) => b.live - a.live);
   const order = [
     ...original.filter((s) => isMatched.has(s.toLowerCase())).map((s) => `skill_keep:${s}`),
     ...gaining.map((c) => c.key),
@@ -155,4 +164,17 @@ export function autoSelectSkillDecisions({
   for (const s of original) out[`skill_keep:${s}`] = chosen.has(`skill_keep:${s}`) ? "accept" : "reject";
   for (const c of candidates) out[c.key] = chosen.has(c.key) ? "accept" : "reject";
   return out;
+}
+
+/**
+ * The skills Auto-select asks about: ones that raise the JD match but that
+ * nothing on the résumé backs, biggest gain first. `picked` are the ones it
+ * suggests, ticked in the dialog: those that still fit in the skills list
+ * after the job's own skills and the backed gains. The rest have no room.
+ */
+export function skillsToConfirm(input: SkillPickInput): { skills: SkillCandidate[]; picked: string[] } {
+  const backed = backedBy(input);
+  const skills = input.candidates.filter((c) => c.live > 0 && !backed(c)).sort((a, b) => b.live - a.live);
+  const all = autoSelectSkillDecisions({ ...input, confirmed: new Set(skills.map((c) => c.key)) });
+  return { skills, picked: skills.filter((c) => all[c.key] === "accept").map((c) => c.key) };
 }

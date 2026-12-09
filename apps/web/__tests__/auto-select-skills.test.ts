@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { autoSelectSkillDecisions, resumeText, shownInText, type SkillCandidate } from "@/lib/auto-select-skills";
+import { autoSelectSkillDecisions, resumeText, shownInText, skillsToConfirm, type SkillCandidate } from "@/lib/auto-select-skills";
 
 describe("shownInText", () => {
   it("finds a skill's words whole and in order", () => {
@@ -74,5 +74,31 @@ describe("autoSelectSkillDecisions", () => {
     });
     expect(out["fix:Docker"]).toBe("reject");
     expect(out["skill_keep:SQL"]).toBe("accept");
+  });
+
+  it("adds a skill nothing backs only when confirmed, and never one declined", () => {
+    const base = {
+      original: ["Python"], matched: ["Python"], decisions: {}, text: "Ran Kubernetes.",
+      candidates: [c("Terraform", 9), c("Kubernetes", 5)],
+    };
+    expect(autoSelectSkillDecisions({ ...base, confirmed: new Set(["fix:Terraform"]) })["fix:Terraform"]).toBe("accept");
+    expect(autoSelectSkillDecisions({ ...base, declined: new Set(["fix:Kubernetes"]) })["fix:Kubernetes"]).toBe("reject");
+  });
+});
+
+describe("skillsToConfirm", () => {
+  const c = (name: string, live: number, vouched = false): SkillCandidate => ({
+    name, key: `fix:${name}`, live, delta: live,
+    fix: { id: name, type: "skill", gap: name, importance: "high", grounded: true, text: name, score_delta: live, default_accept: vouched } as never,
+  });
+  it("lists the unbacked gains, biggest first, suggesting those that fit", () => {
+    const out = skillsToConfirm({
+      original: ["Python", "SQL"], matched: ["Python", "SQL"], decisions: {}, text: "Ran Kubernetes.", cap: 4,
+      candidates: [c("Docker", 2, true), c("Helm", 1), c("Kubernetes", 5), c("Terraform", 3), c("Ansible", 0)],
+    });
+    expect(out.skills.map((s) => s.name)).toEqual(["Terraform", "Helm"]);
+    // Python, SQL, Kubernetes (the text shows it), then Terraform: its gain
+    // beats Docker's for the last of the 4 places, as Add strongest first.
+    expect(out.picked).toEqual(["fix:Terraform"]);
   });
 });

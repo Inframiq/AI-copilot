@@ -23,7 +23,10 @@ import {
 import { formatScore, signedScore } from "@/components/studio/review/ScoreRail";
 import { bestAiPicks, impactTiers, strongestFirst } from "@/lib/point-impact";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
-import { autoSelectSkillDecisions, resumeText, skillCandidates } from "@/lib/auto-select-skills";
+import {
+  autoSelectSkillDecisions, resumeText, skillCandidates, skillsToConfirm,
+  type SkillCandidate, type SkillPickInput,
+} from "@/lib/auto-select-skills";
 import { AutoSelectDialog } from "@/components/studio/review/AutoSelectDialog";
 import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
 import { MiscNotesCanvas } from "@/components/misc/MiscNotesCanvas";
@@ -97,8 +100,9 @@ export function ReviewShell({
   const exactScoreBefore = useTailoringStore((s) => s.exactScoreBefore);
   // Bumped to bring the AI-written points that need a yes into view.
   const [showAiRequest, setShowAiRequest] = useState(0);
-  // Auto-select asks about unconfirmed AI-written points first.
-  const [autoSelectAsk, setAutoSelectAsk] = useState(false);
+  // Auto-select asks about unconfirmed AI-written points, and skills the
+  // résumé doesn't back, first: what it would ask, worked out on the click.
+  const [autoSelectAsk, setAutoSelectAsk] = useState<null | { skills: SkillCandidate[]; picked: string[] }>(null);
   const humanizeLevel = useTailoringStore((s) => s.humanizeLevel);
   const quantifyPrompts = useTailoringStore((s) => s.quantifyPrompts);
   // Subscribed, not read via getState(): SourcePanel creates the JD row and
@@ -371,23 +375,24 @@ export function ReviewShell({
         aiFixes.filter((f) => f.type === "bullet" && bulletDecisions[`fix:${f.id}`] === "accept" && roleOf(f.id) === i).length,
     ]),
   );
-  /** Every point built on the user's bullets, the headline rename, every
-   * confirmed AI point, and `confirmNow` — confirmed in AutoSelectDialog.
-   * Then the skills (the user, 2026-12-09): read against the résumé as
-   * those points make it, the best the résumé backs, as Add strongest
-   * first orders them (lib/auto-select-skills). One apply, one re-score. */
-  const autoSelect = (confirmNow: string[]) => {
-    for (const id of confirmNow) setVouched(id, true);
-    const points = autoSelectDecisions(
+  /** The points Auto-select takes: every point built on the user's
+   * bullets, the headline rename, every confirmed AI point, and
+   * `confirmNow` (confirmed in AutoSelectDialog). */
+  const autoSelectPoints = (confirmNow: string[]) =>
+    autoSelectDecisions(
       bulletChanges, flaggedKeys, pointsByChange(bulletRationale, bulletDeltas), aiFixes,
       { ...vouched, ...Object.fromEntries(confirmNow.map((id) => [id, true])) },
     );
-    if (!pendingContent || !originalContent) return applyBulletDecisions(points);
+  /** What the skills are picked from, given the points being taken: the
+   * résumé as those points make it, read again for skills it now shows. */
+  const skillPickInput = (points: Record<string, string>): SkillPickInput | null => {
+    if (!pendingContent || !originalContent) return null;
     const after = buildMergedContent(
-      pendingContent, originalContent, { ...bulletDecisions, ...points }, suggestedSkills, atsFixes, fixExperienceIndex,
+      pendingContent, originalContent, { ...bulletDecisions, ...points } as typeof bulletDecisions,
+      suggestedSkills, atsFixes, fixExperienceIndex,
       { points: miscPoints, destinations: miscDestinations },
     );
-    const skills = autoSelectSkillDecisions({
+    return {
       original: originalContent.skills ?? [],
       matched: matchedSkills,
       candidates: skillCandidates({
@@ -399,10 +404,33 @@ export function ReviewShell({
       }),
       decisions: bulletDecisions,
       text: resumeText(after),
+    };
+  };
+  /** The points, then the skills (the user, 2026-12-09): the best ones, as
+   * Add strongest first orders them, those the résumé doesn't back only if
+   * confirmed in the dialog (`skillKeys`); one listed there and left
+   * unticked stays off. One apply, one re-score. */
+  const autoSelect = (confirmNow: string[], skillKeys: string[] = [], listed: string[] = []) => {
+    for (const id of confirmNow) setVouched(id, true);
+    const points = autoSelectPoints(confirmNow);
+    const input = skillPickInput(points);
+    if (!input) return applyBulletDecisions(points);
+    const confirmed = new Set(skillKeys);
+    const skills = autoSelectSkillDecisions({
+      ...input,
+      confirmed,
+      declined: new Set(listed.filter((k) => !confirmed.has(k))),
     });
     applyBulletDecisions({ ...points, ...skills });
   };
-  const handleAutoSelect = () => (waitingAi.length > 0 ? setAutoSelectAsk(true) : autoSelect([]));
+  const handleAutoSelect = () => {
+    // Skills asked about: judged against the résumé with the user's own
+    // points only, since every AI point waits for the same yes.
+    const input = skillPickInput(autoSelectPoints([]));
+    const ask = input ? skillsToConfirm(input) : { skills: [], picked: [] };
+    if (waitingAi.length > 0 || ask.skills.length > 0) setAutoSelectAsk(ask);
+    else autoSelect([]);
+  };
   const skillsAdded =
     skillFixes.filter((f) => bulletDecisions[`fix:${f.id}`] === "accept").length +
     dedupedSuggestedSkills.filter((s) => bulletDecisions[`skill_add:${s}`] === "accept").length;
@@ -629,10 +657,13 @@ export function ReviewShell({
           fixes={waitingAi}
           {...bestAiPicks(waitingAi, pointTargets, impactByPoint, roleOf, roleRoom)}
           impact={impactByPoint}
-          onCancel={() => setAutoSelectAsk(false)}
-          onSelect={(ids) => {
-            setAutoSelectAsk(false);
-            autoSelect(ids);
+          skills={autoSelectAsk.skills}
+          pickedSkills={autoSelectAsk.picked}
+          onCancel={() => setAutoSelectAsk(null)}
+          onSelect={(ids, skillKeys) => {
+            const listed = autoSelectAsk.skills.map((c) => c.key);
+            setAutoSelectAsk(null);
+            autoSelect(ids, skillKeys, listed);
           }}
         />
       )}
