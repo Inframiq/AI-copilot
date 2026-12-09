@@ -32,6 +32,15 @@ describe("apiClient", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
+  it("admin access: true on 204 (a query's data is never undefined), ApiError 403 otherwise", async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 204, statusText: "No Content" } as Response);
+    await expect(apiClient.checkAdminAccess()).resolves.toBe(true);
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ detail: "Admin access required" }, { ok: false, status: 403, statusText: "Forbidden" }),
+    );
+    await expect(apiClient.checkAdminAccess()).rejects.toMatchObject({ status: 403 });
+  });
+
   it("signs this device out when the API says its sign-in ended", async () => {
     leaveEndedSession.mockReset();
     vi.mocked(fetch).mockResolvedValue(

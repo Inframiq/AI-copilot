@@ -10,12 +10,13 @@ const support = vi.hoisted(() => ({
   updateSupportRequest: vi.fn().mockResolvedValue({}),
   getDuplicatePayments: vi.fn().mockResolvedValue([]),
   updateDuplicatePayment: vi.fn(),
+  checkAdminAccess: vi.fn().mockResolvedValue(true),
+  getAdminUsers: vi.fn().mockResolvedValue([]),
 }));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
-    getAdminUsers: vi.fn().mockResolvedValue([]),
     getFeedback: vi.fn().mockResolvedValue([]),
     getDeletionRequests: vi.fn().mockResolvedValue([]),
     updateUserPlan: vi.fn(),
@@ -23,7 +24,13 @@ vi.mock("@/lib/api-client", () => ({
     updateDeletionRequest: vi.fn(),
     ...support,
   },
-  ApiError: class ApiError extends Error {},
+  ApiError: class ApiError extends Error {
+    status: number;
+    constructor(status: number, message: string) {
+      super(message);
+      this.status = status;
+    }
+  },
 }));
 vi.mock("@/lib/supabase", () => ({
   signOutHere: () => signOutMock(),
@@ -43,7 +50,7 @@ describe("Admin page", () => {
       </QueryClientProvider>
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /sign out/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
 
     await waitFor(() => expect(leaveMock).toHaveBeenCalledTimes(1));
     expect(signOutMock).toHaveBeenCalledTimes(1);
@@ -96,5 +103,37 @@ describe("Admin page", () => {
     await userEvent.type(screen.getByPlaceholderText("The customer reads this in the app."), "Refunded today.");
     await userEvent.click(send);
     await waitFor(() => expect(support.updateSupportRequest).toHaveBeenCalledWith("s1", "answered", "Refunded today."));
+  });
+
+  it("shows only 403 Forbidden to anyone the API doesn't call an admin, and asks for nothing else", async () => {
+    const { ApiError } = await import("@/lib/api-client");
+    support.checkAdminAccess.mockRejectedValueOnce(new (ApiError as unknown as new (s: number, m: string) => Error)(403, "Admin access required"));
+    support.getAdminUsers.mockClear();
+    support.getSupportRequestsAdmin.mockClear();
+    support.getDuplicatePayments.mockClear();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole("heading", { name: "403 Forbidden" })).toBeInTheDocument();
+    expect(container.textContent).toBe("403 Forbidden");
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(support.getAdminUsers).not.toHaveBeenCalled();
+    expect(support.getSupportRequestsAdmin).not.toHaveBeenCalled();
+    expect(support.getDuplicatePayments).not.toHaveBeenCalled();
+  });
+
+  it("draws nothing while access is being checked", async () => {
+    support.checkAdminAccess.mockReturnValueOnce(new Promise(() => {}));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).toBe("");
   });
 });

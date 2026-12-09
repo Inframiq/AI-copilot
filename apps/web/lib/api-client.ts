@@ -913,6 +913,13 @@ export const apiClient = {
   ): Promise<DeletionRequestAdmin> =>
     request<DeletionRequestAdmin>("PATCH", `/admin/deletion-requests/${id}`, { status, resolution_note }),
 
+  /** true for an admin; an ApiError 403 for anyone else (GET /admin/access). Never
+   * undefined: a query's data can't be. */
+  checkAdminAccess: async (): Promise<true> => {
+    await request<void>("GET", "/admin/access");
+    return true;
+  },
+
   /** A question or issue from "Need help?" (POST /support). */
   raiseSupportRequest: (payload: { category: SupportCategory; message: string; page?: string }): Promise<SupportRequest> =>
     request<SupportRequest>("POST", "/support", payload),

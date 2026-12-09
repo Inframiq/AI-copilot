@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -52,6 +52,13 @@ def _get_auth_user_or_404(user_id: uuid.UUID):
         return get_supabase_admin().auth.admin.get_user_by_id(str(user_id)).user
     except Exception:
         raise HTTPException(status_code=404, detail="User not found")
+
+
+@router.get("/access", status_code=204)
+async def admin_access(user=Depends(require_admin)):
+    """204 for an admin, 403 for anyone else. The web server asks before
+    it sends /admin, so nobody else sees the page or downloads its code."""
+    return Response(status_code=204)
 
 
 @router.get("/users", response_model=list[AdminUserOut])

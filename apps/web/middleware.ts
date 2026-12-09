@@ -20,6 +20,45 @@ const ADMIN_ONLY_EMAILS = ["bharathrockz.k@gmail.com", "tanishqkundrapu@gmail.co
 // Pages only a signed-out visitor needs: someone signed in is sent to the app.
 const SIGNED_IN_ELSEWHERE = ["/", "/login", "/register"];
 
+const isAdminPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
+
+/** What the API says about this sign-in and /admin. */
+async function adminAccess(token: string | null): Promise<"allowed" | "forbidden" | "unavailable"> {
+  const api = process.env.NEXT_PUBLIC_API_URL;
+  if (!token) return "forbidden";
+  if (!api) return "unavailable";
+  try {
+    const res = await fetch(`${api}/admin/access`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.status === 204 || res.status === 200) return "allowed";
+    if (res.status === 401 || res.status === 403) return "forbidden";
+    return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** A bare refusal: no app layout, no scripts. */
+function plainRefusal(status: 403 | 503): NextResponse {
+  const text = status === 403 ? "403 Forbidden" : "503 Service Unavailable";
+  const body =
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${text}</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;` +
+    `font-family:system-ui,sans-serif;color:#1b1b1f;background:#fafafa"><h1 style="font-size:20px;font-weight:600">${text}</h1></body></html>`;
+  return new NextResponse(body, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
 export async function middleware(request: NextRequest) {
   if (OLD_DOMAIN_CUTOVER_LIVE) {
     const host = request.headers.get("host") ?? "";
@@ -53,6 +92,7 @@ export async function middleware(request: NextRequest) {
   const isPlaceholder = supabaseUrl.includes("placeholder");
 
   let user: { id: string; email?: string | null } | null = null;
+  let accessToken: string | null = null;
 
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   if (!isPlaceholder && supabaseAnonKey) {
@@ -74,6 +114,11 @@ export async function middleware(request: NextRequest) {
     // Refresh session if expired — required for Server Components
     const { data } = await supabase.auth.getUser();
     user = data.user;
+    if (user && isAdminPath(request.nextUrl.pathname)) {
+      // Only handed to the API, which verifies it (GET /admin/access).
+      const { data: session } = await supabase.auth.getSession();
+      accessToken = session.session?.access_token ?? null;
+    }
   }
 
   const { pathname } = request.nextUrl;
@@ -133,7 +178,20 @@ export async function middleware(request: NextRequest) {
   // other protected route to the admin dashboard before they land on a page
   // shell whose data calls would just 403 anyway (the backend is the real
   // enforcement point; this is just a smoother redirect).
-  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminRoute = isAdminPath(pathname);
+
+  // /admin is for admins only. The API decides who is one (its allowlist
+  // and a Google sign-in, app/core/security.require_admin); anyone else
+  // gets a bare 403, without the page or its code. Fails closed: with the
+  // API unreachable, nobody gets in.
+  if (isAdminRoute && user && !isPlaceholder) {
+    const access = await adminAccess(accessToken);
+    if (access !== "allowed") {
+      const refused = plainRefusal(access === "forbidden" ? 403 : 503);
+      response.cookies.getAll().forEach((cookie) => refused.cookies.set(cookie));
+      return refused;
+    }
+  }
   if (
     user?.email &&
     isProtected &&

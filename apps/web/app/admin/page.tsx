@@ -27,7 +27,33 @@ const TABS: Tab[] = ["users", "support", "charged-twice", "feedback", "deletion"
 // Admin-only — every endpoint here returns 403 for any account not in the
 // backend's ADMIN_EMAILS allowlist, surfaced below as a plain "no access"
 // state rather than gating navigation to this route client-side.
+/**
+ * The middleware already refuses /admin to anyone the API doesn't call an
+ * admin (a bare 403, before this page is sent). This is the same check in
+ * the browser: nothing of the dashboard is drawn until the API says yes.
+ */
 export default function AdminPage() {
+  const access = useQuery({
+    queryKey: ["admin-access"],
+    queryFn: () => apiClient.checkAdminAccess(),
+    retry: false,
+    staleTime: Infinity,
+  });
+  if (access.isSuccess) return <AdminDashboard />;
+  if (access.isError) {
+    const refused = access.error instanceof ApiError && (access.error.status === 401 || access.error.status === 403);
+    return (
+      <div className="min-h-screen grid place-items-center">
+        <h1 className="text-body-lg font-semibold text-on-surface">
+          {refused ? "403 Forbidden" : "Admin could not be reached. Reload to try again."}
+        </h1>
+      </div>
+    );
+  }
+  return null;
+}
+
+function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("users");
   const queryClient = useQueryClient();
   // Counts on the tabs, and a banner for anyone charged twice, whichever

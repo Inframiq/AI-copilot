@@ -4,7 +4,12 @@ import { NextRequest } from "next/server";
 
 let currentUser: { id: string; email?: string } | null = null;
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: currentUser } }) } }),
+  createServerClient: () => ({
+    auth: {
+      getUser: async () => ({ data: { user: currentUser } }),
+      getSession: async () => ({ data: { session: currentUser ? { access_token: `token-${currentUser.id}` } : null } }),
+    },
+  }),
 }));
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
@@ -107,4 +112,72 @@ describe("middleware: a visitor who isn't signed in", () => {
       expect(res.headers.get("location")).toBeNull();
     }
   );
+});
+
+
+describe("middleware: /admin is for admins only", () => {
+  const api = "https://api.example.com";
+  beforeEach(() => {
+    currentUser = null;
+    process.env.NEXT_PUBLIC_API_URL = api;
+    vi.unstubAllGlobals();
+  });
+
+  function apiAnswers(status: number | "down") {
+    const fetchMock = vi.fn(async () => {
+      if (status === "down") throw new TypeError("fetch failed");
+      return new Response(null, { status });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it.each(["/admin", "/admin/anything"])("gives someone who isn't an admin a bare 403 at %s", async (path) => {
+    currentUser = { id: "u1", email: "jane@example.com" };
+    const fetchMock = apiAnswers(403);
+    const res = await visit(path);
+    expect(res.status).toBe(403);
+    const body = await res.text();
+    expect(body).toContain("<h1");
+    expect(body).toContain("403 Forbidden");
+    expect(body).not.toMatch(/<script/i);
+    expect(body).not.toMatch(/admin|sign out|users|support/i);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
+    // The API was asked, with the person's own token.
+    expect(fetchMock).toHaveBeenCalledWith(`${api}/admin/access`, expect.objectContaining({
+      headers: { Authorization: "Bearer token-u1" },
+    }));
+  });
+
+  it("lets an admin through", async () => {
+    currentUser = { id: "a1", email: "tanishqkundrapu@gmail.com" };
+    apiAnswers(204);
+    const res = await visit("/admin");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+  });
+
+  it("lets nobody in when the API can't be reached", async () => {
+    currentUser = { id: "a1", email: "tanishqkundrapu@gmail.com" };
+    apiAnswers("down");
+    expect((await visit("/admin")).status).toBe(503);
+    apiAnswers(500);
+    expect((await visit("/admin")).status).toBe(503);
+  });
+
+  it("sends someone signed out to sign in, without asking the API", async () => {
+    const fetchMock = apiAnswers(204);
+    const res = await visit("/admin");
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks the API only about /admin", async () => {
+    currentUser = { id: "u1", email: "jane@example.com" };
+    const fetchMock = apiAnswers(403);
+    await visit("/dashboard");
+    await visit("/administration-tips");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
