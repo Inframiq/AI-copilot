@@ -62,7 +62,7 @@
 </style>
 </head>
 <body>
-<div class="name" data-field="contact.name">{{ contact.name }}</div>
+<div class="name" data-field="contact.name">{{ contact.name | name_case }}</div>
 <div class="contact-line">
   {% set contact_parts = [
     ('contact.location', contact.location),

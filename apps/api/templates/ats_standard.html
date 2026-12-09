@@ -41,7 +41,7 @@
 </head>
 <body>
 {% import "_blocks.html" as blocks with context %}
-<h1 data-field="contact.name">{{ contact.name }}</h1>
+<h1 data-field="contact.name">{{ contact.name | name_case }}</h1>
 {% if headline %}<div class="headline" data-field="headline">{{ headline }}</div>{% endif %}
 {{ blocks.contact_line(" | ") }}
 {{ blocks.sections({

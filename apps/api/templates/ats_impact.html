@@ -26,7 +26,7 @@
 </head>
 <body>
 {% import "_blocks.html" as blocks with context %}
-<h1 data-field="contact.name">{{ contact.name }}</h1>
+<h1 data-field="contact.name">{{ contact.name | name_case }}</h1>
 <div class="name-bar"></div>
 {{ blocks.contact_line(" | ") }}
 {{ blocks.sections({

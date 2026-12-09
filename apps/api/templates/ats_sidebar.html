@@ -87,7 +87,7 @@
 <div class="header">
   {% if contact.photo_url %}<img class="photo" src="{{ contact.photo_url }}">{% endif %}
   <div>
-    <div class="name" data-field="contact.name">{{ contact.name }}</div>
+    <div class="name" data-field="contact.name">{{ contact.name | name_case }}</div>
     {% set contact_parts = [
   ('contact.location', contact.location),
   ('contact.phone', contact.phone | phone_link),

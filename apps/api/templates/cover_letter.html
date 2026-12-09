@@ -15,7 +15,7 @@
 </head>
 <body>
   <div class="header">
-    <p class="name">{{ contact.name }}</p>
+    <p class="name">{{ contact.name | name_case }}</p>
     <p class="contact">
       {{ contact.email | email_link }}{% if contact.phone %} · {{ contact.phone | phone_link }}{% endif %}{% if contact.location %} · {{ contact.location }}{% endif %}
     </p>

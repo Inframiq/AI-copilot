@@ -189,6 +189,30 @@ _jinja_env.filters["phone_link"] = _phone_link
 _jinja_env.filters["url_link"] = _url_link
 
 
+_NAME_START = re.compile(r"(^|[\s\-'\u2019.])([^\W\d_])")
+
+
+def name_case(value: object) -> str:
+    """The person's name with each word's first letter a capital, as every
+    template prints it (the user, 2026-12-10); templates that set the name
+    in capitals still do, by their own CSS.
+
+    Only first letters are raised, so "McDonald", "DeSouza" and "O'Brien"
+    keep their own capitals. A name typed all in lower case or all in
+    capitals reads as a name: "bharath kundrapu" and "BHARATH KUNDRAPU" are
+    "Bharath Kundrapu"; a short all-capital word ("BK", "K") is kept, as
+    initials. A template that wants the name in capitals sets them with its
+    own CSS, whatever this returns."""
+    text = " ".join(str(value or "").split())
+    letters = [c for c in text if c.isalpha()]
+    if letters and all(c.isupper() for c in letters):
+        text = " ".join(w.lower() if sum(c.isalpha() for c in w) >= 3 else w for w in text.split(" "))
+    return _NAME_START.sub(lambda m: m.group(1) + m.group(2).upper(), text)
+
+
+_jinja_env.filters["name_case"] = name_case
+
+
 def _contact_sep(sep: str, index: int) -> Markup:
     """The separator before contact item *index*, as its own span.
 
@@ -847,7 +871,7 @@ def _render_html_meta(
         **resume_content,
         # The PDF's Title: "Firstname Lastname - Resume", as the ATS
         # reference asks. WeasyPrint takes it from <title>.
-        document_title=f"{(contact.get('name') or '').strip()} - Resume".lstrip(" -") or "Resume",
+        document_title=f"{name_case(contact.get('name'))} - Resume".lstrip(" -") or "Resume",
         page_size=Markup(PAGE_SIZES.get(page_size, PAGE_SIZES["A4"])),
         line_spacing=line_spacing,
         paragraph_spacing=paragraph_spacing,

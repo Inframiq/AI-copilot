@@ -51,7 +51,7 @@
 </style>
 </head>
 <body>
-<h1 data-field="contact.name">{{ contact.name }}</h1>
+<h1 data-field="contact.name">{{ contact.name | name_case }}</h1>
 {% if headline %}<div class="headline" data-field="headline">{{ headline }}</div>{% endif %}
 {% set contact_parts = [
   ('contact.email', contact.email | email_link),

@@ -56,7 +56,7 @@
 </style>
 </head>
 <body>
-<h1 data-field="contact.name">{{ contact.name }}</h1>
+<h1 data-field="contact.name">{{ contact.name | name_case }}</h1>
 {% set contact_parts = [
   ('contact.email', contact.email | email_link),
   ('contact.phone', contact.phone | phone_link),
