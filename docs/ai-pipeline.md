@@ -5,53 +5,59 @@ Reference doc for every LLM call this app makes. Written after auditing
 `apps/api/app/services/ai_engine/*` against this repo's actual `.env`
 configuration (not just the code's hardcoded defaults).
 
-## Active provider (as configured in `apps/api/.env`)
+## Models (2026-12-09)
+
+Every call runs on **`gpt-6-luna`** ($0.10 / $0.50 per 1M input / output
+tokens), the user's choice on 2026-12-09. The models are the defaults in
+`apps/api/app/core/config.py`; no deploy environment sets them.
 
 ```
-OPENAI_API_KEY=<set>
-OPENAI_MODEL_FAST=gpt-4o-mini
-OPENAI_MODEL_PREMIUM=gpt-4.1-mini
-OPENAI_MAX_OUTPUT_TOKENS=16384
-AI_DAILY_SPEND_LIMIT_USD=10        # optional; this is the default — see "Cost bounds" below
+openai_model_light    = gpt-6-luna   # "fast" and "pro" tiers
+openai_model_main     = gpt-6-luna   # "premium" tier
+openai_model_standard = gpt-6-luna   # "standard" tier
+openai_model_research = gpt-6-luna   # company research with web search
 ```
 
-These are the models every logged call in `ai_usage_events` actually used
-(checked 2026-10-12). Earlier revisions of this doc named `gpt-5.6-luna` /
-`gpt-5.6-sol` here; those were placeholders (they are still the code
-defaults in `app/core/config.py`, used only when the env vars are unset).
+Each can be overridden with `OPENAI_MODEL_LIGHT`, `OPENAI_MODEL_MAIN`,
+`OPENAI_MODEL_STANDARD` or `OPENAI_MODEL_RESEARCH`; leave them unset unless
+an override is deliberate. Every model used must be listed in
+`ai_budget._PRICES_PER_MILLION` (a test checks), and a model change means
+re-timing a tailor, running `evals.runner` and `evals.prep_runner`, and
+repricing `CREDIT_COSTS` in `app/core/credits.py`.
+
+Measured on 2026-12-09, one tailor of the 23-point `long_backend` résumé
+with a fresh JD read:
+
+| Models | Cost | Time | Eval notes (vs gpt-6.2-sol) |
+|---|---|---|---|
+| gpt-6-luna, every step | $0.0096 | 46s | specificity 1.0, word growth 1.20, 4% of rewrites reverted |
+| gpt-4.1-mini + gpt-4o-mini | $0.018 | 51s | specificity 0.96, word growth 1.45, 21% reverted |
+| gpt-6.2-sol (main) + gpt-6-luna | ~$0.19 | 79-87s | baseline: 1.0, 1.19, 0% |
+| gpt-5.6-sol (main) + gpt-5.6-luna | $0.54 | 77s | not run |
+
+The tiers stay separate so one step can move to another model on its own
+later.
+
+### History
+
+- Until 2026-12-07 the settings were `OPENAI_MODEL_FAST` /
+  `OPENAI_MODEL_PREMIUM`. The code defaulted to `gpt-5.6-luna` /
+  `gpt-5.6-sol`, but deploy environments set them to `gpt-4o-mini` /
+  `gpt-4.1-mini` (copied from an old `.env.example`), so production ran those
+  ("fast" and "pro" on the fast model, "premium" on the premium one).
+  Sections below dated before 2026-12-07 describe that setup.
+- 2026-12-07 (58bbb90): the settings were renamed so the old variables are
+  ignored; `gpt-6.2-sol` for analysis, tailoring and interview prep,
+  `gpt-6-luna` for reading uploads. JD analysis, the semantic check, the gap
+  filler, number questions and point rewrites moved to the "premium" tier.
+- 2026-12-09: `gpt-6-luna` for everything, credits back to their earlier
+  prices (tailor 10, analyze 1, interview questions 5, follow-up 3). The old
+  variables were deleted from Render.
 
 OpenAI is the only provider. `apps/api/app/services/ai_engine/factory.py`
 returns `OpenAIProvider` (`apps/api/app/services/ai_engine/openai_provider.py`)
 for **every** agent call in the app. A Gemini provider existed until
 2026-09-19 and was removed; the history below still mentions it.
-
-### `model_tier` now resolves to two models, deliberately not three
-
-`AIProvider.complete()` / `complete_structured()` accept a
-`model_tier: "fast" | "pro" | "premium"` argument. **`OpenAIProvider` maps
-"fast" and "pro" to the SAME budget model** (the fast model, `gpt-4o-mini`)
-and reserves the premium model (`gpt-4.1-mini` — about 2.7x the price per
-token: $0.40/$1.60 vs $0.15/$0.60 per 1M input/output tokens) for
-`"premium"` only (`openai_provider.py`'s `_model_for`). This was a
-deliberate cost/margin decision, not an oversight this time (compare the git
-history — `model_tier` used to be silently ignored entirely, mapping every
-tier onto the fast model): real per-call token estimates showed putting
-every "pro"-tier call on the premium model (Agent 2, Agent 3, prep
-questions, cover letter) blew a $5-for-100-generations budget, while
-upgrading only Agent 2 — the JD+resume semantic mapper, the single call that
-most determines whether the tailoring makes sense — landed close to it.
-
-**Three call sites request `"premium"`:** `tailoring.py`'s
-`_agent2_semantic_map` (Agent 2), `_agent3_write` (Agent 3, see the
-2026-09-03 cost pass below) and `_agent4_generate_interview_questions`
-(prep questions, 2026-10-11 — on the fast model they came out at screening
-level: JD duties restated as "Tell me about a time…" with generic tails,
-however the prompt was worded; on the premium model the same prompt gives
-résumé deep dives and role-specific scenarios. Measured: ~$0.0008 → ~$0.003
-a set. It runs once per Save to JD or Regenerate, not per tailoring run).
-Every other call in the table below still requests `"fast"` or `"pro"` and
-lands on the fast model — this is intentional, re-derive the cost math in
-the git history before changing which calls get `"premium"`.
 
 ### Cost bounds (2026-10-12)
 
@@ -112,8 +118,8 @@ label used only for logging. Every call site in `tailoring.py` and
 ceiling every call used before.
 
 The reasoning: `max_output_tokens` isn't a direct cost lever by itself —
-billing is by tokens actually generated, not the ceiling — but `gpt-5.6-luna`
-is a reasoning model whose **invisible reasoning tokens share the same
+billing is by tokens actually generated, not the ceiling — but the models
+used (`gpt-5.6-luna` then, `gpt-6-luna` now) are reasoning models whose **invisible reasoning tokens share the same
 output budget and are billed the same as visible output**. A call with a
 small, fixed-shape output (a handful of keyword lists, 2-3 interview
 questions, one rewritten bullet) gets no quality benefit from a 16384-token
@@ -319,29 +325,35 @@ forces or fabricates a weak metric to fit the `[Action Verb] + [Method] +
 
 ## Every agent / prompt call site
 
-| # | Agent | Trigger | `model_tier` requested | Model actually used (this `.env`) | System prompt size | `max_output_tokens` (`call_name`) |
-|---|-------|---------|------------------------|-------------------------------------|---------------------|-------------------------------------|
-| 0 | Company Intel (`_agent0_company_intel`) | Optional — only when a company name is given to Analyze/Tailor | `"fast"` | fast model | 1,866 chars (~466 tokens) | 3000 (`agent0_company_intel`) |
-| 1 | JD Deconstructor (`_agent1_parse_jd`) | Every "Analyze Description" and every "Tailor Resume" | `"fast"` | fast model | 1,284 chars (~321 tokens) | 3000 (`agent1_parse_jd`) |
-| 2 | Semantic Mapper (`_agent2_semantic_map`) | Every "Tailor Resume" only | **`"premium"`** | premium model | 3,288 chars (~822 tokens) | 16384 (`agent2_semantic_map`) — scales with bullet count |
-| 3 | Precision Writer (`_agent3_write`) | Every "Tailor Resume" only | **`"premium"`** (was `"pro"` — see 2026-09-03 note) | premium model | 2,302 chars (~575 tokens, varies slightly with humanize tone) | 16384 (`agent3_write`) — scales with bullet count |
-| — | Cover letter (`write_cover_letter`) | "Generate Cover Letter" action | `"pro"` | fast model | ~1,000 chars (~250 tokens) | 3000 (`cover_letter`) |
-| — | Prep Questions (`_agent4_generate_interview_questions` via `get_or_generate_prep_questions`) | Save to JD (`POST /jd/{id}/prep-questions`), NOT the tailoring pipeline | **`"premium"`** (was `"pro"` — see 2026-10-11 note above) | premium model | ~6,400 chars (~1,600 tokens) | 12000 (`prep_questions_interview`) — questions only since 2026-10-27 |
-| — | Prep answers (`_agent4_write_answers`) | Same Save to JD, right after the questions | `"standard"` | standard model | ~3,000 chars (~750 tokens) | 10000 (`prep_questions_answers`) — each question's likely answer + first follow-up |
-| — | Semantic presence verify (`_verify_semantic_presence`) | Twice per "Tailor Resume" (pre + post re-score); once per "Analyze" | `"fast"` | fast model | ~1,250 chars (~314 tokens) | 4000 (`verify_semantic_presence`) |
-| — | Gap filler (`_agent_gap_filler`) | Every "Tailor Resume" only | `"fast"` | fast model | ~1,200 chars (~308 tokens) | 4000 (`agent_gap_filler`) |
-| — | Rewrite/Humanize bullet (`/ai/rewrite-bullet`, `apps/api/app/routers/ai.py`) | Per-click "Rewrite"/"Humanize" button in the tailoring review panel | `"fast"` | fast model | 250–350 chars (~70–90 tokens) | 1200 (`rewrite_bullet`) |
-| — | Legacy JD skill extractor (`extract_jd_skills`) | `/jd` create endpoint (older, non-agent-pipeline path) | `"fast"` | fast model | ~150 chars (~40 tokens) | 3000 (`extract_jd_skills_legacy`) |
+| # | Agent | Trigger | `model_tier` requested | System prompt size | `max_output_tokens` (`call_name`) |
+|---|-------|---------|------------------------|---------------------|-------------------------------------|
+| 0 | Company Intel (`_agent0_company_intel`) | Optional, only when a company name is given to Analyze/Tailor; cached per company | research model, with web search | 1,866 chars (~466 tokens) | 3000 (`agent0_company_intel`) |
+| 1 | JD Deconstructor (`_agent1_parse_jd`) | Every "Analyze Description" and every "Tailor Resume" (cached on the JD) | `"premium"` | 1,284 chars (~321 tokens) | 3000 (`agent1_parse_jd`) |
+| 2 | Semantic Mapper / planner (`_agent2_semantic_map`) | Every "Tailor Resume" only; parallel parts on résumés over 10 points | `"premium"` | 3,288 chars (~822 tokens) | 16384 (`agent2_semantic_map`), scales with bullet count |
+| 3 | Precision Writer (`_agent3_write`) | Every "Tailor Resume" only; parallel parts as above | `"premium"` | 2,302 chars (~575 tokens, varies slightly with humanize tone) | 16384 (`agent3_write`), scales with bullet count |
+| — | Summary (`summary_writer.py`) | Tailor Resume and the Builder's "Write summary" | `"premium"` | — | see `summary_writer._MAX_TOKENS` |
+| — | Number questions (`_agent_quantify_questions`) | Every "Tailor Resume" | `"premium"` | — | `_MAX_TOKENS_QUANTIFY` (`quantify_questions`) |
+| — | Semantic presence verify (`_verify_semantic_presence`) | Twice per "Tailor Resume" (pre + post re-score); once per "Analyze" | `"premium"` | ~1,250 chars (~314 tokens) | 4000 (`verify_semantic_presence`) |
+| — | Gap filler (`_agent_gap_filler`) | Every "Tailor Resume" only | `"premium"` | ~1,200 chars (~308 tokens) | 4000 (`agent_gap_filler`) |
+| — | Rewrite/Humanize bullet (`/ai/rewrite-bullet`, `apps/api/app/routers/ai.py`) | Per-click "Rewrite"/"Humanize" in the tailoring review | `"premium"` | 250–350 chars (~70–90 tokens) | 1200 (`rewrite_bullet`) |
+| — | Prep Questions (`_agent4_generate_interview_questions`) | Save to JD (`POST /jd/{id}/prep-questions`), NOT the tailoring pipeline | `"premium"` | ~6,400 chars (~1,600 tokens) | 12000 (`prep_questions_interview`) |
+| — | Prep answers (`_agent4_write_answers`) | Same Save to JD, right after the questions | `"standard"` | ~3,000 chars (~750 tokens) | 10000 (`prep_questions_answers`) |
+| — | Follow-up answer | On request, per question | `"standard"` | — | `prep_followup_answer` |
+| — | Cover letter (`write_cover_letter`) | "Generate Cover Letter" action | `"pro"` | ~1,000 chars (~250 tokens) | 3000 (`cover_letter`) |
+| — | Builder generator (`resume_generator.py`) | Builder "Generate" | `"pro"` (three calls) | — | — |
+| — | Résumé parser (`resume_parser._read`) | Upload | `"fast"` | — | `parse_resume` |
+| — | Notes tidy (`/ai/restructure-notes`) | Notes canvas | `"fast"` | — | 2000 (`restructure_notes`) |
 
-"fast model" = `OPENAI_MODEL_FAST`, "premium model" = `OPENAI_MODEL_PREMIUM`
-(`.env`). The `gpt-5.6-luna` / `gpt-5.6-sol` names in older revisions of this
-doc were placeholders and are not real OpenAI ids — set real ones per env.
+Every tier is `gpt-6-luna` today (see "Models" at the top). `"fast"` and
+`"pro"` use `openai_model_light`, `"premium"` `openai_model_main`,
+`"standard"` `openai_model_standard` (`openai_provider._model_for`).
 
 **Per "Tailor Resume" click:** Agent 1 (cached after a prior Analyze) →
 semantic verify → Agent 2 → Agent 3 → semantic verify (on the tailored
 résumé) → gap filler, plus optional Agent 0 if a company name was entered.
-That's **two premium-model calls (Agent 2 + Agent 3)** plus ~3-4 fast-model
-calls. Prep questions are no longer part of this — they are made by Save to
+That's Agent 2 + Agent 3 (in parallel parts on longer résumés) plus the
+summary, number questions, two semantic checks and the gap filler, all on
+`gpt-6-luna`: about $0.01 a run. Prep questions are no longer part of this — they are made by Save to
 JD.
 
 **Per question set (2026-10-27):** two calls. Written in one premium call,
