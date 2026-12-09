@@ -65,21 +65,35 @@ export interface OpenCheckout {
   onDismiss: () => void;
 }
 
-export async function openCheckout(o: OpenCheckout): Promise<void> {
-  const Razorpay = await loadCheckout();
-  const checkout = new Razorpay({
+/**
+ * What Checkout is opened with. Card details are never saved (the user,
+ * 2026-12-09: "not even if the user wants to"): remember_customer is off,
+ * so Checkout has no "Save this card" box and no "Save your card" prompt
+ * (checked against the test checkout), and nothing here names a Razorpay
+ * customer, a saved card or a recurring payment.
+ * __tests__/card-details-never-saved.test.ts fails the build if that
+ * changes.
+ */
+export function checkoutOptions(o: OpenCheckout): Record<string, unknown> {
+  return {
     key: o.key,
     order_id: o.orderId,
     amount: o.amount,
     currency: o.currency,
     name: o.name,
     description: o.description,
-    prefill: o.prefill,
+    prefill: { name: o.prefill.name, email: o.prefill.email, contact: o.prefill.contact },
     theme: { color: "#1b3a8f" },
+    remember_customer: false,
     // The handler, not callback_url: a standard web integration (the docs).
     handler: o.onSuccess,
     modal: { ondismiss: o.onDismiss, confirm_close: true },
-  });
+  };
+}
+
+export async function openCheckout(o: OpenCheckout): Promise<void> {
+  const Razorpay = await loadCheckout();
+  const checkout = new Razorpay(checkoutOptions(o));
   checkout.on("payment.failed", o.onFailure);
   checkout.open();
 }

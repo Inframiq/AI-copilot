@@ -502,3 +502,158 @@ def test_secrets_are_never_logged_or_returned():
         for line in src.splitlines():
             if "logger." in line:
                 assert "secret" not in line.lower() and "signature" not in line.split("(", 1)[-1].lower().split('"')[-1]
+
+
+# ── card details ─────────────────────────────────────────────────────────────
+# The user, 2026-12-09: "Card details should not be stored anywhere not even
+# if the user wants to, let us not give that option". Checkout is opened with
+# card saving off (apps/web/__tests__/card-details-never-saved.test.ts); here,
+# whatever Razorpay sends about the card is never kept, logged or returned,
+# no order asks for a saved card, and there is nowhere to keep one.
+
+# What Razorpay's payment record says about the instrument, with values no
+# id, date or number can contain by chance.
+CARD_DETAILS = {
+    "method": "card",
+    "card_id": "card_ZZsavedcard",
+    "token_id": "token_ZZsavedtoken",
+    "customer_id": "cust_ZZcustomer",
+    "card": {
+        "id": "card_ZZsavedcard", "last4": "ZZ11", "name": "ZZ CARDHOLDER", "network": "ZZnetwork",
+        "issuer": "ZZBK", "type": "credit", "token_iin": "ZZ4111",
+    },
+    "vpa": "zzholder@zzbank",
+    "bank": "ZZBK",
+    "wallet": "zzwallet",
+    "acquirer_data": {"auth_code": "ZZ9988"},
+}
+
+# Never a column, on any table.
+CARD_COLUMN = re.compile(r"card|cvv|cvc|last4|expiry|vpa|wallet|bank|instrument|(?:^|_)(?:iin|upi|pan)(?:_|$)")
+# Nor these on the tables a payment writes (elsewhere "tokens" counts words).
+BILLING_COLUMN = re.compile(r"token|method|customer_id")
+BILLING_TABLES = ("payments", "invoices", "invoice_counters", "subscriptions")
+
+# Billing code never reads the instrument from a payment, and never calls
+# Razorpay's customers or tokens (saved cards) APIs.
+BILLING_FILES = ("routers/billing.py", "services/razorpay.py", "core/billing.py", "core/invoicing.py")
+READS_CARD = re.compile(
+    r"""["'](?:card|card_id|token_id|customer_id|last4|vpa|bank|wallet|method|acquirer_data|token)["']"""
+    r"""|/customers\b|/tokens\b|\bremember_customer\b|\bsave["']?\s*[:=]\s*(?:1|True)\b"""
+)
+
+
+async def _everything_stored(Session) -> str:
+    """Every row a payment can write, every column, as text."""
+    out = []
+    async with Session() as s:
+        for table in BILLING_TABLES:
+            rows = (await s.execute(text(f'SELECT row_to_json(t)::text FROM "{table}" t'))).scalars().all()
+            out.extend(rows)
+    return "\n".join(out)
+
+
+async def test_card_details_razorpay_sends_are_never_kept_logged_or_returned(Session, rp, caplog, monkeypatch):
+    caplog.set_level(logging.DEBUG)
+    said = []
+
+    # Paid through the handler, then the webhook and a poll repeat it.
+    first = await order()
+    pid = rp.pay(first)
+    rp.payments[pid].update(CARD_DETAILS)
+    said.append(await verify(first, pid))
+    said.append(await hook("payment.captured", rp.payments[pid]))
+    said.append(await call("GET", f"/billing/orders/{first}"))
+
+    # Paid through the webhook alone, Razorpay unreachable: the signed event
+    # itself, card and all, is what gets settled.
+    second = await order()
+    pid2 = rp.pay(second)
+    rp.payments[pid2].update(CARD_DETAILS)
+
+    async def unreachable(_pid):
+        raise razorpay.RazorpayError("Razorpay unreachable (test).")
+
+    monkeypatch.setattr(razorpay, "fetch_payment", unreachable)
+    said.append(await hook("payment.captured", rp.payments[pid2]))
+
+    # A failed attempt, and a refund, carry the card too.
+    third = await order()
+    said.append(await hook("payment.failed", {"id": "pay_Test000009", "order_id": third, "status": "failed",
+                                              "amount": PREMIUM_INR_PAISE, "currency": "INR", **CARD_DETAILS}))
+    said.append(await hook("refund.processed", {**rp.payments[pid2], "amount_refunded": PREMIUM_INR_PAISE}))
+    said.append(await call("GET", "/billing/invoices"))
+
+    assert (await payment(Session, first)).status == "paid"        # it all ran,
+    assert (await payment(Session, second)).status == "refunded"
+    assert (await payment(Session, third)).status == "failed"
+    assert all(r.status_code == 200 for r in said), [r.status_code for r in said]
+
+    stored = await _everything_stored(Session)
+    assert "order_Test" in stored and "TKX/" in stored            # and was read back.
+    for where, haystack in (("database", stored), ("logs", caplog.text), ("responses", "".join(r.text for r in said))):
+        assert "zz" not in haystack.lower(), f"card details in the {where}"
+
+
+async def test_an_order_never_asks_razorpay_for_a_saved_card(Session, monkeypatch):
+    """The order is amount, currency, receipt and two notes: no customer, no
+    token, no method. A saved card needs a Razorpay customer to hang on."""
+    sent = []
+
+    async def fake_call(method, path, json=None):
+        sent.append((method, path, json))
+        return {"id": "order_Test000001", "amount": json["amount"], "currency": json["currency"]}
+
+    monkeypatch.setattr(razorpay, "_call", fake_call)
+    assert (await call("POST", "/billing/orders")).status_code == 201
+    (method, path, body), = sent
+    assert (method, path) == ("POST", "/orders")
+    assert set(body) == {"amount", "currency", "receipt", "notes"}
+    assert set(body["notes"]) == {"user_id", "plan"}
+
+
+def test_there_is_no_column_to_keep_a_card_in():
+    from app.db.session import Base
+    found = [
+        f"{table.name}.{column.name}"
+        for table in Base.metadata.sorted_tables
+        for column in table.columns
+        if CARD_COLUMN.search(column.name)
+        or (table.name in BILLING_TABLES and BILLING_COLUMN.search(column.name))
+    ]
+    assert found == []
+    assert {"payments", "invoices"} <= {t.name for t in Base.metadata.sorted_tables}
+
+
+def test_billing_code_never_reads_a_card_or_touches_saved_cards():
+    for name in BILLING_FILES:
+        for n, line in enumerate((APP / name).read_text(encoding="utf-8").splitlines(), 1):
+            assert not READS_CARD.search(line), f"{name}:{n}: {line.strip()}"
+
+
+def test_the_card_guards_catch_what_they_exist_for():
+    for column in ("card_last4", "last4", "card_network", "cvv", "expiry_month", "vpa", "bank_name", "upi_id", "pan"):
+        assert CARD_COLUMN.search(column), column
+    for column in ("billing_name", "payment_id", "order_id", "input_tokens", "description", "company", "span_count"):
+        assert not CARD_COLUMN.search(column), column
+    for column in ("token_id", "payment_method", "customer_id"):
+        assert BILLING_COLUMN.search(column), column
+    for line in (
+        'last4 = rp["card"]["last4"]',
+        "row.card = rp.get('card_id')",
+        'token = rp.get("token_id")',
+        'await _call("GET", f"/customers/{cid}/tokens")',
+        'await _call("DELETE", f"/tokens/{tid}")',
+        '"method": "card",',
+        'body = {"amount": amount, "save": 1}',
+        "options = dict(remember_customer=True)",
+    ):
+        assert READS_CARD.search(line), line
+    for line in (
+        "Payments are in Indian rupees for now; international cards come later",
+        'rp.get("order_id") == row.order_id',
+        'async def _call(method: str, path: str, json: dict | None = None) -> dict:',
+        'response = await client.request(method, path, json=json)',
+        'customer_name=payment.billing_name,',
+    ):
+        assert not READS_CARD.search(line), line

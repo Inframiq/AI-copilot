@@ -255,7 +255,8 @@ export function CheckoutSheet({
               Credits left when Premium ends expire.
             </p>
             <p className="text-caption text-on-surface-variant">
-              Paid in Indian rupees through Razorpay. Cards issued outside India can&apos;t be used yet. By paying, you
+              Paid in Indian rupees through Razorpay. Card details are not saved. Cards issued outside India
+              can&apos;t be used yet. By paying, you
               agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}
               <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.
             </p>
