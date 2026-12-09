@@ -108,12 +108,16 @@ function AdminDashboard() {
         </div>
       )}
 
-      <div className="flex items-center gap-sm border-b border-outline-variant/20 overflow-x-auto">
+      {/* The line is the wrapper's; the row sits 1px over it so the open tab's
+          underline covers it, with nothing hanging out of the row: no
+          scrollbar on a laptop, and phones swipe the tabs sideways. */}
+      <div className="border-b border-outline-variant/20">
+      <div className="-mb-px flex items-center gap-sm overflow-x-auto overflow-y-hidden scrollbar-none">
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-lg py-sm text-label-sm font-semibold border-b-2 -mb-px whitespace-nowrap transition-colors ${
+            className={`px-lg py-sm text-label-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
               tab === t
                 ? "border-primary text-primary"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
@@ -127,6 +131,7 @@ function AdminDashboard() {
             )}
           </button>
         ))}
+      </div>
       </div>
 
       {tab === "users" ? (
