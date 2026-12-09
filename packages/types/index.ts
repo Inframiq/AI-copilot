@@ -435,6 +435,26 @@ export interface DuplicatePaymentAdmin {
   resolution_note: string | null;
 }
 
+// GET /admin/analytics (admin only): AI runs counted per action, from the
+// day ai_runs shipped (2026-12-09). Delivered = the user got a result;
+// failed = refunded, the model was still paid for. Days are India's calendar.
+export interface AnalyticsActionCount {
+  action: string;
+  delivered: number;
+  failed: number;
+}
+
+export interface AnalyticsDayCount extends AnalyticsActionCount {
+  day: string; // YYYY-MM-DD
+}
+
+export interface AnalyticsAdmin {
+  days: number; // 0 = everything on record
+  since: string | null;
+  actions: AnalyticsActionCount[];
+  by_day: AnalyticsDayCount[];
+}
+
 // GET /admin/users (admin only) — every signed-up user joined with their
 // plan/credit state, for the manual plan-override / credit-refresh tools.
 export interface AdminUser {

@@ -29,6 +29,7 @@ import type {
   AdminUser,
   DeletionRequestAdmin,
   DeletionRequestStatus,
+  AnalyticsAdmin,
   DuplicatePaymentAdmin,
   SupportCategory,
   SupportRequest,
@@ -939,6 +940,10 @@ export const apiClient = {
     request<SupportRequestAdmin>("PATCH", `/admin/support-requests/${id}`, { status, reply }),
 
   /** Admin only: customers charged twice for one order. */
+  /** Admin only: AI runs per action over the last `days` days (0 = all). */
+  getAnalyticsAdmin: (days: number): Promise<AnalyticsAdmin> =>
+    request<AnalyticsAdmin>("GET", `/admin/analytics?days=${encodeURIComponent(String(days))}`),
+
   getDuplicatePayments: (): Promise<DuplicatePaymentAdmin[]> =>
     request<DuplicatePaymentAdmin[]>("GET", "/admin/duplicate-payments"),
 

@@ -13,6 +13,7 @@ from app.db.models import Resume, JobDescription, TailoringSession, CoverLetter
 from app.core.security import get_current_user
 from app.core.rate_limit import ai_global_limit, limiter
 from app.core.credits import spend_credits, refund_credits
+from app.core.usage import record_ai_usage
 from app.schemas.cover_letter import (
     CoverLetterGenerateRequest, CoverLetterStartOut, CoverLetterOut, CoverLetterUpdate,
     CoverLetterPdfRequest,
@@ -89,13 +90,16 @@ async def _run_cover_letter_background(
     scoped one may already be closed by the time this runs."""
     async with AsyncSessionLocal() as session_db:
         try:
-            match = await analyze_jd_match(
-                resume_content, jd_text, provider, cached_jd_analysis=cached_jd_analysis,
-            )
-            result = await write_cover_letter(
-                resume_content, match.jd_analysis, match.matched_skills,
-                jd_title, company_name, humanize_level, provider,
-            )
+            # Recorded like every AI action (ai_usage_events, ai_runs); a
+            # failure here is refunded below, so the run counts as failed.
+            async with record_ai_usage(user_id, "cover_letter"):
+                match = await analyze_jd_match(
+                    resume_content, jd_text, provider, cached_jd_analysis=cached_jd_analysis,
+                )
+                result = await write_cover_letter(
+                    resume_content, match.jd_analysis, match.matched_skills,
+                    jd_title, company_name, humanize_level, provider,
+                )
         except Exception:
             logger.exception("Cover letter generation failed for %s", cover_letter_id)
             row_result = await session_db.execute(

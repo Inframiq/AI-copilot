@@ -11,6 +11,7 @@ persistence runs in its own DB session and swallows every exception.
 """
 import contextvars
 import logging
+import uuid
 from contextlib import asynccontextmanager
 
 logger = logging.getLogger("app")
@@ -18,6 +19,9 @@ logger = logging.getLogger("app")
 _sink: contextvars.ContextVar[list | None] = contextvars.ContextVar(
     "ai_usage_sink", default=None
 )
+# The ai_runs row each action wrote in this request, by action, so a refund
+# of that action that follows marks it failed (mark_run_failed).
+_runs: contextvars.ContextVar[dict | None] = contextvars.ContextVar("ai_runs_by_action", default=None)
 
 
 def record_call(
@@ -61,12 +65,16 @@ async def record_ai_usage(user_id, action: str):
     persisting them, so the outer one sees every call made inside it (and
     each is recorded once, under the outer block's action)."""
     from app.db.session import AsyncSessionLocal
-    from app.db.models import AiUsageEvent
+    from app.db.models import AiRun, AiUsageEvent
 
     parent = _sink.get()
     token = _sink.set([])
+    failed = False
     try:
         yield _sink.get()
+    except BaseException:
+        failed = True
+        raise
     finally:
         calls = _sink.get() or []
         _sink.reset(token)
@@ -75,13 +83,46 @@ async def record_ai_usage(user_id, action: str):
         if parent is not None:
             parent.extend(calls)
         elif calls:
+            # One ai_runs row for the action (Admin's Analytics counts):
+            # failed if its work raised; a refund later in this request
+            # marks a delivered one failed too.
+            run = AiRun(id=uuid.uuid4(), action=action, outcome="failed" if failed else "delivered", calls=len(calls))
             try:
                 async with AsyncSessionLocal() as db:
                     db.add_all(
                         [AiUsageEvent(user_id=user_id, action=action, **c) for c in calls]
                     )
+                    db.add(run)
                     await db.commit()
+                if not failed:
+                    runs = _runs.get()
+                    if runs is None:
+                        runs = {}
+                        _runs.set(runs)
+                    runs[action] = run.id
             except Exception:
                 logger.exception(
                     "ai_usage_events persist failed (action=%s, %d calls)", action, len(calls)
                 )
+
+
+async def mark_run_failed(action: str) -> None:
+    """The action that just ran in this request was refunded: it delivered
+    nothing, so its ai_runs row counts as failed. Every failure path refunds
+    (app.core.credits.refund_credits calls this), which is what makes this
+    one rule enough for every action. Telemetry: never raises."""
+    runs = _runs.get()
+    run_id = runs.pop(action, None) if runs else None
+    if run_id is None:
+        return
+    from sqlalchemy import update
+
+    from app.db.models import AiRun
+    from app.db.session import AsyncSessionLocal
+
+    try:
+        async with AsyncSessionLocal() as db:
+            await db.execute(update(AiRun).where(AiRun.id == run_id).values(outcome="failed"))
+            await db.commit()
+    except Exception:
+        logger.exception("ai_runs failed-mark failed (action=%s)", action)

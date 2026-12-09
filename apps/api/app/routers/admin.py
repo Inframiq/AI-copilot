@@ -1,14 +1,15 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 from app.db.session import get_db
-from app.db.models import DuplicatePayment, Payment, Subscription, utcnow
+from app.db.models import AiRun, DuplicatePayment, Payment, Subscription, utcnow
 from app.core.security import require_admin
 from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
+from app.core.invoicing import IST
 from app.core.supabase_admin import get_supabase_admin, extract_name, list_all_auth_users
 from app.schemas.admin import AdminUserOut, PlanUpdateIn
 
@@ -183,3 +184,69 @@ async def update_duplicate_payment(
     await db.commit()
     await db.refresh(dup)
     return await _duplicate_out(db, dup)
+
+
+# ── Analytics: how many AI results were made ─────────────────────────────
+# Counts only (the user, 2026-12-09: "just the count is enough"). From
+# ai_runs, which starts on the day it shipped; days are India's calendar
+# (a fixed +05:30, no daylight saving: needs no time zone database).
+_IST_OFFSET = timedelta(hours=5, minutes=30)
+
+
+class AnalyticsActionOut(BaseModel):
+    action: str
+    delivered: int
+    failed: int
+
+
+class AnalyticsDayOut(BaseModel):
+    day: str  # YYYY-MM-DD, India time
+    action: str
+    delivered: int
+    failed: int
+
+
+class AnalyticsOut(BaseModel):
+    days: int  # 0 = everything on record
+    since: str | None  # first day on record, India time
+    actions: list[AnalyticsActionOut]
+    by_day: list[AnalyticsDayOut]
+
+
+@router.get("/analytics", response_model=AnalyticsOut)
+async def analytics(
+    days: int = Query(30, ge=0, le=3660),
+    user=Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """AI runs per action - delivered, and failed (refunded: the model was
+    paid for, nothing was delivered) - over the last `days` days counting
+    today, or everything with days=0; and the same per day."""
+    day = func.to_char(func.timezone(_IST_OFFSET, AiRun.created_at), "YYYY-MM-DD")
+    delivered = func.count().filter(AiRun.outcome == "delivered")
+    failed = func.count().filter(AiRun.outcome == "failed")
+    where = []
+    if days:
+        # Midnight in India `days - 1` days ago: days=1 is today alone.
+        now = datetime.now(IST)
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
+        where.append(AiRun.created_at >= start)
+    actions = (
+        await db.execute(
+            select(AiRun.action, delivered, failed).where(*where).group_by(AiRun.action)
+            .order_by(delivered.desc(), AiRun.action)
+        )
+    ).all()
+    by_day = (
+        await db.execute(
+            select(day, AiRun.action, delivered, failed).where(*where)
+            .group_by(day, AiRun.action).order_by(day.desc(), AiRun.action)
+        )
+    ).all()
+    since = (await db.execute(select(func.min(day)))).scalar_one_or_none()
+    return AnalyticsOut(
+        days=days,
+        since=since,
+        actions=[AnalyticsActionOut(action=a, delivered=d, failed=f) for a, d, f in actions],
+        by_day=[AnalyticsDayOut(day=x, action=a, delivered=d, failed=f) for x, a, d, f in by_day],
+    )

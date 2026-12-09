@@ -11,10 +11,14 @@ USER = uuid.uuid4()
 class _FakeSession:
     def __init__(self):
         self.added = []
+        self.runs = []
         self.committed = False
 
     def add_all(self, rows):
         self.added.extend(rows)
+
+    def add(self, row):
+        self.runs.append(row)
 
     async def commit(self):
         self.committed = True

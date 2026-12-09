@@ -806,14 +806,15 @@ async def generate_resume_endpoint(
     await db.commit()
     try:
         provider = get_ai_provider()
-        generated = await generate_resume(
-            body.profile,
-            body.candidate_type,
-            provider,
-            target_role=body.target_role,
-            jd_text=body.jd_text,
-            template_id=body.template_id,
-        )
+        async with record_ai_usage(uuid.UUID(user["sub"]), "generate_resume"):
+            generated = await generate_resume(
+                body.profile,
+                body.candidate_type,
+                provider,
+                target_role=body.target_role,
+                jd_text=body.jd_text,
+                template_id=body.template_id,
+            )
 
         generated.resume_content = account_contact.onto(
             generated.resume_content, await account_contact.load(db, user)
@@ -1087,7 +1088,8 @@ async def parse_and_create_resume(
         original_path = _store_original(user["sub"], resume_id, raw_bytes)
         stored_path = original_path
 
-        parsed = await _read_with_model(raw_text)
+        async with record_ai_usage(uuid.UUID(user["sub"]), "parse_resume"):
+            parsed = await _read_with_model(raw_text)
         # Points printed under no job go back to the page for the profile's
         # Miscellaneous; the résumé keeps only what it printed in place.
         unplaced = parsed.pop("unplaced", [])
@@ -1172,7 +1174,8 @@ async def read_uploaded_resume(
     await db.commit()
     try:
         raw_text, left_out = await _pdf_read(raw_bytes)
-        parsed = await _read_with_model(raw_text)
+        async with record_ai_usage(user_id, "parse_resume"):
+            parsed = await _read_with_model(raw_text)
     except Exception:
         # Nothing was delivered: the credit goes back.
         await db.rollback()

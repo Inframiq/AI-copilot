@@ -12,6 +12,7 @@ const support = vi.hoisted(() => ({
   updateDuplicatePayment: vi.fn(),
   checkAdminAccess: vi.fn().mockResolvedValue(true),
   getAdminUsers: vi.fn().mockResolvedValue([]),
+  getAnalyticsAdmin: vi.fn().mockResolvedValue({ days: 30, since: null, actions: [], by_day: [] }),
 }));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 
@@ -55,6 +56,44 @@ describe("Admin page", () => {
     await waitFor(() => expect(leaveMock).toHaveBeenCalledTimes(1));
     expect(signOutMock).toHaveBeenCalledTimes(1);
     expect(signOutMock.mock.invocationCallOrder[0]).toBeLessThan(leaveMock.mock.invocationCallOrder[0]);
+  });
+
+  it("counts AI results per action, with failed runs apart, over the period picked", async () => {
+    support.getAnalyticsAdmin.mockImplementation(async (days: number) => ({
+      days,
+      since: "2026-12-09",
+      actions: days === 1
+        ? [{ action: "tailor", delivered: 2, failed: 1 }]
+        : [
+            { action: "tailor", delivered: 14, failed: 1 },
+            { action: "cover_letter", delivered: 3, failed: 0 },
+            { action: "analyze", delivered: 20, failed: 2 },
+          ],
+      by_day: [
+        { day: "2026-12-10", action: "tailor", delivered: 2, failed: 1 },
+        { day: "2026-12-10", action: "analyze", delivered: 5, failed: 0 },
+        { day: "2026-12-09", action: "tailor", delivered: 12, failed: 0 },
+      ],
+    }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Analytics" }));
+    expect(await screen.findByText("37")).toBeTruthy(); // all AI results delivered
+    expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith(30);
+    const tailored = screen.getAllByText("Résumés tailored")[0].parentElement!;
+    expect(tailored.textContent).toContain("14");
+    expect(tailored.textContent).toContain("1 failed");
+    // Every action has a row, used or not.
+    expect(screen.getByText("Notes tidied")).toBeTruthy();
+    expect(screen.getByText("Counted from 9 Dec 2026. Days in India time.")).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Today" }));
+    await waitFor(() => expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith(1));
+    await waitFor(() => expect(screen.getAllByText("Résumés tailored")[0].parentElement!.textContent).toContain("2"));
   });
 
   it("warns about a customer charged twice from any tab, with the payment to refund", async () => {

@@ -332,7 +332,13 @@ async def refund_credits(db: AsyncSession, user_id, action: str, email: str | No
     model ran after all. One atomic UPDATE, so it can't erase a spend
     happening at the same moment. Capped at credits_allotment so repeated
     refunds can't drift a balance above the plan's actual grant. No-op for
-    an UNLIMITED_CREDIT_EMAILS account — nothing was deducted to give back."""
+    an UNLIMITED_CREDIT_EMAILS account — nothing was deducted to give back.
+
+    Every refund means the action delivered nothing, so the run it was for
+    counts as failed in Admin's Analytics (whoever the account is)."""
+    from app.core.usage import mark_run_failed
+
+    await mark_run_failed(action)
     cost = CREDIT_COSTS.get(action, 0)
     if _exempt(action, cost, email):
         return

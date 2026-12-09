@@ -530,6 +530,26 @@ class AiUsageEvent(Base):
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, index=True)
 
 
+class AiRun(Base):
+    """One AI action that called the model - a tailor, an analysis, a cover
+    letter, a set of interview questions and so on - and whether it
+    delivered (the user, 2026-12-09: "how many is very important"; credits
+    alone don't say, since a failed run is refunded but the model was still
+    paid for). Written by app.core.usage.record_ai_usage when the action's
+    model calls end; a refund of the same action in the same request marks
+    it failed (app.core.usage.mark_run_failed). Counts only: no user, so it
+    is kept when an account is deleted and holds nothing personal."""
+
+    __tablename__ = "ai_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    # "delivered" | "failed"
+    outcome: Mapped[str] = mapped_column(String(12), nullable=False)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False, index=True)
+
+
 class Feedback(Base):
     """In-app rating + comment, submitted via the floating feedback widget.
     No admin role table — GET /feedback is gated by settings.admin_emails

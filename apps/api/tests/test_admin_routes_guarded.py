@@ -57,6 +57,7 @@ def test_the_admin_routes_are_the_ones_the_dashboard_uses():
     # guard check below; this list only makes the change visible.
     assert sorted((_method(route), path) for path, route, _ in ADMIN_ROUTES) == [
         ("GET", "/admin/access"),
+        ("GET", "/admin/analytics"),
         ("GET", "/admin/deletion-requests"),
         ("GET", "/admin/duplicate-payments"),
         ("GET", "/admin/support-requests"),
