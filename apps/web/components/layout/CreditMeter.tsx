@@ -15,7 +15,7 @@ const PLACEHOLDER: Subscription = {
   credits_allotment: 50,
   current_period_end: null,
   renews: false,
-  costs: { tailor: 20, cover_letter: 3, rewrite_bullet: 1, analyze: 3 },
+  costs: { tailor: 10, cover_letter: 3, rewrite_bullet: 1, analyze: 1 },
 };
 
 /** The meter's link, or while loading a shimmering box of its exact size with
@@ -60,7 +60,7 @@ export function CreditMeter({
   const data = ghost ? PLACEHOLDER : loaded;
 
   const { credits_remaining, plan } = data;
-  const tailorCost = data.costs?.tailor ?? 20;
+  const tailorCost = data.costs?.tailor ?? 10;
   const low = credits_remaining < tailorCost;
   // The count alone, no "of N": a payment adds to the balance, so there is
   // no fixed total to measure against (the user, 2026-12-08). Always

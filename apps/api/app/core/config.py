@@ -14,9 +14,12 @@ class Settings(BaseSettings):
     migration_database_url: str = ""
     openai_api_key: str = ""
     openai_max_output_tokens: int = 16384
-    # Models, chosen by the user 2026-12-07: gpt-6.2-sol for everything that
-    # decides the result (JD analysis, company research, tailoring, interview
-    # questions and answers), a small model for reading uploads.
+    # Models, chosen by the user 2026-12-09: gpt-6-luna for every step, with
+    # the credit prices from before 2026-12-07. Measured that day on a
+    # 23-point résumé, one tailor: gpt-6-luna $0.0096 / 46s, gpt-4.1-mini +
+    # gpt-4o-mini $0.018 / 51s, gpt-6.2-sol ~$0.19, gpt-5.6-sol $0.54. On the
+    # tailoring evals luna kept every concrete detail, padded no more than
+    # 6.2-sol and had 4% of rewrites reverted by the fact-lock (4.1-mini: 21%).
     #
     # Renamed from openai_model_fast / openai_model_premium on purpose: those
     # names were set in deploy environments (OPENAI_MODEL_FAST=gpt-4o-mini,
@@ -25,19 +28,18 @@ class Settings(BaseSettings):
     # variables are now ignored; set OPENAI_MODEL_LIGHT / OPENAI_MODEL_MAIN
     # only to override on purpose.
     #
+    # The tiers stay apart so one step can move on its own later.
     # "fast" and "pro" tiers: parsing an uploaded résumé, tidying notes,
-    # cover letters, the Builder's generator. Compared 2026-12-07 on three
-    # fixture résumés, gpt-6-luna read every job, point, degree and skill
-    # exactly as gpt-6.1-terra did, 2x faster at a tenth of the price.
+    # cover letters, the Builder's generator.
     openai_model_light: str = "gpt-6-luna"
     # "premium" tier: JD analysis and its semantic check, every tailoring
     # call (planner, writer, gap filler, number questions, summary, point
     # rewrites) and the interview question set.
-    openai_model_main: str = "gpt-6.2-sol"
+    openai_model_main: str = "gpt-6-luna"
     # The "standard" tier: interview answers and follow-ups.
-    openai_model_standard: str = "gpt-6.2-sol"
+    openai_model_standard: str = "gpt-6-luna"
     # Company intel with live web search (Agent 0), cached per company.
-    openai_model_research: str = "gpt-6.2-sol"
+    openai_model_research: str = "gpt-6-luna"
     # Site-wide ceiling on OpenAI spend per UTC day (USD), priced from
     # ai_usage_events — see app.core.ai_budget. AI features pause once it's
     # reached. 0 turns it off. The busiest day so far (2026-10-11) was ~$0.19.

@@ -106,7 +106,7 @@ export default function InterviewIndexPage() {
   const ready = usePageReady(
     settled(myQuestionsQuery, jdsQuery) && (storeSessionId !== null || !latestSessionQuery.isPending),
   );
-  const cost = subscription?.costs?.prep_questions ?? 8;
+  const cost = subscription?.costs?.prep_questions ?? 5;
 
   const connectionError = myQuestionsQuery.isError || jdsQuery.isError;
   const isRetrying = myQuestionsQuery.isFetching || jdsQuery.isFetching;

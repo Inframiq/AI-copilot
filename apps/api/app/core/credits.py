@@ -38,29 +38,26 @@ def _is_unlimited_credit_email(email: str | None) -> bool:
 
 # Credits charged per user-initiated action - every action that calls a
 # model is metered (2026-10-09). One credit is worth ~$0.0083 on the US$5 /
-# 600-credit plan. Repriced 2026-12-07 for gpt-6.2-sol on analysis,
-# tailoring and interview prep, from the last 30 days' real token counts at
-# $2 / $10 per 1M tokens (see app.core.ai_budget):
-#   tailor     ~$0.089 a run, ~$0.13 at the 90th percentile; the first run
-#              for a company adds its web research (~$0.06), cached after.
-#   analyze    ~$0.014, ~$0.022 at p90.
-#   questions  ~$0.044 a set, ~$0.065 at p90 with the JD read first.
-#   follow-up  ~$0.005.
+# 600-credit plan. Back to the prices from before 2026-12-07 with gpt-6-luna
+# on every step (the user, 2026-12-09), measured that day at $0.10 / $0.50
+# per 1M tokens (see app.core.ai_budget):
+#   tailor     ~$0.010 for a 23-point résumé with a fresh JD read; the
+#              first run for a company adds its web research, cached after.
+#   analyze    ~$0.001.
+#   questions  ~$0.003 a set.
+# Every price below clears its action's cost many times over.
 CREDIT_COSTS: dict[str, int] = {
-    # 20 credits = $0.167: clears every run but a first-for-its-company one
-    # at the 90th percentile (~$0.21), which the company cache makes rare.
-    "tailor": 20,
+    # 10 credits = $0.083.
+    "tailor": 10,
     # Three model calls: relevance filter, writer, compressor (light model).
     "generate_resume": 3,
     "cover_letter": 3,
     # Two calls: the main model writes up to 15 questions, then each one's
-    # likely answer and first follow-up. 8 credits = $0.067 clears the
-    # priciest set, so a user who spends every credit on sets and
-    # Regenerate stays above cost.
-    "prep_questions": 8,
+    # likely answer and first follow-up. 5 credits = $0.042.
+    "prep_questions": 5,
     # The likely answer to one follow-up, on request, with the next
-    # follow-up: ~$0.005, so one credit.
-    "followup_answer": 1,
+    # follow-up.
+    "followup_answer": 3,
     "rewrite_bullet": 1,
     # The Builder's "Write summary": one main-model call (a second only when
     # the first draft fails the checks), priced by the user (2026-11-23).
@@ -71,8 +68,8 @@ CREDIT_COSTS: dict[str, int] = {
     # Charged only when a model actually runs - a repeat analysis of the
     # same JD and résumé is served from cache, and pages re-run it on view.
     # Two main-model calls: reading the JD, then checking its terms against
-    # the résumé. 3 credits = $0.025 clears the p90 run.
-    "analyze": 3,
+    # the résumé.
+    "analyze": 1,
     # Reading an uploaded PDF into résumé fields.
     "parse_resume": 1,
 }

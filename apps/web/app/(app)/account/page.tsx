@@ -65,7 +65,7 @@ export default function AccountPage() {
     leaveSignedOut();
   }
 
-  const tailorCost = sub?.costs?.tailor ?? 20;
+  const tailorCost = sub?.costs?.tailor ?? 10;
   const low = !!sub && sub.credits_remaining < tailorCost;
   const tailorsLeft = sub ? Math.floor(sub.credits_remaining / tailorCost) : 0;
 
