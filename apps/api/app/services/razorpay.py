@@ -39,6 +39,11 @@ def configured() -> bool:
     return bool(settings.razorpay_key_id and settings.razorpay_key_secret)
 
 
+def live_mode() -> bool:
+    """True only with a live key: every other key takes no real money."""
+    return settings.razorpay_key_id.startswith("rzp_live_")
+
+
 def _hmac(secret: str, message: bytes) -> str:
     return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 

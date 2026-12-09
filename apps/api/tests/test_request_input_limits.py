@@ -86,6 +86,7 @@ def _razorpay_configured(monkeypatch):
 
     monkeypatch.setattr(settings, "razorpay_key_id", "rzp_test_abc123")
     monkeypatch.setattr(settings, "razorpay_key_secret", "made-up")  # pragma: allowlist secret
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "*")  # test keys sell to named testers only
 
     async def fake_order(amount, currency, receipt, notes):
         return {"id": "order_Abc123456", "amount": amount, "currency": currency}

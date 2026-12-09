@@ -7,6 +7,7 @@ import { PolicyUpdatePrompt } from "@/components/legal/PolicyUpdatePrompt";
 import { ViewportLock } from "@/components/layout/ViewportLock";
 import { SessionGuard } from "@/components/auth/SessionGuard";
 import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
+import { PaymentReconciler } from "@/components/plans/PaymentReconciler";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <PolicyUpdatePrompt />
       <SessionGuard />
       <OutOfCreditsDialog />
+      <PaymentReconciler />
     </div>
   );
 }

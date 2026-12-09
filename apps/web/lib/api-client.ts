@@ -301,6 +301,11 @@ export const apiClient = {
   getPremiumOrder: (orderId: string): Promise<PaymentStatus> =>
     request<PaymentStatus>("GET", `/billing/orders/${encodeURIComponent(orderId)}`),
 
+  /** Finishes the account's recent payments nobody reported (a tab closed
+   * on the bank's page). The subscription comes back only when one was. */
+  reconcilePayments: (): Promise<{ granted: boolean; subscription: Subscription | null }> =>
+    request<{ granted: boolean; subscription: Subscription | null }>("POST", "/billing/reconcile"),
+
   /** Résumés built and tailored, deleted ones included (the Dashboard). */
   getResumesMade: (): Promise<ResumesMade> => request<ResumesMade>("GET", "/resumes/made"),
 

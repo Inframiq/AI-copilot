@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
+    # Who may check out while the key is a TEST key (comma-separated sign-in
+    # emails). A test payment moves no money but would add real Premium, so
+    # with test keys nobody else can buy, and nobody at all while this is
+    # empty. Live keys ignore it. "*" means anyone and is for automated
+    # tests only: never set it on a deployed server.
+    razorpay_test_buyers: str = ""
     # SAC code printed on GST invoices (app.core.invoicing); left off the
     # invoice until set. The user is confirming it with their CA (2026-12-08).
     invoice_sac: str = ""

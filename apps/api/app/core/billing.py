@@ -29,6 +29,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import invoicing
+from app.core.config import settings
 from app.core.credits import BILLING_PERIOD, PLAN_CREDITS, resolve_subscription
 from app.db.models import Payment, Subscription, utcnow
 from app.services import razorpay
@@ -36,6 +37,17 @@ from app.services import razorpay
 logger = logging.getLogger("app")
 
 PAID = "paid"
+
+
+def test_purchase_allowed(email: str | None) -> bool:
+    """Whether a TEST-mode payment may add Premium for this sign-in email.
+
+    A test payment moves no money (Razorpay's test card always succeeds),
+    so on a server running test keys it would hand out real Premium for
+    nothing. Only the addresses in RAZORPAY_TEST_BUYERS may, which is how
+    checkout is tried out before going live; empty, nobody may."""
+    allowed = {e.strip().lower() for e in settings.razorpay_test_buyers.split(",") if e.strip()}
+    return "*" in allowed or (bool(email) and email.strip().lower() in allowed)
 
 
 def _matches(row: Payment, rp: dict) -> bool:
@@ -95,6 +107,10 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
     "paid", "created" (not captured yet) or "failed"."""
     if row.granted_at is not None:
         return row.status
+    if row.mode != "live" and not test_purchase_allowed(row.billing_email):
+        # No real money was paid: nothing is added, whoever reports it.
+        logger.warning("test_payment_not_granted payment=%s", row.id)
+        return row.status
     if not _matches(row, rp) or not razorpay.PAYMENT_ID.match(str(rp.get("id", ""))):
         logger.warning("payment_mismatch payment=%s", row.id)
         return row.status
@@ -148,7 +164,13 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
         await db.execute(
             update(Payment)
             .where(Payment.id == row.id, Payment.status != "refunded")
-            .values(refunded_amount=amount_refunded, status="refunded" if full else row.status, updated_at=now)
+            # Never less than already recorded: two partial refunds' events
+            # can land in either order, each carrying the total so far.
+            .values(
+                refunded_amount=func.greatest(Payment.refunded_amount, amount_refunded),
+                status="refunded" if full else row.status,
+                updated_at=now,
+            )
             .returning(Payment.id)
             .execution_options(synchronize_session=False)
         )

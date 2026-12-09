@@ -3,6 +3,7 @@
   POST /billing/orders            an order for Premium, at the server's price
   POST /billing/verify            the checkout's success handler reports back
   GET  /billing/orders/{order_id} the order's status, asking Razorpay if open
+  POST /billing/reconcile         finish the account's unreported payments
   POST /billing/webhook           Razorpay's own events (signed)
   GET  /billing/invoices          the account's tax invoices and credit notes
   GET  /billing/invoices/{id}/pdf one of them as a PDF
@@ -21,7 +22,7 @@ import json
 import logging
 import uuid
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -33,7 +34,7 @@ from app.core.config import settings
 from app.core.credits import PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user
-from app.db.models import Invoice, Payment
+from app.db.models import Invoice, Payment, utcnow
 from app.db.session import get_db
 from app.services import razorpay
 
@@ -122,6 +123,9 @@ async def create_order(
 ):
     """A Razorpay order for one Premium period, at the price set here."""
     _require_configured()
+    if not razorpay.live_mode() and not billing.test_purchase_allowed(user.get("email")):
+        # Test keys: a payment would be free. Only named testers may buy.
+        raise HTTPException(status_code=503, detail="Payments are not available right now. Please try again later.")
     body = body or OrderIn()
     uid = uuid.UUID(user["sub"])
     row_id = uuid.uuid4()
@@ -136,7 +140,7 @@ async def create_order(
     db.add(Payment(
         id=row_id, user_id=uid, provider="razorpay",
         amount=PREMIUM_INR_PAISE, currency=CURRENCY, order_id=order["id"], status="created",
-        mode="live" if settings.razorpay_key_id.startswith("rzp_live_") else "test",
+        mode="live" if razorpay.live_mode() else "test",
         billing_name=_person_name(user), billing_email=user.get("email"),
         billing_gstin=body.business_gstin, billing_business_name=body.business_name,
     ))
@@ -184,17 +188,74 @@ async def order_status(request: Request, order_id: str, user=Depends(get_current
     if row is None:
         raise HTTPException(status_code=404, detail="Order not found.")
     if row.granted_at is None and razorpay.configured():
-        try:
-            attempts = await razorpay.order_payments(row.order_id)
-        except razorpay.RazorpayError as exc:
-            logger.warning("order_poll_failed payment=%s: %s", row.id, exc)
-            attempts = []
-        captured = [p for p in attempts if p.get("status") in ("captured", "authorized")]
-        for attempt in captured or attempts[:1]:
-            await billing.settle(db, row, attempt)
-            if row.granted_at is not None:
-                break
+        await _ask_razorpay(db, row)
     return await _status(db, row, user)
+
+
+async def _ask_razorpay(db: AsyncSession, row: Payment) -> None:
+    """Settle an open order from Razorpay's own list of its payments."""
+    try:
+        attempts = await razorpay.order_payments(row.order_id)
+    except razorpay.RazorpayError as exc:
+        logger.warning("order_poll_failed payment=%s: %s", row.id, exc)
+        return
+    captured = [p for p in attempts if p.get("status") in ("captured", "authorized")]
+    for attempt in captured or attempts[:1]:
+        await billing.settle(db, row, attempt)
+        if row.granted_at is not None:
+            break
+
+
+# An order is looked at again for this long after it was made, the newest
+# few only: Razorpay retries a webhook for a day, and a bank can confirm a
+# payment late.
+RECONCILE_FOR = timedelta(days=2)
+RECONCILE_ORDERS = 3
+
+
+class ReconcileOut(BaseModel):
+    granted: bool
+    subscription: dict | None = None
+
+
+@router.post("/reconcile", response_model=ReconcileOut)
+@limiter.limit("6/minute")
+async def reconcile(request: Request, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Finishes a payment nobody reported: the tab was closed on the bank's
+    page, or the UPI app never came back to the browser, and the webhook has
+    not arrived. The web app calls this once when it opens. The account's
+    own recent unpaid orders are checked with Razorpay; with none, Razorpay
+    is not asked."""
+    uid = uuid.UUID(user["sub"])
+    open_orders = (
+        await db.execute(
+            select(Payment.order_id)
+            .where(
+                Payment.user_id == uid,
+                Payment.granted_at.is_(None),
+                Payment.status.in_(("created", "failed")),
+                Payment.created_at > utcnow() - RECONCILE_FOR,
+            )
+            .order_by(Payment.created_at.desc())
+            .limit(RECONCILE_ORDERS)
+        )
+    ).scalars().all()
+    granted = False
+    if open_orders and razorpay.configured():
+        for order_id in open_orders:
+            # Read afresh each time: settling one order ends the transaction
+            # the others were read in.
+            row = await billing.payment_for_order(db, order_id, uid)
+            if row is None or row.granted_at is not None:
+                continue
+            await _ask_razorpay(db, row)
+            granted = granted or row.granted_at is not None
+    if not granted:
+        await db.commit()
+        return ReconcileOut(granted=False)
+    sub = await resolve_subscription(db, uid, user.get("email"))
+    await db.commit()
+    return ReconcileOut(granted=True, subscription=subscription_public(sub))
 
 
 # Razorpay sends events at once and retries a failed delivery for a day:
@@ -225,6 +286,11 @@ async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
         return {"ok": True}
 
     if name in ("payment.captured", "order.paid", "payment.authorized"):
+        if row.granted_at is not None:
+            # Already granted (the handler got there first): only make sure
+            # its tax invoice exists, in case issuing it failed then.
+            await invoicing.settle_documents(db, row.id)
+            return {"ok": True}
         # The event is Razorpay's, but it may be late or out of order: read
         # the payment as it stands now (a refunded one no longer says
         # captured). Razorpay unreachable, the signed event stands in.

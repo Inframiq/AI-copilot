@@ -53,6 +53,8 @@ async def Session(pg_uri, monkeypatch):
     monkeypatch.setattr(settings, "razorpay_key_id", "rzp_test_abc123")
     monkeypatch.setattr(settings, "razorpay_key_secret", KEY_SECRET)
     monkeypatch.setattr(settings, "razorpay_webhook_secret", HOOK_SECRET)
+    # Test keys sell to nobody unless named (the section "test keys" below).
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "*")
     yield Session
     app.dependency_overrides.pop(get_db, None)
     await engine.dispose()
@@ -65,6 +67,7 @@ class FakeRazorpay:
         self.n = 0
         self.payments: dict[str, dict] = {}
         self.captured_with: list[tuple] = []
+        self.asked_about: list[str] = []  # orders whose payments were listed
         monkeypatch.setattr(razorpay, "create_order", self.create_order)
         monkeypatch.setattr(razorpay, "fetch_payment", self.fetch_payment)
         monkeypatch.setattr(razorpay, "capture_payment", self.capture_payment)
@@ -88,6 +91,7 @@ class FakeRazorpay:
         return dict(self.payments[pid])
 
     async def order_payments(self, order_id):
+        self.asked_about.append(order_id)
         return [dict(p) for p in self.payments.values() if p["order_id"] == order_id]
 
 
@@ -469,6 +473,238 @@ async def test_the_status_poll_finishes_a_payment_the_handler_never_reported(Ses
     r = await call("GET", f"/billing/orders/{oid}")
     assert r.json()["status"] == "paid" and is_premium(await sub(Session))
     assert (await call("GET", f"/billing/orders/{oid}", OTHER)).status_code == 404
+
+
+
+# ── test keys take no money ──────────────────────────────────────────────────
+# A test-mode payment always "succeeds" with Razorpay's test card and moves
+# no money. On a server running test keys it must not add real Premium,
+# except for the testers named in RAZORPAY_TEST_BUYERS.
+
+def test_by_default_test_keys_sell_to_nobody():
+    from app.core.config import Settings
+    assert Settings.model_fields["razorpay_test_buyers"].default == ""
+
+
+async def test_with_test_keys_only_named_testers_can_start_a_payment(Session, rp, monkeypatch):
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "")
+    r = await call("POST", "/billing/orders")
+    assert r.status_code == 503 and rp.n == 0  # Razorpay was never asked
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "someone@else.com, T@T.com ")
+    assert (await call("POST", "/billing/orders")).status_code == 201          # t@t.com is named
+    assert (await call("POST", "/billing/orders", OTHER)).status_code == 503   # o@t.com is not
+
+
+@pytest.mark.parametrize("via", ["verify", "webhook", "poll", "reconcile"])
+async def test_a_test_payment_adds_nothing_for_anyone_else(Session, rp, monkeypatch, via):
+    """The order was made while the tester was allowed (or before the rule):
+    paying it in test mode still adds nothing once they are not."""
+    oid = await order()
+    pid = rp.pay(oid)
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "")
+    if via == "verify":
+        assert (await verify(oid, pid)).json()["status"] == "created"
+    elif via == "webhook":
+        assert (await hook("payment.captured", rp.payments[pid])).status_code == 200
+    elif via == "poll":
+        assert (await call("GET", f"/billing/orders/{oid}")).json()["status"] == "created"
+    else:
+        assert (await call("POST", "/billing/reconcile")).json()["granted"] is False
+    assert not is_premium(await sub(Session))
+    assert (await payment(Session, oid)).granted_at is None
+
+
+async def test_live_keys_sell_to_everyone(Session, rp, monkeypatch):
+    monkeypatch.setattr(settings, "razorpay_key_id", "rzp_live_abc123")
+    monkeypatch.setattr(settings, "razorpay_test_buyers", "")
+    oid = await order()
+    assert (await verify(oid, rp.pay(oid))).json()["status"] == "paid"
+    assert (await payment(Session, oid)).mode == "live" and is_premium(await sub(Session))
+
+
+# ── a payment nobody reported ────────────────────────────────────────────────
+# The tab was closed on the bank's page and the webhook has not arrived:
+# opening the app again finishes it (POST /billing/reconcile).
+
+async def test_opening_the_app_finishes_a_payment_nobody_reported(Session, rp):
+    oid = await order()
+    rp.pay(oid)
+    r = await call("POST", "/billing/reconcile")
+    assert r.status_code == 200 and r.json()["granted"] is True
+    assert r.json()["subscription"]["plan"] == "premium"
+    s = await sub(Session)
+    assert is_premium(s) and s.credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"]
+    # Asked again, nothing is open, so Razorpay is not asked and nothing is added.
+    rp.asked_about.clear()
+    r = await call("POST", "/billing/reconcile")
+    assert r.json() == {"granted": False, "subscription": None} and rp.asked_about == []
+    assert (await sub(Session)).credits_remaining == s.credits_remaining
+
+
+async def test_reconcile_with_no_orders_never_asks_razorpay(Session, rp):
+    assert (await call("POST", "/billing/reconcile")).json()["granted"] is False
+    assert rp.asked_about == []
+    assert await sub(Session) is None  # nor does it make a row
+
+
+async def test_reconcile_adds_nothing_for_an_order_that_was_never_paid(Session, rp):
+    abandoned = await order()
+    failed = await order()
+    rp.pay(failed, status="failed")
+    assert (await call("POST", "/billing/reconcile")).json()["granted"] is False
+    assert sorted(rp.asked_about) == sorted([abandoned, failed])
+    assert not is_premium(await sub(Session))
+    assert (await payment(Session, failed)).status == "failed"
+    rp.pay(failed)  # the bank confirms the retry late
+    assert (await call("POST", "/billing/reconcile")).json()["granted"] is True
+
+
+async def test_reconcile_is_for_the_accounts_own_recent_orders_only(Session, rp):
+    theirs = await order(OTHER)
+    rp.pay(theirs)
+    old = await order()
+    rp.pay(old)
+    async with Session() as s:
+        await s.execute(update(Payment).where(Payment.order_id == old)
+                        .values(created_at=utcnow() - timedelta(days=2, minutes=1)))
+        await s.commit()
+    assert (await call("POST", "/billing/reconcile")).json()["granted"] is False
+    assert rp.asked_about == []  # not someone else's, not one past the window
+    assert not is_premium(await sub(Session)) and not is_premium(await sub(Session, OTHER))
+    # The old one is still finished by its own status check or a late webhook.
+    assert (await call("GET", f"/billing/orders/{old}")).json()["status"] == "paid"
+
+
+async def test_reconcile_looks_at_the_newest_few_orders(Session, rp):
+    orders = [await order() for _ in range(5)]
+    async with Session() as s:
+        for age, oid in enumerate(reversed(orders)):
+            await s.execute(update(Payment).where(Payment.order_id == oid)
+                            .values(created_at=utcnow() - timedelta(minutes=age)))
+        await s.commit()
+    await call("POST", "/billing/reconcile")
+    assert rp.asked_about == list(reversed(orders))[:3]
+
+
+async def test_two_unreported_payments_are_both_added(Session, rp):
+    first, second = await order(), await order()
+    rp.pay(first)
+    rp.pay(second)
+    assert (await call("POST", "/billing/reconcile")).json()["granted"] is True
+    s = await sub(Session)
+    assert s.credits_remaining == PLAN_CREDITS["free"] + 2 * PLAN_CREDITS["premium"]
+    assert timedelta(days=59, hours=23) < s.current_period_end - s.current_period_start <= timedelta(days=60)
+
+
+async def test_reconcile_survives_razorpay_being_down(Session, rp, monkeypatch):
+    oid = await order()
+    rp.pay(oid)
+
+    async def down(_order_id):
+        raise razorpay.RazorpayError("Razorpay unreachable (test).")
+
+    monkeypatch.setattr(razorpay, "order_payments", down)
+    r = await call("POST", "/billing/reconcile")
+    assert r.status_code == 200 and r.json()["granted"] is False
+    assert not is_premium(await sub(Session))
+
+
+# ── more events, in any order ────────────────────────────────────────────────
+
+@pytest.mark.parametrize("event", ["order.paid", "payment.authorized"])
+async def test_the_other_success_events_grant_too(Session, rp, event):
+    oid = await order()
+    pid = rp.pay(oid, status="authorized" if event == "payment.authorized" else "captured")
+    assert (await hook(event, rp.payments[pid])).status_code == 200
+    assert is_premium(await sub(Session))
+    assert (await payment(Session, oid)).payment_id == pid
+
+
+async def test_a_failed_event_after_the_payment_succeeded_changes_nothing(Session, rp):
+    oid = await order()
+    failed = rp.pay(oid, status="failed")
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    before = await sub(Session)
+    assert (await hook("payment.failed", rp.payments[failed])).status_code == 200
+    row = await payment(Session, oid)
+    assert (row.status, row.payment_id) == ("paid", pid)
+    assert (await sub(Session)).credits_remaining == before.credits_remaining and is_premium(await sub(Session))
+
+
+async def test_a_refund_of_another_attempt_on_the_order_takes_nothing_back(Session, rp):
+    """A second attempt the bank confirmed late is refunded by Razorpay: the
+    payment that was granted stands."""
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    other = rp.pay(oid, pid="pay_LateAttempt01")
+    await hook("refund.processed", {**rp.payments[other], "amount_refunded": PREMIUM_INR_PAISE})
+    row = await payment(Session, oid)
+    assert (row.status, row.refunded_amount) == ("paid", 0) and is_premium(await sub(Session))
+
+
+async def test_a_refund_of_a_payment_that_never_added_premium_changes_nothing(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    await call("GET", "/me/subscription")
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
+    row = await payment(Session, oid)
+    assert (row.status, row.refunded_amount, row.granted_at) == ("created", 0, None)
+    s = await sub(Session)
+    assert (s.plan, s.credits_remaining) == ("free", PLAN_CREDITS["free"])
+    assert (await call("GET", "/billing/invoices")).json() == []  # no credit note without an invoice
+
+
+async def test_partial_refunds_reported_out_of_order_never_lower_the_total(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 30000})  # the second, first
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 10000})  # the first, late
+    row = await payment(Session, oid)
+    assert (row.refunded_amount, row.status) == (30000, "paid") and is_premium(await sub(Session))
+    notes = [d for d in (await call("GET", "/billing/invoices")).json() if d["kind"] == "credit_note"]
+    assert sum(d["total"] for d in notes) == 30000
+
+
+async def test_a_webhook_refused_for_want_of_a_secret_is_retried_by_razorpay(Session, rp, monkeypatch):
+    oid = await order()
+    pid = rp.pay(oid)
+    monkeypatch.setattr(settings, "razorpay_webhook_secret", "")
+    assert (await hook("payment.captured", rp.payments[pid])).status_code == 503  # not 200: Razorpay sends it again
+    assert not is_premium(await sub(Session))
+
+
+async def test_the_webhook_issues_an_invoice_the_handler_could_not(Session, rp, monkeypatch):
+    from app.core import invoicing
+    from app.db.models import Invoice
+    real = invoicing.tax_lines
+    monkeypatch.setattr(invoicing, "tax_lines", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
+    oid = await order()
+    pid = rp.pay(oid)
+    assert (await verify(oid, pid)).json()["status"] == "paid"  # Premium all the same
+    async with Session() as s:
+        assert (await s.execute(select(Invoice))).scalars().all() == []
+    monkeypatch.setattr(invoicing, "tax_lines", real)
+    rp.asked_about.clear()
+    await hook("payment.captured", rp.payments[pid])
+    async with Session() as s:
+        [inv] = (await s.execute(select(Invoice))).scalars().all()
+    assert inv.kind == "invoice" and inv.total == PREMIUM_INR_PAISE
+    assert (await sub(Session)).credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"]
+
+
+async def test_an_account_deleted_before_its_refund_arrives_breaks_nothing(Session, rp):
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    async with Session() as s:
+        await s.execute(Subscription.__table__.delete().where(Subscription.user_id == USER))
+        await s.commit()
+    r = await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
+    assert r.status_code == 200
+    assert (await payment(Session, oid)).status == "refunded"  # the record is kept and marked
 
 
 # ── never ────────────────────────────────────────────────────────────────────
