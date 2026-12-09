@@ -68,6 +68,7 @@ describe("Admin page", () => {
             { action: "tailor", delivered: 14, failed: 1 },
             { action: "cover_letter", delivered: 3, failed: 0 },
             { action: "analyze", delivered: 20, failed: 2 },
+            { action: "parse_resume", delivered: 9, failed: 1, cost_usd: 0.0291, priced: 8 },
           ],
       by_day: [
         { day: "2026-12-10", action: "tailor", delivered: 2, failed: 1 },
@@ -82,7 +83,11 @@ describe("Admin page", () => {
       </QueryClientProvider>
     );
     await userEvent.click(await screen.findByRole("button", { name: "Analytics" }));
-    expect(await screen.findByText("37")).toBeTruthy(); // all AI results delivered
+    expect(await screen.findByText("46")).toBeTruthy(); // all AI results delivered
+    // Parsing alone shows its money, and says when some runs predate costs.
+    expect(screen.getByTestId("parse-cost").textContent).toBe("$0.0291 spent");
+    expect(screen.getByText("1 failed · 2 before costs were recorded")).toBeTruthy();
+    expect(screen.getAllByTestId("parse-cost")).toHaveLength(1);
     expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith(30);
     const tailored = screen.getAllByText("Résumés tailored")[0].parentElement!;
     expect(tailored.textContent).toContain("14");

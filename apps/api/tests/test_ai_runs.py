@@ -185,3 +185,36 @@ async def test_days_are_indias_calendar(Session):
 async def test_nothing_recorded_yet(Session):
     body = (await get("/admin/analytics", admin_auth())).json()
     assert body == {"days": 30, "since": None, "actions": [], "by_day": []}
+
+
+async def test_a_run_records_what_its_calls_cost(Session):
+    """Priced at list prices (ai_budget.price_of); a failed run too, since it
+    was paid for. The user, 2026-12-10: money for parsing."""
+    from app.core.ai_budget import price_of
+
+    async with record_ai_usage(USER, "parse_resume"):
+        record_call(call_name="parse", model="gpt-6-luna", model_tier="premium", input_tokens=12_000,
+                    output_tokens=3_000, reasoning_tokens=0, total_tokens=15_000)
+    with pytest.raises(RuntimeError):
+        async with record_ai_usage(USER, "parse_resume"):
+            _call()
+            raise RuntimeError("unreadable")
+    a, b = await runs(Session)
+    assert a.cost_usd == pytest.approx(price_of("gpt-6-luna", 12_000, 3_000))
+    assert a.cost_usd == pytest.approx(0.0027)  # 12k x $0.10/M + 3k x $0.50/M
+    assert b.outcome == "failed" and b.cost_usd > 0
+
+
+async def test_admin_analytics_sums_the_cost_of_the_runs_that_have_one(Session):
+    now = datetime.now(timezone.utc)
+    async with Session() as s:
+        s.add_all([
+            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="delivered", calls=1, cost_usd=0.0027, created_at=now),
+            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="failed", calls=1, cost_usd=0.0011, created_at=now),
+            # Recorded before costs were: counted, not priced.
+            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="delivered", calls=1, cost_usd=None, created_at=now),
+        ])
+        await s.commit()
+    [parse] = (await get("/admin/analytics?days=1", admin_auth())).json()["actions"]
+    assert (parse["delivered"], parse["failed"], parse["priced"]) == (2, 1, 2)
+    assert parse["cost_usd"] == pytest.approx(0.0038)

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { AnalyticsAdmin, AnalyticsActionCount } from "@career-copilot/types";
+import type { AnalyticsAdmin, AnalyticsActionTotal } from "@career-copilot/types";
 import { apiClient, ApiError } from "@/lib/api-client";
 
 /** Every AI action, in the order shown. An action not listed still shows, last. */
@@ -15,7 +15,7 @@ export const ACTION_LABELS: Record<string, string> = {
   write_summary: "Summaries written",
   rewrite_bullet: "Points rewritten",
   restructure_notes: "Notes tidied",
-  parse_resume: "Uploads read",
+  parse_resume: "Uploads parsed",
 };
 
 const RANGES: { days: number; label: string }[] = [
@@ -25,12 +25,17 @@ const RANGES: { days: number; label: string }[] = [
   { days: 0, label: "All" },
 ];
 
+/** USD to the cent, or to a hundredth of a cent under a dollar. */
+export const usd = (n: number) => `$${n >= 1 ? n.toFixed(2) : n.toFixed(4)}`;
+
 const dayLabel = (day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-function rows(data: AnalyticsAdmin): AnalyticsActionCount[] {
+function rows(data: AnalyticsAdmin): AnalyticsActionTotal[] {
   const got = new Map(data.actions.map((a) => [a.action, a]));
-  const known = Object.keys(ACTION_LABELS).map((action) => got.get(action) ?? { action, delivered: 0, failed: 0 });
+  const known = Object.keys(ACTION_LABELS).map(
+    (action) => got.get(action) ?? { action, delivered: 0, failed: 0, cost_usd: 0, priced: 0 },
+  );
   return [...known, ...data.actions.filter((a) => !(a.action in ACTION_LABELS))];
 }
 
@@ -51,9 +56,19 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
   const count = (action: string) => data?.actions.find((a) => a.action === action);
   const total = data?.actions.reduce((n, a) => n + a.delivered, 0) ?? 0;
   const failed = data?.actions.reduce((n, a) => n + a.failed, 0) ?? 0;
-  const tiles = [
+  // Parsing: the one count shown with its money (the user, 2026-12-10).
+  const parse = count("parse_resume");
+  const parseRuns = (parse?.delivered ?? 0) + (parse?.failed ?? 0);
+  const unpriced = parseRuns - (parse?.priced ?? 0);
+  const tiles: { label: string; value: string | number; note: string; money?: string }[] = [
     { label: "Résumés tailored", value: count("tailor")?.delivered ?? 0, note: `${count("tailor")?.failed ?? 0} failed` },
     { label: "Cover letters", value: count("cover_letter")?.delivered ?? 0, note: `${count("cover_letter")?.failed ?? 0} failed` },
+    {
+      label: "Uploads parsed",
+      value: parse?.delivered ?? 0,
+      money: `${usd(parse?.cost_usd ?? 0)} spent`,
+      note: `${parse?.failed ?? 0} failed${unpriced > 0 ? ` · ${unpriced} before costs were recorded` : ""}`,
+    },
     { label: "All AI results", value: total, note: `${failed} failed` },
   ];
 
@@ -93,18 +108,21 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-sm">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-sm">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-sm sm:p-md flex flex-col gap-xs min-w-0">
             <span className="text-label-sm text-on-surface-variant truncate">{t.label}</span>
             <span className="text-title-lg font-semibold text-on-surface tabular-nums">{t.value}</span>
+            {t.money && (
+              <span data-testid="parse-cost" className="text-label-md font-semibold text-primary tabular-nums">{t.money}</span>
+            )}
             <span className="text-label-sm text-on-surface-variant">{t.note}</span>
           </div>
         ))}
       </div>
 
       <p className="text-label-sm text-on-surface-variant">
-        Failed: charged, then refunded because nothing came back. The AI call was still paid for.
+        Failed: charged, then refunded because nothing came back. The AI call was still paid for, and counts in what parsing spent (list prices).
       </p>
 
       {data && (

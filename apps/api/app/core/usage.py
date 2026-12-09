@@ -86,7 +86,13 @@ async def record_ai_usage(user_id, action: str):
             # One ai_runs row for the action (Admin's Analytics counts):
             # failed if its work raised; a refund later in this request
             # marks a delivered one failed too.
-            run = AiRun(id=uuid.uuid4(), action=action, outcome="failed" if failed else "delivered", calls=len(calls))
+            from app.core.ai_budget import price_of
+
+            cost = sum(price_of(c["model"], c["input_tokens"], c["output_tokens"]) for c in calls)
+            run = AiRun(
+                id=uuid.uuid4(), action=action, outcome="failed" if failed else "delivered",
+                calls=len(calls), cost_usd=round(cost, 6),
+            )
             try:
                 async with AsyncSessionLocal() as db:
                     db.add_all(

@@ -197,6 +197,10 @@ class AnalyticsActionOut(BaseModel):
     action: str
     delivered: int
     failed: int
+    # USD its runs cost, failed ones included, and how many runs that
+    # covers: runs from before migration 068 have no cost on record.
+    cost_usd: float = 0
+    priced: int = 0
 
 
 class AnalyticsDayOut(BaseModel):
@@ -225,6 +229,8 @@ async def analytics(
     day = func.to_char(func.timezone(_IST_OFFSET, AiRun.created_at), "YYYY-MM-DD")
     delivered = func.count().filter(AiRun.outcome == "delivered")
     failed = func.count().filter(AiRun.outcome == "failed")
+    cost = func.coalesce(func.sum(AiRun.cost_usd), 0.0)
+    priced = func.count(AiRun.cost_usd)
     where = []
     if days:
         # Midnight in India `days - 1` days ago: days=1 is today alone.
@@ -233,7 +239,7 @@ async def analytics(
         where.append(AiRun.created_at >= start)
     actions = (
         await db.execute(
-            select(AiRun.action, delivered, failed).where(*where).group_by(AiRun.action)
+            select(AiRun.action, delivered, failed, cost, priced).where(*where).group_by(AiRun.action)
             .order_by(delivered.desc(), AiRun.action)
         )
     ).all()
@@ -247,6 +253,9 @@ async def analytics(
     return AnalyticsOut(
         days=days,
         since=since,
-        actions=[AnalyticsActionOut(action=a, delivered=d, failed=f) for a, d, f in actions],
+        actions=[
+            AnalyticsActionOut(action=a, delivered=d, failed=f, cost_usd=round(float(c), 6), priced=p)
+            for a, d, f, c, p in actions
+        ],
         by_day=[AnalyticsDayOut(day=x, action=a, delivered=d, failed=f) for x, a, d, f in by_day],
     )

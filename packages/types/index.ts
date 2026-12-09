@@ -444,6 +444,13 @@ export interface AnalyticsActionCount {
   failed: number;
 }
 
+export interface AnalyticsActionTotal extends AnalyticsActionCount {
+  // USD its runs cost (failed ones included) and how many runs that covers:
+  // runs from before 2026-12-10 have no cost on record.
+  cost_usd: number;
+  priced: number;
+}
+
 export interface AnalyticsDayCount extends AnalyticsActionCount {
   day: string; // YYYY-MM-DD
 }
@@ -451,7 +458,7 @@ export interface AnalyticsDayCount extends AnalyticsActionCount {
 export interface AnalyticsAdmin {
   days: number; // 0 = everything on record
   since: string | null;
-  actions: AnalyticsActionCount[];
+  actions: AnalyticsActionTotal[];
   by_day: AnalyticsDayCount[];
 }
 
