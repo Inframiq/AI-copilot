@@ -5,7 +5,7 @@ import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 8, 2026";
+const LAST_UPDATED = "December 9, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 
@@ -161,9 +161,11 @@ export default function RefundPolicyPage() {
             <h2 className="text-headline-md text-on-surface font-semibold">6. Chargebacks</h2>
             <p className="text-body-md text-on-surface-variant">
               If you think a charge is wrong, please contact us first. Most problems can be fixed faster that
-              way than through a dispute with your bank. If you open a chargeback, we may pause paid features
-              on your account while it is resolved. This does not affect your right to dispute a charge with
-              your bank.
+              way than through a dispute with your bank. If you open a chargeback on a Premium payment, paid
+              features on your account are paused until it is resolved. If it is resolved in our favour, they
+              return as they were. If the payment is returned to you, it is treated as a refund: the{" "}
+              {PRICING.premiumCredits} credits and {PRICING.premiumDays} days it added are removed, as Section 3
+              describes for a refund. This does not affect your right to dispute a charge with your bank.
             </p>
           </section>
 

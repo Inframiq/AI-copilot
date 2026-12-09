@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "fs";
+import { join } from "path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -52,6 +54,15 @@ describe("credit refusals", () => {
     expect(useCreditsStore.getState().refusal).toEqual({ kind: "inactive" });
   });
 
+  it("reads an account paused for a payment dispute", () => {
+    // The API's own words, read from its source, so the two can't drift.
+    const api = readFileSync(join(__dirname, "../../../api/app/core/credits.py"), "utf8");
+    const detail = api.match(/^PAUSED_DETAIL = "(.+)"$/m)?.[1];
+    expect(detail).toBeTruthy();
+    reportCreditRefusal(detail);
+    expect(useCreditsStore.getState().refusal).toEqual({ kind: "paused" });
+  });
+
   it("leaves any other 402 to the page that asked", () => {
     reportCreditRefusal("Payment required for something else.");
     reportCreditRefusal({ code: "something_else" });
@@ -60,6 +71,15 @@ describe("credit refusals", () => {
 });
 
 describe("OutOfCreditsDialog", () => {
+  it("explains a dispute pause and offers support, not Premium", async () => {
+    reportCreditRefusal("Paid features are paused while a payment dispute on this account is open.");
+    renderDialog();
+    const dialog = await screen.findByRole("dialog", { name: "A payment dispute is open" });
+    expect(dialog).toHaveTextContent("paid features are paused until it is resolved");
+    expect(dialog.querySelector('a[href="mailto:support@inframiq.com"]')).not.toBeNull();
+    expect(dialog).not.toHaveTextContent(/Upgrade|Renew/);
+  });
+
   it("shows nothing until a refusal arrives", () => {
     renderDialog();
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -68,10 +68,12 @@ class FakeRazorpay:
         self.payments: dict[str, dict] = {}
         self.captured_with: list[tuple] = []
         self.asked_about: list[str] = []  # orders whose payments were listed
+        self.disputes: dict[str, dict] = {}
         monkeypatch.setattr(razorpay, "create_order", self.create_order)
         monkeypatch.setattr(razorpay, "fetch_payment", self.fetch_payment)
         monkeypatch.setattr(razorpay, "capture_payment", self.capture_payment)
         monkeypatch.setattr(razorpay, "order_payments", self.order_payments)
+        monkeypatch.setattr(razorpay, "fetch_dispute", self.fetch_dispute)
 
     async def create_order(self, amount, currency, receipt, notes):
         self.n += 1
@@ -89,6 +91,16 @@ class FakeRazorpay:
         self.captured_with.append((pid, amount, currency))
         self.payments[pid]["status"] = "captured"
         return dict(self.payments[pid])
+
+    def dispute(self, pid, status="open", amount=PREMIUM_INR_PAISE, deducted=0, did=None):
+        did = did or f"disp_Test{len(self.disputes) + 1:06d}"
+        self.disputes[did] = {"id": did, "entity": "dispute", "payment_id": pid, "amount": amount,
+                              "currency": "INR", "amount_deducted": deducted, "status": status,
+                              "phase": "chargeback", "reason_code": "goods_or_services_not_received"}
+        return did
+
+    async def fetch_dispute(self, did):
+        return dict(self.disputes[did])
 
     async def order_payments(self, order_id):
         self.asked_about.append(order_id)
@@ -132,6 +144,16 @@ async def verify(order_id, pid, signature=None, user=USER):
 
 async def hook(event, entity, secret=HOOK_SECRET):
     body = json.dumps({"event": event, "payload": {"payment": {"entity": entity}}}).encode()
+    sig = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        return await c.post("/billing/webhook", content=body,
+                            headers={"X-Razorpay-Signature": sig, "Content-Type": "application/json"})
+
+
+async def dispute_hook(event, payment_entity, dispute_entity, secret=HOOK_SECRET):
+    """A payment.dispute.* event as Razorpay sends it: the payment and the dispute."""
+    body = json.dumps({"event": event, "contains": ["payment", "dispute"], "payload": {
+        "payment": {"entity": payment_entity}, "dispute": {"entity": dispute_entity}}}).encode()
     sig = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         return await c.post("/billing/webhook", content=body,
@@ -705,6 +727,200 @@ async def test_an_account_deleted_before_its_refund_arrives_breaks_nothing(Sessi
     r = await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
     assert r.status_code == 200
     assert (await payment(Session, oid)).status == "refunded"  # the record is kept and marked
+
+
+
+# ── chargebacks ──────────────────────────────────────────────────────────────
+# The user, 2026-12-09: "do the chargeback handling". Refund Policy section
+# 6: paid features pause while a dispute is open; won, they come back; lost
+# (the bank gave the money back), the payment counts as refunded.
+
+async def disputed(Session, rp, status="open", **kw):
+    oid = await order()
+    pid = rp.pay(oid)
+    await verify(oid, pid)
+    did = rp.dispute(pid, status=status, **kw)
+    return oid, pid, did
+
+
+async def raise_event(rp, pid, did, event):
+    """Razorpay's event for the dispute as it stands in rp now."""
+    return await dispute_hook(event, rp.payments[pid], rp.disputes[did])
+
+
+async def can_spend(Session, user=USER):
+    from fastapi import HTTPException
+    from app.core.credits import spend_credits
+    async with Session() as db:
+        try:
+            await spend_credits(db, user, "analyze")
+            await db.commit()
+            return True
+        except HTTPException as exc:
+            assert exc.status_code == 402
+            return exc.detail
+
+
+async def test_an_open_chargeback_pauses_paid_features(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    assert (await raise_event(rp, pid, did, "payment.dispute.created")).status_code == 200
+    s = await sub(Session)
+    assert s.status == "paused" and is_premium(s)  # paused, nothing taken yet
+    assert (await payment(Session, oid)).dispute_status == "open"
+    assert await can_spend(Session) == "Paid features are paused while a payment dispute on this account is open."
+    r = await call("POST", "/billing/orders")
+    assert r.status_code == 409 and "dispute" in r.json()["detail"]
+
+
+async def test_a_won_chargeback_gives_everything_back(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    await raise_event(rp, pid, did, "payment.dispute.created")
+    before = await sub(Session)
+    rp.disputes[did]["status"] = "won"
+    await raise_event(rp, pid, did, "payment.dispute.won")
+    s = await sub(Session)
+    assert s.status == "active" and is_premium(s) and s.credits_remaining == before.credits_remaining
+    assert (await payment(Session, oid)).dispute_status == "won"
+    assert await can_spend(Session) is True
+
+
+async def test_a_lost_chargeback_counts_as_a_full_refund(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    await raise_event(rp, pid, did, "payment.dispute.created")
+    rp.disputes[did].update(status="lost", amount_deducted=PREMIUM_INR_PAISE)
+    await raise_event(rp, pid, did, "payment.dispute.lost")
+    s = await sub(Session)
+    assert (s.plan, s.status, s.credits_remaining, s.current_period_end) == ("free", "active", 0, None)
+    row = await payment(Session, oid)
+    assert (row.dispute_status, row.status, row.refunded_amount) == ("lost", "refunded", PREMIUM_INR_PAISE)
+    docs = (await call("GET", "/billing/invoices")).json()
+    assert sorted(d["kind"] for d in docs) == ["credit_note", "invoice"]
+    assert [d["total"] for d in docs if d["kind"] == "credit_note"] == [PREMIUM_INR_PAISE]
+    # Replayed, or a late event of any kind: nothing more changes.
+    for event in ("payment.dispute.lost", "payment.dispute.created", "payment.dispute.won"):
+        await dispute_hook(event, rp.payments[pid], {**rp.disputes[did], "status": event.rsplit(".", 1)[1]})
+    assert (await payment(Session, oid)).dispute_status == "lost"
+    assert len((await call("GET", "/billing/invoices")).json()) == 2
+    assert (await sub(Session)).status == "active"
+
+
+async def test_after_a_loss_nothing_changes_the_payment_again(Session, rp):
+    """Razorpay's record moving on after a loss (the customer's bank
+    reopening it, or a later stage going the other way) neither pauses
+    the account nor takes anything more: a lost dispute is settled here."""
+    oid, pid, did = await disputed(Session, rp, status="lost", deducted=PREMIUM_INR_PAISE)
+    await raise_event(rp, pid, did, "payment.dispute.lost")
+    after_loss = await sub(Session)
+    for status, event in (("open", "payment.dispute.created"), ("won", "payment.dispute.won")):
+        rp.disputes[did]["status"] = status
+        await raise_event(rp, pid, did, event)
+        s = await sub(Session)
+        assert (s.status, s.plan, s.credits_remaining) == ("active", after_loss.plan, after_loss.credits_remaining)
+        assert (await payment(Session, oid)).dispute_status == "lost"
+
+
+async def test_losing_one_of_two_payments_takes_back_only_its_part(Session, rp):
+    first, p1, did = await disputed(Session, rp)
+    second = await order()
+    await verify(second, rp.pay(second))
+    before = await sub(Session)
+    rp.disputes[did].update(status="lost", amount_deducted=PREMIUM_INR_PAISE)
+    await raise_event(rp, p1, did, "payment.dispute.lost")
+    s = await sub(Session)
+    assert is_premium(s) and s.status == "active"
+    assert s.credits_remaining == before.credits_remaining - PLAN_CREDITS["premium"]
+    assert s.current_period_end == before.current_period_end - timedelta(days=30)
+
+
+async def test_events_out_of_order_follow_razorpays_current_record(Session, rp):
+    """The created event lands after the dispute was already won: the
+    dispute is read as it stands, so nothing is paused."""
+    oid, pid, did = await disputed(Session, rp, status="won")
+    await dispute_hook("payment.dispute.created", rp.payments[pid], {**rp.disputes[did], "status": "open"})
+    assert (await sub(Session)).status == "active"
+    assert (await payment(Session, oid)).dispute_status == "won"
+
+
+async def test_with_razorpay_down_the_signed_event_stands_in(Session, rp, monkeypatch):
+    oid, pid, did = await disputed(Session, rp)
+
+    async def down(_did):
+        raise razorpay.RazorpayError("Razorpay unreachable (test).")
+
+    monkeypatch.setattr(razorpay, "fetch_dispute", down)
+    await raise_event(rp, pid, did, "payment.dispute.created")
+    assert (await sub(Session)).status == "paused"
+
+
+@pytest.mark.parametrize("deducted", [0, PREMIUM_INR_PAISE])
+async def test_a_closed_fraud_dispute_counts_as_lost_only_if_money_was_taken(Session, rp, deducted):
+    oid, pid, did = await disputed(Session, rp)
+    await raise_event(rp, pid, did, "payment.dispute.created")
+    rp.disputes[did].update(status="closed", phase="fraud", amount_deducted=deducted)
+    await raise_event(rp, pid, did, "payment.dispute.closed")
+    s = await sub(Session)
+    assert s.status == "active"
+    row = await payment(Session, oid)
+    if deducted:
+        assert (row.dispute_status, row.status) == ("lost", "refunded") and s.plan == "free"
+    else:
+        assert (row.dispute_status, row.status) == ("closed", "paid") and is_premium(s)
+
+
+async def test_a_second_open_dispute_keeps_the_account_paused(Session, rp):
+    oid, p1, d1 = await disputed(Session, rp)
+    second = await order()
+    p2 = rp.pay(second)
+    await verify(second, p2)
+    d2 = rp.dispute(p2)
+    await raise_event(rp, p1, d1, "payment.dispute.created")
+    await raise_event(rp, p2, d2, "payment.dispute.created")
+    rp.disputes[d1]["status"] = "won"
+    await raise_event(rp, p1, d1, "payment.dispute.won")
+    assert (await sub(Session)).status == "paused"
+    rp.disputes[d2]["status"] = "won"
+    await raise_event(rp, p2, d2, "payment.dispute.won")
+    assert (await sub(Session)).status == "active"
+
+
+async def test_a_payment_landing_during_a_dispute_does_not_lift_the_pause(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    await raise_event(rp, pid, did, "payment.dispute.created")
+    late = await order(OTHER)  # an order made before the pause, paid now:
+    async with Session() as s:
+        await s.execute(update(Payment).where(Payment.order_id == late).values(user_id=USER))
+        await s.commit()
+    await verify(late, rp.pay(late))
+    s = await sub(Session)
+    assert s.status == "paused" and s.credits_remaining == PLAN_CREDITS["free"] + 2 * PLAN_CREDITS["premium"]
+
+
+async def test_a_dispute_on_a_payment_that_added_nothing_changes_nothing(Session, rp):
+    await call("GET", "/me/subscription")
+    oid = await order()
+    pid = rp.pay(oid)  # never reported, never granted
+    did = rp.dispute(pid, status="lost", deducted=PREMIUM_INR_PAISE)
+    assert (await raise_event(rp, pid, did, "payment.dispute.lost")).status_code == 200
+    s = await sub(Session)
+    assert (s.plan, s.status, s.credits_remaining) == ("free", "active", PLAN_CREDITS["free"])
+    assert (await payment(Session, oid)).dispute_status is None
+
+
+async def test_a_dispute_naming_another_payment_changes_nothing(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    stranger = rp.dispute("pay_SomeoneElse1")
+    await dispute_hook("payment.dispute.created", rp.payments[pid], rp.disputes[stranger])
+    assert (await sub(Session)).status == "active"
+    rp.disputes[did]["payment_id"] = "pay_SomeoneElse1"  # Razorpay's record says otherwise
+    await dispute_hook("payment.dispute.created", rp.payments[pid], {**rp.disputes[did], "payment_id": pid})
+    assert (await sub(Session)).status == "active"
+
+
+async def test_an_unsigned_dispute_event_is_refused(Session, rp):
+    oid, pid, did = await disputed(Session, rp)
+    r = await dispute_hook("payment.dispute.lost", rp.payments[pid],
+                           {**rp.disputes[did], "status": "lost"}, secret="wrong")  # pragma: allowlist secret
+    assert r.status_code == 400 and is_premium(await sub(Session))
 
 
 # ── never ────────────────────────────────────────────────────────────────────

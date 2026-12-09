@@ -29,6 +29,7 @@ _TIMEOUT = httpx.Timeout(15.0)
 ORDER_ID = re.compile(r"^order_[A-Za-z0-9]{6,40}$")
 PAYMENT_ID = re.compile(r"^pay_[A-Za-z0-9]{6,40}$")
 SIGNATURE = re.compile(r"^[0-9a-f]{64}$")
+DISPUTE_ID = re.compile(r"^disp_[A-Za-z0-9]{6,40}$")
 
 
 class RazorpayError(Exception):
@@ -100,6 +101,13 @@ async def fetch_payment(payment_id: str) -> dict:
     if not PAYMENT_ID.match(payment_id):
         raise RazorpayError("Not a payment id.")
     return await _call("GET", f"/payments/{payment_id}")
+
+
+async def fetch_dispute(dispute_id: str) -> dict:
+    """GET /disputes/{id}: a chargeback as it stands now."""
+    if not DISPUTE_ID.match(dispute_id):
+        raise RazorpayError("Not a dispute id.")
+    return await _call("GET", f"/disputes/{dispute_id}")
 
 
 async def order_payments(order_id: str) -> list[dict]:

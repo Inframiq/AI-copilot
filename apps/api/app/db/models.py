@@ -361,6 +361,9 @@ class Payment(Base):
     billing_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     billing_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
     billing_business_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # A chargeback against this payment (app.core.billing.settle_dispute):
+    # None, "open", "won", "lost" (final) or "closed".
+    dispute_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class Invoice(Base):

@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import invoicing
 from app.core.config import settings
-from app.core.credits import BILLING_PERIOD, PLAN_CREDITS, resolve_subscription
+from app.core.credits import BILLING_PERIOD, PAUSED, PLAN_CREDITS, resolve_subscription
 from app.db.models import Payment, Subscription, utcnow
 from app.services import razorpay
 
@@ -84,7 +84,8 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str) -> bool
         .where(Subscription.user_id == row.user_id)
         .values(
             plan="premium",
-            status="active",
+            # A payment never lifts a pause for an open chargeback.
+            status=case((Subscription.status == PAUSED, PAUSED), else_="active"),
             credits_remaining=Subscription.credits_remaining + added,
             credits_allotment=Subscription.credits_remaining + added,
             current_period_start=case((running, Subscription.current_period_start), else_=now),
@@ -215,3 +216,78 @@ async def payment_for_order(db: AsyncSession, order_id: str, user_id: uuid.UUID 
     if user_id is not None:
         query = query.where(Payment.user_id == user_id)
     return (await db.execute(query.execution_options(populate_existing=True))).scalar_one_or_none()
+
+
+# ── chargebacks ──────────────────────────────────────────────────────────────
+# The user, 2026-12-09 ("do the chargeback handling"), as the Refund Policy
+# (Section 6) says: while a customer's bank looks into a chargeback, the
+# account's paid features are paused; won, they come back; lost, the money
+# has gone back to the customer, so the payment counts as refunded - its
+# credits and days are taken back and a credit note issued, exactly as for
+# a refund (revoke_for_refund). Razorpay takes the money only when a
+# dispute is lost.
+
+_DISPUTE_STATES = {"open": "open", "under_review": "open", "won": "won", "lost": "lost", "closed": "closed"}
+
+
+def _dispute_state(dispute: dict) -> str | None:
+    """Razorpay's dispute status as this payment's dispute_status. A
+    "closed" dispute (fraud cases) that took money counts as lost."""
+    state = _DISPUTE_STATES.get(str(dispute.get("status") or ""))
+    deducted = dispute.get("amount_deducted")
+    if state == "closed" and isinstance(deducted, int) and deducted > 0:
+        return "lost"
+    return state
+
+
+async def _pause_while_disputed(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """The account is paused while any payment that added Premium has an
+    open dispute, and active otherwise. Part of the caller's transaction."""
+    open_dispute = (
+        select(Payment.id)
+        .where(Payment.user_id == user_id, Payment.dispute_status == "open", Payment.granted_at.is_not(None))
+        .exists()
+    )
+    await db.execute(
+        update(Subscription)
+        .where(Subscription.user_id == user_id, Subscription.status.in_(("active", PAUSED)))
+        .values(status=case((open_dispute, PAUSED), else_="active"))
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def settle_dispute(db: AsyncSession, row: Payment, dispute: dict) -> None:
+    """Act on a chargeback against *row*'s payment, from Razorpay's record
+    of it as it stands now. Lost is final: nothing after it changes the
+    payment again (a replayed or late event included). Commits."""
+    state = _dispute_state(dispute)
+    if state is None:
+        logger.warning("dispute_status_unknown payment=%s", row.id)
+        return
+    locked = (
+        await db.execute(
+            select(Payment).where(Payment.id == row.id).with_for_update().execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    if locked.dispute_status == "lost" or locked.dispute_status == state:
+        await db.rollback()
+        return
+    await db.execute(
+        update(Payment)
+        .where(Payment.id == locked.id)
+        .values(dispute_status=state, updated_at=utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    await _pause_while_disputed(db, locked.user_id)
+    logger.info("payment_dispute payment=%s state=%s", locked.id, state)
+    if state != "lost":
+        await db.commit()
+        return
+    # What the bank took back, on top of anything already refunded; the
+    # dispute's own amount if Razorpay didn't say. Never more than was paid.
+    taken = dispute.get("amount_deducted")
+    if not isinstance(taken, int) or taken <= 0:
+        taken = dispute.get("amount") if isinstance(dispute.get("amount"), int) else locked.amount
+    total = min(locked.amount, locked.refunded_amount + taken)
+    # One transaction with the status change above: revoke_for_refund commits.
+    await revoke_for_refund(db, locked, total)

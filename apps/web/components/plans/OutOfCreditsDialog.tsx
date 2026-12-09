@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import { Sheet } from "@/components/ui/Sheet";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
+import { PRODUCT_CONTACT } from "@/lib/company";
 import { clearCreditRefusal, useCreditsStore } from "@/stores/credits-store";
 
 /**
@@ -30,19 +31,28 @@ export function OutOfCreditsDialog() {
 
   if (!refusal) return null;
   const ended = refusal.kind === "inactive";
+  const paused = refusal.kind === "paused";
 
   return (
     <Sheet labelledBy="out-of-credits-title" describedBy="out-of-credits-help" onClose={clearCreditRefusal}>
       <div className="px-md sm:px-lg pt-md sm:pt-lg pb-md sm:pb-lg flex flex-col gap-md">
         <div className="pr-xl">
           <p className="font-label-caps text-label-caps uppercase text-error">
-            {ended ? "Plan not active" : "Out of credits"}
+            {paused ? "Account paused" : ended ? "Plan not active" : "Out of credits"}
           </p>
           <h2 id="out-of-credits-title" className="mt-sm text-headline-md text-on-surface">
-            {ended ? "Your plan has ended" : "Not enough credits for this"}
+            {paused ? "A payment dispute is open" : ended ? "Your plan has ended" : "Not enough credits for this"}
           </h2>
           <p id="out-of-credits-help" className="mt-xs text-body-sm text-on-surface-variant">
-            Nothing was charged and nothing changed.
+            {paused ? (
+              <>
+                Your bank is reviewing a chargeback on a KripaX payment, so paid features are paused until it is
+                resolved. Nothing was charged. To resolve it sooner, email{" "}
+                <a href={`mailto:${PRODUCT_CONTACT.supportEmail}`} className="text-primary hover:underline">{PRODUCT_CONTACT.supportEmail}</a>.
+              </>
+            ) : (
+              "Nothing was charged and nothing changed."
+            )}
           </p>
         </div>
 
@@ -56,7 +66,7 @@ export function OutOfCreditsDialog() {
           </div>
         )}
 
-        <PremiumOffer subscription={subscription} onNavigate={clearCreditRefusal} />
+        {!paused && <PremiumOffer subscription={subscription} onNavigate={clearCreditRefusal} />}
 
         <button
           type="button"

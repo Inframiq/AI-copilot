@@ -31,10 +31,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import billing, invoicing
 from app.core.config import settings
-from app.core.credits import PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public
+from app.core.credits import (
+    PAUSED, PAUSED_DETAIL, PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public,
+)
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user
-from app.db.models import Invoice, Payment, utcnow
+from app.db.models import Invoice, Payment, Subscription, utcnow
 from app.db.session import get_db
 from app.services import razorpay
 
@@ -128,6 +130,10 @@ async def create_order(
         raise HTTPException(status_code=503, detail="Payments are not available right now. Please try again later.")
     body = body or OrderIn()
     uid = uuid.UUID(user["sub"])
+    paused = (await db.execute(select(Subscription.status).where(Subscription.user_id == uid))).scalar_one_or_none()
+    if paused == PAUSED:
+        # A payment would not lift the pause (core/billing.grant_premium).
+        raise HTTPException(status_code=409, detail=f"{PAUSED_DETAIL} Contact support to resolve it.")
     row_id = uuid.uuid4()
     try:
         order = await razorpay.create_order(
@@ -311,6 +317,24 @@ async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
             refunded = entity.get("amount_refunded")
             if isinstance(refunded, int) and refunded > 0:
                 await billing.revoke_for_refund(db, row, refunded)
+    elif name.startswith("payment.dispute."):
+        # created, under_review, action_required, won, lost, closed. Only a
+        # chargeback against the payment that added Premium counts; the
+        # dispute is read as it stands now, so events arriving late or out
+        # of order change nothing. Razorpay unreachable, the signed event
+        # stands in.
+        dispute = (((event.get("payload") or {}).get("dispute") or {}).get("entity")) or {}
+        if row.payment_id is None or dispute.get("payment_id") != row.payment_id or entity.get("id") != row.payment_id:
+            logger.warning("dispute_not_for_a_granted_payment payment=%s", row.id)
+            return {"ok": True}
+        current = dispute
+        if razorpay.DISPUTE_ID.match(str(dispute.get("id", ""))):
+            try:
+                current = await razorpay.fetch_dispute(dispute["id"])
+            except razorpay.RazorpayError as exc:
+                logger.warning("dispute_fetch_failed payment=%s: %s", row.id, exc)
+        if current.get("payment_id") == row.payment_id:
+            await billing.settle_dispute(db, row, current)
     return {"ok": True}
 
 

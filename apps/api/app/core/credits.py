@@ -174,6 +174,11 @@ PLANS: list[dict] = [
 
 BILLING_PERIOD = timedelta(days=30)
 
+# A subscription's status while a chargeback against one of its payments is
+# open (app.core.billing.settle_dispute): every metered action is refused.
+PAUSED = "paused"
+PAUSED_DETAIL = "Paid features are paused while a payment dispute on this account is open."
+
 # Every priced action is enforced: anything that calls a model is metered.
 ENFORCED_ACTIONS = set(CREDIT_COSTS)
 
@@ -316,6 +321,8 @@ async def spend_credits(db: AsyncSession, user_id, action: str, email: str | Non
     ).first()
     sub = await _load(db, user_id)
     if taken is None:
+        if sub.status == PAUSED:
+            raise HTTPException(status_code=402, detail=PAUSED_DETAIL)
         if sub.status != "active":
             raise HTTPException(status_code=402, detail="Your subscription is not active.")
         raise _out_of_credits(action, cost, sub.credits_remaining)
