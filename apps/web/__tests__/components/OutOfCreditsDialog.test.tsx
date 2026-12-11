@@ -96,7 +96,7 @@ describe("OutOfCreditsDialog", () => {
     expect(dialog).toHaveTextContent("Nothing was charged");
     expect(await screen.findByText("Premium · ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(await screen.findByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Renew/ })).toBeNull();
   });
 
@@ -110,7 +110,7 @@ describe("OutOfCreditsDialog", () => {
 
     expect(await screen.findByText("Renew Premium · ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to the ones left and 30 more days of Premium \(credits otherwise refill on/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("button", { name: /Renew Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe("OutOfCreditsDialog", () => {
     const dialog = await screen.findByRole("dialog", { name: "Your plan has ended" });
     expect(dialog).toHaveTextContent("Nothing was charged");
     expect(await screen.findByText("Premium has ended")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("button", { name: /Renew Premium/ })).toBeInTheDocument();
   });
 
   it("closes with Not now, the X or Escape", async () => {

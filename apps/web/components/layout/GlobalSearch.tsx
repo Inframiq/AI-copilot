@@ -375,7 +375,7 @@ export function MobileSearch() {
           setUsed(true);
           setOpen(true);
         }}
-        className="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container"
+        className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface active:bg-surface-container"
       >
         <MagnifyingGlass size={22} />
       </button>

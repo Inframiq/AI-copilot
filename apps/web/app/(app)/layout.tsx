@@ -8,6 +8,8 @@ import { ViewportLock } from "@/components/layout/ViewportLock";
 import { SessionGuard } from "@/components/auth/SessionGuard";
 import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
 import { PaymentReconciler } from "@/components/plans/PaymentReconciler";
+import { UpgradeHost } from "@/components/plans/UpgradeHost";
+import { Suspense } from "react";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -25,6 +27,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <SessionGuard />
       <OutOfCreditsDialog />
       <PaymentReconciler />
+      {/* Reads ?upgrade=1, so it waits for the URL like any search-param reader. */}
+      <Suspense fallback={null}>
+        <UpgradeHost />
+      </Suspense>
     </div>
   );
 }

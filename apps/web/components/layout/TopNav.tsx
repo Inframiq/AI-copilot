@@ -8,6 +8,7 @@ import { AvatarMenu } from "./AvatarMenu";
 import { GlobalSearch, MobileSearch } from "./GlobalSearch";
 import { FeedbackWidget } from "../feedback/FeedbackWidget";
 import { HelpButton } from "@/components/support/HelpButton";
+import { UpgradeButton } from "@/components/plans/UpgradeButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
@@ -33,12 +34,13 @@ export function TopNav() {
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="md:hidden flex justify-between items-center w-full px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
-        <Link href="/dashboard" className="flex items-center gap-xs">
+      <header className="md:hidden flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
+        <Link href="/dashboard" className="shrink-0 flex items-center gap-xs">
           <WordmarkLockup width={100} height={22} priority />
         </Link>
-        {/* Tight gaps: at 360px the right side (search, help, feedback,
-            credits, avatar) only just clears the wordmark and Beta badge. */}
+        {/* Tight gaps: at 360px the right side (search, the labelled Help,
+            feedback, credits, avatar) only just clears the wordmark and Beta
+            badge, so the side padding narrows below 380px. */}
         <div className="flex items-center gap-0.5">
           <MobileSearch />
           <HelpButton />
@@ -51,8 +53,9 @@ export function TopNav() {
       {/* Desktop Top Bar — search + actions */}
       <header className="hidden md:flex justify-between items-center w-full px-lg h-14 bg-surface/80 backdrop-blur-md sticky top-0 z-30 border-b border-outline-variant/20 shrink-0">
         <GlobalSearch />
-        <div className="flex items-center gap-md">
+        <div className="flex items-center gap-sm lg:gap-md">
           <BetaBadge />
+          <UpgradeButton />
           <HelpButton />
           <FeedbackWidget />
           <CreditMeter variant="compact" />

@@ -3,10 +3,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CaretUpDown, SignOut, User } from "@phosphor-icons/react";
+import { CaretUpDown, Crown, SignOut, User } from "@phosphor-icons/react";
 import { ACCOUNT_NAV } from "@/lib/nav";
 import { useAvatarSrc } from "@/lib/avatar-url";
-import { careerProfileQuery, useShellRevealed } from "@/lib/reveal";
+import { careerProfileQuery, subscriptionQuery, useShellRevealed } from "@/lib/reveal";
+import { openUpgrade, upgradeOffer } from "@/stores/upgrade-store";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import { confirmLeave, hasUnsavedWork } from "@/lib/use-leave-warning";
 
@@ -54,6 +55,8 @@ export function AvatarMenu({ variant }: { variant: "sidebar" | "rail" | "header"
   const menuId = useId();
 
   const { data: profile } = useQuery(careerProfileQuery);
+  const { data: subscription } = useQuery(subscriptionQuery);
+  const offer = upgradeOffer(subscription);
   const photo = useAvatarSrc(profile?.photo_url ?? null);
   // Until the shell has loaded (lib/reveal), shimmering shapes the size of
   // the avatar and name — not a stand-in "My Profile" that then changes.
@@ -180,6 +183,20 @@ export function AvatarMenu({ variant }: { variant: "sidebar" | "rail" | "header"
               {name && <p className="truncate text-label-md font-semibold text-on-surface">{name}</p>}
               {email && <p className="truncate text-caption text-on-surface-variant">{email}</p>}
             </div>
+          )}
+          {offer && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                openUpgrade();
+              }}
+              className="w-full flex items-center gap-sm px-sm py-sm rounded-lg text-label-md font-semibold text-primary hover:bg-primary/5 focus:bg-primary/5 outline-none"
+            >
+              <Crown size={18} weight="fill" className="shrink-0" />
+              {offer === "upgrade" ? "Upgrade to Premium" : "Renew Premium"}
+            </button>
           )}
           {ACCOUNT_NAV.map(({ href, icon: Icon, label: itemLabel }) => (
             <Link

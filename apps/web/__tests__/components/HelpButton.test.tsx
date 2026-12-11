@@ -43,7 +43,7 @@ beforeEach(() => {
 });
 
 async function open() {
-  await userEvent.click(await screen.findByRole("button", { name: /need help\?/i }));
+  await userEvent.click(await screen.findByRole("button", { name: /help and support/i }));
 }
 
 describe("HelpButton", () => {
@@ -130,5 +130,12 @@ describe("HelpButton", () => {
     expect(screen.getByText("Waiting for a reply")).toBeInTheDocument();
     expect(screen.queryByTestId("support-unread-dot")).toBeNull();
     expect(api.markSupportRepliesSeen).not.toHaveBeenCalled();
+  });
+
+  it("is a labelled button anyone can find, not a bare icon (the user, 2026-12-11)", async () => {
+    renderButton();
+    const button = await screen.findByRole("button", { name: /help and support/i });
+    expect(button).toHaveTextContent("Help & support");
+    expect(button).toHaveTextContent("Help");
   });
 });

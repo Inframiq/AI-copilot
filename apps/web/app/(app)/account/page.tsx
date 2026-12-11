@@ -12,6 +12,7 @@ import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { careerProfileQuery, settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import type { Subscription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
+import { openUpgrade } from "@/stores/upgrade-store";
 
 // Every action that calls a model costs credits; the server's price list
 // (sub.costs) is the source of truth, these are just its names.
@@ -238,25 +239,28 @@ export default function AccountPage() {
         </>
       )}
 
-      {/* Upgrade beside Help */}
+      {/* Upgrade beside Help: opens checkout itself (the user, 2026-12-11) */}
       <div className="grid grid-cols-2 gap-gutter">
         {sub && !subError && (
-          <Link
-            href="/plans"
-            className="min-w-0 bg-surface-container-low rounded-2xl p-md sm:p-lg border border-outline-variant/20 flex items-center justify-between gap-sm sm:gap-md hover:bg-surface-container active:bg-surface-container transition-colors"
+          <button
+            type="button"
+            onClick={openUpgrade}
+            className="min-w-0 text-left bg-surface-container-low rounded-2xl p-md sm:p-lg border border-outline-variant/20 flex items-center justify-between gap-sm sm:gap-md hover:bg-surface-container active:bg-surface-container transition-colors"
           >
             <div className="flex items-start gap-sm sm:gap-md min-w-0">
               <Info size={20} className="hidden sm:block text-on-surface-variant shrink-0 mt-[2px]" />
               <div className="min-w-0">
-                <p className="text-body-md text-on-surface font-medium">Need more credits?</p>
+                <p className="text-body-md text-on-surface font-medium">
+                  {sub.plan === "premium" ? "Renew Premium" : "Get Premium"}
+                </p>
                 <p className="text-body-sm text-on-surface-variant mt-xs">
-                  <span className="sm:hidden">See plans</span>
-                  <span className="hidden sm:inline">See plans - Premium adds 600 credits for 30 days.</span>
+                  <span className="sm:hidden">600 credits, 30 days</span>
+                  <span className="hidden sm:inline">Adds 600 credits for 30 days. Opens checkout.</span>
                 </p>
               </div>
             </div>
             <ArrowRight size={18} className="text-on-surface-variant shrink-0" />
-          </Link>
+          </button>
         )}
 
         {/* Help */}

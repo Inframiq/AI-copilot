@@ -78,18 +78,23 @@ export function HelpButton() {
 
   return (
     <>
+      {/* A labelled pill, not a bare icon: as an icon testers did not find
+          where to raise a request (the user, 2026-12-11). "Help" on a phone,
+          where the top bar is full; "Help & support" from a laptop up. */}
       <button
         type="button"
         onClick={show}
-        aria-label={unread ? "Need help? A reply is waiting" : "Need help?"}
-        title="Need help?"
-        className="relative p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+        aria-label={unread ? "Help and support: a reply is waiting" : "Help and support"}
+        title="Raise a request or read replies"
+        className="relative shrink-0 inline-flex items-center gap-1 sm:gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-md py-1 sm:py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
       >
-        <Question size={20} />
+        <Question size={16} weight="bold" className="text-primary shrink-0" />
+        <span className="sm:hidden">Help</span>
+        <span className="hidden sm:inline">Help &amp; support</span>
         {unread && (
           <span
             data-testid="support-unread-dot"
-            className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface"
+            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-error ring-2 ring-surface"
           />
         )}
       </button>

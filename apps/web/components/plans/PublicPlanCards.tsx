@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
+import { rememberUpgradeIntent } from "@/stores/upgrade-store";
 import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
 import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, MONO } from "@/components/marketing/cta";
@@ -110,6 +111,9 @@ export function PublicPlanCards() {
               </ul>
               <Link
                 href="/register"
+                // "Get Premium": checkout opens as soon as the app does, after
+                // sign-up or sign-in (stores/upgrade-store, UpgradeHost).
+                onClick={tier.featured ? rememberUpgradeIntent : undefined}
                 className={`mt-lg ${dark ? CTA_PRIMARY : CTA_SECONDARY} h-10 w-full px-sm text-[13px] sm:h-12 sm:text-[15px]`}
               >
                 {tier.cta}

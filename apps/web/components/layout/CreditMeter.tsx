@@ -89,7 +89,7 @@ export function CreditMeter({
       <MeterBox
         ghost={ghost}
         summary={summary}
-        className={`shrink-0 whitespace-nowrap flex items-center gap-xs px-sm sm:px-md py-xs pill pill-interactive rounded-full border text-label-sm font-semibold transition-colors ${
+        className={`shrink-0 whitespace-nowrap flex items-center gap-0.5 min-[380px]:gap-xs px-1.5 min-[380px]:px-sm sm:px-md py-xs pill pill-interactive rounded-full border text-label-sm font-semibold transition-colors ${
           low
             ? "border-error/40 text-error bg-error/5 hover:bg-error/10"
             : "border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-high/50"

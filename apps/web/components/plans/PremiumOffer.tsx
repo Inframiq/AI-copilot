@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import type { Plan, Subscription } from "@career-copilot/types";
@@ -7,6 +6,7 @@ import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import { amount } from "@/components/plans/PlansComparison";
 import { formatDate } from "@/lib/format-date";
+import { openUpgrade } from "@/stores/upgrade-store";
 
 /** A plan from the server's catalog, by id. */
 function usePlan(id: "free" | "premium"): Plan | null {
@@ -72,14 +72,19 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
           </p>
         </div>
       </div>
-      <Link
-        href="/plans"
-        onClick={onNavigate}
+      {/* Checkout itself, not the Plans page: one click (the user, 2026-12-11).
+          The dialog this sits in closes first. */}
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          openUpgrade();
+        }}
         data-autofocus
         className={`inline-flex items-center justify-center gap-xs rounded-lg bg-primary px-md py-sm text-label-md text-on-primary hover:bg-primary-container transition-colors ${FOCUS_RING}`}
       >
         {path === "upgrade" ? "Upgrade to Premium" : "Renew Premium"} <ArrowRight size={14} />
-      </Link>
+      </button>
     </div>
   );
 }

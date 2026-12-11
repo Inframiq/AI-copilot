@@ -364,7 +364,8 @@ export function CheckoutSheet({
               Paid in Indian rupees through Razorpay. Card details are not saved. Cards issued outside India
               can&apos;t be used yet. By paying, you
               agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}
-              <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.
+              <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.{" "}
+              <Link href="/plans" onClick={onClose} className="text-primary hover:underline">Compare plans</Link>
             </p>
 
             <div className="rounded-xl border border-outline-variant/30">

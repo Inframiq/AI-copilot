@@ -98,7 +98,7 @@ describe("PrepQuestionsOffer", () => {
     // Price and allowance from the server's plan catalog.
     expect(await screen.findByText("Premium · ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Upgrade to Premium/ })).toHaveAttribute("href", "/plans");
+    expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
   });
 
   it("short of credits on Premium, offers to renew instead of upgrading", async () => {
@@ -109,7 +109,7 @@ describe("PrepQuestionsOffer", () => {
     offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
     renderOffer();
 
-    expect(await screen.findByRole("link", { name: /Renew Premium/ })).toHaveAttribute("href", "/plans");
+    expect(await screen.findByRole("button", { name: /Renew Premium/ })).toBeInTheDocument();
     expect(screen.getByText(/credits otherwise refill on/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();
   });

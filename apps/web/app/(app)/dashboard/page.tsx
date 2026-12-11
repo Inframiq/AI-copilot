@@ -1,4 +1,5 @@
 "use client";
+import { PremiumCard } from "@/components/plans/PremiumCard";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -304,6 +305,9 @@ export default function DashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Premium in one click: Free, or the last days of a paid period. */}
+      <PremiumCard />
 
       {/* Key Metrics Bento Grid */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter">

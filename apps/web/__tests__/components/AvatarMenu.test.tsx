@@ -95,13 +95,34 @@ describe("AvatarMenu", () => {
     expect(screen.getByText("asha@example.com")).toBeInTheDocument();
   });
 
-  it("opens My Profile · Account · Sign out, in that order", async () => {
+  it("opens Upgrade to Premium · My Profile · Account · Sign out on Free, in that order", async () => {
+    renderMenu();
+    await screen.findByText("Asha Rao");
+    const items = [...(await openMenu()).querySelectorAll('[role="menuitem"]')];
+    expect(items.map((i) => i.textContent)).toEqual(["Upgrade to Premium", "My Profile", "Account", "Sign out"]);
+    expect(items[1]).toHaveAttribute("href", "/profile");
+    expect(items[2]).toHaveAttribute("href", "/account");
+  });
+
+  it("Upgrade to Premium opens checkout from the menu in one click", async () => {
+    const { useUpgradeStore } = await import("@/stores/upgrade-store");
+    useUpgradeStore.setState({ open: false });
+    renderMenu();
+    await screen.findByText("Asha Rao");
+    await openMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Upgrade to Premium" }));
+    expect(useUpgradeStore.getState().open).toBe(true);
+  });
+
+  it("offers no upgrade while paid Premium has a while to run", async () => {
+    getSubscription.mockResolvedValue({
+      plan: "premium", paid: true, credits_remaining: 500, credits_allotment: 600, costs: {},
+      current_period_end: new Date(Date.now() + 20 * 86_400_000).toISOString(),
+    });
     renderMenu();
     await screen.findByText("Asha Rao");
     const items = [...(await openMenu()).querySelectorAll('[role="menuitem"]')];
     expect(items.map((i) => i.textContent)).toEqual(["My Profile", "Account", "Sign out"]);
-    expect(items[0]).toHaveAttribute("href", "/profile");
-    expect(items[1]).toHaveAttribute("href", "/account");
   });
 
   it("closes on Escape and on a click outside", async () => {

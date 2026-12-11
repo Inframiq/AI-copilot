@@ -53,7 +53,8 @@ export function FeedbackWidget() {
       <button
         onClick={() => setOpen(true)}
         aria-label="Send feedback"
-        className="p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+        // Narrower below 380px, where the phone top bar is full.
+        className="p-1 min-[380px]:p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
       >
         <ChatCircleDots size={20} />
       </button>

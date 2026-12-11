@@ -129,12 +129,14 @@ describe("Account page", () => {
     expect(leaveMock).toHaveBeenCalledOnce();
   });
 
-  it("links the upgrade card to /plans", async () => {
+  it("the upgrade card opens checkout itself, not the Plans page", async () => {
+    const { useUpgradeStore } = await import("@/stores/upgrade-store");
+    useUpgradeStore.setState({ open: false });
     vi.mocked(apiClient.getSubscription).mockResolvedValue(SUB);
     vi.mocked(getCareerProfile).mockResolvedValue(null);
     renderPage();
-    const link = await screen.findByRole("link", { name: /need more credits/i });
-    expect(link).toHaveAttribute("href", "/plans");
+    await userEvent.click(await screen.findByRole("button", { name: /get premium|renew premium/i }));
+    expect(useUpgradeStore.getState().open).toBe(true);
   });
 
   it("exposes a danger-zone delete action that requires typing DELETE to confirm", async () => {
