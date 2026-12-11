@@ -20,6 +20,7 @@ import { mergeParsedContact } from "@/lib/contact-lock";
 import { tidyPhone } from "@/lib/phone";
 import { tidyContactLinks } from "@/lib/social-links";
 import { CheckoutSheet } from "@/components/plans/CheckoutSheet";
+import { takeUpgradeIntent } from "@/stores/upgrade-store";
 
 const inputCls = "w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant/50 transition-all";
 
@@ -28,6 +29,22 @@ export default function OnboardingPage() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState<"details" | "resume" | "plan">("details");
   const [showUpgrade, setShowUpgrade] = useState(false);
+  // "Get Premium" on the pricing page: Premium comes pre-selected and its
+  // checkout opens as soon as the plan step does, so the visitor is not
+  // asked to choose twice. Taken here, so the Dashboard does not open it
+  // again afterwards (UpgradeHost). An effect, not a state initializer: an
+  // initializer can run twice and the second run finds the wish used up.
+  const [wantsPremium, setWantsPremium] = useState(false);
+  const [autoOpened, setAutoOpened] = useState(false);
+  const [paid, setPaid] = useState(false);
+  useEffect(() => {
+    if (takeUpgradeIntent()) setWantsPremium(true);
+  }, []);
+  useEffect(() => {
+    if (step !== "plan" || !wantsPremium || autoOpened) return;
+    setAutoOpened(true);
+    setShowUpgrade(true);
+  }, [step, wantsPremium, autoOpened]);
 
   // ── Step 1: mandatory details ────────────────────────────────────────────
   const [name, setName] = useState("");
@@ -219,16 +236,23 @@ export default function OnboardingPage() {
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[42rem] w-full">
           <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Choose your plan</h1>
           <p className="text-body-md text-on-surface-variant mb-lg">
-            Start free - you can upgrade anytime from Account.
+            {wantsPremium
+              ? "Premium, as chosen on the pricing page. Or start free and upgrade anytime."
+              : "Start free - you can upgrade anytime from Account."}
           </p>
           <PlansComparison
             variant="compact"
+            selected={wantsPremium ? "premium" : undefined}
             onChoosePlan={(id) => (id === "premium" ? setShowUpgrade(true) : finish())}
           />
           {showUpgrade && (
             <CheckoutSheet
+              onPaid={() => setPaid(true)}
               onClose={() => {
                 setShowUpgrade(false);
+                // Came for Premium and closed it unpaid: back to the plan
+                // cards, Premium still marked, Free one click away.
+                if (wantsPremium && !paid) return;
                 finish();
               }}
             />

@@ -97,6 +97,52 @@ describe("Onboarding — plan step", () => {
   });
 });
 
+describe("Onboarding: 'Get Premium' on the pricing page", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+    localStorage.clear();
+    vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
+  });
+
+  it("marks Premium selected and opens its checkout without asking again", async () => {
+    const { rememberUpgradeIntent, takeUpgradeIntent } = await import("@/stores/upgrade-store");
+    rememberUpgradeIntent();
+    const user = userEvent.setup();
+    renderOnboarding();
+    await advanceToPlanStep(user);
+
+    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
+    expect(screen.getByText("Selected")).toBeInTheDocument();
+    expect(takeUpgradeIntent()).toBe(false); // used here, so the Dashboard won't reopen it
+  });
+
+  it("closed unpaid, it goes back to the plan cards, where Free still finishes", async () => {
+    const { rememberUpgradeIntent } = await import("@/stores/upgrade-store");
+    rememberUpgradeIntent();
+    const user = userEvent.setup();
+    renderOnboarding();
+    await advanceToPlanStep(user);
+
+    await screen.findByRole("button", { name: /^Pay ₹600\.60$/ });
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^Pay / })).toBeNull();
+    expect(screen.getByText("Selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continue with Free" }));
+    expect(pushMock).toHaveBeenCalledWith("/dashboard?tour=1");
+  });
+
+  it("without it, nothing is selected and checkout waits for a click", async () => {
+    const user = userEvent.setup();
+    renderOnboarding();
+    await advanceToPlanStep(user);
+    expect(await screen.findByText("Choose your plan")).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Upgrade to Premium" });
+    expect(screen.queryByText("Selected")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Pay / })).toBeNull();
+  });
+});
+
 describe("Onboarding — details step", () => {
   it("goes on without a phone number, and saves none", async () => {
     const { upsertCareerProfile } = await import("../lib/career-profile-client");

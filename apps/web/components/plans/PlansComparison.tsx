@@ -16,6 +16,9 @@ interface Props {
   currentPlan?: string;
   onChoosePlan: (planId: string) => void;
   variant?: "full" | "compact";
+  /** A plan already picked elsewhere ("Get Premium" on the pricing page):
+   * its card is marked Selected. */
+  selected?: string;
 }
 
 /** The plan catalog — shared with the Plans page, which waits for it. */
@@ -25,7 +28,7 @@ export const plansQuery = {
   staleTime: 5 * 60_000,
 } as const;
 
-export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }: Props) {
+export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", selected }: Props) {
   const { data } = useQuery<{ plans: Plan[] }>(plansQuery);
   const [region, setRegion] = useState<PriceRegion>("india");
   const india = region === "india";
@@ -47,6 +50,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
     <div className="grid grid-cols-2 gap-gutter">
       {data.plans.map((plan) => {
         const isCurrent = currentPlan === plan.id;
+        const isSelected = selected === plan.id && !isCurrent;
         const isPremium = plan.id === "premium";
         // The credits line is printed above the list already; the catalog
         // also lists it as a feature, which showed it twice on every card.
@@ -82,10 +86,16 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
               isPremium
                 ? "border-primary/40 bg-primary/[0.03] shadow-lg shadow-primary/5"
                 : "border-outline-variant/20 bg-surface-container-lowest"
-            }`}
+            } ${isSelected ? "ring-2 ring-primary" : ""}`}
           >
-            <div className="flex items-center justify-between gap-sm">
+            <div className="flex flex-wrap items-center justify-between gap-x-sm gap-y-1">
               <h3 className="text-headline-md text-on-surface font-semibold">{plan.name}</h3>
+              {isSelected && (
+                <span className="shrink-0 inline-flex items-center gap-1 text-caption font-semibold px-sm py-[2px] rounded-full bg-primary text-on-primary">
+                  <Check size={12} weight="bold" />
+                  Selected
+                </span>
+              )}
               {isCurrent && (
                 <span className="shrink-0 text-caption font-semibold px-sm py-[2px] pill rounded-full bg-secondary-container text-on-secondary-container">
                   <span className="sm:hidden">Current</span>
