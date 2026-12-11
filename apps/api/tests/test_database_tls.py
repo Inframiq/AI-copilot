@@ -75,9 +75,21 @@ def test_every_engine_is_built_with_the_tls_settings():
             if name == "create_async_engine":
                 calls += 1
                 kw = {k.arg: k.value for k in node.keywords}
+                # The app's engine takes its settings from engine_options()
+                # (pool cap, REQUIRED-FIXES A1), checked below to carry them.
+                spread = kw.get(None)
+                if spread is not None and getattr(getattr(spread, "func", None), "id", None) == "engine_options":
+                    continue
                 assert "connect_args" in kw, f"{path.name}:{node.lineno}"
                 assert getattr(kw["connect_args"].func, "id", None) == "connect_args"
     assert calls == 3
+
+
+def test_the_app_engines_options_carry_the_tls_settings():
+    from app.db.session import engine_options
+
+    assert engine_options(POOLER)["connect_args"]["ssl"].verify_mode == ssl.CERT_REQUIRED
+    assert engine_options("postgresql+asyncpg://u:p@127.0.0.1:5432/db")["connect_args"] == {}
 
 
 def _is_db_call(node: ast.Call) -> bool:

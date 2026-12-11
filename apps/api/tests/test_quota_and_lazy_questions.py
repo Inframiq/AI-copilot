@@ -215,6 +215,34 @@ async def test_viewing_returns_the_existing_set():
         app.dependency_overrides.pop(get_db, None)
 
 
+@pytest.mark.asyncio
+async def test_generation_ends_its_read_before_the_model_runs():
+    """No connection held through the two model calls (app.db.session's pool
+    is small, REQUIRED-FIXES A1): the set check's read is committed first."""
+    from app.services import prep_questions
+
+    order = []
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=[
+        _scalars([]), _scalars([]), MagicMock(), _scalars([]), _scalars([]), MagicMock(),
+    ])
+    db.commit = AsyncMock(side_effect=lambda: order.append("commit"))
+    db.refresh = AsyncMock(); db.flush = AsyncMock(); db.add_all = MagicMock()
+    db.in_transaction = MagicMock(return_value=True)  # the set check's read
+    jd = make_jd(); jd.parsed = {"agent1": _AGENT1}
+
+    async def generate(*a, **k):
+        order.append("model")
+        return _gen_out()
+
+    with patch.object(prep_questions, "get_or_generate_prep_questions", new=generate), \
+         patch.object(prep_questions, "get_ai_provider", return_value=MagicMock()), \
+         patch.object(prep_questions, "record_ai_usage"):
+        await prep_questions.generate_for_session(db, _session(), jd, {"experience": ["x"]})
+
+    assert order[:2] == ["commit", "model"]
+
+
 def _session():
     return TailoringSession(id=uuid.uuid4(), user_id=uuid.UUID(TEST_USER_ID), jd_id=uuid.uuid4(),
                             status="completed", matched_skills=["Python"], missing_skills=["AWS"],
@@ -322,6 +350,7 @@ async def test_regeneration_swaps_in_a_new_set_in_one_commit():
     db = MagicMock()
     db.execute = AsyncMock(return_value=_scalars(old))
     db.commit = AsyncMock(); db.refresh = AsyncMock(); db.flush = AsyncMock(); db.add_all = MagicMock()
+    db.in_transaction = MagicMock(return_value=False)  # read nothing before the model
     jd = make_jd(); jd.parsed = {"agent1": _AGENT1}
 
     with patch.object(prep_questions, "get_or_generate_prep_questions",
@@ -346,6 +375,7 @@ async def test_regeneration_that_makes_nothing_keeps_the_old_set():
     db = MagicMock()
     db.execute = AsyncMock(return_value=_scalars([]))
     db.commit = AsyncMock(); db.add_all = MagicMock()
+    db.in_transaction = MagicMock(return_value=False)  # read nothing before the model
     jd = make_jd(); jd.parsed = {"agent1": _AGENT1}
 
     with patch.object(prep_questions, "get_or_generate_prep_questions", new=AsyncMock(return_value=[])),          patch.object(prep_questions, "get_ai_provider", return_value=MagicMock()),          patch.object(prep_questions, "record_ai_usage"):

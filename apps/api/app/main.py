@@ -91,11 +91,37 @@ async def ai_paused_handler(request: Request, exc: AIPausedError) -> JSONRespons
 # handler for those, this only catches what nothing else caught.
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    if (busy := _busy_response(request, exc)) is not None:
+        return busy
     logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
     return JSONResponse(status_code=500, content={"detail": _SERVER_ERROR})
 
 
 _SERVER_ERROR = "Something went wrong. Please try again."
+_BUSY = "KripaX is busy right now. Try again in a minute."
+
+
+def _db_busy(exc: BaseException) -> bool:
+    """No database connection to be had: this server's pool stayed full for
+    its whole wait (app.db.session.POOL_TIMEOUT), or Supabase's pooler had no
+    client slot left (EMAXCONNSESSION, every server's connections counted)."""
+    from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeout
+
+    if isinstance(exc, PoolTimeout):
+        return True
+    if isinstance(exc, (DBAPIError, OSError)) or type(exc).__module__.startswith("asyncpg"):
+        text = str(exc)
+        return "EMAXCONNSESSION" in text or "MaxClientsInSessionMode" in text or "max clients reached" in text.lower()
+    return False
+
+
+def _busy_response(request: Request, exc: BaseException) -> JSONResponse | None:
+    """A 503 that says to try again, for a request that found no connection
+    (REQUIRED-FIXES A1). Nothing was done, so trying again is safe."""
+    if not _db_busy(exc):
+        return None
+    logger.warning("Database busy on %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": _BUSY}, headers={"Retry-After": "30"})
 
 # Paths an ADMIN_ONLY_EMAILS account may still reach — everything else 403s
 # for them, so a new normal-user route is locked out by default instead of
@@ -139,7 +165,9 @@ async def unhandled_error_middleware(request: Request, call_next):
     outer layers raise."""
     try:
         return await call_next(request)
-    except Exception:
+    except Exception as exc:
+        if (busy := _busy_response(request, exc)) is not None:
+            return busy
         logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
         return JSONResponse(status_code=500, content={"detail": _SERVER_ERROR})
 

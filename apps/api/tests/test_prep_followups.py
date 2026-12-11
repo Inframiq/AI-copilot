@@ -138,6 +138,21 @@ async def test_answering_writes_the_answer_charges_once_and_adds_the_next_follow
 
 
 @pytest.mark.asyncio
+async def test_no_database_connection_is_held_while_the_model_writes(Session):
+    """The pool is small (app.db.session, REQUIRED-FIXES A1) and a model can
+    take a minute: the reads end before it runs."""
+    uid, qid, (fid,) = await _seed(Session)
+    seen = {}
+    async with Session() as s:
+        async def model(**kwargs):
+            seen["in_transaction"] = s.in_transaction()
+            return FollowupAnswerData(likely_answer="An answer.", next_follow_up="Next?")
+        with patch.object(prep_questions, "answer_followup", new=model):
+            await prep_questions.answer_followup_for_user(s, uid, None, fid)
+    assert seen == {"in_transaction": False}
+
+
+@pytest.mark.asyncio
 async def test_a_deeper_answer_builds_on_the_earlier_ones(Session):
     uid, qid, ids = await _seed(Session, answered=2)
     model = _model(next_q="")

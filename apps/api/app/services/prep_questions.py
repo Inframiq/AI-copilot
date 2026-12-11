@@ -142,6 +142,13 @@ async def generate_for_session(
         except Exception:
             jd_analysis = None
 
+    # End the read above before the model runs: an open transaction keeps
+    # its database connection for the whole generation (two model calls),
+    # and the pool is small (app.db.session). Nothing is locked or pending
+    # here, and loaded rows stay readable (expire_on_commit=False). A
+    # regeneration reads nothing first, so has nothing to end.
+    if db.in_transaction():
+        await db.commit()
     async with record_ai_usage(session.user_id, "prep_questions"):
         if jd_analysis is None:
             jd_analysis = await _agent1_parse_jd(jd.raw_text, provider)
@@ -360,6 +367,10 @@ async def answer_followup_for_user(
             for f in await chain()
             if f.position < position and f.answer
         ]
+        # The reads above end here, so the connection is free while the
+        # model writes (app.db.session: the pool is small). The claim was
+        # committed already; values used later are plain (fid, qid).
+        await db.commit()
         async with record_ai_usage(user_id, "followup_answer"):
             result = await answer_followup(
                 jd_analysis=jd_analysis,
