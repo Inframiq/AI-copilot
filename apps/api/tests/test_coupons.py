@@ -11,14 +11,14 @@ account.
 """
 import asyncio
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select, text, update
 
 from app.core import coupons, invoicing
 from app.core.credits import PREMIUM_INR_BASE_PAISE, PREMIUM_INR_PAISE, inr_breakdown
-from app.db.models import Invoice, Payment, utcnow
+from app.db.models import Coupon, Invoice, Payment, utcnow
 from tests.test_admin import admin_auth
 from tests.test_billing import OTHER, Session, call, is_premium, payment, rp, sub, verify  # noqa: F401 (fixtures)
 from tests.test_resume_limit import USER
@@ -138,13 +138,25 @@ async def test_unknown_and_switched_off_codes_read_the_same(S, rp):
 
 
 async def test_an_expired_coupon_stops_after_its_last_day(S, rp):
-    today = coupons.expires_on(coupons.expires_at_for(date.today()))
-    assert today == date.today()
-    await make(code="TODAY", expires_on=date.today().isoformat())
-    await make(code="PAST", expires_on=(date.today() - timedelta(days=2)).isoformat())
+    # The last day is a day in India, so "today" is India's date, not the
+    # test machine's: CI runs on UTC, which is still yesterday there from
+    # 18:30 UTC, and a coupon for the machine's today has already ended.
+    today = datetime.now(coupons.IST).date()
+    assert coupons.expires_on(coupons.expires_at_for(today)) == today
+    await make(code="TODAY", expires_on=today.isoformat())
+    await make(code="PAST", expires_on=(today - timedelta(days=2)).isoformat())
     assert (await quote("TODAY")).status_code == 200
     r = await quote("PAST")
     assert r.status_code == 422 and r.json()["detail"] == coupons.EXPIRED
+
+
+def test_a_coupon_ends_at_midnight_india_time_whatever_the_clock_says():
+    c = Coupon(expires_at=coupons.expires_at_for(date(2026, 12, 11)))
+    ist = coupons.IST
+    assert not coupons.is_expired(c, datetime(2026, 12, 11, 23, 59, 59, tzinfo=ist))
+    assert coupons.is_expired(c, datetime(2026, 12, 12, 0, 0, tzinfo=ist))
+    # 19:54 UTC on the 11th is already the 12th in India: ended.
+    assert coupons.is_expired(c, datetime(2026, 12, 11, 19, 54, tzinfo=timezone.utc))
 
 
 async def test_once_per_account(S, rp):
