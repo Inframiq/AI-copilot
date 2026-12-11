@@ -38,8 +38,17 @@ export const PRICING = {
   premiumDays: 30,
   premiumCredits: 600,
   freeCredits: 50,
-  /** Credits each action costs, for the "covers up to" lines. */
-  costs: { tailor: 10, coverLetter: 3, analyze: 1 },
+  /** Credits each action costs: the "covers up to" lines and How it works. */
+  costs: {
+    tailor: 10,
+    coverLetter: 3,
+    analyze: 1,
+    parseResume: 1,
+    prepQuestions: 5,
+    followupAnswer: 3,
+    writeSummary: 3,
+    rewriteBullet: 1,
+  },
 } as const;
 
 /** An amount in the smallest unit as money: "600.60", "5.15", "499", "0". */

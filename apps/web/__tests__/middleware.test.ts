@@ -58,7 +58,7 @@ describe("middleware: where a signed-in person lands", () => {
 // ATK-001). Pages are found on disk, so a page added later is checked too.
 const PUBLIC_PAGES = [
   "/", "/login", "/register", "/privacy", "/terms", "/refunds", "/shipping", "/pricing", "/cookies", "/data-deletion", "/contact",
-  "/blog", "/blog/how-to-build-a-modern-resume",
+  "/how-it-works", "/features", "/accuracy", "/blog", "/blog/how-to-build-a-modern-resume",
 ];
 
 function allPages(): string[] {

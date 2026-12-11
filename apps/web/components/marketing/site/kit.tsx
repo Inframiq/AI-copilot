@@ -1,0 +1,207 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { LandingNav } from "../LandingNav";
+import { LandingFooter } from "../LandingFooter";
+import { MotionPrefs } from "../MotionPrefs";
+import { Reveal } from "../Reveal";
+import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, EXAMPLE_TAG, EYEBROW, H2, MONO } from "../cta";
+
+/**
+ * The building blocks of the public site's inner pages (How it works,
+ * Features, Accuracy): the frame, the opening, section headings, example
+ * cards and the link on to the next page. Server components; motion comes
+ * only from Reveal and the demos placed inside.
+ */
+
+/** Nav, page, footer: every inner page sits in the same frame as the landing page. */
+export function SitePage({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex min-h-screen flex-col overflow-x-clip">
+      <LandingNav />
+      <MotionPrefs>
+        <main className="flex-1">{children}</main>
+      </MotionPrefs>
+      <LandingFooter />
+    </div>
+  );
+}
+
+/** Phones: smaller buttons, so the two stay side by side. */
+const HERO_CTA_PHONE = "max-sm:h-12 max-sm:px-[16px] max-sm:text-[14px] max-[359px]:px-[12px] max-[359px]:text-[13px]";
+
+/** The page's opening: label, headline, lead, the two actions, and an optional picture below. */
+export function PageHero({
+  eyebrow,
+  title,
+  lead,
+  secondary,
+  children,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  lead: string;
+  secondary?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <header className="relative">
+      {/* A faint dot grid behind the opening, fading out at the bottom. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+      />
+      <div className="mx-auto max-w-[1240px] px-gutter pb-[64px] pt-[48px] sm:pb-[88px] sm:pt-[88px]">
+        <Reveal className="max-w-[52rem]">
+          <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
+          <h1
+            className={`${DISPLAY_FONT} mt-md text-[clamp(40px,6.6vw,88px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
+          >
+            {title}
+          </h1>
+          <p className="mt-lg max-w-[40rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[20px]">{lead}</p>
+          <div className="mt-xl flex flex-row flex-wrap items-center gap-xs sm:gap-sm">
+            <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE} group`}>
+              Get started free
+              <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+            {secondary && (
+              <Link href={secondary.href} className={`${CTA_SECONDARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE}`}>
+                {secondary.label}
+              </Link>
+            )}
+          </div>
+        </Reveal>
+        {children && <div className="mt-[56px] sm:mt-[72px]">{children}</div>}
+      </div>
+    </header>
+  );
+}
+
+/** A section's label and headline, with an optional lead. */
+export function SectionHead({
+  eyebrow,
+  title,
+  lead,
+  dark = false,
+  id,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  lead?: ReactNode;
+  dark?: boolean;
+  id?: string;
+}) {
+  return (
+    <Reveal className="max-w-[46rem]">
+      <p className={`${EYEBROW} ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>{eyebrow}</p>
+      <h2 id={id} className={`${H2} mt-md ${dark ? "text-white" : "text-[var(--ink)]"}`}>
+        {title}
+      </h2>
+      {lead && (
+        <p className={`mt-lg max-w-[38rem] text-[17px] leading-[1.6] sm:text-[19px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>
+          {lead}
+        </p>
+      )}
+    </Reveal>
+  );
+}
+
+/** A short list of facts with a blue tick rule, for the text side of a feature. */
+export function Facts({ items, dark = false }: { items: readonly ReactNode[]; dark?: boolean }) {
+  return (
+    <ul className="mt-lg flex flex-col">
+      {items.map((item, i) => (
+        <li
+          key={i}
+          className={`flex gap-md border-t py-[14px] text-[15px] leading-[1.55] sm:text-[16px] ${
+            dark ? "border-[var(--ink-line)] text-[#d4d4d4]" : "border-[var(--line)] text-[var(--ink-2)]"
+          }`}
+        >
+          <span aria-hidden className={`mt-[9px] h-[6px] w-[6px] shrink-0 rounded-full ${dark ? "bg-[var(--blue-on-dark)]" : "bg-[var(--blue)]"}`} />
+          <span className="min-w-0">{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A framed example card in the app's style, labelled Example. */
+export function ExampleCard({
+  title,
+  children,
+  dark = false,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  dark?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-[10px] p-md sm:p-lg ${
+        dark
+          ? "bg-[var(--ink-2)] shadow-[0_0_0_1px_var(--ink-line)]"
+          : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_60px_-40px_rgba(0,0,0,0.35)]"
+      } ${className}`}
+    >
+      <div className="flex items-center justify-between gap-sm">
+        <span className={`text-[13px] font-medium ${dark ? "text-[#b5b5b5]" : "text-[var(--ink)]"}`}>{title}</span>
+        <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
+      </div>
+      <div className="mt-md">{children}</div>
+    </div>
+  );
+}
+
+/** Small mono label inside example cards. */
+export const CARD_LABEL = `${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`;
+
+/** The way on: a large link to the next page in the tour of the site. */
+export function NextPage({ href, label, title }: { href: string; label: string; title: string }) {
+  return (
+    <section aria-label="Next page" className="border-t border-[var(--line)] bg-white">
+      <Link
+        href={href}
+        className="group mx-auto flex max-w-[1240px] items-center justify-between gap-lg px-gutter py-[56px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-8px] focus-visible:outline-[var(--blue)] sm:py-[72px]"
+      >
+        <span>
+          <span className={`${EYEBROW} block text-[var(--slate-2)]`}>{label}</span>
+          <span
+            className={`${DISPLAY_FONT} mt-sm block text-[clamp(28px,4vw,52px)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
+          >
+            {title}
+          </span>
+        </span>
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-[var(--line)] transition-[background-color,box-shadow] duration-300 group-hover:bg-[var(--blue)] group-hover:ring-[var(--blue)] sm:h-20 sm:w-20">
+          <ArrowRight
+            size={24}
+            weight="bold"
+            className="text-[var(--ink)] transition-[transform,color] duration-300 group-hover:translate-x-1 group-hover:text-white"
+          />
+        </span>
+      </Link>
+    </section>
+  );
+}
+
+/** Questions and answers, open in the page as plain HTML (search engines read them). */
+export function Questions({ items }: { items: readonly { q: string; a: ReactNode }[] }) {
+  return (
+    <div className="mt-xl divide-y divide-[var(--line)] border-y border-[var(--line)]">
+      {items.map((it) => (
+        <details key={it.q} className="group py-md">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-md text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)] marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] sm:text-[19px] [&::-webkit-details-marker]:hidden">
+            {it.q}
+            <span
+              aria-hidden
+              className="relative h-5 w-5 shrink-0 before:absolute before:left-0 before:top-1/2 before:h-[2px] before:w-5 before:-translate-y-1/2 before:bg-[var(--ink)] after:absolute after:left-1/2 after:top-0 after:h-5 after:w-[2px] after:-translate-x-1/2 after:bg-[var(--ink)] after:transition-transform after:duration-300 group-open:after:scale-y-0"
+            />
+          </summary>
+          <div className="mt-sm max-w-[48rem] text-[16px] leading-[1.65] text-[var(--slate)]">{it.a}</div>
+        </details>
+      ))}
+    </div>
+  );
+}

@@ -1,8 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useReduced } from "./useReduced";
-import { ArrowCounterClockwise, Check, MinusCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowRight, Check, MinusCircle } from "@phosphor-icons/react";
 import { EXAMPLE_TAG, EYEBROW, H2, MONO } from "./cta";
 import { useWide } from "./useWide";
 
@@ -66,6 +67,10 @@ function Intro() {
     <div className="max-w-[40rem]">
       <p className={`${EYEBROW} text-[var(--blue-on-dark)]`}>The review</p>
       <h2 className={`${H2} mt-md lg:text-[clamp(34px,3.6vw,52px)]`}>From job description to a résumé that speaks its language.</h2>
+      <Link href="/how-it-works" className="group mt-lg inline-flex items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]">
+        See every step
+        <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" aria-hidden />
+      </Link>
     </div>
   );
 }

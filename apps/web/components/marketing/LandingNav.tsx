@@ -12,9 +12,9 @@ import { WordmarkLockup } from "@/components/ui/ByCompany";
 // would point at a section that page does not have. On the landing page the
 // browser still treats these as same-page jumps.
 const LINKS = [
-  { href: "/#transformation", label: "How it works" },
-  { href: "/#features", label: "Features" },
-  { href: "/#trust", label: "Accuracy" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/features", label: "Features" },
+  { href: "/accuracy", label: "Accuracy" },
   { href: "/pricing", label: "Pricing" },
   { href: "/blog", label: "Blog" },
 ] as const;

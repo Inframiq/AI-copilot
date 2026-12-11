@@ -140,6 +140,9 @@ export async function middleware(request: NextRequest) {
     "/cookies",
     "/data-deletion",
     "/contact",
+    "/how-it-works",
+    "/features",
+    "/accuracy",
     // The blog index and each published post, from the post list itself.
     ...BLOG_PATHS,
   ];

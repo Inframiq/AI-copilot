@@ -12,12 +12,12 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * screen, one job moves from Applied to Interview, and the offer to
  * prepare interview questions appears, as it does in the app. Example jobs.
  */
-const STATUSES = ["Not applied", "Applied", "Interview", "Offer", "Rejected"] as const;
+const STATUSES = ["Not Applied", "Applied", "Interview", "Final Round", "Offer", "Accepted", "Rejected"] as const;
 type Status = (typeof STATUSES)[number];
 
 const JOBS: { title: string; company: string; status: Status }[] = [
   { title: "Data Analyst", company: "Example Retail", status: "Applied" },
-  { title: "Product Analyst", company: "Example Fintech", status: "Not applied" },
+  { title: "Product Analyst", company: "Example Fintech", status: "Not Applied" },
   { title: "Analytics Engineer", company: "Example Health", status: "Applied" },
 ];
 

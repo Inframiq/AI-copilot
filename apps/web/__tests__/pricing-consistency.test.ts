@@ -42,6 +42,11 @@ describe("one price everywhere", () => {
     expect(cost("tailor")).toBe(PRICING.costs.tailor);
     expect(cost("cover_letter")).toBe(PRICING.costs.coverLetter);
     expect(cost("analyze")).toBe(PRICING.costs.analyze);
+    expect(cost("parse_resume")).toBe(PRICING.costs.parseResume);
+    expect(cost("prep_questions")).toBe(PRICING.costs.prepQuestions);
+    expect(cost("followup_answer")).toBe(PRICING.costs.followupAnswer);
+    expect(cost("write_summary")).toBe(PRICING.costs.writeSummary);
+    expect(cost("rewrite_bullet")).toBe(PRICING.costs.rewriteBullet);
   });
 
   it("matches the API's 30-day billing period", () => {
