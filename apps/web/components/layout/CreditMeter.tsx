@@ -101,7 +101,7 @@ export function CreditMeter({
             The tooltip and accessible name keep the full sentence. */}
         <span>
           {credits_remaining}
-          <span className="hidden sm:inline font-normal"> left</span>
+          <span className="hidden xl:inline font-normal"> left</span>
         </span>
       </MeterBox>
     );

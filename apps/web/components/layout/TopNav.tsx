@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DotsThreeOutline, X } from "@phosphor-icons/react";
+import { ChatCircleDots, DotsThreeOutline, X } from "@phosphor-icons/react";
 import { CreditMeter } from "./CreditMeter";
 import { AvatarMenu } from "./AvatarMenu";
 import { GlobalSearch, MobileSearch } from "./GlobalSearch";
-import { FeedbackWidget } from "../feedback/FeedbackWidget";
+import { FeedbackWidget, openFeedback } from "../feedback/FeedbackWidget";
 import { HelpButton } from "@/components/support/HelpButton";
 import { UpgradeButton } from "@/components/plans/UpgradeButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
@@ -44,7 +44,8 @@ export function TopNav() {
         <div className="flex items-center gap-0.5">
           <MobileSearch />
           <HelpButton />
-          <FeedbackWidget />
+          {/* The laptop bar's copy below shows the dialog. */}
+          <FeedbackWidget dialog={false} />
           <CreditMeter variant="compact" />
           <AvatarMenu variant="header" />
         </div>
@@ -53,11 +54,14 @@ export function TopNav() {
       {/* Desktop Top Bar — search + actions */}
       <header className="hidden md:flex justify-between items-center w-full px-lg h-14 bg-surface/80 backdrop-blur-md sticky top-0 z-30 border-b border-outline-variant/20 shrink-0">
         <GlobalSearch />
-        <div className="flex items-center gap-sm lg:gap-md">
+        {/* With the sidebar open, 1024px leaves this bar about 744px: the
+            search box gives way first, and Help and the balance use their
+            short words until 1280px. */}
+        <div className="shrink-0 flex items-center gap-xs lg:gap-md ml-sm lg:ml-md">
           <BetaBadge />
           <UpgradeButton />
           <HelpButton />
-          <FeedbackWidget />
+          <FeedbackWidget variant="pill" />
           <CreditMeter variant="compact" />
         </div>
       </header>
@@ -146,6 +150,21 @@ export function TopNav() {
                   </li>
                 );
               })}
+              {/* Labelled here because the phone top bar only has room for
+                  its icon. */}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    openFeedback();
+                  }}
+                  className="w-full flex flex-col items-center gap-1 rounded-2xl px-1 py-sm text-center transition-colors bg-surface-container-low text-on-surface active:bg-surface-container"
+                >
+                  <ChatCircleDots size={24} />
+                  <span className="text-[11px] font-semibold leading-tight">Feedback</span>
+                </button>
+              </li>
             </ul>
             <AppOwnership variant="sheet" className="mt-md border-t border-outline-variant/30 pt-sm" />
           </div>

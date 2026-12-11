@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { ChatCircleDots, Star, X, CheckCircle } from "@phosphor-icons/react";
+import { create } from "zustand";
 import { apiClient } from "@/lib/api-client";
 
 /**
@@ -14,8 +15,21 @@ import { apiClient } from "@/lib/api-client";
  * No persisted UI state beyond the open/closed flag, so a submitted
  * rating just resets on next open.
  */
-export function FeedbackWidget() {
-  const [open, setOpen] = useState(false);
+// Shared so the phone's More sheet can open it too (openFeedback).
+const useFeedbackStore = create<{ open: boolean }>(() => ({ open: false }));
+export const openFeedback = () => useFeedbackStore.setState({ open: true });
+const setOpen = (open: boolean) => useFeedbackStore.setState({ open });
+
+/**
+ * `variant`: "pill" is labelled "Feedback" (the top bar from a tablet up:
+ * as a bare icon nobody knew what it was, the user, 2026-12-11); "icon" is
+ * the phone top bar, which has no room for words at 360px, so phones also
+ * get a labelled Feedback tile in the More sheet. `dialog`: false on a
+ * second copy of the button (TopNav mounts a phone and a laptop header), so
+ * only one dialog ever opens.
+ */
+export function FeedbackWidget({ variant = "icon", dialog = true }: { variant?: "icon" | "pill"; dialog?: boolean }) {
+  const open = useFeedbackStore((s) => s.open) && dialog;
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -50,14 +64,28 @@ export function FeedbackWidget() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        aria-label="Send feedback"
-        // Narrower below 380px, where the phone top bar is full.
-        className="p-1 min-[380px]:p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
-      >
-        <ChatCircleDots size={20} />
-      </button>
+      {variant === "pill" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Send feedback"
+          className="shrink-0 inline-flex items-center gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-sm lg:px-md py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
+        >
+          <ChatCircleDots size={16} weight="bold" className="text-primary shrink-0" />
+          Feedback
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Send feedback"
+          title="Send feedback"
+          // Narrower below 380px, where the phone top bar is full.
+          className="p-1 min-[380px]:p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+        >
+          <ChatCircleDots size={20} />
+        </button>
+      )}
 
       {open &&
         createPortal(

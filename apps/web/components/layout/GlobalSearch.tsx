@@ -264,7 +264,7 @@ export function GlobalSearch() {
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <div ref={boxRef} className="relative ml-sm w-80">
+    <div ref={boxRef} className="relative ml-sm min-w-0 flex-1 max-w-80">
       <div className="flex items-center bg-surface-container-low rounded-full px-md h-10 border border-outline-variant/30 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20">
         <MagnifyingGlass size={20} className="text-on-surface-variant shrink-0" />
         <input

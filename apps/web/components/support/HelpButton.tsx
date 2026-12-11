@@ -79,18 +79,19 @@ export function HelpButton() {
   return (
     <>
       {/* A labelled pill, not a bare icon: as an icon testers did not find
-          where to raise a request (the user, 2026-12-11). "Help" on a phone,
-          where the top bar is full; "Help & support" from a laptop up. */}
+          where to raise a request (the user, 2026-12-11). "Help" where the top
+          bar is full (phones, tablets, small laptops with the sidebar open);
+          "Help & support" from 1280px up. */}
       <button
         type="button"
         onClick={show}
         aria-label={unread ? "Help and support: a reply is waiting" : "Help and support"}
         title="Raise a request or read replies"
-        className="relative shrink-0 inline-flex items-center gap-1 sm:gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-md py-1 sm:py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
+        className="relative shrink-0 inline-flex items-center gap-1 sm:gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-sm lg:px-md py-1 sm:py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
       >
         <Question size={16} weight="bold" className="text-primary shrink-0" />
-        <span className="sm:hidden">Help</span>
-        <span className="hidden sm:inline">Help &amp; support</span>
+        <span className="xl:hidden">Help</span>
+        <span className="hidden xl:inline">Help &amp; support</span>
         {unread && (
           <span
             data-testid="support-unread-dot"

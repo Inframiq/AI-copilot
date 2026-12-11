@@ -94,4 +94,26 @@ describe("TopNav", () => {
     const dashboardLink = screen.getByText("Dashboard").closest("a");
     expect(dashboardLink?.className).not.toContain("text-primary");
   });
+
+  // The user, 2026-12-11: as a bare icon nobody knew what it was.
+  it("labels Feedback in the laptop bar, and opens one dialog from either header", () => {
+    renderTopNav();
+    const buttons = screen.getAllByRole("button", { name: "Send feedback" });
+    expect(buttons).toHaveLength(2); // phone header icon + laptop pill
+    expect(buttons.some((b) => b.textContent === "Feedback")).toBe(true);
+    for (const button of buttons) {
+      fireEvent.click(button);
+      expect(screen.getAllByText("How's KripaX working for you?")).toHaveLength(1);
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByText("How's KripaX working for you?")).toBeNull();
+    }
+  });
+
+  it("phones get a labelled Feedback tile in More", () => {
+    renderTopNav();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
+    expect(screen.queryByRole("dialog", { name: "More pages" })).toBeNull();
+    expect(screen.getByText("How's KripaX working for you?")).toBeInTheDocument();
+  });
 });

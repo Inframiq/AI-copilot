@@ -20,7 +20,7 @@ export function UpgradeButton() {
       type="button"
       onClick={openUpgrade}
       aria-label={offer === "upgrade" ? "Upgrade to Premium" : "Renew Premium"}
-      className={`shrink-0 inline-flex items-center gap-xs rounded-full bg-primary px-md py-xs text-label-sm font-semibold text-on-primary shadow-sm shadow-primary/20 hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+      className={`shrink-0 inline-flex items-center gap-xs rounded-full bg-primary px-sm lg:px-md py-xs text-label-sm font-semibold text-on-primary shadow-sm shadow-primary/20 hover:bg-primary-container transition-colors ${FOCUS_RING}`}
     >
       <Crown size={16} weight="fill" />
       {offer === "upgrade" ? "Upgrade" : "Renew"}
