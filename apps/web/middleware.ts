@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, createNonce } from "@/lib/csp";
 import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase";
+import { BLOG_PATHS } from "@/lib/blog/posts";
 
 // kripax.inframiq.com is live and confirmed working (Google Sign-In tested
 // end to end on 2026-09-14) — resumebuilder.inframiq.com now 308-redirects
@@ -139,6 +140,8 @@ export async function middleware(request: NextRequest) {
     "/cookies",
     "/data-deletion",
     "/contact",
+    // The blog index and each published post, from the post list itself.
+    ...BLOG_PATHS,
   ];
 
   // Files, not pages: the public/ folder (logos, template previews,

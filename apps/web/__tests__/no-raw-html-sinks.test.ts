@@ -16,6 +16,10 @@ const REVIEWED: Record<string, { count: number; why: string }> = {
     why: "sidebar-state script, a constant string; the URL-token guard, built from the public Supabase URL and key quoted by JSON.stringify (url-token-guard.test.ts)",
   },
   "app/(marketing)/page.tsx": { count: 1, why: "JSON-LD, JSON.stringify of a constant" },
+  "app/blog/how-to-build-a-modern-resume/page.tsx": {
+    count: 1,
+    why: "JSON-LD, JSON.stringify of the post's constant metadata and references, with < escaped",
+  },
   "components/studio/ResumeCanvas.tsx": {
     count: 1,
     why: "the API's rendered résumé; every field escaped there (apps/api/tests/test_stored_xss_every_template.py)",

@@ -6,6 +6,7 @@ import { Transformation } from "@/components/marketing/Transformation";
 import { Capabilities } from "@/components/marketing/Capabilities";
 import { Trust } from "@/components/marketing/Trust";
 import { FinalCta } from "@/components/marketing/FinalCta";
+import { FromTheBlog } from "@/components/marketing/FromTheBlog";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { MotionPrefs } from "@/components/marketing/MotionPrefs";
 import { PRICING, money } from "@/lib/pricing";
@@ -61,6 +62,7 @@ export default function LandingPage() {
           <Transformation />
           <Capabilities />
           <Trust />
+          <FromTheBlog />
           <FinalCta />
         </main>
       </MotionPrefs>

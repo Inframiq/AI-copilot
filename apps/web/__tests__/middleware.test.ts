@@ -56,7 +56,10 @@ describe("middleware: where a signed-in person lands", () => {
 
 // Every page is for signed-in people unless it is one of these (test
 // ATK-001). Pages are found on disk, so a page added later is checked too.
-const PUBLIC_PAGES = ["/", "/login", "/register", "/privacy", "/terms", "/refunds", "/shipping", "/pricing", "/cookies", "/data-deletion", "/contact"];
+const PUBLIC_PAGES = [
+  "/", "/login", "/register", "/privacy", "/terms", "/refunds", "/shipping", "/pricing", "/cookies", "/data-deletion", "/contact",
+  "/blog", "/blog/how-to-build-a-modern-resume",
+];
 
 function allPages(): string[] {
   const fs = require("node:fs") as typeof import("node:fs");
@@ -97,6 +100,11 @@ describe("middleware: a visitor who isn't signed in", () => {
 
   it("is sent to sign-in from an address that isn't a page yet", async () => {
     const res = await visit("/settings/billing");
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it("opens only published blog posts, not any address under /blog", async () => {
+    const res = await visit("/blog/not-a-post");
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
   });
 

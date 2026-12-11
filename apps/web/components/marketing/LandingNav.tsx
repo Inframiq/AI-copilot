@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#trust", label: "Accuracy" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/blog", label: "Blog" },
 ] as const;
 
 /** An underline that draws in from the left on hover and focus. */
@@ -53,7 +54,7 @@ export function LandingNav() {
           : "border-b border-transparent bg-transparent"
       }`}
     >
-      <nav aria-label="Main" className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between gap-md px-gutter">
+      <nav aria-label="Main" className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between gap-xs px-gutter min-[380px]:gap-md">
         <Link
           href="/"
           aria-label="KripaX home"
@@ -71,7 +72,7 @@ export function LandingNav() {
                 key={l.href}
                 href={l.href}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className={`${UNDERLINE} ${pathname === l.href ? "text-[var(--ink)] after:scale-x-100" : ""}`}
+                className={`${UNDERLINE} ${pathname === l.href || pathname.startsWith(`${l.href}/`) ? "text-[var(--ink)] after:scale-x-100" : ""}`}
               >
                 {l.label}
               </Link>
@@ -79,11 +80,11 @@ export function LandingNav() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-sm">
+        <div className="flex shrink-0 items-center gap-xs min-[380px]:gap-sm">
           <Link href="/login" className={`hidden text-[14px] font-medium text-[var(--slate)] sm:inline-block ${UNDERLINE}`}>
             Sign in
           </Link>
-          <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM}`}>
+          <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM} max-[379px]:px-[12px] max-[379px]:text-[13px]`}>
             Get started free
           </Link>
           <button
