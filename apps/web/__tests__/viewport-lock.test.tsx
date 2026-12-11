@@ -73,4 +73,10 @@ describe("full-screen layouts lock the page", () => {
   ])("%s keeps its scroll inside its pane", (file) => {
     expect(read(file)).toMatch(/overflow-y-auto overscroll-y-contain/);
   });
+
+  it("the signed-in app scrolls with no scrollbar drawn at the side", () => {
+    const main = read("app/(app)/layout.tsx").match(/<main className="([^"]*)"/);
+    expect(main).not.toBeNull();
+    expect(main![1].split(" ")).toEqual(expect.arrayContaining(["overflow-y-auto", "scrollbar-none"]));
+  });
 });

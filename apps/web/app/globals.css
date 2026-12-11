@@ -761,11 +761,9 @@ html:has([data-app-shell]) body {
   }
 }
 
-/* Scrolls by wheel, touch and keyboard, with no bar drawn: for panels whose
-   edges already say there is more (a fade, a sticky heading). */
 /* Public site (landing, pricing, sign-in): no page scrollbar at the side.
-   The page still scrolls by wheel, trackpad, touch and keyboard. The app
-   keeps its scrollbar. */
+   The page still scrolls by wheel, trackpad, touch and keyboard. The signed-in
+   app hides its main scrollbar the same way (scrollbar-none on its <main>). */
 html:has(.kx-mk) {
   scrollbar-width: none;
 }
@@ -773,6 +771,7 @@ html:has(.kx-mk)::-webkit-scrollbar {
   display: none;
 }
 
+/* Scrolls by wheel, touch and keyboard, with no bar drawn. */
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

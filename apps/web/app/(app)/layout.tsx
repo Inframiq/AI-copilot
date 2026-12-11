@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* The page under this one-screen layout never scrolls — see ViewportLock. */}
       <ViewportLock />
       <Sidebar />
-      <main className="flex-1 md:ml-[var(--sidebar-w)] flex flex-col h-dvh overflow-y-auto overscroll-y-contain overflow-x-hidden w-full pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[margin] duration-300">
+      <main className="flex-1 md:ml-[var(--sidebar-w)] flex flex-col h-dvh overflow-y-auto overscroll-y-contain scrollbar-none overflow-x-hidden w-full pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[margin] duration-300">
         <TopNav />
         <PageTransition>{children}</PageTransition>
       </main>
