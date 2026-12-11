@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PREMIUM_PRICE, PRICING } from "@/lib/pricing";
+import { INR_ADDED, INR_PRICE, INR_TOTAL, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, USD_PRICE } from "@/lib/pricing";
 
 // The public pages (Pricing, Refunds, Shipping, Terms) state the price from
 // lib/pricing.ts; the signed-in Plans page reads it from the API's catalog.
@@ -17,10 +17,9 @@ function catalogEntry(id: string): string {
 
 describe("one price everywhere", () => {
   it("matches the API catalog's Premium prices in rupees and dollars", () => {
-    expect(catalogEntry("premium")).toMatch(/"price_usd": PREMIUM_USD_CENTS \/ 100,/);
-    expect(catalogEntry("premium")).toMatch(/"price_inr": PREMIUM_INR_PAISE \/ 100,/);
-    const args = (name: string) =>
-      credits.match(new RegExp(`${name} = _all_in\\(([\\d_]+), (\\d+), (\\d+)\\)`))?.slice(1).map((n) => Number(n.replace(/_/g, "")));
+    // The catalog shows the price before taxes and fees, like every page.
+    expect(catalogEntry("premium")).toMatch(/"price_usd": PREMIUM_USD_BASE_CENTS \/ 100,/);
+    expect(catalogEntry("premium")).toMatch(/"price_inr": PREMIUM_INR_BASE_PAISE \/ 100,/);
     // The rupee price is built from named parts (the GST invoice prints each).
     const constant = (name: string) => Number(credits.match(new RegExp(`^${name} = ([\\d_]+)\\s*$`, "m"))?.[1].replace(/_/g, ""));
     expect(credits).toMatch(/PREMIUM_INR_PAISE = _all_in\(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT\)/);
@@ -29,7 +28,9 @@ describe("one price everywhere", () => {
       PRICING.inrFeePercent,
       PRICING.gstPercent,
     ]);
-    expect(args("PREMIUM_USD_CENTS")).toEqual([PRICING.usd.base, PRICING.usdFeePercent, 0]);
+    expect(credits).toMatch(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, (\d+), 0\)/);
+    expect(Number(credits.match(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, (\d+), 0\)/)?.[1])).toBe(PRICING.usdFeePercent);
+    expect(constant("PREMIUM_USD_BASE_CENTS")).toBe(PRICING.usd.base);
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
     expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);
   });
@@ -54,7 +55,28 @@ describe("all-in prices", () => {
     expect(PRICING.inr).toEqual({ base: 49_900, fee: 998, gst: 9_162, total: 60_060 });
     // US$5 + 3% (US$0.15) = US$5.15, no GST.
     expect(PRICING.usd).toEqual({ base: 500, fee: 15, gst: 0, total: 515 });
-    expect(PREMIUM_PRICE).toBe("₹600.60 (in India) or US$5.15 (outside India)");
+  });
+});
+
+describe("prices are shown before taxes (the user, 2026-12-11)", () => {
+  it("shows ₹499 and US$5, and always says what checkout adds", () => {
+    expect([INR_PRICE, USD_PRICE, INR_TOTAL]).toEqual(["₹499", "US$5", "₹600.60"]);
+    expect(PREMIUM_PRICE).toBe("₹499 (in India) or US$5 (outside India), plus taxes and fees,");
+    expect(INR_ADDED).toBe("+ 18% GST and 2% processing fee, added at checkout");
+    expect(PRICE_BREAKDOWN).toContain("so checkout charges ₹600.60");
+  });
+
+  const SHOWN = [
+    "lib/pricing.ts", "components/plans/PublicPlanCards.tsx", "components/plans/PlansComparison.tsx",
+    "components/plans/PremiumOffer.tsx", "components/plans/CheckoutSheet.tsx", "app/(app)/plans/page.tsx",
+    "app/pricing/page.tsx", "app/terms/page.tsx", "app/refunds/page.tsx", "app/shipping/page.tsx",
+  ];
+  it.each(SHOWN)("%s never calls a price inclusive of taxes", (file) => {
+    // Whitespace collapsed: a sentence split over two source lines slipped
+    // past the first version of this check.
+    const text = read(file).replace(/\s+/g, " ");
+    expect(text).not.toMatch(/\bincl\.|inclusive|incl(ude[sd]?)? (of )?(all )?(the )?(taxes|tax|gst)\b/i);
+    // ("including the GST" stays allowed: a refund returning everything paid.)
   });
 });
 

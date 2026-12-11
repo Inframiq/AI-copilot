@@ -3,9 +3,9 @@ import { LegalBackLink } from "@/components/legal/LegalBackLink";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
+import { COUPON_RULE, CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 9, 2026";
+const LAST_UPDATED = "December 11, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const SEAT_CITY = "Visakhapatnam, Andhra Pradesh, India";
@@ -128,7 +128,7 @@ export default function TermsOfServicePage() {
               {PREMIUM_PRICE} for {PRICING.premiumDays} days and adds {PRICING.premiumCredits} credits to your
               account. Current plans and prices are shown on our{" "}
               <Link href="/pricing" className="text-primary hover:underline">Pricing</Link> page.{" "}
-              {CURRENCY_RULE} {PRICE_BREAKDOWN} Premium is paid in advance, once per period, at checkout, where the price,
+              {CURRENCY_RULE} {PRICE_BREAKDOWN} {COUPON_RULE} Premium is paid in advance, once per period, at checkout, where the price,
               period, and credit allowance are shown to you and require your confirmation before you are
               charged; the terms shown at checkout control if they conflict with this section. Premium does
               not renew automatically: you are charged only when you choose to buy or renew it, and when a

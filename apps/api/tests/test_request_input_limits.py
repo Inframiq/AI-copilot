@@ -54,6 +54,8 @@ KNOWN_VALUES = {
     # POST /billing/orders: a real GSTIN (check character and all), with a name.
     "business_gstin": "29AAGCB7383J1Z4",
     "business_name": "Acme",
+    # Coupon codes (POST /admin/coupons, POST /billing/coupon): 3+ characters.
+    "code": "LAUNCH20",
     # POST /support: at least 10 characters after trimming.
     "message": "A question about credits.",
 }

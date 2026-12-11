@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
-from app.routers import resumes, jd, ai, learning, cover_letters, me, plans, billing, feedback, admin, data_requests, support
+from app.routers import resumes, jd, ai, learning, cover_letters, me, plans, billing, feedback, admin, admin_coupons, data_requests, support
 from app.services.ai_engine.base import AIInputTooLargeError, AIPausedError
 from app.core.rate_limit import limiter
 from app.core.body_limit import BodySizeLimitMiddleware
@@ -225,6 +225,7 @@ app.include_router(plans.router)
 app.include_router(billing.router)
 app.include_router(feedback.router)
 app.include_router(admin.router)
+app.include_router(admin_coupons.router)
 app.include_router(data_requests.router)
 app.include_router(data_requests.admin_router)
 app.include_router(support.router)

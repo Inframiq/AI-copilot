@@ -435,6 +435,58 @@ export interface DuplicatePaymentAdmin {
   resolution_note: string | null;
 }
 
+// GET /admin/coupons (admin only): discount codes customers enter at
+// checkout. discount_value is a whole percentage, or paise for a flat
+// amount; discount is the paise it takes off Premium's price today. used:
+// payments with it that added Premium, with the current keys.
+export type CouponDiscountType = "percent" | "flat";
+
+export interface CouponAdmin {
+  id: string;
+  name: string;
+  code: string;
+  discount_type: CouponDiscountType;
+  discount_value: number;
+  active: boolean;
+  /** The last day it works, India time (YYYY-MM-DD), or null. */
+  expires_on: string | null;
+  expired: boolean;
+  max_uses: number | null;
+  once_per_account: boolean;
+  used: number;
+  refunded: number;
+  discount: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CouponInput {
+  name: string;
+  code: string;
+  discount_type: CouponDiscountType;
+  discount_value: number;
+  active: boolean;
+  expires_on: string | null;
+  max_uses: number | null;
+  once_per_account: boolean;
+}
+
+// GET /admin/coupons/{id}/uses: the payments made with a coupon.
+export interface CouponUseAdmin {
+  payment_id: string;
+  user_id: string;
+  email: string | null;
+  name: string | null;
+  paid_at: string | null;
+  amount: number;
+  discount: number;
+  currency: string;
+  refunded_amount: number;
+  mode: string;
+  order_id: string;
+  code: string | null;
+}
+
 // GET /admin/analytics (admin only): AI runs counted per action, from the
 // day ai_runs shipped (2026-12-09). Delivered = the user got a result;
 // failed = refunded, the model was still paid for. Days are India's calendar.

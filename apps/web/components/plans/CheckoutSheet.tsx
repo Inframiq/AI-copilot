@@ -5,9 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CaretDown, CheckCircle, CircleNotch, DownloadSimple, WarningCircle } from "@phosphor-icons/react";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FOCUS_RING } from "@/lib/focus";
-import { apiClient, ApiError, type PaymentStatus } from "@/lib/api-client";
+import { apiClient, ApiError, type CouponQuote, type OrderDetails, type PaymentStatus } from "@/lib/api-client";
 import { openCheckout } from "@/lib/razorpay-checkout";
-import { INR_PRICE, PRICING, money } from "@/lib/pricing";
+import { PRICING, money } from "@/lib/pricing";
 import type { Subscription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
 import { gstinValid, normalizeGstin } from "@/lib/gstin";
@@ -52,6 +52,11 @@ export function CheckoutSheet({
   const [step, setStep] = useState<Step>({ kind: "ready" });
   const failureRef = useRef<string | null>(null);
   const [business, setBusiness] = useState({ open: false, gstin: "", name: "" });
+  // A coupon code: the API works out the price with it (POST /billing/coupon)
+  // and again when the order is made; nothing here decides a discount.
+  const [coupon, setCoupon] = useState<{
+    open: boolean; code: string; applied: CouponQuote | null; error: string | null; checking: boolean;
+  }>({ open: false, code: "", applied: null, error: null, checking: false });
   const [invoiceState, setInvoiceState] = useState<"idle" | "busy" | "error">("idle");
   const alive = useRef(true);
   // Set in the effect too, not just the ref's start: React mounts twice in
@@ -120,17 +125,51 @@ export function CheckoutSheet({
     }
   }
 
+  async function applyCoupon() {
+    const code = coupon.code.replace(/\s+/g, "").toUpperCase();
+    if (!code || coupon.checking) return;
+    setCoupon((c) => ({ ...c, checking: true, error: null }));
+    try {
+      const quote = await apiClient.quoteCoupon(code);
+      if (alive.current) setCoupon((c) => ({ ...c, checking: false, applied: quote, code: quote.code }));
+    } catch (err) {
+      const message =
+        err instanceof ApiError && err.status === 422 && typeof err.detail === "string"
+          ? err.detail
+          : err instanceof ApiError && err.status === 429
+            ? "Too many tries. Wait a minute and try again."
+            : "The coupon could not be checked. Try again.";
+      if (alive.current) setCoupon((c) => ({ ...c, checking: false, applied: null, error: message }));
+    }
+  }
+
+  function removeCoupon() {
+    setCoupon({ open: true, code: "", applied: null, error: null, checking: false });
+  }
+
   async function pay() {
     if (businessError) return;
     failureRef.current = null;
     setStep({ kind: "starting" });
+    const details: OrderDetails = {
+      ...(wantsBusiness ? { business_gstin: gstin, business_name: businessName } : {}),
+      ...(coupon.applied ? { coupon_code: coupon.applied.code } : {}),
+    };
     let order;
     try {
-      order = await apiClient.createPremiumOrder(
-        wantsBusiness ? { business_gstin: gstin, business_name: businessName } : undefined
-      );
+      order = await apiClient.createPremiumOrder(Object.keys(details).length ? details : undefined);
     } catch (err) {
       setStep({ kind: "failed", message: err instanceof Error ? err.message : "Could not start the payment." });
+      return;
+    }
+    if (order.amount !== price.total) {
+      // The coupon changed between applying it and paying: never open
+      // Checkout at a price the customer hasn't seen.
+      setCoupon((c) => ({ ...c, applied: null }));
+      setStep({
+        kind: "failed",
+        message: "The price changed since the coupon was applied. Check the total and pay again.",
+      });
       return;
     }
     try {
@@ -175,7 +214,11 @@ export function CheckoutSheet({
     }
   }
 
-  const price = PRICING.inr;
+  const quote = coupon.applied;
+  const price = quote
+    ? { list: quote.list_base, discount: quote.discount, fee: quote.fee, gst: quote.gst, total: quote.total }
+    : { list: PRICING.inr.base, discount: 0, fee: PRICING.inr.fee, gst: PRICING.inr.gst, total: PRICING.inr.total };
+  const totalText = `₹${money(price.total)}`;
   return (
     <Sheet labelledBy="checkout-title" describedBy="checkout-help" onClose={onClose} dismissible={!busy}>
       <SheetBody>
@@ -242,11 +285,74 @@ export function CheckoutSheet({
             </SheetHeader>
 
             <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
-              <Row label="Premium, 30 days" value={`₹${money(price.base)}`} />
+              <Row label="Premium, 30 days" value={`₹${money(price.list)}`} />
+              {quote && <Row label={`Coupon ${quote.code}`} value={`-₹${money(price.discount)}`} accent />}
               <Row label={`Payment processing (${PRICING.inrFeePercent}%)`} value={`₹${money(price.fee)}`} />
               <Row label={`GST (${PRICING.gstPercent}%)`} value={`₹${money(price.gst)}`} />
-              <Row label="Total" value={INR_PRICE} strong />
+              <Row label="Total" value={totalText} strong />
             </dl>
+
+            <div className="rounded-xl border border-outline-variant/30">
+              <button
+                type="button"
+                aria-expanded={coupon.open}
+                aria-controls="checkout-coupon"
+                onClick={() => setCoupon((c) => ({ ...c, open: !c.open }))}
+                disabled={busy}
+                className={`w-full flex items-center justify-between gap-sm px-md py-xs text-body-sm text-on-surface rounded-xl ${FOCUS_RING}`}
+              >
+                {quote ? `Coupon ${quote.code} applied` : "Have a coupon code?"}
+                <CaretDown size={14} className={`shrink-0 transition-transform ${coupon.open ? "rotate-180" : ""}`} />
+              </button>
+              {coupon.open && (
+                <div id="checkout-coupon" className="flex flex-col gap-xs px-md pb-sm">
+                  {quote ? (
+                    <div className="flex items-center justify-between gap-sm">
+                      <p className="text-caption text-on-surface-variant">
+                        ₹{money(price.discount)} off the price. GST and the processing fee are on the reduced price.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={removeCoupon}
+                        disabled={busy}
+                        className={`shrink-0 text-caption font-semibold text-primary hover:underline rounded ${FOCUS_RING}`}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      className="flex items-end gap-xs"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void applyCoupon();
+                      }}
+                    >
+                      <label className="flex flex-col gap-1 text-caption text-on-surface-variant flex-1 min-w-0">
+                        Coupon code
+                        <input
+                          value={coupon.code}
+                          onChange={(e) => setCoupon((c) => ({ ...c, code: e.target.value, error: null }))}
+                          maxLength={32}
+                          autoComplete="off"
+                          spellCheck={false}
+                          disabled={busy || coupon.checking}
+                          className={`${inputCls} uppercase`}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={busy || coupon.checking || !coupon.code.trim()}
+                        className={`shrink-0 px-md py-xs rounded-lg text-label-md font-semibold text-primary border border-outline-variant/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 ${FOCUS_RING}`}
+                      >
+                        {coupon.checking ? <CircleNotch size={16} className="animate-spin" aria-label="Checking" /> : "Apply"}
+                      </button>
+                    </form>
+                  )}
+                  {coupon.error && <p role="alert" className="text-caption text-error">{coupon.error}</p>}
+                </div>
+              )}
+            </div>
 
             <p className="text-body-sm text-on-surface-variant">
               {mode === "renew"
@@ -331,7 +437,7 @@ export function CheckoutSheet({
               ) : step.kind === "failed" ? (
                 "Try again"
               ) : (
-                `Pay ${INR_PRICE}`
+                `Pay ${totalText}`
               )}
             </button>
           </>
@@ -347,9 +453,13 @@ const secondaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold text-p
 
 const inputCls = `w-full rounded-lg border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface ${FOCUS_RING}`;
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Row({ label, value, strong = false, accent = false }: { label: string; value: string; strong?: boolean; accent?: boolean }) {
   return (
-    <div className={`flex items-center justify-between gap-sm px-md py-xs ${strong ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
+    <div
+      className={`flex items-center justify-between gap-sm px-md py-xs ${
+        strong ? "font-semibold text-on-surface" : accent ? "text-success-accent" : "text-on-surface-variant"
+      }`}
+    >
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>

@@ -31,6 +31,9 @@ import type {
   DeletionRequestStatus,
   AnalyticsAdmin,
   DuplicatePaymentAdmin,
+  CouponAdmin,
+  CouponInput,
+  CouponUseAdmin,
   SupportCategory,
   SupportRequest,
   SupportRequestAdmin,
@@ -197,6 +200,28 @@ export interface PremiumOrder {
   name: string;
   description: string;
   email: string | null;
+  /** Paise a coupon took off, and its code (0 and null without one). */
+  discount?: number;
+  coupon_code?: string | null;
+}
+
+/** Checkout's lines with a coupon, in paise (POST /billing/coupon). */
+export interface CouponQuote {
+  code: string;
+  list_base: number;
+  discount: number;
+  base: number;
+  fee: number;
+  gst: number;
+  total: number;
+}
+
+/** What an order is made with: a business's GST details (both or
+ * neither), a coupon code, or both. */
+export interface OrderDetails {
+  business_gstin?: string;
+  business_name?: string;
+  coupon_code?: string;
 }
 
 /** A business's GST details for the tax invoice: both or neither. */
@@ -277,8 +302,13 @@ export const apiClient = {
   getResumes: (): Promise<Resume[]> => request<Resume[]>("GET", "/resumes"),
 
   /** Premium: a Razorpay order at the server's price (app/routers/billing). */
-  createPremiumOrder: (business?: BusinessDetails): Promise<PremiumOrder> =>
-    request<PremiumOrder>("POST", "/billing/orders", business),
+  createPremiumOrder: (details?: OrderDetails): Promise<PremiumOrder> =>
+    request<PremiumOrder>("POST", "/billing/orders", details),
+
+  /** The price with a coupon code, before paying. 422 with the reason when
+   * the code can't be used. */
+  quoteCoupon: (code: string): Promise<CouponQuote> =>
+    request<CouponQuote>("POST", "/billing/coupon", { code }),
 
   /** The account's tax invoices and credit notes, newest first. */
   listInvoices: (): Promise<BillingDocument[]> => request<BillingDocument[]>("GET", "/billing/invoices"),
@@ -950,6 +980,23 @@ export const apiClient = {
   /** Admin only: close one with a note, or reopen it. */
   updateDuplicatePayment: (id: string, resolved: boolean, note: string | null): Promise<DuplicatePaymentAdmin> =>
     request<DuplicatePaymentAdmin>("PATCH", `/admin/duplicate-payments/${id}`, { resolved, note }),
+
+  /** Admin only: every coupon, newest first, with how many used it. */
+  getCoupons: (): Promise<CouponAdmin[]> => request<CouponAdmin[]>("GET", "/admin/coupons"),
+
+  /** Admin only: a new coupon. 409 when the code is taken. */
+  createCoupon: (body: CouponInput): Promise<CouponAdmin> => request<CouponAdmin>("POST", "/admin/coupons", body),
+
+  /** Admin only: change any of a coupon's settings. */
+  updateCoupon: (id: string, body: Partial<CouponInput>): Promise<CouponAdmin> =>
+    request<CouponAdmin>("PATCH", `/admin/coupons/${encodeURIComponent(id)}`, body),
+
+  /** Admin only: delete a coupon; payments made with it keep its code. */
+  deleteCoupon: (id: string): Promise<void> => request<void>("DELETE", `/admin/coupons/${encodeURIComponent(id)}`),
+
+  /** Admin only: the payments made with a coupon. */
+  getCouponUses: (id: string): Promise<CouponUseAdmin[]> =>
+    request<CouponUseAdmin[]>("GET", `/admin/coupons/${encodeURIComponent(id)}/uses`),
 };
 
 export interface DeletionRequestInput {

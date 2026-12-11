@@ -29,8 +29,14 @@ const JSON_LD = {
     "AI resume builder that tailors your resume to a job description, scores how well it matches the job's keywords, and generates targeted interview prep questions.",
   offers: [
     { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Premium", price: money(PRICING.inr.total), priceCurrency: "INR" },
-    { "@type": "Offer", name: "Premium", price: money(PRICING.usd.total), priceCurrency: "USD" },
+    // The shown price; GST and the processing fee are added at checkout.
+    {
+      "@type": "Offer", name: "Premium", price: money(PRICING.inr.base), priceCurrency: "INR",
+      priceSpecification: {
+        "@type": "PriceSpecification", price: money(PRICING.inr.base), priceCurrency: "INR", valueAddedTaxIncluded: false,
+      },
+    },
+    { "@type": "Offer", name: "Premium", price: money(PRICING.usd.base), priceCurrency: "USD" },
   ],
   url: "https://kripax.inframiq.com",
 };

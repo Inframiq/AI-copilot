@@ -1,5 +1,6 @@
 """Premium payments through Razorpay Standard Checkout.
 
+  POST /billing/coupon            the price with a coupon code, before paying
   POST /billing/orders            an order for Premium, at the server's price
   POST /billing/verify            the checkout's success handler reports back
   GET  /billing/orders/{order_id} the order's status, asking Razorpay if open
@@ -29,7 +30,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import billing, invoicing
+from app.core import billing, coupons, invoicing
 from app.core.config import settings
 from app.core.credits import (
     PAUSED, PAUSED_DETAIL, PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public,
@@ -55,11 +56,13 @@ def _require_configured() -> None:
 
 class OrderIn(BaseModel):
     """Optional: a business's GST details, printed on the tax invoice so it
-    can claim the GST back. Both or neither."""
+    can claim the GST back. Both or neither. Optional: a coupon code; the
+    price is worked out here from the coupon as it stands now."""
     business_gstin: str | None = Field(default=None, max_length=15)
     business_name: str | None = Field(default=None, max_length=200)
+    coupon_code: str | None = Field(default=None, max_length=64)
 
-    @field_validator("business_gstin", "business_name", mode="before")
+    @field_validator("business_gstin", "business_name", "coupon_code", mode="before")
     @classmethod
     def _blank_is_none(cls, value):
         if isinstance(value, str):
@@ -92,6 +95,23 @@ class OrderOut(BaseModel):
     name: str
     description: str
     email: str | None = None
+    discount: int = 0
+    coupon_code: str | None = None
+
+
+class CouponIn(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
+class CouponQuoteOut(BaseModel):
+    """Checkout's lines with the coupon, in paise."""
+    code: str
+    list_base: int
+    discount: int
+    base: int
+    fee: int
+    gst: int
+    total: int
 
 
 class VerifyIn(BaseModel):
@@ -134,27 +154,60 @@ async def create_order(
     if paused == PAUSED:
         # A payment would not lift the pause (core/billing.grant_premium).
         raise HTTPException(status_code=409, detail=f"{PAUSED_DETAIL} Contact support to resolve it.")
+    coupon = None
+    amount, discount = PREMIUM_INR_PAISE, 0
+    if body.coupon_code:
+        # Locked until this order is saved, so the coupon's last place
+        # can't go to two checkouts at once (app.core.coupons).
+        try:
+            coupon = await coupons.check(db, body.coupon_code, uid, lock=True)
+        except coupons.CouponError as exc:
+            await db.rollback()
+            raise HTTPException(status_code=422, detail=str(exc)) from None
+        price = coupons.quote(coupon)
+        amount, discount = price["total"], price["discount"]
     row_id = uuid.uuid4()
+    notes = {"user_id": str(uid), "plan": "premium"}
+    if coupon is not None:
+        notes["coupon"] = coupon.code
     try:
-        order = await razorpay.create_order(
-            PREMIUM_INR_PAISE, CURRENCY, receipt=row_id.hex,
-            notes={"user_id": str(uid), "plan": "premium"},
-        )
+        order = await razorpay.create_order(amount, CURRENCY, receipt=row_id.hex, notes=notes)
     except razorpay.RazorpayError as exc:
         logger.warning("order_create_failed user_id=%s: %s", uid, exc)
+        await db.rollback()
         raise HTTPException(status_code=502, detail="Could not start the payment. Please try again.") from None
     db.add(Payment(
         id=row_id, user_id=uid, provider="razorpay",
-        amount=PREMIUM_INR_PAISE, currency=CURRENCY, order_id=order["id"], status="created",
+        amount=amount, currency=CURRENCY, order_id=order["id"], status="created",
         mode="live" if razorpay.live_mode() else "test",
         billing_name=_person_name(user), billing_email=user.get("email"),
         billing_gstin=body.business_gstin, billing_business_name=body.business_name,
+        coupon_id=coupon.id if coupon else None, coupon_code=coupon.code if coupon else None, discount=discount,
     ))
     await db.commit()
     return OrderOut(
-        key_id=settings.razorpay_key_id, order_id=order["id"], amount=PREMIUM_INR_PAISE,
+        key_id=settings.razorpay_key_id, order_id=order["id"], amount=amount,
         currency=CURRENCY, name=BUSINESS_NAME, description=DESCRIPTION, email=user.get("email"),
+        discount=discount, coupon_code=coupon.code if coupon else None,
     )
+
+
+@router.post("/coupon", response_model=CouponQuoteOut)
+@limiter.limit("10/minute")
+async def quote_coupon(
+    request: Request, body: CouponIn, user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    """What Premium costs with this coupon, for checkout to show before
+    paying. Nothing is held: the order checks the coupon again. Limited per
+    minute, so codes can't be guessed by trying many."""
+    try:
+        coupon = await coupons.check(db, body.code, uuid.UUID(user["sub"]))
+        out = CouponQuoteOut(code=coupon.code, **coupons.quote(coupon))
+    except coupons.CouponError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    finally:
+        await db.rollback()
+    return out
 
 
 @router.post("/verify", response_model=PaymentStatusOut)

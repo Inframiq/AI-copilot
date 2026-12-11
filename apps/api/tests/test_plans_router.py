@@ -22,15 +22,17 @@ async def test_plans_returns_free_then_premium_without_auth():
     assert isinstance(free["features"], list) and free["features"]
 
     premium = plans[1]
-    assert premium["price_usd"] == 5.15
-    assert premium["price_inr"] == 600.60
+    # Shown before the processing fee and GST, which checkout adds (the
+    # user, 2026-12-11); checkout still charges 600.60 / 5.15 (below).
+    assert premium["price_usd"] == 5
+    assert premium["price_inr"] == 499
     assert premium["period"] == "30 days"
     assert premium["refills"] is False  # paid once, no automatic renewal
     assert premium["credits"] == PLAN_CREDITS["premium"]
     assert isinstance(premium["features"], list) and premium["features"]
 
 
-def test_premium_prices_include_processing_and_gst():
+def test_checkout_adds_processing_and_gst_to_the_shown_price():
     # Rs 499 + 2% processing = 508.98, + 18% GST on that (91.62) = 600.60.
     assert PREMIUM_INR_PAISE == 60_060
     # US$5 + 3% international processing, no GST = 5.15.

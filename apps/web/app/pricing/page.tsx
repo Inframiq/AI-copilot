@@ -3,7 +3,7 @@ import { LandingNav } from "@/components/marketing/LandingNav";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
 import { COMPANY } from "@/lib/company";
-import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers, CREDITS_ADD_UP } from "@/lib/pricing";
+import { COUPON_RULE, CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers, CREDITS_ADD_UP } from "@/lib/pricing";
 import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
 
 export const metadata = {
@@ -30,8 +30,8 @@ export default function PricingPage() {
               Start free. Upgrade when you need more.
             </h1>
             <p className="mt-lg text-[15px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">
-              Premium adds credits for an active job search. {CURRENCY_RULE} Prices include
-              all taxes and fees, and the amount shown at checkout is the full amount charged.
+              Premium adds credits for an active job search. {CURRENCY_RULE} Prices are shown
+              before taxes and fees, which checkout adds, and the total shown at checkout is the full amount charged.
             </p>
           </header>
 
@@ -81,6 +81,7 @@ export default function PricingPage() {
                   the period starts.
                 </li>
                 <li className="border-t border-[var(--line)] py-md">{PRICE_BREAKDOWN}</li>
+                <li className="border-t border-[var(--line)] py-md">{COUPON_RULE}</li>
                 <li className="border-t border-[var(--line)] py-md">
                   Premium does not renew automatically, and nothing is charged again unless you choose to renew. To keep
                   Premium after {PRICING.premiumDays} days, renew it from the Plans page in your account.{" "}

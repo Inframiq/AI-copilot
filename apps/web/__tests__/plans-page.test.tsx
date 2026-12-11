@@ -15,7 +15,7 @@ import type { Plan } from "@career-copilot/types";
 const CATALOG: { plans: Plan[] } = {
   plans: [
     { id: "free", name: "Free", price_usd: 0, price_inr: 0, period: null, credits: 50, refills: false, features: ["a", "b", "c", "d"] },
-    { id: "premium", name: "Premium", price_usd: 5.15, price_inr: 600.6, period: "30 days", credits: 600, refills: false, features: ["a", "b", "c", "d"] },
+    { id: "premium", name: "Premium", price_usd: 5, price_inr: 499, period: "30 days", credits: 600, refills: false, features: ["a", "b", "c", "d"] },
   ],
 };
 

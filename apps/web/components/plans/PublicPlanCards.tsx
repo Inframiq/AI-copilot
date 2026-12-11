@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
-import { INR_PRICE, PRICING, USD_PRICE } from "@/lib/pricing";
+import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
 import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, MONO } from "@/components/marketing/cta";
 
@@ -10,7 +10,7 @@ interface Tier {
   name: string;
   price: string;
   per: string;
-  /** What the price includes, under it. */
+  /** What checkout adds to the price, under it. */
   includes: string | null;
   tagline: string;
   credits: string;
@@ -41,9 +41,7 @@ function tiers(region: PriceRegion): Tier[] {
       name: "Premium",
       price: india ? INR_PRICE : USD_PRICE,
       per: `${india ? "INR" : "USD"} / ${PRICING.premiumDays} days`,
-      includes: india
-        ? `Incl. ${PRICING.gstPercent}% GST and ${PRICING.inrFeePercent}% processing fee`
-        : `Incl. ${PRICING.usdFeePercent}% international processing fee`,
+      includes: india ? INR_ADDED : USD_ADDED,
       tagline: "For an active, ongoing job search.",
       credits: `${PRICING.premiumCredits} credits for ${PRICING.premiumDays} days`,
       features: [

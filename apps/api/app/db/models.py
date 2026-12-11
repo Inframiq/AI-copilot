@@ -364,6 +364,35 @@ class Payment(Base):
     # A chargeback against this payment (app.core.billing.settle_dispute):
     # None, "open", "won", "lost" (final) or "closed".
     dispute_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # The coupon the order was made with (app.core.coupons): its code and
+    # the paise it took off the base price, kept as they were, so editing or
+    # deleting the coupon never changes this payment or its invoice. No
+    # foreign key: coupon_id may name a coupon that has since been deleted.
+    coupon_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    coupon_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    discount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class Coupon(Base):
+    """A discount code the admin made (migration 069, the user 2026-12-11).
+    Takes discount_value percent, or discount_value paise, off Premium's
+    base price; app.core.coupons decides whether it may be used. Uses are
+    the granted payments that name it (payments.coupon_id)."""
+
+    __tablename__ = "coupons"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Upper case, as app.core.coupons.normalize_code writes it.
+    code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    discount_type: Mapped[str] = mapped_column(String(8), nullable=False)  # "percent" | "flat"
+    discount_value: Mapped[int] = mapped_column(Integer, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    expires_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    once_per_account: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 class DuplicatePayment(Base):
@@ -449,6 +478,10 @@ class Invoice(Base):
     igst: Mapped[int] = mapped_column(Integer, nullable=False)
     total: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    # A coupon's discount, taken off the list price before the fee and GST:
+    # base is after it, so the list price printed is base + discount.
+    discount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    coupon_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     __table_args__ = (
         Index("uq_invoices_one_per_payment", "payment_id", unique=True, postgresql_where=text("kind = 'invoice'")),

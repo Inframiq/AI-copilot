@@ -185,6 +185,11 @@ async def issue_invoice(db: AsyncSession, payment_id: uuid.UUID) -> Invoice | No
         description=DESCRIPTION,
         sac=settings.invoice_sac or None,
         currency=payment.currency,
+        # A coupon's discount came off the list price before the fee and
+        # GST (app.core.coupons): printed as its own line, so the list
+        # price less the discount is the base below.
+        discount=payment.discount or 0,
+        coupon_code=payment.coupon_code if payment.discount else None,
         **tax_lines(payment.amount, state),
     )
     db.add(invoice)

@@ -50,7 +50,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const ended = path === "renew" && subscription?.status !== "active";
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
   const ends = path === "renew" && !ended ? endDate(subscription) : null;
-  const price = premium ? ` · ₹${amount(premium.price_inr)} for ${premium.period ?? "30 days"}` : "";
+  const price = premium ? ` · ₹${amount(premium.price_inr)} + GST and fees, for ${premium.period ?? "30 days"}` : "";
   const allowance = premium ? `${premium.credits} credits` : "More credits";
 
   return (

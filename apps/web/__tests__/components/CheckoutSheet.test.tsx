@@ -13,7 +13,7 @@ vi.mock("@/lib/api-client", async () => {
     ApiError: actual.ApiError,
     apiClient: {
       createPremiumOrder: vi.fn(), verifyPremiumPayment: vi.fn(), getPremiumOrder: vi.fn(),
-      listInvoices: vi.fn(), downloadInvoice: vi.fn(),
+      listInvoices: vi.fn(), downloadInvoice: vi.fn(), quoteCoupon: vi.fn(),
     },
   };
 });
@@ -61,7 +61,7 @@ describe("CheckoutSheet", () => {
     vi.mocked(openCheckout).mockImplementation(async (o) => { checkout = o; });
   });
 
-  it("shows the all-in price and what makes it up", () => {
+  it("shows the total and what makes it up", () => {
     setup();
     expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
@@ -180,6 +180,81 @@ describe("CheckoutSheet", () => {
     await userEvent.click(pay);
     expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({
       business_gstin: "29AAGCB7383J1Z4", business_name: "Acme Talent",
+    });
+  });
+
+  // ── coupons (the user, 2026-12-11) ──
+  const QUOTE = { code: "LAUNCH20", list_base: 49900, discount: 9980, base: 39920, fee: 798, gst: 7329, total: 48047 };
+
+  async function applyCode(code = "launch20") {
+    await userEvent.click(screen.getByRole("button", { name: "Have a coupon code?" }));
+    await userEvent.type(screen.getByLabelText("Coupon code"), code);
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  }
+
+  it("a coupon the API accepts lowers the total, with the discount on its own line", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
+    setup();
+    await applyCode();
+    expect(apiClient.quoteCoupon).toHaveBeenCalledWith("LAUNCH20");
+    expect(await screen.findByText("Coupon LAUNCH20")).toBeInTheDocument();
+    expect(screen.getByText("-₹99.80")).toBeInTheDocument();
+    expect(screen.getByText("₹7.98")).toBeInTheDocument();
+    expect(screen.getByText("₹73.29")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay ₹480.47" })).toBeInTheDocument();
+  });
+
+  it("pays with the coupon only at the price shown", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 48047, discount: 9980, coupon_code: "LAUNCH20" });
+    setup();
+    await applyCode();
+    await userEvent.click(await screen.findByRole("button", { name: "Pay ₹480.47" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ coupon_code: "LAUNCH20" });
+    expect(checkout).toMatchObject({ amount: 48047 });
+  });
+
+  it("never opens Checkout if the order's price is not the one shown", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
+    setup();  // the order comes back at the full price: the coupon changed
+    await applyCode();
+    await userEvent.click(await screen.findByRole("button", { name: "Pay ₹480.47" }));
+    expect(openCheckout).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/price changed/i);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText("Coupon LAUNCH20")).toBeNull();
+  });
+
+  it("says why a coupon can't be used, and the price stays", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockRejectedValue(
+      new ApiError(422, "This coupon has expired.", "This coupon has expired."),
+    );
+    setup();
+    await applyCode("OLD10");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This coupon has expired.");
+    expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
+  });
+
+  it("a removed coupon is not sent", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
+    setup();
+    await applyCode();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith(undefined);
+  });
+
+  it("sends the coupon and the business details together", async () => {
+    vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 48047 });
+    setup();
+    await applyCode();
+    await userEvent.click(screen.getByRole("button", { name: /Add GST details for a business/ }));
+    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1z4");
+    await userEvent.type(screen.getByLabelText("Business name"), "Acme");
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹480.47" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({
+      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme", coupon_code: "LAUNCH20",
     });
   });
 

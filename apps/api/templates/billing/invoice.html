@@ -94,7 +94,12 @@
       <tr><th style="width:6%">#</th><th>Description</th>{% if doc.sac %}<th style="width:12%">SAC</th>{% endif %}<th class="num" style="width:8%">Qty</th><th class="num" style="width:18%">Amount (&#8377;)</th></tr>
     </thead>
     <tbody>
+      {% if doc.discount %}
+      <tr><td>1</td><td>{{ doc.description }}</td>{% if doc.sac %}<td>{{ doc.sac }}</td>{% endif %}<td class="num">1</td><td class="num">{{ (doc.base + doc.discount) | money }}</td></tr>
+      <tr><td></td><td>Less: discount{% if doc.coupon_code %} (coupon {{ doc.coupon_code }}){% endif %}</td>{% if doc.sac %}<td></td>{% endif %}<td class="num"></td><td class="num">-{{ doc.discount | money }}</td></tr>
+      {% else %}
       <tr><td>1</td><td>{{ doc.description }}</td>{% if doc.sac %}<td>{{ doc.sac }}</td>{% endif %}<td class="num">1</td><td class="num">{{ doc.base | money }}</td></tr>
+      {% endif %}
       <tr><td>2</td><td>Payment processing fee ({{ fee_percent }}%)</td>{% if doc.sac %}<td>{{ doc.sac }}</td>{% endif %}<td class="num">1</td><td class="num">{{ doc.fee | money }}</td></tr>
     </tbody>
   </table>

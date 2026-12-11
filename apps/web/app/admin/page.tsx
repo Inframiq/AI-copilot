@@ -13,18 +13,20 @@ import {
   useSupportRequestsAdmin,
 } from "@/components/admin/SupportAdmin";
 import { AnalyticsTab } from "@/components/admin/AnalyticsAdmin";
+import { CouponsTab } from "@/components/admin/CouponsAdmin";
 
-type Tab = "users" | "analytics" | "support" | "charged-twice" | "feedback" | "deletion";
+type Tab = "users" | "analytics" | "support" | "charged-twice" | "coupons" | "feedback" | "deletion";
 
 const TAB_LABELS: Record<Tab, string> = {
   users: "Users",
   analytics: "Analytics",
   support: "Support",
   "charged-twice": "Charged twice",
+  coupons: "Coupons",
   feedback: "Feedback",
   deletion: "Deletion requests",
 };
-const TABS: Tab[] = ["users", "analytics", "support", "charged-twice", "feedback", "deletion"];
+const TABS: Tab[] = ["users", "analytics", "support", "charged-twice", "coupons", "feedback", "deletion"];
 
 // Admin-only — every endpoint here returns 403 for any account not in the
 // backend's ADMIN_EMAILS allowlist, surfaced below as a plain "no access"
@@ -142,6 +144,8 @@ function AdminDashboard() {
         <SupportRequestsTab denied={<AccessDenied />} />
       ) : tab === "charged-twice" ? (
         <DuplicatePaymentsTab denied={<AccessDenied />} />
+      ) : tab === "coupons" ? (
+        <CouponsTab denied={<AccessDenied />} />
       ) : tab === "feedback" ? (
         <FeedbackTab />
       ) : (

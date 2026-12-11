@@ -5,8 +5,9 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
+import { INR_ADDED, USD_ADDED } from "@/lib/pricing";
 
-/** A price as it is written: "600.60", "5.15", "0". */
+/** A price as it is written: "499", "5.15", "0". */
 export function amount(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
@@ -107,7 +108,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full" }:
             </div>
             {plan.price_usd > 0 && (
               <p className="text-body-sm text-on-surface-variant">
-                {india ? "INR, incl. GST and processing fee" : "USD, incl. processing fee"}
+                {india ? `INR, ${INR_ADDED}` : `USD, ${USD_ADDED}`}
               </p>
             )}
             <p className="text-body-sm text-on-surface-variant mt-xs flex items-start sm:items-center gap-xs leading-tight">

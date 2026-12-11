@@ -102,8 +102,9 @@ def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:
     return with_fee + (with_fee * gst_percent + 50) // 100
 
 
-# Premium, all-in, in the smallest unit: what checkout charges and what
-# every page shows (apps/web/lib/pricing.ts must agree - a test checks).
+# Premium, all-in, in the smallest unit: what checkout charges (pages show
+# the base and say what is added; apps/web/lib/pricing.ts must agree - a
+# test checks).
 # India: Rs 499 + 2% processing (Rs 9.98) + 18% GST (Rs 91.62) = Rs 600.60.
 # Outside India: US$5 + 3% international processing (US$0.15) = US$5.15.
 # What makes up the INR price: the base, the processing fee on it, and GST
@@ -112,7 +113,18 @@ PREMIUM_INR_BASE_PAISE = 49_900
 PREMIUM_INR_FEE_PERCENT = 2
 GST_PERCENT = 18
 PREMIUM_INR_PAISE = _all_in(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT)
-PREMIUM_USD_CENTS = _all_in(500, 3, 0)
+PREMIUM_USD_BASE_CENTS = 500
+PREMIUM_USD_CENTS = _all_in(PREMIUM_USD_BASE_CENTS, 3, 0)
+
+
+def inr_breakdown(base: int) -> dict[str, int]:
+    """What an INR price is made of, for a base in paise: the base, the
+    processing fee on it, GST on both, and the total - the same rounding
+    as _all_in (checkout shows these lines; a coupon lowers the base)."""
+    fee = (base * PREMIUM_INR_FEE_PERCENT + 50) // 100
+    gst = ((base + fee) * GST_PERCENT + 50) // 100
+    return {"base": base, "fee": fee, "gst": gst, "total": base + fee + gst}
+
 
 def _covers(credits: int) -> list[str]:
     """What a credit allowance covers, per action on its own — worked out
@@ -150,10 +162,11 @@ PLANS: list[dict] = [
         "id": "premium",
         "name": "Premium",
         "tagline": "For an active, ongoing job search.",
-        # All-in prices. Customers in India pay in rupees; everyone else in
-        # US dollars.
-        "price_usd": PREMIUM_USD_CENTS / 100,
-        "price_inr": PREMIUM_INR_PAISE / 100,
+        # Prices as shown, before the processing fee and GST that checkout
+        # adds (the user, 2026-12-11). Customers in India pay in rupees;
+        # everyone else in US dollars.
+        "price_usd": PREMIUM_USD_BASE_CENTS / 100,
+        "price_inr": PREMIUM_INR_BASE_PAISE / 100,
         # One payment buys 30 days; it doesn't renew.
         "period": "30 days",
         "credits": PLAN_CREDITS["premium"],

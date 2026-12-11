@@ -56,17 +56,22 @@ def test_the_admin_routes_are_the_ones_the_dashboard_uses():
     # A new admin route lands in this list automatically and must pass the
     # guard check below; this list only makes the change visible.
     assert sorted((_method(route), path) for path, route, _ in ADMIN_ROUTES) == [
+        ("DELETE", "/admin/coupons/{coupon_id}"),
         ("GET", "/admin/access"),
         ("GET", "/admin/analytics"),
+        ("GET", "/admin/coupons"),
+        ("GET", "/admin/coupons/{coupon_id}/uses"),
         ("GET", "/admin/deletion-requests"),
         ("GET", "/admin/duplicate-payments"),
         ("GET", "/admin/support-requests"),
         ("GET", "/admin/users"),
         ("GET", "/feedback"),
+        ("PATCH", "/admin/coupons/{coupon_id}"),
         ("PATCH", "/admin/deletion-requests/{request_id}"),
         ("PATCH", "/admin/duplicate-payments/{duplicate_id}"),
         ("PATCH", "/admin/support-requests/{request_id}"),
         ("PATCH", "/admin/users/{user_id}/plan"),
+        ("POST", "/admin/coupons"),
         ("POST", "/admin/users/{user_id}/credits/refresh"),
     ]
 

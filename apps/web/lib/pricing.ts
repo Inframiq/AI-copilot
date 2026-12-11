@@ -42,14 +42,25 @@ export const PRICING = {
   costs: { tailor: 10, coverLetter: 3, analyze: 1 },
 } as const;
 
-/** An amount in the smallest unit as money: "600.60", "5.15", "0". */
+/** An amount in the smallest unit as money: "600.60", "5.15", "499", "0". */
 export function money(units: number): string {
   return units % 100 === 0 ? String(units / 100) : (units / 100).toFixed(2);
 }
 
-/** Premium's all-in prices: "₹600.60", "US$5.15". */
-export const INR_PRICE = `₹${money(PRICING.inr.total)}`;
-export const USD_PRICE = `US$${money(PRICING.usd.total)}`;
+/** Premium's prices as shown: the base, before the processing fee and GST,
+ * which checkout adds (the user, 2026-12-11: show 499 and add the taxes
+ * at checkout; the shown price never has the taxes in it). Every place that shows one also
+ * says what is added, so no part of the price is held back until checkout. */
+export const INR_PRICE = `₹${money(PRICING.inr.base)}`;
+export const USD_PRICE = `US$${money(PRICING.usd.base)}`;
+
+/** What checkout charges in all, before any coupon: "₹600.60", "US$5.15". */
+export const INR_TOTAL = `₹${money(PRICING.inr.total)}`;
+export const USD_TOTAL = `US$${money(PRICING.usd.total)}`;
+
+/** The line under a shown price: what checkout adds to it. */
+export const INR_ADDED = `+ ${PRICING.gstPercent}% GST and ${PRICING.inrFeePercent}% processing fee, added at checkout`;
+export const USD_ADDED = `+ ${PRICING.usdFeePercent}% international processing fee, added at checkout`;
 
 /** How Premium's credits add up, the same words on every page that says
  * it (the user, 2026-12-08: a payment adds to the balance, renewing early
@@ -59,15 +70,25 @@ export const CREDITS_ADD_UP =
   `Renewing before Premium ends keeps the credits left and moves the end date ${PRICING.premiumDays} days later. ` +
   `Credits left when Premium ends expire. Credits have no cash value.`;
 
-/** Both prices, as the legal pages write them, so the currency is never in doubt. */
-export const PREMIUM_PRICE = `${INR_PRICE} (in India) or ${USD_PRICE} (outside India)`;
+/** Both prices, as the legal pages write them, so the currency is never in
+ * doubt, and never without what is added to them. Commas both sides: it
+ * sits mid-sentence ("Premium costs ..., for 30 days"). */
+export const PREMIUM_PRICE = `${INR_PRICE} (in India) or ${USD_PRICE} (outside India), plus taxes and fees,`;
 
-/** What each price is made of. */
+/** What is added to each price, and what checkout charges in all. */
 export const PRICE_BREAKDOWN =
-  `Both prices include all taxes and fees. In India, ${INR_PRICE} is ₹${money(PRICING.inr.base)} plus a ` +
+  `Prices are shown before taxes and fees, which are added at checkout. In India, a ` +
   `${PRICING.inrFeePercent}% payment processing fee (₹${money(PRICING.inr.fee)}) and ${PRICING.gstPercent}% GST ` +
-  `(₹${money(PRICING.inr.gst)}). Outside India, ${USD_PRICE} is US$${money(PRICING.usd.base)} plus a ` +
-  `${PRICING.usdFeePercent}% international payment processing fee (US$${money(PRICING.usd.fee)}).`;
+  `(₹${money(PRICING.inr.gst)}) are added to ${INR_PRICE}, so checkout charges ${INR_TOTAL}. Outside India, a ` +
+  `${PRICING.usdFeePercent}% international payment processing fee (US$${money(PRICING.usd.fee)}) is added to ` +
+  `${USD_PRICE}, so checkout charges ${USD_TOTAL}.`;
+
+/** How a coupon works, as the legal pages say it. */
+export const COUPON_RULE =
+  "A coupon code, where one is offered, lowers the price before the processing fee and GST are worked out, " +
+  "and checkout shows the reduced total before you pay. One coupon can be used per payment. A coupon may " +
+  "have an expiry date, a limit on how many times it can be used, and a limit of one use per account. " +
+  "Coupons have no cash value and can be changed or withdrawn at any time; a payment already made keeps its discount.";
 
 /** Which of the two prices a customer pays. */
 export const CURRENCY_RULE =
