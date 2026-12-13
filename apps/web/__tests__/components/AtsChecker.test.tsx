@@ -49,6 +49,13 @@ async function checkFile(file = pdf()) {
   await userEvent.upload(await screen.findByLabelText("Resume PDF"), file, { applyAccept: false });
 }
 
+/** The popup's own button: the report behind it has one of the same name. */
+async function tailorFromPopup() {
+  const popup = await screen.findByRole("dialog", { name: /Good/ });
+  await userEvent.click(within(popup).getByRole("button", { name: "Tailor to a job" }));
+  await screen.findByRole("dialog", { name: "Paste the job description" });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.getResumes.mockResolvedValue([{ id: "r1", title: "My master", updated_at: "2026-12-01T00:00:00Z" }]);
@@ -88,7 +95,7 @@ describe("ATS Checker", () => {
   it("shows what tailoring costs, then reads the file once and opens the review", async () => {
     open();
     await checkFile();
-    await userEvent.click(await screen.findByRole("button", { name: "Tailor to a job" }));
+    await tailorFromPopup();
     const sheet = screen.getByRole("dialog");
     expect(sheet.textContent).toContain("Tailoring: 10 credits. Reading: 1 credit. Missing summary: 3 more.");
     await userEvent.click(screen.getByLabelText("Job posting"));
@@ -107,7 +114,7 @@ describe("ATS Checker", () => {
   it("asks before replacing a saved job of the same name", async () => {
     open();
     await userEvent.click(await screen.findByRole("button", { name: /My master/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Tailor to a job" }));
+    await tailorFromPopup();
     // Already saved: nothing to read, so nothing extra to pay.
     expect(screen.getByRole("dialog").textContent).not.toContain("Reading:");
     await userEvent.click(screen.getByLabelText("Job posting"));
