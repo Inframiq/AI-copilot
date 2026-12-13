@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
-import { DISPLAY_FONT, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT } from "@/components/marketing/cta";
 import { NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import { AtsCheckCard, AtsScoreCard } from "@/components/marketing/site/examples";
 import { blogPath } from "@/lib/blog/posts";
@@ -142,7 +142,7 @@ export default function AtsCheckerPage() {
           <ol className="grid grid-cols-3 gap-sm lg:grid-cols-1 lg:gap-0">
             {STEPS.map((s, i) => (
               <li key={s.name} className="border-t border-[var(--line)] pt-sm lg:flex lg:gap-lg lg:py-lg">
-                <span className={`${MONO} text-[13px] text-[var(--blue)]`}>{String(i + 1).padStart(2, "0")}</span>
+                <span className={`${DISPLAY_FONT} text-[15px] font-semibold leading-[1.2] tabular-nums text-[var(--blue)] sm:text-[20px] lg:text-[24px]`}>{i + 1}</span>
                 <span className="block">
                   <span className={`${DISPLAY_FONT} mt-xs block text-[15px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink)] sm:text-[20px] lg:mt-0 lg:text-[24px]`}>
                     {s.name}
@@ -193,13 +193,13 @@ export default function AtsCheckerPage() {
                 <Reveal delay={(i % 2) * 0.06} className="h-full">
                   <div className="h-full rounded-[12px] bg-white p-md shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-lg">
                     <h3 className="text-[15px] font-semibold text-[var(--ink)] sm:text-[17px]">{f.what}</h3>
-                    <dl className={`${MONO} mt-md grid grid-cols-2 gap-sm text-[12px] leading-[1.5] sm:text-[14px]`}>
+                    <dl className="mt-md grid grid-cols-2 gap-sm text-[13px] leading-[1.5] sm:text-[15px]">
                       <div className="min-w-0 rounded-[8px] bg-[var(--mist)] p-sm">
-                        <dt className="text-[11px] uppercase tracking-[0.14em] text-[var(--slate)]">Before</dt>
+                        <dt className="text-[12px] font-medium text-[var(--slate)]">Before</dt>
                         <dd className="mt-xs break-words text-[var(--slate)]">{f.before}</dd>
                       </div>
                       <div className="min-w-0 rounded-[8px] bg-[var(--blue-soft)] p-sm">
-                        <dt className="text-[11px] uppercase tracking-[0.14em] text-[var(--blue)]">After</dt>
+                        <dt className="text-[12px] font-medium text-[var(--blue)]">After</dt>
                         <dd className="mt-xs break-words text-[var(--ink)]">{f.after}</dd>
                       </div>
                     </dl>

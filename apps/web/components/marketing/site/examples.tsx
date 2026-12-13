@@ -132,7 +132,8 @@ export function ReviewCard() {
 
 /** The ATS checker's answer: the score, its five areas and what to fix. The
  * figures are what a job with no dates, few numbers and a short-form degree
- * really score (ats_report.py; test_ats_upload_check.py keeps them true). */
+ * really score (ats_report.py; test_ats_upload_check.py keeps them true),
+ * set in the app's own type, not mono: it is a picture of the app. */
 export function AtsScoreCard() {
   const areas = [
     { name: "Can it be read", points: 27, max: 38 },
@@ -155,7 +156,7 @@ export function AtsScoreCard() {
             />
           </svg>
           <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`${MONO} text-[32px] font-medium leading-none text-[var(--ink)] sm:text-[40px]`}>{score}</span>
+            <span className="text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)] sm:text-[44px]">{score}</span>
             <span className="mt-[4px] text-[11px] text-[var(--slate)] sm:text-[12px]">of 100</span>
           </span>
         </div>
@@ -164,7 +165,9 @@ export function AtsScoreCard() {
             <li key={a.name}>
               <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] sm:text-[13px]">
                 <span className="truncate">{a.name}</span>
-                <span className={`${MONO} text-[var(--slate)]`}>{a.points}/{a.max}</span>
+                <span className="shrink-0 tabular-nums text-[var(--slate)]">
+                  <span className="font-semibold text-[var(--ink)]">{a.points}</span>/{a.max}
+                </span>
               </div>
               <div aria-hidden className="mt-[4px] h-[4px] overflow-hidden rounded-full bg-[var(--line)]">
                 <div className="h-full rounded-full bg-[var(--blue)]" style={{ width: `${(100 * a.points) / a.max}%` }} />
