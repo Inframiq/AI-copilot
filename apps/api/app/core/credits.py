@@ -22,19 +22,10 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.db.models import Subscription, utcnow
 
 logger = logging.getLogger("app")
 
-
-def _is_unlimited_credit_email(email: str | None) -> bool:
-    """True for QA/test accounts named in UNLIMITED_CREDIT_EMAILS — exempt
-    from all credit metering so they never hit a 402 or spend a balance."""
-    if not email:
-        return False
-    allowlist = {e.strip().lower() for e in settings.unlimited_credit_emails.split(",") if e.strip()}
-    return email.strip().lower() in allowlist
 
 # Credits charged per user-initiated action - every action that calls a
 # model is metered (2026-10-09). One credit is worth ~$0.0083 on the US$5 /
@@ -290,8 +281,9 @@ async def resolve_subscription(db: AsyncSession, user_id, email: str | None = No
     return sub
 
 
-def _exempt(action: str, cost: int, email: str | None) -> bool:
-    return cost <= 0 or action not in ENFORCED_ACTIONS or _is_unlimited_credit_email(email)
+def _unmetered(action: str, cost: int) -> bool:
+    """By action only, never by account: everyone pays the same credits."""
+    return cost <= 0 or action not in ENFORCED_ACTIONS
 
 
 async def spend_credits(db: AsyncSession, user_id, action: str, email: str | None = None) -> Subscription:
@@ -302,10 +294,10 @@ async def spend_credits(db: AsyncSession, user_id, action: str, email: str | Non
     simultaneous requests can't both spend the same credits — the row lock
     makes the second wait, then re-check against the new balance.
 
-    No deduction for un-metered actions (cost 0), actions not in
-    ENFORCED_ACTIONS, or an email on the UNLIMITED_CREDIT_EMAILS allowlist
-    (QA/test accounts) — but the subscription row is still resolved/created
-    so a first metered call always has a balance to read.
+    No deduction for un-metered actions (cost 0) or actions not in
+    ENFORCED_ACTIONS — but the subscription row is still resolved/created
+    so a first metered call always has a balance to read. `email` is only
+    for that first row (app.core.free_grant); no account is exempt.
 
     The deduction is part of the caller's transaction: commit it before a
     long model call (and refund_credits if that fails), or the row stays
@@ -313,7 +305,7 @@ async def spend_credits(db: AsyncSession, user_id, action: str, email: str | Non
     """
     sub = await resolve_subscription(db, user_id, email)
     cost = CREDIT_COSTS.get(action, 0)
-    if _exempt(action, cost, email):
+    if _unmetered(action, cost):
         return sub
 
     taken = (
@@ -339,13 +331,12 @@ async def spend_credits(db: AsyncSession, user_id, action: str, email: str | Non
     return sub
 
 
-async def refund_credits(db: AsyncSession, user_id, action: str, email: str | None = None) -> None:
+async def refund_credits(db: AsyncSession, user_id, action: str) -> None:
     """Give back `action`'s cost when spend_credits charged it but nothing was
     delivered — the model call failed, or (for work that may be free) no
     model ran after all. One atomic UPDATE, so it can't erase a spend
     happening at the same moment. Capped at credits_allotment so repeated
-    refunds can't drift a balance above the plan's actual grant. No-op for
-    an UNLIMITED_CREDIT_EMAILS account — nothing was deducted to give back.
+    refunds can't drift a balance above the plan's actual grant.
 
     Every refund means the action delivered nothing, so the run it was for
     counts as failed in Admin's Analytics (whoever the account is)."""
@@ -353,7 +344,7 @@ async def refund_credits(db: AsyncSession, user_id, action: str, email: str | No
 
     await mark_run_failed(action)
     cost = CREDIT_COSTS.get(action, 0)
-    if _exempt(action, cost, email):
+    if _unmetered(action, cost):
         return
     await db.execute(
         update(Subscription)

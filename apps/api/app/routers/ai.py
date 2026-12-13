@@ -164,11 +164,11 @@ async def analyze_jd(
             )
     except Exception:
         if reserved:
-            await refund_credits(db, uid, "analyze", email=email)
+            await refund_credits(db, uid, "analyze")
             await db.commit()
         raise
     if reserved and not calls:
-        await refund_credits(db, uid, "analyze", email=email)
+        await refund_credits(db, uid, "analyze")
         await db.commit()
     elif calls and not reserved:
         # The caches didn't cover everything after all — charge for the run,
@@ -232,7 +232,6 @@ async def _run_tailoring_background(
     company_name: str | None,
     priority_skills: list[str],
     cached_jd_analysis: JDAnalysis | None,
-    user_email: str | None = None,
     cached_semantic_verdicts: dict[str, str] | None = None,
 ) -> None:
     """Runs the AI tailoring pipeline off the request path.
@@ -272,7 +271,7 @@ async def _run_tailoring_background(
             # spend_credits already charged for this run before the background
             # job started — give it back since the pipeline never delivered a
             # tailored resume.
-            await refund_credits(session_db, user_id, "tailor", email=user_email)
+            await refund_credits(session_db, user_id, "tailor")
             await session_db.commit()
             return
 
@@ -470,7 +469,6 @@ async def tailor_resume(
         company,
         body.priority_skills,
         cached_for_tailor,
-        user.get("email"),
         cached_semantic_verdicts=semantic_for_tailor,
     )
 
@@ -564,7 +562,7 @@ async def rewrite_bullet(
     except Exception:
         # spend_credits already charged above — give it back since no
         # rewritten text was ever delivered.
-        await refund_credits(db, uid, "rewrite_bullet", email=user.get("email"))
+        await refund_credits(db, uid, "rewrite_bullet")
         await db.commit()
         raise
     # Keyboard text (services/plain_text.py), then strip surrounding quotes
@@ -615,11 +613,11 @@ async def restructure_notes(
         points = clean_points(draft.points, text)
     except Exception:
         # Charged above — give it back, nothing was delivered.
-        await refund_credits(db, uid, "restructure_notes", email=user.get("email"))
+        await refund_credits(db, uid, "restructure_notes")
         await db.commit()
         raise
     if not points:
-        await refund_credits(db, uid, "restructure_notes", email=user.get("email"))
+        await refund_credits(db, uid, "restructure_notes")
         await db.commit()
         raise HTTPException(
             status_code=422,
@@ -708,7 +706,7 @@ async def write_resume_summary(
         result = await write_summary(content, get_ai_provider(), jd, rework=rework)
     if not result.text or (body.auto and not facts_hold(result)):
         # write_summary never raises; an empty result means the model failed.
-        await refund_credits(db, uid, "write_summary", email=user.get("email"))
+        await refund_credits(db, uid, "write_summary")
         await db.commit()
         raise HTTPException(
             status_code=503,

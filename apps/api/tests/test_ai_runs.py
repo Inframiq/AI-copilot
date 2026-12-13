@@ -16,7 +16,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.core import usage
-from app.core.config import settings
 from app.core.credits import CREDIT_COSTS, refund_credits
 from app.core.usage import mark_run_failed, record_ai_usage, record_call
 from app.db.models import AiRun
@@ -85,16 +84,15 @@ async def test_an_action_that_raised_is_a_failed_run(Session):
     assert (run.action, run.outcome) == ("cover_letter", "failed")
 
 
-async def test_a_refund_after_the_run_marks_it_failed(Session, monkeypatch):
+async def test_a_refund_after_the_run_marks_it_failed(Session):
     """The empty-result paths (a summary that fails its checks, notes with no
     point in them) refund after the model returned: nothing was delivered."""
-    monkeypatch.setattr(settings, "unlimited_credit_emails", "qa@x.com")
     async with record_ai_usage(USER, "write_summary"):
         _call()
     async with Session() as db:
-        await refund_credits(db, USER, "write_summary", email="qa@x.com")
+        await refund_credits(db, USER, "write_summary")
     [run] = await runs(Session)
-    assert run.outcome == "failed"  # an unlimited account's run counts too
+    assert run.outcome == "failed"
 
 
 async def test_a_refund_marks_only_its_own_action_once(Session):

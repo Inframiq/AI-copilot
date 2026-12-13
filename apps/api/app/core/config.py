@@ -63,7 +63,6 @@ class Settings(BaseSettings):
     # /docs, /redoc and /openapi.json map every endpoint. Off unless asked for
     # (set ENABLE_API_DOCS=true locally).
     enable_api_docs: bool = False
-    unlimited_credit_emails: str = ""  # comma-separated emails exempt from credit metering (QA/test accounts)
     # Razorpay (Premium payments, app.routers.billing). The key id is public
     # (Checkout needs it); the key secret and the webhook secret never leave
     # the server. Unset, purchases answer 503 and nothing else changes.

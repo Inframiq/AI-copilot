@@ -84,8 +84,7 @@ class Ledger:
     """In-memory stand-in for app.core.credits' spend/refund, patched into
     every router that charges (see the autouse fixture below). Behaves like
     the real thing — deducts, refuses with the same 402s, refunds up to the
-    allotment, skips unpriced actions and the unlimited allowlist — so
-    endpoint tests can check what an endpoint charged without scripting the
+    allotment, skips unpriced actions — so endpoint tests can check what an endpoint charged without scripting the
     database. The credit logic itself is tested against a real Postgres
     (test_credits.py, test_credits_concurrency.py)."""
 
@@ -113,7 +112,7 @@ class Ledger:
         from fastapi import HTTPException
         from app.core import credits
         cost = credits.CREDIT_COSTS.get(action, 0)
-        if credits._exempt(action, cost, email):
+        if credits._unmetered(action, cost):
             return None
         uid = user_id
         if uid in self.inactive:
@@ -126,10 +125,10 @@ class Ledger:
         self.spent.append(action)
         return None
 
-    async def refund(self, db, user_id, action, email=None):
+    async def refund(self, db, user_id, action):
         from app.core import credits
         cost = credits.CREDIT_COSTS.get(action, 0)
-        if credits._exempt(action, cost, email):
+        if credits._unmetered(action, cost):
             return
         uid = user_id
         cap = self.allotments.get(uid, self.default)

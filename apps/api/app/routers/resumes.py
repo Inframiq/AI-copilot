@@ -893,7 +893,7 @@ async def generate_resume_endpoint(
     except Exception:
         # Charged above and committed — nothing was delivered, give it back.
         await db.rollback()
-        await refund_credits(db, uuid.UUID(user["sub"]), "generate_resume", email=user.get("email"))
+        await refund_credits(db, uuid.UUID(user["sub"]), "generate_resume")
         await db.commit()
         raise
 
@@ -1031,7 +1031,7 @@ async def _with_summary(db: AsyncSession, user: dict, parsed: dict) -> bool:
     except Exception:
         logger.warning("no summary written for the upload", exc_info=True)
     if result is None or not facts_hold(result):
-        await refund_credits(db, user_id, "write_summary", email=user.get("email"))
+        await refund_credits(db, user_id, "write_summary")
         await db.commit()
         return False
     parsed["summary"] = result.text
@@ -1178,9 +1178,9 @@ async def parse_and_create_resume(
         await db.rollback()
         if stored_path:
             _remove_stored_file(stored_path)
-        await refund_credits(db, uuid.UUID(user["sub"]), "parse_resume", email=user.get("email"))
+        await refund_credits(db, uuid.UUID(user["sub"]), "parse_resume")
         if summary_written:
-            await refund_credits(db, uuid.UUID(user["sub"]), "write_summary", email=user.get("email"))
+            await refund_credits(db, uuid.UUID(user["sub"]), "write_summary")
         await db.commit()
         raise
 
@@ -1218,7 +1218,7 @@ async def read_uploaded_resume(
     except Exception:
         # Nothing was delivered: the credit goes back.
         await db.rollback()
-        await refund_credits(db, user_id, "parse_resume", email=user.get("email"))
+        await refund_credits(db, user_id, "parse_resume")
         await db.commit()
         raise
     unplaced = parsed.pop("unplaced", [])

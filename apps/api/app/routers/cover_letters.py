@@ -81,7 +81,6 @@ async def _run_cover_letter_background(
     humanize_level: int,
     provider,
     cached_jd_analysis: JDAnalysis | None,
-    user_email: str | None = None,
 ) -> None:
     """Runs letter generation off the request path — same reasoning as
     _run_tailoring_background in routers/ai.py: this chains a JD-analysis
@@ -110,7 +109,7 @@ async def _run_cover_letter_background(
                 row.status = "failed"
             # spend_credits already charged for this run before the background
             # job started — give it back since no letter was ever delivered.
-            await refund_credits(session_db, user_id, "cover_letter", email=user_email)
+            await refund_credits(session_db, user_id, "cover_letter")
             await session_db.commit()
             return
 
@@ -211,7 +210,6 @@ async def generate_cover_letter(
         body.humanize_level,
         provider,
         cached_jd_analysis,
-        user.get("email"),
     )
 
     return CoverLetterStartOut(cover_letter_id=letter.id, status="pending")

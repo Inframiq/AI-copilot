@@ -170,19 +170,14 @@ async def test_spend_names_the_action_in_words_when_out_of_credits(pg_session):
     )
 
 
-async def test_spend_is_a_noop_for_unlimited_credit_email(pg_session, monkeypatch):
-    monkeypatch.setattr(settings, "unlimited_credit_emails", "qa@example.com, Other@Example.com")
-    user = await _seed(pg_session, credits_remaining=0)
-    # Would otherwise 402 — email match (case-insensitive) bypasses metering entirely.
-    await _spend(pg_session, user, "tailor", email="QA@example.com")
-    assert (await _row(pg_session, user)).credits_remaining == 0
-
-
-async def test_spend_still_enforced_for_email_not_on_the_allowlist(pg_session, monkeypatch):
-    monkeypatch.setattr(settings, "unlimited_credit_emails", "qa@example.com")
+async def test_no_account_is_exempt_from_credits(pg_session, monkeypatch):
+    """There was once a server setting naming accounts that never paid
+    (removed 2026-12-13). Left over on a server, it changes nothing."""
+    monkeypatch.setenv("UNLIMITED_CREDIT_EMAILS", "qa@example.com")
+    assert not [f for f in type(settings)().model_dump() if "unlimited" in f]
     user = await _seed(pg_session, credits_remaining=4)
     with pytest.raises(HTTPException) as ei:
-        await _spend(pg_session, user, "tailor", email="someone-else@example.com")
+        await _spend(pg_session, user, "tailor", email="qa@example.com")
     assert ei.value.status_code == 402
 
 
@@ -192,16 +187,6 @@ async def test_refund_gives_the_cost_back(pg_session):
         await refund_credits(s, user, "cover_letter")
         await s.commit()
     assert (await _row(pg_session, user)).credits_remaining == 20 + CREDIT_COSTS["cover_letter"]
-
-
-async def test_refund_is_a_noop_for_unlimited_credit_email(pg_session, monkeypatch):
-    monkeypatch.setattr(settings, "unlimited_credit_emails", "qa@example.com")
-    user = await _seed(pg_session, plan="premium", credits_remaining=590, credits_allotment=600)
-    async with pg_session() as s:
-        await refund_credits(s, user, "tailor", email="qa@example.com")
-        await s.commit()
-    # Nothing was ever deducted, so nothing to add back.
-    assert (await _row(pg_session, user)).credits_remaining == 590
 
 
 async def test_refund_caps_at_allotment(pg_session):

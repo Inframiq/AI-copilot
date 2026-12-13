@@ -56,7 +56,6 @@ def auth():
 async def Session(pg_uri, monkeypatch, ledger):
     # The real credit functions on the real balance, not conftest's ledger:
     # what a race does to the balance is half of what these tests check.
-    monkeypatch.setattr(settings, "unlimited_credit_emails", "")
     for router in (jd_router, resumes_router):
         monkeypatch.setattr(router, "spend_credits", credits.spend_credits)
         monkeypatch.setattr(router, "refund_credits", credits.refund_credits)

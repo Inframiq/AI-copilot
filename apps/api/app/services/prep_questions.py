@@ -390,7 +390,7 @@ async def answer_followup_for_user(
     except Exception:
         logger.exception("follow-up answer failed (followup=%s)", fid)
         await db.rollback()
-        await refund_credits(db, user_id, "followup_answer", email=email)
+        await refund_credits(db, user_id, "followup_answer")
         await release()
         await db.commit()
         raise HTTPException(
@@ -414,7 +414,7 @@ async def answer_followup_for_user(
     ).scalar_one_or_none()
     if not still_there:
         await db.rollback()
-        await refund_credits(db, user_id, "followup_answer", email=email)
+        await refund_credits(db, user_id, "followup_answer")
         await db.commit()
         raise HTTPException(
             status_code=409,
