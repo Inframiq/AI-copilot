@@ -3,11 +3,20 @@ reached.
 
 The peer research this follows (the ATS reference, sections 9 and 10) splits
 what checker tools look at into five areas: can it be read, format, impact,
-writing, length. Each check below belongs to one area and carries a weight;
-the score is the share of the weight earned. A clean check earns all of it
-and a warning a little under half. An error, where an ATS would lose or misread something,
-costs half as much again as the check was worth: good writing doesn't make up
-for a job whose dates never came out.
+writing, length. It ranks what matters and gives no percentages, saying the
+published ones aren't backed by data. So a check here isn't given a number
+of its own, only an importance:
+
+  high    the parser loses it, or it is what the résumé is judged on
+  medium  it is misread on some systems, or noticed by every recruiter
+  low     polish
+
+and one rule turns that into the score. The 100 points are shared among the
+checks made, by importance. Something to improve loses the check's points;
+something an ATS would lose, or work with nothing to show, loses twice as
+many out of the same area: good writing doesn't make up for a job whose dates
+never came out. An area can't go below zero, and the five add up to the score
+exactly.
 
 Fixed rules, no model: the same file always scores the same, and a check
 costs no credits. It is KripaX's own number. No ATS gives one and no
@@ -31,42 +40,42 @@ class Check:
     key: str
     area: str
     label: str
-    weight: int
+    importance: str
     ids: frozenset[str]
 
 
-def _check(key: str, area: str, weight: int, label: str, *ids: str) -> Check:
-    return Check(key, area, label, weight, frozenset(ids))
+def _check(key: str, area: str, importance: str, label: str, *ids: str) -> Check:
+    return Check(key, area, label, importance, frozenset(ids))
 
 
 CHECKS: tuple[Check, ...] = (
-    _check("text", "read", 10, "The text can be read and copied", "no-text", "letter-spaced", "words-missing"),
-    _check("characters", "read", 4, "No broken characters", "broken-characters", "icon-characters", "stray-bullets"),
-    _check("name", "read", 3, "The name is the first line", "name-missing", "name-not-first", "name-has-resume"),
-    _check("contact", "read", 8, "Email and phone are at the top", "email-missing", "email-unreadable",
+    _check("text", "read", "high", "The text can be read and copied", "no-text", "letter-spaced", "words-missing"),
+    _check("characters", "read", "medium", "No broken characters", "broken-characters", "icon-characters", "stray-bullets"),
+    _check("name", "read", "medium", "The name is the first line", "name-missing", "name-not-first", "name-has-resume"),
+    _check("contact", "read", "high", "Email and phone are at the top", "email-missing", "email-unreadable",
            "phone-missing", "phone-unreadable", "contact-not-at-top"),
-    _check("headings", "read", 10, "Section headings a parser knows", "heading-unreadable", "heading-out-of-order",
+    _check("headings", "read", "high", "Section headings a parser knows", "heading-unreadable", "heading-out-of-order",
            "heading-missing", "heading-nonstandard"),
-    _check("dates", "read", 10, "Dates a parser can read", "date-missing", "date-unreadable", "date-wording", "dates-mixed"),
-    _check("jobs", "read", 4, "Job title, company and dates read as one entry", "title-missing", "title-check", "entry-split"),
-    _check("links", "read", 3, "Links are written out", "link-unreadable", "link-hidden"),
-    _check("columns", "format", 10, "One column", "two-columns"),
-    _check("pictures", "format", 4, "No photo or pictures", "photo-template", "picture"),
-    _check("hidden", "format", 4, "No hidden text", "hidden-text"),
-    _check("type", "format", 3, "Type is easy to read", "small-text", "accent-light"),
-    _check("file", "format", 1, "File name and size suit a job portal", "file-name", "file-large"),
-    _check("points", "impact", 6, "Work is written as points", "work-missing", "no-points"),
-    _check("numbers", "impact", 10, "Points show results in numbers", "few-numbers"),
-    _check("verbs", "impact", 6, "Points open with strong, varied verbs", "weak-opener", "repeated-opener"),
-    _check("filler", "impact", 3, 'No "responsible for" filler', "filler"),
-    _check("passive", "writing", 2, "Active voice", "passive-voice"),
-    _check("person", "writing", 2, 'No "I" or "my"', "first-person"),
-    _check("buzzwords", "writing", 3, "No buzzwords", "buzzwords"),
-    _check("education", "writing", 3, "Degrees and grades are written in full", "degree-short-form", "gpa-scale"),
-    _check("sections", "length", 8, "Summary, skills and education are there", "summary-missing", "skills-missing",
+    _check("dates", "read", "high", "Dates a parser can read", "date-missing", "date-unreadable", "date-wording", "dates-mixed"),
+    _check("jobs", "read", "medium", "Job title, company and dates read as one entry", "title-missing", "title-check", "entry-split"),
+    _check("links", "read", "medium", "Links are written out", "link-unreadable", "link-hidden"),
+    _check("columns", "format", "high", "One column", "two-columns"),
+    _check("pictures", "format", "medium", "No photo or pictures", "photo-template", "picture"),
+    _check("hidden", "format", "high", "No hidden text", "hidden-text"),
+    _check("type", "format", "medium", "Type is easy to read", "small-text", "accent-light"),
+    _check("file", "format", "low", "File name and size suit a job portal", "file-name", "file-large"),
+    _check("points", "impact", "medium", "Work is written as points", "work-missing", "no-points"),
+    _check("numbers", "impact", "high", "Points show results in numbers", "few-numbers"),
+    _check("verbs", "impact", "medium", "Points open with strong, varied verbs", "weak-opener", "repeated-opener"),
+    _check("filler", "impact", "low", 'No "responsible for" filler', "filler"),
+    _check("passive", "writing", "low", "Active voice", "passive-voice"),
+    _check("person", "writing", "low", 'No "I" or "my"', "first-person"),
+    _check("buzzwords", "writing", "low", "No buzzwords", "buzzwords"),
+    _check("education", "writing", "low", "Degrees and grades are written in full", "degree-short-form", "gpa-scale"),
+    _check("sections", "length", "high", "Summary, skills and education are there", "summary-missing", "skills-missing",
            "education-missing"),
-    _check("pages", "length", 6, "Page count", "too-long"),
-    _check("point-length", "length", 4, "Points are one or two lines", "point-too-long", "point-too-short"),
+    _check("pages", "length", "medium", "Page count", "too-long"),
+    _check("point-length", "length", "low", "Points are one or two lines", "point-too-long", "point-too-short"),
 )
 
 # Judged only where there are points to judge.
@@ -79,50 +88,63 @@ JOB_FINDINGS = frozenset({
     "skill-not-shown", "title-not-mentioned", "keyword-repeated", "soft-skill-not-shown", "years-short", "degree-missing",
 })
 
-_PENALTY = {"error": 1.5, "warning": 0.6}
-_LEAST_CREDIT = -0.5
+# How much more one importance counts than another. Only the proportions mean
+# anything: the points come from sharing out 100.
+IMPORTANCE = {"high": 6, "medium": 4, "low": 3}
+# What a check costs, as a share of its points.
+_LOST = {"pass": 0, "warn": 1, "fail": 2}
+
+
+def _shared_out(shares: dict[str, float], total: int) -> dict[str, int]:
+    """*shares*, which sum to about *total*, as whole numbers that sum to it
+    exactly: each rounded down, the rest to the largest remainders."""
+    whole = {k: int(v + 1e-9) for k, v in shares.items()}
+    by_remainder = sorted(shares, key=lambda k: shares[k] - whole[k], reverse=True)
+    for k in by_remainder[: total - sum(whole.values())]:
+        whole[k] += 1
+    return whole
 
 
 def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset()) -> dict:
     """{"score", "areas", "checks"} for *findings*. *skipped*: keys of the
     checks that weren't made on this résumé, left out of the score and the
-    list alike."""
+    list alike. An area's points add up to the score, its max to 100; its
+    score is the same as a percentage."""
     by_id = {i: c.key for c in CHECKS for i in c.ids}
     found: dict[str, list[Finding]] = {}
     for f in findings:
         if f.id in by_id:
             found.setdefault(by_id[f.id], []).append(f)
 
+    made = [c for c in CHECKS if c.key not in skipped]
     checks: list[dict] = []
-    earned: dict[str, float] = {}
-    possible: dict[str, float] = {}
-    for c in CHECKS:
-        if c.key in skipped:
-            continue
+    worth: dict[str, float] = {}
+    kept: dict[str, float] = {}
+    for c in made:
         mine = found.get(c.key, [])
-        # Each kind of finding counts once: three weak openers are one habit.
-        worst: dict[str, float] = {}
-        for f in mine:
-            worst[f.id] = max(worst.get(f.id, 0.0), _PENALTY.get(f.level, 0.6), 1.0 if f.absent else 0.0)
-        credit = max(_LEAST_CREDIT, 1.0 - sum(worst.values()))
         status = "pass" if not mine else "fail" if any(f.level == "error" for f in mine) else "warn"
+        lost = _LOST["fail" if any(f.absent for f in mine) else status]
+        weight = IMPORTANCE[c.importance]
+        worth[c.area] = worth.get(c.area, 0) + weight
+        kept[c.area] = kept.get(c.area, 0) + weight * (1 - lost)
         checks.append({
             "key": c.key, "area": c.area, "label": c.label, "status": status,
             "findings": [f.to_dict() for f in mine],
         })
-        earned[c.area] = earned.get(c.area, 0.0) + c.weight * credit
-        possible[c.area] = possible.get(c.area, 0.0) + c.weight
+    if not made:
+        return {"score": 0, "areas": [], "checks": []}
 
-    def percent(got: float, of: float) -> int:
-        # Rounded down short of full marks: 100 means nothing was found.
-        return 100 if got >= of else min(99, round(100 * got / of))
-
-    earned = {area: max(0.0, got) for area, got in earned.items()}
+    of = sum(worth.values())
+    most = _shared_out({area: 100 * w / of for area, w in worth.items()}, 100)
+    earned = {area: most[area] * max(0, kept[area]) / worth[area] for area in worth}
+    score = round(sum(earned.values()))
+    points = _shared_out(earned, score)
     return {
-        "score": percent(sum(earned.values()), sum(possible.values())) if possible else 0,
+        "score": score,
         "areas": [
-            {"key": key, "label": label, "score": percent(earned[key], possible[key])}
-            for key, label in AREAS if key in possible
+            {"key": key, "label": label, "points": points[key], "max": most[key],
+             "score": round(100 * points[key] / most[key])}
+            for key, label in AREAS if key in worth
         ],
         "checks": checks,
     }

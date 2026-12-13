@@ -135,13 +135,13 @@ export function ReviewCard() {
  * really score (ats_report.py; test_ats_upload_check.py keeps them true). */
 export function AtsScoreCard() {
   const areas = [
-    { name: "Can it be read", score: 71 },
-    { name: "Format", score: 100 },
-    { name: "Impact", score: 76 },
-    { name: "Writing", score: 82 },
-    { name: "Length and sections", score: 100 },
+    { name: "Can it be read", points: 27, max: 38 },
+    { name: "Format", points: 22, max: 22 },
+    { name: "Impact", points: 10, max: 16 },
+    { name: "Writing", points: 9, max: 12 },
+    { name: "Length and sections", points: 12, max: 12 },
   ];
-  const score = 82;
+  const score = 80;
   const round = 2 * Math.PI * 45;
   return (
     <ExampleCard title="my-resume.pdf">
@@ -164,10 +164,10 @@ export function AtsScoreCard() {
             <li key={a.name}>
               <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] sm:text-[13px]">
                 <span className="truncate">{a.name}</span>
-                <span className={`${MONO} text-[var(--slate)]`}>{a.score}</span>
+                <span className={`${MONO} text-[var(--slate)]`}>{a.points}/{a.max}</span>
               </div>
               <div aria-hidden className="mt-[4px] h-[4px] overflow-hidden rounded-full bg-[var(--line)]">
-                <div className="h-full rounded-full bg-[var(--blue)]" style={{ width: `${a.score}%` }} />
+                <div className="h-full rounded-full bg-[var(--blue)]" style={{ width: `${(100 * a.points) / a.max}%` }} />
               </div>
             </li>
           ))}

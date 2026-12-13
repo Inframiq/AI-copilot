@@ -15,7 +15,7 @@ from app.db.session import get_db
 from app.main import app
 from app.services import ats_check, ats_report, sandbox, upload_check
 from app.services.ats_check import Finding
-from app.services.ats_report import AREAS, CHECKS, JOB_FINDINGS, build_report
+from app.services.ats_report import AREAS, CHECKS, IMPORTANCE, JOB_FINDINGS, build_report
 from app.services.pdf_text import _has_columns
 from app.services.upload_check import Read, check_upload
 from tests.test_jd_and_tailor_endpoints import make_auth_header, make_mock_db
@@ -169,9 +169,40 @@ def test_errors_cost_more_than_warnings_and_nothing_goes_out_of_range():
     warn = build_report([Finding("dates-mixed", "warning", "")])
     error = build_report([Finding("date-missing", "error", "")])
     assert error["score"] < warn["score"] < 100
+    nothing_there = build_report([Finding("few-numbers", "warning", "", absent=True)])
+    assert nothing_there["score"] < build_report([Finding("few-numbers", "warning", "")])["score"]
     everything = [Finding(i, "error", "") for c in CHECKS for i in c.ids]
     report = build_report(everything)
     assert report["score"] == 0 and all(a["score"] == 0 for a in report["areas"])
+
+
+def _one(check, level="warning"):
+    return Finding(sorted(check.ids)[0], level, "")
+
+
+def test_the_areas_add_up_to_the_score():
+    """What the screens show: five numbers that make the sixth."""
+    import random
+
+    pick = random.Random(7)
+    for _ in range(500):
+        some = [_one(c, pick.choice(["warning", "error"])) for c in pick.sample(CHECKS, pick.randint(0, 14))]
+        skipped = frozenset(c.key for c in pick.sample(CHECKS, pick.randint(0, 5)))
+        report = build_report(some, skipped)
+        assert sum(a["points"] for a in report["areas"]) == report["score"]
+        assert sum(a["max"] for a in report["areas"]) == 100
+        assert all(0 <= a["points"] <= a["max"] for a in report["areas"])
+        left = [c for c in report["checks"] if c["status"] != "pass"]
+        assert (report["score"] == 100) == (not left)
+
+
+def test_four_things_to_improve_never_score_in_the_nineties():
+    """The user, 2026-12-13: four found and still 92 was too lenient. True
+    of any four, the lightest included."""
+    lightest = sorted(CHECKS, key=lambda c: IMPORTANCE[c.importance])
+    assert build_report([_one(c) for c in lightest[:4]])["score"] < 90
+    scores = [build_report([_one(c) for c in lightest[:n]])["score"] for n in range(10)]
+    assert scores == sorted(scores, reverse=True) and len(set(scores)) == len(scores)
 
 
 def test_job_findings_are_not_in_the_score():
@@ -249,4 +280,4 @@ def test_the_websites_example_score_is_a_real_one():
     card = (web / "components/marketing/site/examples.tsx").read_text(encoding="utf-8")
     assert f"const score = {report['score']};" in card
     for area in report["areas"]:
-        assert f'name: "{area["label"]}", score: {area["score"]} ' in card
+        assert f'name: "{area["label"]}", points: {area["points"]}, max: {area["max"]} ' in card

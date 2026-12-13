@@ -272,7 +272,10 @@ remove it).
 
 `POST /resumes/ats-check-upload` scores an uploaded PDF out of 100 with no
 model call: `sandbox.read_pdf_with_layout` reads it, `upload_check.py` finds
-the faults in the bare text, and `ats_report.py` weighs them into five areas.
+the faults in the bare text, and `ats_report.py` turns them into a score: each
+check is high, medium or low importance, something to improve loses its share
+of the 100 points and something an ATS would lose loses double, and the five
+areas add up to the score. No other numbers: the research gives none.
 Nothing is stored and no credits are spent. A saved résumé gets the same
 report from `/resumes/{id}/ats-check`. Every finding id has to belong to one
 check in `ats_report.CHECKS` (a test fails otherwise), and every template

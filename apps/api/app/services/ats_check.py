@@ -125,8 +125,8 @@ class Finding:
     field: str | None = None
     # The line it is about, for an uploaded file, which has no fields to name.
     quote: str | None = None
-    # Nothing of what the check asks for is there: no credit for it in the
-    # score (services/ats_report.py), where a warning usually gets some.
+    # Nothing at all of what the check asks for is there (no point has a
+    # number, say): the score counts it double (services/ats_report.py).
     absent: bool = False
 
     def to_dict(self) -> dict:
