@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Transformation } from "@/components/marketing/Transformation";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
-import { DISPLAY_FONT, H3, FIGURE, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, FIGURE, H3, LABEL } from "@/components/marketing/cta";
 import { Facts, NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import {
   AtsCheckCard,
@@ -211,7 +211,7 @@ export default function HowItWorksPage() {
           <Reveal delay={0.1}>
             <table className="w-full overflow-hidden rounded-[10px] bg-white text-left shadow-[0_0_0_1px_rgba(0,0,0,0.06)]">
               <thead>
-                <tr className={`${MONO} text-[11px] uppercase tracking-[0.12em] text-[var(--slate-2)]`}>
+                <tr className={`${LABEL} text-[var(--slate)]`}>
                   <th scope="col" className="px-md py-sm font-medium sm:px-lg">Action</th>
                   <th scope="col" className="px-md py-sm text-right font-medium sm:px-lg">Credits</th>
                 </tr>

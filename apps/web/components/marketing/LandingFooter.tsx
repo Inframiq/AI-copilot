@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COMPANY, ownershipLine } from "@/lib/company";
-import { MONO } from "./cta";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -55,7 +54,7 @@ export function LandingFooter() {
         </div>
         {COLUMNS.map((col) => (
           <nav key={col.title} aria-label={col.title} className="flex flex-col gap-sm">
-            <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>{col.title}</p>
+            <p className="text-[13px] font-semibold text-[var(--ink)]">{col.title}</p>
             {col.links.map((l) => (
               <Link key={l.href} href={l.href} className={LINK}>{l.label}</Link>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MONO } from "@/components/marketing/cta";
+import { LABEL } from "@/components/marketing/cta";
 
 export interface TocSection {
   id: string;
@@ -41,7 +41,7 @@ export function ArticleToc({ sections }: { sections: readonly TocSection[] }) {
 
   return (
     <nav aria-label="In this article">
-      <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>In this article</p>
+      <p className={`${LABEL} text-[var(--slate)]`}>In this article</p>
       <ol className="mt-md flex flex-col border-l border-[var(--line)]">
         {sections.map((s) => {
           const on = s.id === active;

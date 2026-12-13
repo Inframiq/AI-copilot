@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Check, X } from "@phosphor-icons/react";
-import { MONO } from "@/components/marketing/cta";
+import { LABEL } from "@/components/marketing/cta";
 
 type Part = "action" | "result" | "measure" | "scope";
 
@@ -81,7 +81,6 @@ const PART: Record<Part, { label: string; mark: string; swatch: string }> = {
   scope: { label: "Scope", mark: "bg-[var(--mist)] text-[var(--ink)] ring-1 ring-inset ring-[var(--line)]", swatch: "bg-[var(--mist)] ring-1 ring-inset ring-[var(--line)]" },
 };
 
-const LABEL = `${MONO} text-[11px] uppercase tracking-[0.12em]`;
 
 /**
  * Three roles, each with the generic bullet, the tempting invented one and

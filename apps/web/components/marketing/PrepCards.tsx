@@ -1,4 +1,4 @@
-import { EXAMPLE_TAG, MONO } from "./cta";
+import { EXAMPLE_TAG } from "./cta";
 
 /**
  * Example cards for interview prep and the Learning Path, in the dark
@@ -29,7 +29,7 @@ export function QuestionCard() {
         {questions.map((q, i) => (
           <li key={q.text} className="py-[12px]">
             <div className="flex flex-wrap items-center gap-xs">
-              <span className={`${MONO} rounded-full bg-[var(--ink-line)] px-sm py-[2px] text-[11px] uppercase tracking-[0.08em] text-[#d4d4d4]`}>
+              <span className="rounded-full bg-[var(--ink-line)] px-sm py-[2px] text-[12px] font-medium text-[#d4d4d4]">
                 {q.kind}
               </span>
               <span className={`text-[12px] ${i === 1 ? "text-[var(--blue-on-dark)]" : "text-[var(--slate-2)]"}`}>{q.source}</span>
@@ -62,7 +62,7 @@ export function LearningCard() {
               <p className="text-[13px] text-[var(--slate-2)]">From {it.from}</p>
             </div>
             <span
-              className={`${MONO} shrink-0 rounded-full px-sm py-[3px] text-[12px] ${
+              className={`shrink-0 rounded-full px-sm py-[3px] text-[12px] font-medium ${
                 it.status === "Learning" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b5b5b5]"
               }`}
             >

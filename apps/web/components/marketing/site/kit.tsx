@@ -5,7 +5,7 @@ import { LandingNav } from "../LandingNav";
 import { LandingFooter } from "../LandingFooter";
 import { MotionPrefs } from "../MotionPrefs";
 import { Reveal } from "../Reveal";
-import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, EXAMPLE_TAG, EYEBROW, H2, MONO } from "../cta";
+import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, EXAMPLE_TAG, EYEBROW, H2, LABEL } from "../cta";
 
 /**
  * The building blocks of the public site's inner pages (How it works,
@@ -156,7 +156,7 @@ export function ExampleCard({
 }
 
 /** Small mono label inside example cards. */
-export const CARD_LABEL = `${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`;
+export const CARD_LABEL = `${LABEL} text-[var(--slate-2)]`;
 
 /** The way on: a large link to the next page in the tour of the site. */
 export function NextPage({ href, label, title }: { href: string; label: string; title: string }) {

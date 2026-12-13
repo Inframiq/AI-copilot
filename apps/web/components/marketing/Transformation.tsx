@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useReduced } from "./useReduced";
 import { ArrowCounterClockwise, ArrowRight, Check, MinusCircle } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, EYEBROW, H2, FIGURE, MONO } from "./cta";
+import { EXAMPLE_TAG, EYEBROW, FIGURE, H2, LABEL } from "./cta";
 import { useWide } from "./useWide";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -194,7 +194,7 @@ function ReviewPanel({ step }: { step: number }) {
       <div className="flex flex-col gap-lg p-lg">
         {/* 1. The original point */}
         <Layer show>
-          <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Your point</p>
+          <p className={`${LABEL} text-[var(--slate-2)]`}>Your point</p>
           <p className={`mt-[6px] text-[15px] leading-[1.55] ${step >= 2 && applied ? "text-[var(--slate-2)] line-through decoration-[var(--ink-line)]" : "text-white"}`}>
             {ORIGINAL}
           </p>
@@ -202,7 +202,7 @@ function ReviewPanel({ step }: { step: number }) {
 
         {/* 2. What the job asks for */}
         <Layer show={step >= 1}>
-          <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>The job asks for</p>
+          <p className={`${LABEL} text-[var(--slate-2)]`}>The job asks for</p>
           <ul className="mt-[8px] divide-y divide-[var(--ink-line)]">
             {REQUIREMENTS.map((r) => (
               <li key={r.term} className="flex items-center gap-sm py-[8px] text-[14px]">
@@ -215,7 +215,7 @@ function ReviewPanel({ step }: { step: number }) {
                 )}
                 <span className="min-w-0 flex-1 text-white">{r.term}</span>
                 <span className="hidden text-[12px] text-[var(--slate-2)] sm:inline">{STATUS_LABEL[r.status]}</span>
-                <span className={`${MONO} w-[60px] shrink-0 text-right text-[11px] uppercase tracking-[0.08em] text-[var(--blue-on-dark)]`}>
+                <span className={"w-[60px] shrink-0 text-right text-[12px] font-medium text-[var(--blue-on-dark)]"}>
                   {r.weight}
                 </span>
               </li>
@@ -227,7 +227,7 @@ function ReviewPanel({ step }: { step: number }) {
         <Layer show={step >= 2}>
           <div className="rounded-[6px] border border-[var(--ink-line)] p-md">
             <div className="flex flex-wrap items-center gap-xs">
-              <span className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Suggested</span>
+              <span className={`${LABEL} text-[var(--slate-2)]`}>Suggested</span>
               <span className="ml-auto flex items-center gap-[6px] rounded-full bg-[var(--blue)]/15 px-sm py-[2px] text-[12px] font-medium text-[var(--blue-on-dark)]">
                 <span aria-hidden className="flex gap-[2px]">
                   {[0, 1, 2].map((i) => (

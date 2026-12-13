@@ -5,7 +5,7 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { rememberUpgradeIntent } from "@/stores/upgrade-store";
 import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
-import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE, MONO } from "@/components/marketing/cta";
+import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE } from "@/components/marketing/cta";
 
 interface Tier {
   name: string;
@@ -82,7 +82,7 @@ export function PublicPlanCards() {
             >
               <h2
                 id={`tier-${tier.name}`}
-                className={`${MONO} text-[11px] font-medium uppercase tracking-[0.14em] sm:text-[12px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}
+                className={`text-[15px] font-semibold sm:text-[17px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}
               >
                 {tier.name}
               </h2>

@@ -23,7 +23,7 @@ export function UploadCard() {
       <div className="flex items-center gap-sm rounded-[8px] bg-[var(--mist)] px-md py-sm">
         <FilePdf size={22} weight="duotone" className="shrink-0 text-[var(--blue)]" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--ink)]">my-resume.pdf</span>
-        <span className={`${MONO} text-[11px] text-[var(--slate-2)]`}>Read</span>
+        <span className="text-[12px] text-[var(--slate)]">Read</span>
       </div>
       <ul className="mt-sm divide-y divide-[var(--line)]">
         {fields.map((f) => (
@@ -72,7 +72,7 @@ export function RequirementsCard({ dark = false }: { dark?: boolean }) {
               <span className={`block font-medium ${dark ? "text-white" : "text-[var(--ink)]"}`}>{r.term}</span>
               <span className="block text-[12px] text-[var(--slate-2)]">{STATUS[r.status]}</span>
             </span>
-            <span className={`${MONO} shrink-0 text-[11px] uppercase tracking-[0.08em] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>
+            <span className={`shrink-0 text-[12px] font-medium sm:text-[13px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>
               {r.weight}
             </span>
           </li>
@@ -112,7 +112,7 @@ export function ReviewCard() {
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] leading-[1.5] text-[var(--ink)]">{p.text}</span>
               <span className="mt-[4px] flex items-center gap-sm text-[12px] text-[var(--slate)]">
-                <span className={`${MONO} uppercase tracking-[0.06em]`}>{p.kind}</span>
+                <span>{p.kind}</span>
                 <span aria-label={`Impact ${p.impact} of 3`} className="flex gap-[3px]">
                   {[0, 1, 2].map((i) => (
                     <span key={i} className={`${DOT} ${i < p.impact ? "bg-[var(--blue)]" : "bg-[var(--line)]"}`} />
@@ -267,7 +267,7 @@ export function StatusCard() {
         {JOB_STATUSES.map((s, i) => (
           <li
             key={s}
-            className={`${MONO} rounded-full px-sm py-[4px] text-[11px] sm:text-[12px] ${
+            className={`rounded-full px-sm py-[4px] text-[12px] font-medium ${
               i === current
                 ? "bg-[var(--blue)] text-white"
                 : i < current

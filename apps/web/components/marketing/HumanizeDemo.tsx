@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as Slider from "@radix-ui/react-slider";
 import { AnimatePresence, motion } from "motion/react";
 import { useReduced } from "./useReduced";
-import { EXAMPLE_TAG, MONO } from "./cta";
+import { EXAMPLE_TAG, LABEL } from "./cta";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -57,7 +57,7 @@ export function HumanizeDemo() {
         </Slider.Track>
         <Slider.Thumb className="block h-6 w-6 cursor-grab rounded-full border-2 border-[var(--blue)] bg-white shadow-[0_4px_12px_-4px_rgba(41,82,255,0.6)] transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] active:cursor-grabbing" />
       </Slider.Root>
-      <div className={`${MONO} mt-sm flex justify-between text-[12px] text-[var(--slate-2)]`}>
+      <div className={`${LABEL} mt-sm flex justify-between text-[var(--slate)]`}>
         <span>Natural</span>
         <span>ATS Max</span>
       </div>
@@ -80,7 +80,7 @@ export function HumanizeDemo() {
         </AnimatePresence>
       </div>
       <p className="mt-sm text-[13px] text-[var(--slate)]">
-        <span className={`${MONO} text-[var(--ink)]`}>{version.name}</span>. The work and the figures stay the
+        <span className="font-semibold text-[var(--ink)]">{version.name}</span>. The work and the figures stay the
         same at every level.
       </p>
     </div>

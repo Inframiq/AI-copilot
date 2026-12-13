@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowCounterClockwise, Warning } from "@phosphor-icons/react";
 import { useReduced } from "./useReduced";
-import { EXAMPLE_TAG, FIGURE, MONO } from "./cta";
+import { EXAMPLE_TAG, FIGURE, LABEL } from "./cta";
 
 /**
  * A suggestion that adds a figure the original never had: flagged and
@@ -25,7 +25,7 @@ export function FlaggedDemo() {
 
       <div className="mt-lg grid grid-cols-2 gap-sm sm:gap-md">
         <div className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md">
-          <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Your original</p>
+          <p className={`${LABEL} text-[var(--slate)]`}>Your original</p>
           <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">Improved the onboarding flow for new users</p>
         </div>
         <motion.div
@@ -34,7 +34,7 @@ export function FlaggedDemo() {
           transition={{ duration: reduce ? 0 : 0.3 }}
           className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md"
         >
-          <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Suggested</p>
+          <p className={`${LABEL} text-[var(--slate)]`}>Suggested</p>
           <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">
             Redesigned the onboarding flow for new users, raising activation by{" "}
             <span className="rounded-[3px] bg-[#fff1d6] px-[3px] font-medium text-[#8a5300] underline decoration-dotted underline-offset-2">

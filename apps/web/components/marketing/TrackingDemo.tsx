@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
 import { useReduced } from "./useReduced";
 import { MicrophoneStage } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, MONO } from "./cta";
+import { EXAMPLE_TAG } from "./cta";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -57,7 +57,7 @@ export function TrackingDemo() {
                 initial={reduce || i !== 0 ? false : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: EASE }}
-                className={`${MONO} shrink-0 rounded-full px-sm py-[3px] text-[12px] ${
+                className={`shrink-0 rounded-full px-sm py-[3px] text-[12px] font-medium ${
                   status === "Interview" ? "bg-[var(--blue)] text-white" : "bg-[var(--ink-line)] text-[#b5b5b5]"
                 }`}
               >
@@ -73,7 +73,7 @@ export function TrackingDemo() {
           Data Analyst moved to Interview. Prepare for this interview?
         </p>
       </div>
-      <p className={`${MONO} mt-md text-[12px] text-[var(--slate-2)]`}>{STATUSES.join("  ·  ")}</p>
+      <p className="mt-md text-[12px] leading-[1.6] text-[var(--slate-2)]">{STATUSES.join("  ·  ")}</p>
     </div>
   );
 }

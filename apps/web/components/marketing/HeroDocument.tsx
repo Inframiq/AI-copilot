@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { useReduced } from "./useReduced";
 import { Check, MinusCircle } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, FIGURE, MONO } from "./cta";
+import { EXAMPLE_TAG, FIGURE, LABEL } from "./cta";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -105,7 +105,7 @@ export function HeroDocument() {
             <span className={`${EXAMPLE_TAG} shrink-0 text-[var(--slate-2)]`}>Example</span>
           </div>
 
-          <p className={`${MONO} mt-[22px] text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Experience</p>
+          <p className={`${LABEL} mt-[22px] text-[var(--slate)]`}>Experience</p>
           <p className="mt-[6px] text-[13px] font-semibold text-[var(--ink)]">Backend Engineer, 2021 to present</p>
 
           <ul className="mt-[10px] flex flex-col gap-[10px]">
@@ -145,7 +145,7 @@ export function HeroDocument() {
             })}
           </ul>
 
-          <p className={`${MONO} mt-[22px] text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Skills</p>
+          <p className={`${LABEL} mt-[22px] text-[var(--slate)]`}>Skills</p>
           <p className="mt-[6px] text-[13px] text-[#333333]">Python, PostgreSQL, Docker, AWS</p>
 
           {/* Match estimate */}
@@ -181,7 +181,7 @@ export function HeroDocument() {
           transition={{ duration: 0.9, ease: EASE, delay: 0.45 }}
           className="relative z-10 mt-md w-full rounded-[6px] bg-[var(--ink)] p-[18px] text-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] lg:absolute lg:bottom-[48px] lg:left-0 lg:mt-0 lg:w-[36%]"
         >
-          <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`}>Job description</p>
+          <p className={`${LABEL} text-[var(--slate-2)]`}>Job description</p>
           <p className="mt-[4px] text-[13px] font-semibold">Senior Backend Engineer</p>
           <ul className="mt-[12px] flex flex-col gap-[7px]">
             {BULLETS.map((b, i) => {

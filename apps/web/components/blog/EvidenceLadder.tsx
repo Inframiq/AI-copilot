@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { FIGURE, MONO } from "@/components/marketing/cta";
+import { FIGURE, LABEL } from "@/components/marketing/cta";
 
 interface Rung {
   id: string;
@@ -48,7 +48,7 @@ export function EvidenceLadder() {
 
   return (
     <fieldset className="my-xl rounded-[12px] border border-[var(--line)] p-md sm:p-lg">
-      <legend className={`${MONO} px-xs text-[11px] uppercase tracking-[0.12em] text-[var(--slate-2)]`}>
+      <legend className={`${LABEL} px-xs text-[var(--slate)]`}>
         What evidence does your point have?
       </legend>
       <ol className="flex flex-col gap-sm">

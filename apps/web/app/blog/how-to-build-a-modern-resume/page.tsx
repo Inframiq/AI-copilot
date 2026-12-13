@@ -156,7 +156,7 @@ export default function ModernResumeArticle() {
       <main className="flex-1">
         <article className="mx-auto max-w-[1120px] px-gutter pb-[96px] pt-[40px] sm:pt-[64px]">
           <header className="mx-auto max-w-[760px] xl:mx-0 xl:ml-[264px]">
-            <nav aria-label="Breadcrumb" className={`${MONO} text-[12px] text-[var(--slate-2)]`}>
+            <nav aria-label="Breadcrumb" className="text-[13px] text-[var(--slate)]">
               <Link href="/blog" className="hover:text-[var(--ink)]">Blog</Link>
               <span aria-hidden className="mx-xs">/</span>
               <span>{post.topic}</span>

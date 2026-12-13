@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { RESUME_TEMPLATES } from "@/lib/resume-templates";
-import { MONO } from "./cta";
+import { LABEL } from "./cta";
 
 /**
  * The real template previews from the Builder's gallery, drifting slowly
@@ -22,7 +22,7 @@ export function TemplateStrip() {
             className="object-cover object-top"
           />
         </div>
-        <figcaption className={`${MONO} mt-sm text-[12px] text-[var(--slate)]`}>{t.label}</figcaption>
+        <figcaption className={`${LABEL} mt-sm text-[var(--slate)]`}>{t.label}</figcaption>
       </figure>
     ));
 

@@ -5,9 +5,12 @@
 
 const DISPLAY = "font-[family-name:var(--font-geist)]";
 
-/** Small uppercase section labels, in mono. */
-export const EYEBROW =
-  "font-[family-name:var(--font-geist-mono)] text-[12px] font-medium uppercase tracking-[0.14em]";
+/** The small line over a headline. In words as written: mono capitals over
+ * every section read as AI-generated (the user, 2026-12-13). */
+export const EYEBROW = "text-[14px] font-semibold tracking-[-0.005em] sm:text-[15px]";
+
+/** Labels inside cards, demos and lists: same rule, smaller. */
+export const LABEL = "text-[12px] font-medium sm:text-[13px]";
 
 /** Section headlines. */
 export const H2 = `${DISPLAY} text-[clamp(34px,4.6vw,60px)] font-semibold leading-[1.02] tracking-[-0.038em]`;
@@ -20,17 +23,17 @@ export const LEAD = "text-[17px] leading-[1.6] sm:text-[19px]";
 
 /** Every figure and date: the page's own font with digits of one width (a
  * lone step number in DISPLAY_FONT doesn't need it). Never MONO, and never
- * "01": both read as a template, not as a product (the user, 2026-12-13).
- * Guarded by no-mono-figures.test.ts. */
+ * "01": both read as a template, not as a product (the user, 2026-12-13). */
 export const FIGURE = "tabular-nums";
 
-/** Small labels in words, and text shown as code. */
+/** Only for text that really is plain text or code: what an ATS reads out of
+ * a PDF, a <code>. Guarded by no-mono-type.test.ts. */
 export const MONO = "font-[family-name:var(--font-geist-mono)]";
 
 export const DISPLAY_FONT = DISPLAY;
 
 /** Illustrative-example labels on demos. */
-export const EXAMPLE_TAG = `${MONO} text-[11px] uppercase tracking-[0.12em]`;
+export const EXAMPLE_TAG = "text-[12px]";
 
 const BASE =
   "relative inline-flex items-center justify-center gap-xs rounded-full text-[15px] font-semibold whitespace-nowrap " +
