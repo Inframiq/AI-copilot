@@ -19,7 +19,7 @@ import { TrackingDemo } from "@/components/marketing/TrackingDemo";
 import { LearningCard, QuestionCard } from "@/components/marketing/PrepCards";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
-import { EXAMPLE_TAG, EYEBROW, H3, MONO } from "@/components/marketing/cta";
+import { EXAMPLE_TAG, EYEBROW, H3, FIGURE } from "@/components/marketing/cta";
 import { ExampleCard, Facts, NextPage, PageHero, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import { AtsCheckCard, AtsScoreCard, CoverLetterCard, RequirementsCard, ReviewCard } from "@/components/marketing/site/examples";
 import { RESUME_TEMPLATES } from "@/lib/resume-templates";
@@ -226,7 +226,7 @@ export default function FeaturesPage() {
                 ].map((m) => (
                   <div key={m.label} className="rounded-[8px] bg-[var(--mist)] p-md">
                     <p className="text-[12px] text-[var(--slate)] sm:text-[13px]">{m.label}</p>
-                    <p className={`${MONO} mt-xs text-[22px] font-medium text-[var(--ink)] sm:text-[26px]`}>{m.value}</p>
+                    <p className={`${FIGURE} mt-xs text-[24px] font-bold tracking-[-0.02em] text-[var(--ink)] sm:text-[28px]`}>{m.value}</p>
                   </div>
                 ))}
               </div>

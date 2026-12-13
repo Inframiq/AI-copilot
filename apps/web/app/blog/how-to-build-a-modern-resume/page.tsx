@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { LandingNav } from "@/components/marketing/LandingNav";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
-import { CTA_PRIMARY, CTA_SIZE_LG, DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
+import { CTA_PRIMARY, CTA_SIZE_LG, DISPLAY_FONT, EYEBROW, FIGURE, MONO } from "@/components/marketing/cta";
 import { ReadingProgress } from "@/components/blog/ReadingProgress";
 import { ArticleToc, type TocSection } from "@/components/blog/ArticleToc";
 import { RoleCompare } from "@/components/blog/RoleCompare";
@@ -167,7 +167,7 @@ export default function ModernResumeArticle() {
               {post.title}
             </h1>
             <p className="mt-lg text-[18px] leading-[1.6] text-[var(--slate)] sm:text-[20px]">{post.deck}</p>
-            <p className={`${MONO} mt-lg flex flex-wrap gap-x-md gap-y-1 text-[12px] uppercase tracking-[0.08em] text-[var(--slate-2)]`}>
+            <p className={`${FIGURE} mt-lg flex flex-wrap gap-x-md gap-y-1 text-[14px] text-[var(--slate)]`}>
               <span>By KripaX</span>
               <time dateTime={post.published}>{blogDate(post.published)}</time>
               <span>{post.readMinutes} min read</span>
@@ -393,7 +393,7 @@ export default function ModernResumeArticle() {
                     id={`ref-${i + 1}`}
                     className="grid scroll-mt-[96px] grid-cols-[2.25rem_minmax(0,1fr)] rounded-[6px] text-[14px] leading-[1.6] text-[var(--slate)] target:bg-[var(--blue-soft)]"
                   >
-                    <span className={`${MONO} text-[var(--slate-2)]`}>[{i + 1}]</span>
+                    <span className={`${FIGURE} text-[var(--slate-2)]`}>[{i + 1}]</span>
                     <span>
                       {r.text}
                       {r.href && (

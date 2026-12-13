@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DISPLAY_FONT, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, FIGURE } from "@/components/marketing/cta";
 
 /**
  * The blog's article type: long-form reading sizes on the public site's
@@ -37,7 +37,7 @@ export function P({ children }: { children: ReactNode }) {
 export function Cite({ n }: { n: number | number[] }) {
   const ns = Array.isArray(n) ? n : [n];
   return (
-    <span className={`${MONO} whitespace-nowrap text-[0.78em] text-[var(--slate)]`}>
+    <span className={`${FIGURE} whitespace-nowrap text-[0.78em] text-[var(--slate)]`}>
       [
       {ns.map((k, i) => (
         <span key={k}>
@@ -60,7 +60,7 @@ export function Cite({ n }: { n: number | number[] }) {
 export function Callout({ label, children }: { label: string; children: ReactNode }) {
   return (
     <aside className="mt-lg rounded-[12px] bg-[var(--mist)] px-md py-md sm:px-lg sm:py-lg">
-      <p className={`${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--blue)]`}>{label}</p>
+      <p className={`${FIGURE} text-[14px] font-semibold text-[var(--blue)]`}>{label}</p>
       <div className="[&>p:first-of-type]:mt-xs">{children}</div>
     </aside>
   );

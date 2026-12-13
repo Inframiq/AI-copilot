@@ -1,5 +1,5 @@
 import { ArrowRight, Check, FilePdf, MinusCircle, PaperPlaneTilt, WarningCircle, Info } from "@phosphor-icons/react/dist/ssr";
-import { MONO } from "../cta";
+import { FIGURE, MONO } from "../cta";
 import { CARD_LABEL, ExampleCard } from "./kit";
 
 /**
@@ -95,9 +95,9 @@ export function ReviewCard() {
       <div className="flex items-center justify-between rounded-[8px] bg-[var(--mist)] px-md py-sm">
         <span className="text-[13px] text-[var(--slate)]">Job match estimate</span>
         <span className="flex items-baseline gap-xs">
-          <span className={`${MONO} text-[13px] text-[var(--slate-2)] line-through`}>61.0</span>
+          <span className={`${FIGURE} text-[13px] text-[var(--slate-2)] line-through`}>61.0</span>
           <ArrowRight size={12} className="text-[var(--slate-2)]" aria-hidden />
-          <span className={`${MONO} text-[18px] font-medium text-[var(--ink)]`}>68.4</span>
+          <span className={`${FIGURE} text-[19px] font-semibold text-[var(--ink)]`}>68.4</span>
         </span>
       </div>
       <ul className="mt-sm flex flex-col gap-xs">
@@ -156,7 +156,7 @@ export function AtsScoreCard() {
             />
           </svg>
           <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums text-[var(--ink)] sm:text-[44px]">{score}</span>
+            <span className={`${FIGURE} text-[34px] font-bold leading-none tracking-[-0.03em] text-[var(--ink)] sm:text-[44px]`}>{score}</span>
             <span className="mt-[4px] text-[11px] text-[var(--slate)] sm:text-[12px]">of 100</span>
           </span>
         </div>
@@ -165,7 +165,7 @@ export function AtsScoreCard() {
             <li key={a.name}>
               <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] sm:text-[13px]">
                 <span className="truncate">{a.name}</span>
-                <span className="shrink-0 tabular-nums text-[var(--slate)]">
+                <span className={`shrink-0 ${FIGURE} text-[var(--slate)]`}>
                   <span className="font-semibold text-[var(--ink)]">{a.points}</span>/{a.max}
                 </span>
               </div>

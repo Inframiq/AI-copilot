@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LandingNav } from "@/components/marketing/LandingNav";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
-import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, EYEBROW, FIGURE } from "@/components/marketing/cta";
 import { COMPANY } from "@/lib/company";
 import { COUPON_RULE, CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, covers, CREDITS_ADD_UP } from "@/lib/pricing";
 import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
@@ -13,7 +13,7 @@ export const metadata = {
 };
 
 const LINK = "text-[var(--blue)] underline-offset-2 hover:underline";
-const LABEL = `${MONO} text-[11px] uppercase tracking-[0.14em] text-[var(--slate-2)]`;
+const LABEL = `${FIGURE} text-[14px] font-semibold text-[var(--ink)]`;
 
 export default function PricingPage() {
   return (

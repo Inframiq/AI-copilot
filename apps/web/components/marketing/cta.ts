@@ -18,7 +18,13 @@ export const H3 = `${DISPLAY} text-[clamp(24px,2.4vw,32px)] font-semibold leadin
 /** Supporting paragraphs. */
 export const LEAD = "text-[17px] leading-[1.6] sm:text-[19px]";
 
-/** Figures and small data, in mono. */
+/** Every figure and date: the page's own font with digits of one width (a
+ * lone step number in DISPLAY_FONT doesn't need it). Never MONO, and never
+ * "01": both read as a template, not as a product (the user, 2026-12-13).
+ * Guarded by no-mono-figures.test.ts. */
+export const FIGURE = "tabular-nums";
+
+/** Small labels in words, and text shown as code. */
 export const MONO = "font-[family-name:var(--font-geist-mono)]";
 
 export const DISPLAY_FONT = DISPLAY;

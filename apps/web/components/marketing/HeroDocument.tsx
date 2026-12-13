@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { useReduced } from "./useReduced";
 import { Check, MinusCircle } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, MONO } from "./cta";
+import { EXAMPLE_TAG, FIGURE, MONO } from "./cta";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -154,13 +154,13 @@ export function HeroDocument() {
               <span className="text-[12px] font-medium text-[var(--slate)]">Job match estimate</span>
               <span className="flex items-baseline gap-[8px]" aria-hidden>
                 <span
-                  className={`${MONO} rounded-full bg-[var(--blue-soft)] px-[7px] py-[1px] text-[11px] font-medium text-[var(--blue)] transition-opacity duration-300 ${
+                  className={`${FIGURE} rounded-full bg-[var(--blue-soft)] px-[7px] py-[1px] text-[11px] font-semibold text-[var(--blue)] transition-opacity duration-300 ${
                     score > SCORES[0] ? "opacity-100" : "opacity-0"
                   }`}
                 >
                   +{score - SCORES[0]}
                 </span>
-                <span className={`${MONO} text-[13px] font-medium tabular-nums text-[var(--ink)]`}>{score}</span>
+                <span className={`${FIGURE} text-[14px] font-semibold text-[var(--ink)]`}>{score}</span>
               </span>
             </div>
             <div className="mt-[8px] h-[4px] overflow-hidden rounded-full bg-[var(--mist)]" aria-hidden>

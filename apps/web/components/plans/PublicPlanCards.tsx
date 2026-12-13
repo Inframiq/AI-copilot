@@ -5,7 +5,7 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { rememberUpgradeIntent } from "@/stores/upgrade-store";
 import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
-import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, MONO } from "@/components/marketing/cta";
+import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE, MONO } from "@/components/marketing/cta";
 
 interface Tier {
   name: string;
@@ -94,7 +94,7 @@ export function PublicPlanCards() {
                 >
                   {tier.price}
                 </span>
-                <span className={`${MONO} text-[11px] sm:text-[13px] ${dark ? "text-[var(--slate-2)]" : "text-[var(--slate-2)]"}`}>{tier.per}</span>
+                <span className={`${FIGURE} text-[12px] sm:text-[14px] ${dark ? "text-[var(--slate-2)]" : "text-[var(--slate-2)]"}`}>{tier.per}</span>
               </p>
               {tier.includes && <p className={`mt-xs text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
               <p className={`mt-sm flex items-start gap-xs text-[12px] leading-tight sm:text-[14px] ${dark ? "text-white" : "text-[var(--ink)]"}`}>

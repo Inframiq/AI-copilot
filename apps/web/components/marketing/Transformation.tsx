@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { useReduced } from "./useReduced";
 import { ArrowCounterClockwise, ArrowRight, Check, MinusCircle } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, EYEBROW, H2, MONO } from "./cta";
+import { EXAMPLE_TAG, EYEBROW, H2, FIGURE, MONO } from "./cta";
 import { useWide } from "./useWide";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -105,7 +105,7 @@ function Pinned() {
                       i === step ? "text-white" : "text-[var(--slate-2)]"
                     }`}
                   >
-                    <span className={`${MONO} mr-sm text-[13px] text-[var(--blue-on-dark)]`}>{i + 1}</span>
+                    <span className={`${FIGURE} mr-sm text-[var(--blue-on-dark)]`}>{i + 1}</span>
                     {s.title}
                   </p>
                   <div className="kx-collapse" data-open={i === step}>
@@ -141,7 +141,7 @@ function Stepped() {
             className="group flex flex-col gap-[8px] py-xs text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
           >
             <span className={`h-[2px] w-full rounded-full transition-colors ${i <= step ? "bg-[var(--blue)]" : "bg-[var(--ink-line)]"}`} />
-            <span className={`${MONO} text-[13px] ${i === step ? "text-white" : "text-[var(--slate-2)]"}`}>{i + 1}</span>
+            <span className={`${FIGURE} text-[14px] font-semibold ${i === step ? "text-white" : "text-[var(--slate-2)]"}`}>{i + 1}</span>
           </button>
         ))}
       </div>
@@ -281,7 +281,7 @@ function ReviewPanel({ step }: { step: number }) {
             </button>
             <span className="ml-auto text-[13px] text-[#b5b5b5]">
               Job match estimate{" "}
-              <motion.span key={score} initial={{ opacity: 0.3 }} animate={{ opacity: 1 }} className={`${MONO} text-[15px] font-medium text-white`}>
+              <motion.span key={score} initial={{ opacity: 0.3 }} animate={{ opacity: 1 }} className={`${FIGURE} text-[16px] font-semibold text-white`}>
                 {score}
               </motion.span>
             </span>

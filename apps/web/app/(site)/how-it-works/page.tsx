@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Transformation } from "@/components/marketing/Transformation";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
-import { DISPLAY_FONT, H3, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, H3, FIGURE, MONO } from "@/components/marketing/cta";
 import { Facts, NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import {
   AtsCheckCard,
@@ -221,7 +221,7 @@ export default function HowItWorksPage() {
                   <tr key={c.action}>
                     <td className="px-md py-[14px] text-[15px] text-[var(--ink)] sm:px-lg sm:text-[16px]">{c.action}</td>
                     <td className="px-md py-[14px] text-right sm:px-lg">
-                      <span className={`${MONO} text-[16px] font-medium text-[var(--ink)]`}>{c.credits}</span>
+                      <span className={`${FIGURE} text-[16px] font-semibold text-[var(--ink)]`}>{c.credits}</span>
                     </td>
                   </tr>
                 ))}
@@ -257,9 +257,9 @@ function StepRail() {
               className="group flex flex-col gap-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)]"
             >
               <span
-                className={`${MONO} relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-[13px] font-medium text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] transition-colors duration-300 group-hover:bg-[var(--blue)] group-hover:text-white group-hover:ring-[var(--blue)]`}
+                className={`${FIGURE} relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-[15px] font-semibold text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] transition-colors duration-300 group-hover:bg-[var(--blue)] group-hover:text-white group-hover:ring-[var(--blue)]`}
               >
-                {String(i + 1).padStart(2, "0")}
+                {i + 1}
               </span>
               <span className="text-[14px] font-semibold text-[var(--ink)] sm:text-[16px]">{s.short}</span>
               <span className="hidden text-[13px] leading-[1.45] text-[var(--slate)] sm:block">{s.title}</span>
@@ -278,12 +278,12 @@ function StepRow({ step, index }: { step: Step; index: number }) {
       <div className="mx-auto grid max-w-[1240px] items-center gap-xl px-gutter py-[80px] sm:py-[112px] lg:grid-cols-2 lg:gap-[80px]">
         <Reveal className={flip ? "lg:order-2" : ""}>
           <p className={`${DISPLAY_FONT} text-[64px] font-semibold leading-none tracking-[-0.05em] text-[var(--blue)] sm:text-[88px]`}>
-            {String(index + 1).padStart(2, "0")}
+            {index + 1}
           </p>
           <h2 className={`${H3} mt-md max-w-[22ch] text-[var(--ink)]`}>{step.title}</h2>
           <p className="mt-md max-w-[34rem] text-[16px] leading-[1.65] text-[var(--slate)] sm:text-[17px]">{step.text}</p>
           <Facts items={step.facts} />
-          <p className={`${MONO} mt-md text-[12px] uppercase tracking-[0.08em] text-[var(--slate-2)]`}>{step.cost}</p>
+          <p className={`${FIGURE} mt-md text-[14px] text-[var(--slate)]`}>{step.cost}</p>
         </Reveal>
         <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
           {step.visual}

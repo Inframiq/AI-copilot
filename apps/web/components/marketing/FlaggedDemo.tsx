@@ -3,7 +3,7 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowCounterClockwise, Warning } from "@phosphor-icons/react";
 import { useReduced } from "./useReduced";
-import { EXAMPLE_TAG, MONO } from "./cta";
+import { EXAMPLE_TAG, FIGURE, MONO } from "./cta";
 
 /**
  * A suggestion that adds a figure the original never had: flagged and
@@ -63,9 +63,9 @@ export function FlaggedDemo() {
                   setKeepOriginal(false);
                 }}
                 placeholder="Real figure"
-                className={`${MONO} h-9 w-[120px] rounded-full bg-[var(--mist)] px-md text-[14px] text-[var(--ink)] outline-none ring-1 ring-inset ring-[var(--line)] placeholder:text-[var(--slate-2)] focus:ring-2 focus:ring-[var(--blue)]`}
+                className={`${FIGURE} h-9 w-[120px] rounded-full bg-[var(--mist)] px-md text-[14px] text-[var(--ink)] outline-none ring-1 ring-inset ring-[var(--line)] placeholder:text-[var(--slate-2)] focus:ring-2 focus:ring-[var(--blue)]`}
               />
-              <span className={`${MONO} text-[14px] text-[var(--slate)]`}>%</span>
+              <span className={`${FIGURE} text-[14px] text-[var(--slate)]`}>%</span>
             </label>
             <button
               type="button"

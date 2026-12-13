@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MONO } from "@/components/marketing/cta";
+import { FIGURE, MONO } from "@/components/marketing/cta";
 
 interface Rung {
   id: string;
@@ -71,7 +71,7 @@ export function EvidenceLadder() {
                 />
                 <span
                   aria-hidden
-                  className={`${MONO} mt-[2px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] ${
+                  className={`${FIGURE} mt-[2px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
                     on ? "bg-[var(--blue)] text-white" : "bg-[var(--mist)] text-[var(--slate)] ring-1 ring-inset ring-[var(--line)]"
                   }`}
                 >

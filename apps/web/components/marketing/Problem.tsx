@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { useReduced } from "./useReduced";
 import { Check } from "@phosphor-icons/react";
-import { EXAMPLE_TAG, H2, MONO } from "./cta";
+import { EXAMPLE_TAG, H2, FIGURE, MONO } from "./cta";
 import { useWide } from "./useWide";
 
 /**
@@ -124,7 +124,7 @@ function JobCard({
       <div className="mt-lg border-t border-[var(--line)] pt-md">
         <p className="text-[13px] text-[var(--slate)]">
           The same résumé states{" "}
-          <span className={`${MONO} font-medium text-[var(--ink)]`}>
+          <span className={`${FIGURE} font-semibold text-[var(--ink)]`}>
             {stated} of {job.terms.length}
           </span>{" "}
           in these words.

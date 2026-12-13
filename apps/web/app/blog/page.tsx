@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { LandingNav } from "@/components/marketing/LandingNav";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
-import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, EYEBROW, FIGURE } from "@/components/marketing/cta";
 import { BLOG_POSTS, blogDate, blogPath } from "@/lib/blog/posts";
 
 export const metadata: Metadata = {
@@ -39,7 +39,7 @@ export default function BlogIndex() {
                   href={blogPath(p.slug)}
                   className="group grid gap-sm py-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] md:grid-cols-[180px_minmax(0,1fr)] md:gap-[48px]"
                 >
-                  <p className={`${MONO} text-[12px] uppercase tracking-[0.08em] text-[var(--slate-2)]`}>
+                  <p className={`${FIGURE} text-[13px] leading-[1.6] text-[var(--slate)]`}>
                     <time dateTime={p.published}>{blogDate(p.published)}</time>
                     <span className="block">{p.topic}</span>
                   </p>

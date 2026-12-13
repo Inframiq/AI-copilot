@@ -142,7 +142,7 @@ export default function AtsCheckerPage() {
           <ol className="grid grid-cols-3 gap-sm lg:grid-cols-1 lg:gap-0">
             {STEPS.map((s, i) => (
               <li key={s.name} className="border-t border-[var(--line)] pt-sm lg:flex lg:gap-lg lg:py-lg">
-                <span className={`${DISPLAY_FONT} text-[15px] font-semibold leading-[1.2] tabular-nums text-[var(--blue)] sm:text-[20px] lg:text-[24px]`}>{i + 1}</span>
+                <span className={`${DISPLAY_FONT} text-[15px] font-semibold leading-[1.2] text-[var(--blue)] sm:text-[20px] lg:text-[24px]`}>{i + 1}</span>
                 <span className="block">
                   <span className={`${DISPLAY_FONT} mt-xs block text-[15px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink)] sm:text-[20px] lg:mt-0 lg:text-[24px]`}>
                     {s.name}

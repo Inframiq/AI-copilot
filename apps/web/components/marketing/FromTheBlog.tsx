@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { BLOG_POSTS, blogDate, blogPath } from "@/lib/blog/posts";
-import { DISPLAY_FONT, EYEBROW, H2, MONO } from "./cta";
+import { DISPLAY_FONT, EYEBROW, H2, FIGURE } from "./cta";
 
 /** The landing page's link into the blog: the newest posts, newest first. */
 export function FromTheBlog() {
@@ -32,7 +32,7 @@ export function FromTheBlog() {
           className="group mt-[48px] grid gap-lg rounded-[16px] bg-[var(--mist)] p-md transition-colors hover:bg-[#efefef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] sm:p-xl md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-[56px]"
         >
           <div>
-            <p className={`${MONO} text-[12px] uppercase tracking-[0.08em] text-[var(--slate-2)]`}>
+            <p className={`${FIGURE} text-[13px] text-[var(--slate)]`}>
               {lead.topic} <span aria-hidden>/</span> <time dateTime={lead.published}>{blogDate(lead.published)}</time>
             </p>
             <h3

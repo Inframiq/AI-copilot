@@ -5,7 +5,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { FlaggedDemo } from "@/components/marketing/FlaggedDemo";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
-import { DISPLAY_FONT, EYEBROW, MONO } from "@/components/marketing/cta";
+import { DISPLAY_FONT, EYEBROW } from "@/components/marketing/cta";
 import { Facts, NextPage, PageHero, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import { RequirementsCard } from "@/components/marketing/site/examples";
 import { blogPath } from "@/lib/blog/posts";
@@ -78,7 +78,7 @@ export default function AccuracyPage() {
             {RULES.map((r, i) => (
               <li key={r.title} className="bg-white">
                 <Reveal delay={(i % 3) * 0.06} className="flex h-full flex-col p-lg sm:p-xl">
-                  <span className={`${MONO} text-[13px] text-[var(--blue)]`}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={`${DISPLAY_FONT} text-[22px] font-semibold leading-none text-[var(--blue)] sm:text-[24px]`}>{i + 1}</span>
                   <h3 className={`${DISPLAY_FONT} mt-md text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)] sm:text-[24px]`}>
                     {r.title}
                   </h3>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MONO } from "@/components/marketing/cta";
+import { FIGURE } from "@/components/marketing/cta";
 
 /**
  * A checklist the reader ticks against their own resume. Ticks are kept in
@@ -35,7 +35,7 @@ export function AuditChecklist({ items, storageKey }: { items: readonly string[]
     <div className="my-lg rounded-[12px] border border-[var(--line)]">
       <div className="flex items-center justify-between gap-md border-b border-[var(--line)] px-md py-sm sm:px-lg">
         <p className="text-[14px] text-[var(--slate)]" aria-live="polite">
-          <span className={`${MONO} font-medium text-[var(--ink)]`}>
+          <span className={`${FIGURE} font-semibold text-[var(--ink)]`}>
             {done} of {items.length}
           </span>{" "}
           {done === items.length ? "checks passed. Ready to send." : "checks passed"}
