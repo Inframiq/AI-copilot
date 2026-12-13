@@ -67,7 +67,7 @@ def _identity() -> dict:
 
 
 def run(job: str, data: bytes, timeout: float) -> dict:
-    """Run *job* ("pdf" or "image") on *data* in the worker; its JSON answer.
+    """Run *job* ("pdf", "layout" or "image") on *data* in the worker; its JSON answer.
 
     Raises SandboxRejected (a reason for the uploader), SandboxTimeout,
     SandboxBusy, or SandboxError for anything else.
@@ -135,7 +135,7 @@ def _run(job: str, data: bytes, timeout: float) -> dict:
     return result
 
 
-# ── The two jobs ─────────────────────────────────────────────────────────────
+# ── The jobs ─────────────────────────────────────────────────────────────
 
 PDF_TIMEOUT_SECONDS = 15
 IMAGE_TIMEOUT_SECONDS = 10
@@ -152,7 +152,30 @@ def read_pdf(data: bytes) -> tuple[str, list[str]]:
     """(an uploaded résumé's visible text, the hidden text left out of it —
     white, invisible, tiny or off the page; see pdf_text._hidden_plan).
     Refuses like extract_pdf_text."""
-    result = run("pdf", data, PDF_TIMEOUT_SECONDS)
+    return _text_and_hidden(run("pdf", data, PDF_TIMEOUT_SECONDS))
+
+
+def read_pdf_with_layout(data: bytes) -> tuple[str, list[str], dict]:
+    """read_pdf, plus how the page is laid out (pdf_text.read_layout): what
+    the ATS checker reads. Every value is checked here, as the worker's
+    answer is only as trustworthy as the file it opened."""
+    result = run("layout", data, PDF_TIMEOUT_SECONDS)
+    raw = result.get("layout")
+    raw = raw if isinstance(raw, dict) else {}
+
+    def number(key: str):
+        value = raw.get(key)
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    return (*_text_and_hidden(result), {
+        "pages": int(number("pages") or 0),
+        "columns": raw.get("columns") is True,
+        "pictures": int(number("pictures") or 0),
+        "body_size": number("body_size"),
+    })
+
+
+def _text_and_hidden(result: dict) -> tuple[str, list[str]]:
     text = result.get("text")
     if not isinstance(text, str):
         raise SandboxError("pdf worker gave no text")

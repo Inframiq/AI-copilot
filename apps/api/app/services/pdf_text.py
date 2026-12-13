@@ -743,6 +743,79 @@ def split_glued_words(text: str, words: set[str], pairs: set[tuple[str, str]]) -
     return "\n".join(" ".join(token_of(t) for t in line.split(" ")) for line in text.split("\n"))
 
 
+# ── How the page is laid out (the ATS checker) ──────────────────────────────
+
+# A picture smaller than this share of the page is an icon or a rule; one
+# larger than the upper share is a background or a scan.
+PICTURE_SHARE = (0.012, 0.6)
+# Two columns: this much of the page's text stands wholly on each side of one
+# vertical line, and no more than MAX_CROSSING runs across it. A date set at
+# the right margin is a few characters on its side; a column is far more.
+MIN_COLUMN_SHARE = 0.18
+MAX_CROSSING = 0.3
+
+
+def _has_columns(lines: list[tuple[float, float, int]], width: float) -> bool:
+    """lines: (left edge, right edge, characters) of every line on a page."""
+    total = sum(n for _, _, n in lines)
+    if total < 200 or width <= 0:
+        return False
+    for step in range(22, 76, 2):
+        x = width * step / 100
+        left = [n for a, b, n in lines if b <= x + 1]
+        right = [n for a, b, n in lines if a >= x - 1]
+        crossing = total - sum(left) - sum(right)
+        if (min(sum(left), sum(right)) >= MIN_COLUMN_SHARE * total and crossing <= MAX_CROSSING * total
+                and min(len(left), len(right)) >= 5):
+            return True
+    return False
+
+
+def read_layout(file_bytes: bytes) -> dict:
+    """{"pages", "columns", "pictures", "body_size"}: what the text alone
+    can't say about a PDF. body_size is the size most characters are set in,
+    in points (None when it can't be told). Never raises: a page pdfminer
+    can't read says nothing."""
+    import pypdf  # type: ignore
+
+    out: dict = {"pages": 0, "columns": False, "pictures": 0, "body_size": None}
+    try:
+        out["pages"] = len(pypdf.PdfReader(io.BytesIO(file_bytes)).pages)
+        import logging
+
+        from pdfminer.high_level import extract_pages
+        from pdfminer.layout import LAParams, LTChar, LTContainer, LTImage, LTTextLine
+
+        logging.getLogger("pdfminer").setLevel(logging.ERROR)
+        sizes: dict[float, int] = {}
+
+        def walk(item, page, lines) -> None:
+            if isinstance(item, LTImage):
+                share = (item.width * item.height) / max(1.0, page.width * page.height)
+                out["pictures"] += PICTURE_SHARE[0] <= share <= PICTURE_SHARE[1]
+            elif isinstance(item, LTTextLine):
+                text = item.get_text().strip()
+                if text:
+                    lines.append((item.x0, item.x1, len(text)))
+                for ch in item:
+                    if isinstance(ch, LTChar) and ch.get_text().strip():
+                        size = round(ch.size * 2) / 2
+                        sizes[size] = sizes.get(size, 0) + 1
+            elif isinstance(item, LTContainer):
+                for child in item:
+                    walk(child, page, lines)
+
+        for page in extract_pages(io.BytesIO(file_bytes), laparams=LAParams(), maxpages=REFERENCE_PAGES):
+            lines: list[tuple[float, float, int]] = []
+            walk(page, page, lines)
+            out["columns"] = out["columns"] or _has_columns(lines, page.width)
+        if sizes:
+            out["body_size"] = max(sizes, key=lambda s: sizes[s])
+    except Exception:
+        pass
+    return out
+
+
 # Things a PDF can carry that run, launch, submit or embed something. A
 # résumé needs none of them, and each is how PDF malware usually works, so a
 # PDF with any of them is refused rather than parsed, stored and later opened.

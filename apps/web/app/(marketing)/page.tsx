@@ -3,6 +3,7 @@ import { LandingNav } from "@/components/marketing/LandingNav";
 import { Hero } from "@/components/marketing/Hero";
 import { Problem } from "@/components/marketing/Problem";
 import { Transformation } from "@/components/marketing/Transformation";
+import { AtsScore } from "@/components/marketing/AtsScore";
 import { Capabilities } from "@/components/marketing/Capabilities";
 import { Trust } from "@/components/marketing/Trust";
 import { FinalCta } from "@/components/marketing/FinalCta";
@@ -60,6 +61,7 @@ export default function LandingPage() {
           <Hero />
           <Problem />
           <Transformation />
+          <AtsScore />
           <Capabilities />
           <Trust />
           <FromTheBlog />

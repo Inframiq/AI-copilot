@@ -9,7 +9,7 @@ import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, EXAMPLE_TAG, EYE
 
 /**
  * The building blocks of the public site's inner pages (How it works,
- * Features, Accuracy): the frame, the opening, section headings, example
+ * Features, ATS Checker, Accuracy): the frame, the opening, section headings, example
  * cards and the link on to the next page. Server components; motion comes
  * only from Reveal and the demos placed inside.
  */

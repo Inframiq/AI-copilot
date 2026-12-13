@@ -130,6 +130,65 @@ export function ReviewCard() {
   );
 }
 
+/** The ATS checker's answer: the score, its five areas and what to fix. The
+ * figures are what a job with no dates, few numbers and a short-form degree
+ * really score (ats_report.py; test_ats_upload_check.py keeps them true). */
+export function AtsScoreCard() {
+  const areas = [
+    { name: "Can it be read", score: 71 },
+    { name: "Format", score: 100 },
+    { name: "Impact", score: 76 },
+    { name: "Writing", score: 82 },
+    { name: "Length and sections", score: 100 },
+  ];
+  const score = 82;
+  const round = 2 * Math.PI * 45;
+  return (
+    <ExampleCard title="my-resume.pdf">
+      <div className="flex items-center gap-md sm:gap-lg">
+        <div role="img" aria-label={`Example ATS score: ${score} out of 100`} className="relative h-[112px] w-[112px] shrink-0 sm:h-[144px] sm:w-[144px]">
+          <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
+            <circle cx="50" cy="50" r="45" fill="none" strokeWidth="7" className="stroke-[var(--line)]" />
+            <circle
+              cx="50" cy="50" r="45" fill="none" strokeWidth="7" strokeLinecap="round"
+              strokeDasharray={`${(round * score) / 100} ${round}`} className="stroke-[var(--blue)]"
+            />
+          </svg>
+          <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className={`${MONO} text-[32px] font-medium leading-none text-[var(--ink)] sm:text-[40px]`}>{score}</span>
+            <span className="mt-[4px] text-[11px] text-[var(--slate)] sm:text-[12px]">of 100</span>
+          </span>
+        </div>
+        <ul className="flex min-w-0 flex-1 flex-col gap-[9px] sm:gap-[11px]">
+          {areas.map((a) => (
+            <li key={a.name}>
+              <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] sm:text-[13px]">
+                <span className="truncate">{a.name}</span>
+                <span className={`${MONO} text-[var(--slate)]`}>{a.score}</span>
+              </div>
+              <div aria-hidden className="mt-[4px] h-[4px] overflow-hidden rounded-full bg-[var(--line)]">
+                <div className="h-full rounded-full bg-[var(--blue)]" style={{ width: `${a.score}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className={`${CARD_LABEL} mt-lg`}>Fix first</p>
+      <div className="mt-sm flex gap-xs rounded-[8px] bg-[var(--mist)] p-sm text-[13px] leading-[1.5] text-[var(--ink)] sm:p-md sm:text-[14px]">
+        <WarningCircle size={16} weight="fill" className="mt-[2px] shrink-0 text-[#b42318]" aria-hidden />
+        <div className="min-w-0">
+          This job has no dates a parser can read.
+          <span className="mt-[2px] block text-[var(--slate)]">Data Analyst, Example Retail</span>
+        </div>
+      </div>
+      <div className="mt-md grid grid-cols-2 gap-sm text-center text-[13px] font-semibold sm:text-[14px]" aria-hidden>
+        <span className="rounded-full py-[10px] text-[var(--ink)] ring-1 ring-inset ring-[var(--line)]">See what to fix</span>
+        <span className="rounded-full bg-[var(--blue)] py-[10px] text-white">Tailor to a job</span>
+      </div>
+    </ExampleCard>
+  );
+}
+
 /** The ATS check: the text a parser reads out of the exported PDF, beside what it found. */
 export function AtsCheckCard() {
   const read = ["PRIYA SHARMA", "priya@example.com", "EXPERIENCE", "Data Analyst, Example Retail", "Jan 2023 to Present", "Produced weekly stakeholder reports..."];

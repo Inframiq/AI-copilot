@@ -60,6 +60,8 @@ describe("the cost is shown before it is charged", () => {
   // Every page that can spend the credits carries the notice; a new one has
   // to be listed here with its own.
   const PAGES: Record<string, string[]> = {
+    // Passed on to the tailor popup and the report, beside their buttons.
+    "app/(app)/ats-check/page.tsx": ["? UPLOAD_COST : null", "uploadCost={uploadCost}", "editCost={uploadCost}"],
     "app/(app)/jd/page.tsx": ["{UPLOAD_COST}"],
     "app/(app)/onboarding/page.tsx": ["{UPLOAD_COST}"],
     "app/(app)/profile/page.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],

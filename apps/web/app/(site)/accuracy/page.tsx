@@ -122,6 +122,11 @@ export default function AccuracyPage() {
                   "It checks each against your résumé: shown, shown in other words, or not shown.",
                   "Every point you keep moves it, shown to one decimal, so you can see what each choice does.",
                   "A requirement you haven't met stays a gap. Covering it is your decision, never a rewrite's.",
+                  <>
+                    The{" "}
+                    <Link href="/ats-checker" className="text-white underline underline-offset-4 hover:no-underline">ATS Checker</Link>{" "}
+                    score is separate: how well software can read the résumé, from fixed rules, with no job involved. It is KripaX&apos;s own too.
+                  </>,
                 ]}
               />
             </Reveal>

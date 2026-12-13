@@ -30,6 +30,11 @@ export const TOUR_STEPS: TourStep[] = [
     body: "Build and edit your resume, tailor it to a specific job description in one click, and export a polished, ATS-friendly PDF.",
   },
   {
+    href: "/ats-check",
+    title: "ATS Checker",
+    body: "Upload a resume to see its ATS score and what to fix, free. From there, tailor the same resume to a job.",
+  },
+  {
     href: "/cover-letters",
     title: "Cover Letter",
     body: "Generate a cover letter tailored to a specific job in seconds, using your profile and that job's description.",

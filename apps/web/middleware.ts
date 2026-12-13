@@ -142,6 +142,7 @@ export async function middleware(request: NextRequest) {
     "/contact",
     "/how-it-works",
     "/features",
+    "/ats-checker",
     "/accuracy",
     // The blog index and each published post, from the post list itself.
     ...BLOG_PATHS,

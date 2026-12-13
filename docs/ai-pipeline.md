@@ -268,6 +268,16 @@ call, real added cost per run); and reintroducing a JD-title-matching
 headline field (conflicts with an earlier explicit product decision to
 remove it).
 
+### ATS Checker (2026-12-13)
+
+`POST /resumes/ats-check-upload` scores an uploaded PDF out of 100 with no
+model call: `sandbox.read_pdf_with_layout` reads it, `upload_check.py` finds
+the faults in the bare text, and `ats_report.py` weighs them into five areas.
+Nothing is stored and no credits are spent. A saved résumé gets the same
+report from `/resumes/{id}/ats-check`. Every finding id has to belong to one
+check in `ats_report.CHECKS` (a test fails otherwise), and every template
+without a photo has to pass the checker. The job match score is separate.
+
 ### Document-level ATS parseability audit + fix (2026-08-17)
 
 A follow-up deep-research pass (three parallel tracks: recruiter psychology,

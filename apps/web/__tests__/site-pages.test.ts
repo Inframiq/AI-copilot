@@ -1,5 +1,5 @@
 /**
- * How it works, Features and Accuracy are real pages (the user, 2026-12-12:
+ * How it works, Features, ATS Checker and Accuracy are real pages (the user, 2026-12-12:
  * "i want multiple pages, i don't want an spa"): reachable from the nav and
  * the footer, listed for search engines, and each landing section links on to
  * its page.
@@ -11,7 +11,7 @@ import sitemap from "@/app/sitemap";
 
 const web = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(web, p), "utf8");
-const PAGES = ["/how-it-works", "/features", "/accuracy"];
+const PAGES = ["/how-it-works", "/features", "/ats-checker", "/accuracy"];
 
 describe("the site's inner pages", () => {
   it("exist as pages", () => {
@@ -34,6 +34,7 @@ describe("the site's inner pages", () => {
   it("are linked from the landing section they go deeper on", () => {
     expect(read("components/marketing/Transformation.tsx")).toContain('href="/how-it-works"');
     expect(read("components/marketing/Capabilities.tsx")).toContain('href="/features"');
+    expect(read("components/marketing/AtsScore.tsx")).toContain('href="/ats-checker"');
     expect(read("components/marketing/Trust.tsx")).toContain('href="/accuracy"');
   });
 

@@ -12,8 +12,9 @@ quick test. The guard tests (tests/test_ats_readability.py) additionally run
 every template through pdfminer's layout analysis, the other way parsers
 read a page.
 
-Only our own render is read here, never an upload: an uploaded file goes
-through app.services.sandbox, and this module must not be pointed at one.
+Only our own render is opened here, never an upload: an uploaded file goes
+through app.services.sandbox, and services/upload_check.py runs these same
+writing checks on the text that comes back.
 """
 import io
 import re
@@ -122,9 +123,14 @@ class Finding:
     level: str
     message: str
     field: str | None = None
+    # The line it is about, for an uploaded file, which has no fields to name.
+    quote: str | None = None
+    # Nothing of what the check asks for is there: no credit for it in the
+    # score (services/ats_report.py), where a warning usually gets some.
+    absent: bool = False
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v is not None}
+        return {k: v for k, v in asdict(self).items() if v is not None and k != "absent"}
 
 
 def extract_text(pdf_bytes: bytes) -> str:
@@ -269,12 +275,32 @@ def _points(content: dict) -> list[tuple[str, str]]:
     return [(f, t) for f, t in out if t]
 
 
+def has_points(content: dict) -> bool:
+    return bool(_points(_rendered_content(content)))
+
+
 def _first_word(text: str) -> str:
     words = text.split()
     return re.sub(r"[^a-z]", "", words[0].lower()) if words else ""
 
 
-def _quality_findings(content: dict, page_count: int | None, template_id: str | None) -> list[Finding]:
+def filler_findings(content: dict) -> list[Finding]:
+    """"Responsible for…" and its like, point by point."""
+    findings: list[Finding] = []
+    for section in ("experience", "projects"):
+        for i, entry in enumerate(content.get(section) or []):
+            for j, bullet in enumerate((entry or {}).get("bullets") or [] if isinstance(entry, dict) else []):
+                match = _FILLER.search(strip_inline_tags(str(bullet)))
+                if match:
+                    findings.append(Finding(
+                        "filler", "warning",
+                        f'Lead with what was done, not "{match.group(1)}".',
+                        f"{section}.{i}.bullets.{j}",
+                    ))
+    return findings
+
+
+def quality_findings(content: dict, page_count: int | None, template_id: str | None) -> list[Finding]:
     """The reference's résumé-quality checks — no job post needed. All
     warnings: each is a writing point, never something a parser loses."""
     findings: list[Finding] = []
@@ -288,6 +314,7 @@ def _quality_findings(content: dict, page_count: int | None, template_id: str | 
             findings.append(Finding(
                 "few-numbers", "warning",
                 f"{numbered} of {len(points)} points have a number. Where there is one, add it: users, time saved, size, %.",
+                absent=numbered == 0,
             ))
     openers: dict[str, list[str]] = {}
     weak: list[tuple[str, str]] = []
@@ -373,7 +400,7 @@ def _quality_findings(content: dict, page_count: int | None, template_id: str | 
     if not any(map(entry_prints, content.get("education") or [])):
         findings.append(Finding("education-missing", "warning", "Add Education: most applications filter on it.", "education"))
     if not any(map(entry_prints, [*(content.get("experience") or []), *(content.get("projects") or [])])):
-        findings.append(Finding("work-missing", "warning", "Add experience or projects: they are what the résumé is judged on.", "experience"))
+        findings.append(Finding("work-missing", "warning", "Add experience or projects: they are what the résumé is judged on.", "experience", absent=True))
     return findings
 
 
@@ -545,16 +572,7 @@ def check_text(
         ))
 
     # ── Writing ─────────────────────────────────────────────────────────────
-    for section in ("experience", "projects"):
-        for i, entry in enumerate(content.get(section) or []):
-            for j, bullet in enumerate((entry or {}).get("bullets") or [] if isinstance(entry, dict) else []):
-                match = _FILLER.search(strip_inline_tags(str(bullet)))
-                if match:
-                    findings.append(Finding(
-                        "filler", "warning",
-                        f'Lead with what was done, not "{match.group(1)}".',
-                        f"{section}.{i}.bullets.{j}",
-                    ))
+    findings += filler_findings(content)
     for i, edu in enumerate(content.get("education") or []):
         gpa = str((edu or {}).get("gpa") or "") if isinstance(edu, dict) else ""
         if gpa and _BARE_GRADE.match(gpa):
@@ -570,7 +588,7 @@ def check_text(
                 f"education.{i}.degree",
             ))
 
-    findings += _quality_findings(content, page_count, template_id)
+    findings += quality_findings(content, page_count, template_id)
     return findings
 
 

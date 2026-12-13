@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowsLeftRight,
@@ -20,7 +21,7 @@ import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { EXAMPLE_TAG, EYEBROW, H3, MONO } from "@/components/marketing/cta";
 import { ExampleCard, Facts, NextPage, PageHero, SectionHead, SitePage } from "@/components/marketing/site/kit";
-import { AtsCheckCard, CoverLetterCard, RequirementsCard, ReviewCard } from "@/components/marketing/site/examples";
+import { AtsCheckCard, AtsScoreCard, CoverLetterCard, RequirementsCard, ReviewCard } from "@/components/marketing/site/examples";
 import { RESUME_TEMPLATES } from "@/lib/resume-templates";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ const INDEX: { id: string; name: string; line: string; icon: Icon }[] = [
   { id: "review", name: "Tailoring review", line: "Every rewrite beside your words", icon: ArrowsLeftRight },
   { id: "humanize", name: "Humanize level", line: "Your phrasing or the job's", icon: SlidersHorizontal },
   { id: "builder", name: "Builder and templates", line: `${RESUME_TEMPLATES.length} templates, PDF export`, icon: Briefcase },
-  { id: "ats-check", name: "ATS check", line: "Read your PDF like software", icon: FileMagnifyingGlass },
+  { id: "ats-checker", name: "ATS Checker", line: "Any résumé, scored out of 100", icon: FileMagnifyingGlass },
   { id: "cover-letters", name: "Cover letters", line: "From the résumé you sent", icon: Envelope },
   { id: "interview", name: "Interview prep", line: "Questions, answers, follow-ups", icon: ChatCircleText },
   { id: "tracking", name: "Job tracking", line: "Every application's status", icon: ListChecks },
@@ -129,7 +130,25 @@ export default function FeaturesPage() {
       </section>
 
       <Feature
+        id="ats-checker"
+        eyebrow="Check"
+        title="ATS Checker: upload a résumé, see its score"
+        text="Upload any résumé PDF, or pick one saved in KripaX, and see how well software can read it: a score out of 100, split into five areas, with the lines to fix. It is free, and an uploaded file isn't stored."
+        facts={[
+          "What an ATS would lose comes first: missing dates, two columns, headings it doesn't know.",
+          "Fixed rules, no AI: the same file always gets the same score.",
+          "From the score, go straight on to tailoring that résumé to a job.",
+          <Link key="more" href="/ats-checker" className="text-[var(--blue)] underline-offset-2 hover:underline">
+            Everything the ATS Checker looks at
+          </Link>,
+        ]}
+        visual={<AtsScoreCard />}
+      />
+
+      <Feature
         id="ats-check"
+        tone="mist"
+        flip
         eyebrow="Check"
         title="The ATS check reads your PDF the way software does"
         text="Before you send it, KripaX pulls the text out of the exact PDF you will export and shows it beside what it found: contact details that didn't come out, headings that ran into other lines, characters that broke on the way."
@@ -143,8 +162,6 @@ export default function FeaturesPage() {
 
       <Feature
         id="cover-letters"
-        tone="mist"
-        flip
         eyebrow="Write"
         title="Cover letters from the résumé you sent"
         text="A cover letter is drafted from the résumé saved for the job and the job description itself, so the letter and the résumé tell the same story. It is kept with the job, ready to edit."

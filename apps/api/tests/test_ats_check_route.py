@@ -67,6 +67,9 @@ async def test_returns_the_extracted_text_and_findings():
     ids = {f["id"] for f in data["findings"]}
     assert {"filler", "gpa-scale"} <= ids
     assert not [f for f in data["findings"] if f["level"] == "error"], data["findings"]
+    # The ATS checker's score for it, by the same rules as an upload's.
+    assert 60 < data["report"]["score"] < 100
+    assert {c["key"] for c in data["report"]["checks"] if c["status"] == "warn"} >= {"filler", "education"}
 
 
 @pytest.mark.asyncio

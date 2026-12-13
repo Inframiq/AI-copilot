@@ -6,6 +6,7 @@ import { reportPolicyRefusal } from "@/stores/policy-store";
 import { saveBlob } from "@/lib/download";
 import type {
   AtsCheckOut,
+  AtsUploadCheckOut,
   PageSize,
   Resume,
   UnplacedSection,
@@ -466,6 +467,14 @@ export const apiClient = {
       `/resumes/${resumeId}/ats-check${jdId ? `?jd_id=${encodeURIComponent(jdId)}` : ""}`,
       opts ?? {},
     ),
+
+  /** The ATS checker on a PDF: scored and dropped. Nothing is stored, no
+   *  model runs and no credits are spent. */
+  atsCheckUpload: (file: File): Promise<AtsUploadCheckOut> => {
+    const form = new FormData();
+    form.append("file", file);
+    return postForm<AtsUploadCheckOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.");
+  },
 
   generatePdf: (
     id: string,

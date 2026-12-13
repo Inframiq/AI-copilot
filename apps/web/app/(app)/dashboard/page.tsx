@@ -11,6 +11,7 @@ import {
   Heartbeat,
   Briefcase,
   BookOpen,
+  Gauge,
   Trash,
 } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
@@ -373,7 +374,7 @@ export default function DashboardPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex flex-col gap-md">
           <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
             Quick Actions
-            <InfoTooltip text="The fastest way into the app's three core flows - analyzing a JD, building a resume, or practicing interview questions." />
+            <InfoTooltip text="The fastest way into the app's main tools - analyzing a JD, checking an ATS score, building a resume, or practicing interview questions." />
           </h2>
           {createError && (
             <p className="text-body-sm text-error">{createError}</p>
@@ -392,6 +393,21 @@ export default function DashboardPage() {
                   <span className="hidden sm:inline">Analyze a Job Description</span>
                 </p>
                 <p className="hidden sm:block text-caption text-on-surface-variant">Get your match score instantly</p>
+              </div>
+            </button>
+            <button
+              onClick={() => router.push("/ats-check")}
+              className="flex items-center gap-sm sm:gap-md p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:bg-surface-container hover:shadow-md active:bg-surface-container transition-all text-left"
+            >
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex items-center justify-center shrink-0">
+                <Gauge size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-label-md text-on-surface leading-tight">
+                  <span className="sm:hidden">ATS score</span>
+                  <span className="hidden sm:inline">Check Your ATS Score</span>
+                </p>
+                <p className="hidden sm:block text-caption text-on-surface-variant">Upload a resume, free</p>
               </div>
             </button>
             <button

@@ -271,7 +271,8 @@ export default function PrivacyPolicyPage() {
               Account and application data is stored with Supabase (PostgreSQL), in the cloud region
               configured for our project. Generated PDF exports and uploaded files are stored in
               Supabase Storage. Resume files and profile photos are kept in private storage and are
-              only ever opened through short-lived links issued to your own account. Data may be processed and stored on servers located outside your country of
+              only ever opened through short-lived links issued to your own account. A file checked in
+              the ATS Checker is read to work out its score and is not stored. Data may be processed and stored on servers located outside your country of
               residence; where required (for example, for transfers of personal data originating in the EEA,
               UK, or Switzerland), we rely on our subprocessors&apos; Standard Contractual Clauses or
               equivalent transfer mechanism with their own downstream infrastructure. Data is encrypted in

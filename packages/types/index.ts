@@ -141,13 +141,37 @@ export interface AtsFinding {
   level: "error" | "warning";
   message: string;
   field?: string;
+  /** The line it is about, quoted: an uploaded file has no fields to name. */
+  quote?: string;
+}
+
+/** One check of the ATS checker and how the résumé did on it. */
+export interface AtsCheckItem {
+  key: string;
+  area: string;
+  label: string;
+  status: "pass" | "warn" | "fail";
+  findings: AtsFinding[];
+}
+
+/** KripaX's own ATS score and what it is made of. Checks that weren't made
+ *  on this résumé are left out, never shown as passed. */
+export interface AtsReport {
+  score: number;
+  areas: { key: string; label: string; score: number }[];
+  checks: AtsCheckItem[];
+}
+
+/** POST /resumes/ats-check-upload: a file checked and not kept. */
+export interface AtsUploadCheckOut {
+  text: string;
+  page_count: number;
+  report: AtsReport;
 }
 
 /** POST /resumes/{id}/ats-check */
-export interface AtsCheckOut {
-  text: string;
+export interface AtsCheckOut extends AtsUploadCheckOut {
   findings: AtsFinding[];
-  page_count: number;
 }
 
 export interface Resume {

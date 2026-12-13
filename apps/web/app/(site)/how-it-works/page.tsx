@@ -45,9 +45,13 @@ const STEPS: Step[] = [
     facts: [
       "Contact, experience, projects, education and skills are read into their own fields.",
       "Profile Health shows how complete your profile is: contact details, jobs with dates and points, education and skills.",
-      "Notes you jot down can be tidied into points for your profile.",
+      <>
+        Not sure about the résumé you have? The{" "}
+        <Link href="/ats-checker" className="text-[var(--blue)] underline-offset-2 hover:underline">ATS Checker</Link>{" "}
+        scores it and shows what to fix first.
+      </>,
     ],
-    cost: `Reading a PDF: ${credits(C.parseResume)}. Building by hand: free.`,
+    cost: `Reading a PDF: ${credits(C.parseResume)}. Building by hand and the ATS Checker: free.`,
     visual: <UploadCard />,
   },
   {
@@ -150,6 +154,10 @@ const FAQ = [
     a: (
       <>
         No. It is KripaX&apos;s own measure of how much of the job&apos;s weighted requirements your résumé covers. The{" "}
+        <Link href="/ats-checker" className="text-[var(--blue)] underline-offset-2 hover:underline">
+          ATS Checker
+        </Link>{" "}
+        scores something else: how well software can read the résumé, whatever the job. The{" "}
         <Link href="/accuracy" className="text-[var(--blue)] underline-offset-2 hover:underline">
           Accuracy
         </Link>{" "}

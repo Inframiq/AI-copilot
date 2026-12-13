@@ -1,6 +1,7 @@
 """The throwaway process that opens untrusted files. Run only by app.services.sandbox.
 
     python -I sandbox_worker.py pdf    < upload.pdf   -> {"text": ...}
+    python -I sandbox_worker.py layout < upload.pdf   -> the same, plus {"layout": ...}
     python -I sandbox_worker.py image  < photo        -> {"image": <base64>, "mime": ...}
 
 It starts with an empty environment (no database URL, no keys), loads the
@@ -28,7 +29,7 @@ IMAGE_FORMATS = ["JPEG", "PNG", "WEBP", "GIF"]
 
 def _load(job: str):
     """Everything the job needs, imported while imports can still open files."""
-    if job == "pdf":
+    if job in ("pdf", "layout"):
         # -I leaves the app off sys.path; add only its root, for pdf_text.
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
         import pypdf  # noqa: F401
@@ -171,6 +172,13 @@ def _pdf(pdf_text, data: bytes) -> dict:
         return {"rejected": str(exc)}
 
 
+def _layout(pdf_text, data: bytes) -> dict:
+    """The ATS checker's read: the text, then how the page is laid out. A
+    refused file gets no second look."""
+    result = _pdf(pdf_text, data)
+    return result if "rejected" in result else {**result, "layout": pdf_text.read_layout(data)}
+
+
 def _image(Image, ImageOps, data: bytes) -> dict:
     Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
     warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -217,7 +225,7 @@ def main() -> None:
         report["network"] = _network_state()
         sys.stdout.write(json.dumps(report))
         return
-    if job not in ("pdf", "image"):
+    if job not in ("pdf", "layout", "image"):
         sys.exit(2)
     loaded = _load(job)
     if not _secure():
@@ -229,7 +237,10 @@ def main() -> None:
         result = {"rejected": "File is too large."}
     else:
         try:
-            result = _pdf(loaded, data) if job == "pdf" else _image(*loaded, data)
+            if job == "image":
+                result = _image(*loaded, data)
+            else:
+                result = (_pdf if job == "pdf" else _layout)(loaded, data)
         except Exception as exc:  # a broken file, not a crash worth a traceback
             result = {"error": type(exc).__name__}
     sys.stdout.write(json.dumps(result))

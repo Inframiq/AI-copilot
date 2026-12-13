@@ -28,7 +28,10 @@ from app.services.pdf import (
     generate_pdf, generate_pdf_with_meta, upload_pdf, get_signed_url,
     render_resume_html_with_meta, PhotoRequiredError, photo_owned_by, ALLOWED_TEMPLATES,
 )
-from app.services.ats_check import check_accent, check_against_jd, check_pdf
+from app.services.ats_check import check_accent, check_against_jd, check_pdf, has_points
+from app.services.ats_report import build_report, skipped_for_own_export
+from app.services.resume_layout import LINKS_MARK
+from app.services.upload_check import check_upload
 from app.services.jd_requirements import with_requirements
 from app.services.tailoring import JDAnalysis
 from app.services.resume_parser import ResumeUnreadable, parse_resume_text, without_instructions
@@ -768,6 +771,36 @@ async def ats_check_endpoint(
         "text": text,
         "findings": [f.to_dict() for f in findings],
         "page_count": page_meta["page_count"],
+        # The ATS checker's score for a saved résumé, by the same rules as an
+        # upload's. Findings about the job post aren't part of it.
+        "report": build_report(findings, skipped_for_own_export(has_points(content))),
+    }
+
+
+# What the ATS checker shows of a file's text: a long résumé many times over.
+_MAX_SHOWN_TEXT = 20_000
+
+
+@router.post("/ats-check-upload")
+@limiter.limit("10/minute")
+async def ats_check_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    user=Depends(get_current_user),
+):
+    """The ATS checker: score an uploaded résumé PDF and say what to fix.
+
+    The file is opened only in the sandbox, read as text and dropped:
+    nothing is stored, no model runs and no credits are spent, so the check
+    is free (services/upload_check.py, services/ats_report.py). A scan is an
+    answer here, not an error: an ATS gets no text from it either."""
+    raw_bytes, file_name = await _vetted_upload(file)
+    text, hidden, layout = await _in_sandbox(sandbox.read_pdf_with_layout, raw_bytes)
+    findings, skipped = await asyncio.to_thread(check_upload, text, hidden, layout, file_name, len(raw_bytes))
+    return {
+        "text": text.split(LINKS_MARK)[0].strip()[:_MAX_SHOWN_TEXT],
+        "page_count": layout["pages"],
+        "report": build_report(findings, skipped),
     }
 
 
@@ -922,18 +955,16 @@ async def _pdf_text(raw_bytes: bytes) -> str:
     return (await _pdf_read(raw_bytes))[0]
 
 
-async def _pdf_read(raw_bytes: bytes) -> tuple[str, list[LeftOutText]]:
-    """(the PDF's text as the model may read it, what was kept from it), read
-    in the sandbox; refuses a file it won't open. Kept out: text no reader
-    sees (pdf_text, in the sandbox) and sentences addressed to an AI
-    (resume_parser.without_instructions)."""
+async def _in_sandbox(read, raw_bytes: bytes):
+    """read(raw_bytes), one of app/services/sandbox.py's readers, with its
+    refusals as answers the uploader can act on.
+
+    Opened only there: a separate process with none of the API's secrets,
+    locked down and killed outright on timeout. A thread could only be
+    stopped waiting for (security review M5). It also refuses a PDF carrying
+    scripts, launch actions or embedded files."""
     try:
-        # Opened only in the sandbox (app/services/sandbox.py): a separate
-        # process with none of the API's secrets, locked down and killed
-        # outright on timeout — a thread could only be stopped waiting
-        # for (security review M5). It also refuses a PDF carrying
-        # scripts, launch actions or embedded files.
-        raw_text, hidden = await asyncio.to_thread(sandbox.read_pdf, raw_bytes)
+        return await asyncio.to_thread(read, raw_bytes)
     except sandbox.SandboxRejected as exc:
         # Too long, password-protected, or active content: the reason.
         raise HTTPException(status_code=422, detail=str(exc))
@@ -944,6 +975,14 @@ async def _pdf_read(raw_bytes: bytes) -> tuple[str, list[LeftOutText]]:
     except Exception:
         logger.warning("upload text extraction failed", exc_info=True)
         raise HTTPException(status_code=422, detail="Could not extract text from the file.")
+
+
+async def _pdf_read(raw_bytes: bytes) -> tuple[str, list[LeftOutText]]:
+    """(the PDF's text as the model may read it, what was kept from it), read
+    in the sandbox; refuses a file it won't open. Kept out: text no reader
+    sees (pdf_text, in the sandbox) and sentences addressed to an AI
+    (resume_parser.without_instructions)."""
+    raw_text, hidden = await _in_sandbox(sandbox.read_pdf, raw_bytes)
 
     if not raw_text.strip():
         raise HTTPException(status_code=422, detail="No text could be extracted from the file.")

@@ -1,0 +1,257 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { FinalCta } from "@/components/marketing/FinalCta";
+import { Reveal } from "@/components/marketing/Reveal";
+import { DISPLAY_FONT, MONO } from "@/components/marketing/cta";
+import { NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
+import { AtsCheckCard, AtsScoreCard } from "@/components/marketing/site/examples";
+import { blogPath } from "@/lib/blog/posts";
+import { PRICING } from "@/lib/pricing";
+
+export const metadata: Metadata = {
+  title: "ATS Resume Checker - Free Score and What to Fix",
+  description:
+    "Upload your resume and see how an ATS reads it: a free score out of 100, what to fix first with the line quoted, and the exact text a parser gets.",
+  alternates: { canonical: "/ats-checker" },
+};
+
+const STEPS = [
+  { name: "Upload", text: "A PDF from your device, or a résumé already in KripaX." },
+  { name: "See the score", text: "Out of 100, with five areas and the fixes that matter most first." },
+  { name: "Fix or tailor", text: "Fix it in the Builder, or paste a job and tailor it." },
+];
+
+/** The checks in apps/api/app/services/ats_report.py, in plain words. A test
+ * keeps the area names the same as the app's. */
+const AREAS = [
+  {
+    name: "Can it be read",
+    line: "The largest part of the score. What software can't read, nobody finds.",
+    checks: [
+      "Text that can be selected, not a scan or a picture",
+      "Your name on the first line, email and phone at the top",
+      "Section headings a parser knows",
+      "A month and year on every job and degree",
+      "Links written out, no broken characters",
+    ],
+  },
+  {
+    name: "Format",
+    line: "Layouts that scramble on the way in.",
+    checks: ["One column", "No photo or pictures", "No hidden text", "Type large enough to read", "A file name and size job portals accept"],
+  },
+  {
+    name: "Impact",
+    line: "What the person after the software looks for.",
+    checks: ["Work written as points", "Results in numbers", "Strong, varied opening verbs", "No \"responsible for\""],
+  },
+  {
+    name: "Writing",
+    line: "Small things that read as careless.",
+    checks: ["Active voice, no \"I\" or \"my\"", "No buzzwords", "Degrees written in full, grades with their scale"],
+  },
+  {
+    name: "Length and sections",
+    line: "Everything expected, nothing extra.",
+    checks: ["Summary, skills and education present", "A sensible page count", "Points of one or two lines"],
+  },
+];
+
+const FIXES: { what: string; before: string; after: string; why: string }[] = [
+  { what: "Dates", before: "Summer 2022", after: "Jun 2022 - Aug 2022", why: "Years of experience are worked out from months and years." },
+  { what: "Headings", before: "My Journey", after: "Experience", why: "A parser files what follows under the heading it recognises." },
+  { what: "Degrees", before: "B.Tech, CSE", after: "Bachelor of Technology (B.Tech), Computer Science", why: "A search may use either form." },
+  { what: "Links", before: "LinkedIn", after: "linkedin.com/in/priya-sharma", why: "A link behind a word can be lost when only the text is kept." },
+];
+
+const MYTHS: { myth: string; truth: string }[] = [
+  {
+    myth: "\"Every ATS gives you a score.\"",
+    truth: "No applicant tracking system sends candidates a score like this one. Any checker's number, KripaX's included, is its own.",
+  },
+  {
+    myth: "\"Software rejects most résumés on its own.\"",
+    truth: "The figures quoted for it don't trace back to a study. The common problem is quieter: details misread, so a recruiter's search doesn't find you.",
+  },
+  {
+    myth: "\"Hide the keywords in white text.\"",
+    truth: "A parser reads hidden text as plainly as the rest, so whoever opens the parsed résumé sees it. The checker flags it.",
+  },
+  {
+    myth: "\"A high score gets the interview.\"",
+    truth: "It means the résumé can be read and is well put together. Whether it fits the job is a separate question, and the one tailoring answers.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "Is the ATS Checker free?",
+    a: `Yes. Checking a résumé uses no credits, as often as you like. Tailoring it afterwards uses ${PRICING.costs.tailor} credits, and the cost is shown before you start. The Free plan starts with ${PRICING.freeCredits}.`,
+  },
+  {
+    q: "Why do I need an account?",
+    a: "So the résumé stays private to you, and so you can go on from the score to fixing or tailoring it. Sign-in is with Google.",
+  },
+  {
+    q: "Is my file stored?",
+    a: "No. A file you check is read for its text and dropped. It is saved to your account only if you go on to tailor it or open it in the Builder.",
+  },
+  {
+    q: "Which files can I check?",
+    a: "A PDF of up to 10 MB. If yours is a Word file, save it as a PDF first: that is the version to check, and usually the one to send.",
+  },
+  {
+    q: "Does AI decide the score?",
+    a: "No. It comes from fixed rules, so the same file always gets the same score and every point lost has a reason you can read.",
+  },
+  {
+    q: "How is it different from the job match estimate?",
+    a: (
+      <>
+        The ATS score is about the résumé on its own: can it be read, and is it well written. The job match estimate compares it with one
+        job&apos;s requirements.{" "}
+        <Link href="/accuracy" className="text-[var(--blue)] underline-offset-2 hover:underline">Accuracy</Link> explains that one.
+      </>
+    ),
+  },
+];
+
+export default function AtsCheckerPage() {
+  return (
+    <SitePage>
+      <PageHero
+        eyebrow="ATS Checker"
+        title={
+          <>
+            See your résumé <span className="text-[var(--blue)]">the way an ATS does.</span>
+          </>
+        }
+        lead="Upload it and get a score out of 100, what to fix first, and the exact text a parser reads. Free with an account, and the file isn't stored."
+        secondary={{ href: "#checks", label: "What it checks" }}
+      >
+        <div className="grid gap-xl lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-[80px]">
+          <Reveal delay={0.1}>
+            <AtsScoreCard />
+          </Reveal>
+          {/* Phones: the three steps stay side by side. */}
+          <ol className="grid grid-cols-3 gap-sm lg:grid-cols-1 lg:gap-0">
+            {STEPS.map((s, i) => (
+              <li key={s.name} className="border-t border-[var(--line)] pt-sm lg:flex lg:gap-lg lg:py-lg">
+                <span className={`${MONO} text-[13px] text-[var(--blue)]`}>{String(i + 1).padStart(2, "0")}</span>
+                <span className="block">
+                  <span className={`${DISPLAY_FONT} mt-xs block text-[15px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink)] sm:text-[20px] lg:mt-0 lg:text-[24px]`}>
+                    {s.name}
+                  </span>
+                  <span className="mt-xs block text-[12px] leading-[1.5] text-[var(--slate)] sm:text-[15px] lg:text-[16px]">{s.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </PageHero>
+
+      <section id="checks" aria-labelledby="checks-heading" className="scroll-mt-[68px] border-t border-[var(--line)] bg-white">
+        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+          <SectionHead
+            id="checks-heading"
+            eyebrow="What it checks"
+            title="Five areas, one score."
+            lead="What an ATS would lose costs the most. Good writing doesn't make up for a job whose dates never came out."
+          />
+          <ul className="mt-[56px] border-b border-[var(--line)]">
+            {AREAS.map((a) => (
+              <li key={a.name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-md border-t border-[var(--line)] py-lg sm:gap-[48px] sm:py-xl">
+                <div>
+                  <h3 className={`${DISPLAY_FONT} text-[18px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--ink)] sm:text-[28px]`}>{a.name}</h3>
+                  <p className="mt-xs text-[13px] leading-[1.5] text-[var(--slate)] sm:mt-sm sm:text-[16px]">{a.line}</p>
+                </div>
+                <ul className="grid gap-x-lg gap-y-xs text-[14px] leading-[1.5] text-[var(--ink-2)] sm:text-[16px] lg:grid-cols-2">
+                  {a.checks.map((c) => (
+                    <li key={c} className="flex gap-sm">
+                      <span aria-hidden className="mt-[8px] h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--blue)] sm:mt-[10px]" />
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="fixes-heading" className="bg-[var(--mist)]">
+        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+          <SectionHead id="fixes-heading" eyebrow="Common fixes" title="Small changes software notices." />
+          <ul className="mt-[56px] grid gap-sm md:grid-cols-2 md:gap-md">
+            {FIXES.map((f, i) => (
+              <li key={f.what}>
+                <Reveal delay={(i % 2) * 0.06} className="h-full">
+                  <div className="h-full rounded-[12px] bg-white p-md shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-lg">
+                    <h3 className="text-[15px] font-semibold text-[var(--ink)] sm:text-[17px]">{f.what}</h3>
+                    <dl className={`${MONO} mt-md grid grid-cols-2 gap-sm text-[12px] leading-[1.5] sm:text-[14px]`}>
+                      <div className="min-w-0 rounded-[8px] bg-[var(--mist)] p-sm">
+                        <dt className="text-[11px] uppercase tracking-[0.14em] text-[var(--slate)]">Before</dt>
+                        <dd className="mt-xs break-words text-[var(--slate)]">{f.before}</dd>
+                      </div>
+                      <div className="min-w-0 rounded-[8px] bg-[var(--blue-soft)] p-sm">
+                        <dt className="text-[11px] uppercase tracking-[0.14em] text-[var(--blue)]">After</dt>
+                        <dd className="mt-xs break-words text-[var(--ink)]">{f.after}</dd>
+                      </div>
+                    </dl>
+                    <p className="mt-md text-[14px] leading-[1.55] text-[var(--slate)] sm:text-[15px]">{f.why}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="reads-heading" className="bg-white">
+        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-[80px]">
+          <SectionHead
+            id="reads-heading"
+            eyebrow="What an ATS reads"
+            title="The page is for people. The text is for software."
+            lead="The report shows the text inside your PDF in the order software reads it. If it doesn't read top to bottom like the page does, neither will the copy a recruiter searches."
+          />
+          <Reveal delay={0.1}>
+            <AtsCheckCard />
+          </Reveal>
+        </div>
+      </section>
+
+      <section aria-labelledby="myths-heading" className="bg-[var(--ink)] text-white">
+        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+          <SectionHead dark id="myths-heading" eyebrow="ATS myths" title="What a score can't tell you." />
+          <ul className="mt-[56px] border-b border-[var(--ink-line)]">
+            {MYTHS.map((m) => (
+              <li key={m.myth} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-md border-t border-[var(--ink-line)] py-lg sm:gap-[48px]">
+                <h3 className={`${DISPLAY_FONT} text-[16px] font-semibold leading-[1.25] tracking-[-0.015em] sm:text-[24px]`}>{m.myth}</h3>
+                <p className="text-[14px] leading-[1.6] text-[#b5b5b5] sm:text-[17px]">{m.truth}</p>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href={blogPath("how-to-build-a-modern-resume")}
+            className="group mt-xl inline-flex items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
+          >
+            The research, with sources
+            <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" aria-hidden />
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq-heading" className="bg-white">
+        <div className="mx-auto max-w-[1040px] px-gutter py-[96px] sm:py-[128px]">
+          <SectionHead id="faq-heading" eyebrow="Questions" title="Before you upload." />
+          <Questions items={FAQ} />
+        </div>
+      </section>
+
+      <FinalCta />
+      <NextPage href="/how-it-works" label="Next" title="From the score to the interview" />
+    </SitePage>
+  );
+}
