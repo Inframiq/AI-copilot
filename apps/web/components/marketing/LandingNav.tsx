@@ -22,7 +22,7 @@ const LINKS = [
 
 /** An underline that draws in from the left on hover and focus. */
 const UNDERLINE =
-  "relative py-1 transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:outline-none " +
+  "relative py-[7px] leading-none transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:outline-none " +
   "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-[var(--ink)] " +
   "after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100 focus-visible:after:scale-x-100";
 
@@ -82,7 +82,8 @@ export function LandingNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-xs min-[380px]:gap-sm">
-          <Link href="/login" className={`hidden text-[14px] font-medium text-[var(--slate)] sm:inline-block ${UNDERLINE}`}>
+          {/* Ink and 24px clear of the button: in the links' grey and 8px away it read as part of the button. */}
+          <Link href="/login" className={`mr-md hidden text-[14px] font-medium text-[var(--ink)] sm:inline-block ${UNDERLINE}`}>
             Sign in
           </Link>
           <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM} max-[379px]:px-[12px] max-[379px]:text-[13px]`}>
