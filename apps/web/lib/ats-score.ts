@@ -36,7 +36,12 @@ export const TONE_TEXT: Record<Band["tone"], string> = {
   low: "text-error",
 };
 
-export const toneOf = (score: number): Band["tone"] => (score >= 90 ? "good" : score >= 75 ? "fair" : "low");
+/** An area's colour, by what was found in it: red only where something is
+ * under Fix first, so it never disagrees with the lists beside it. */
+export function areaTone(report: AtsReport, area: string): Band["tone"] {
+  const found = report.checks.filter((c) => c.area === area).map((c) => c.status);
+  return found.includes("fail") ? "low" : found.includes("warn") ? "fair" : "good";
+}
 
 export interface Fix extends AtsFinding {
   check: AtsCheckItem;

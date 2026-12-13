@@ -158,7 +158,9 @@ export interface AtsCheckItem {
  *  on this résumé are left out, never shown as passed. */
 export interface AtsReport {
   score: number;
-  areas: { key: string; label: string; score: number }[];
+  /** Each area's points of its max: the points add up to the score, the max
+   *  to 100. `score` is the same as a percentage. */
+  areas: { key: string; label: string; points: number; max: number; score: number }[];
   checks: AtsCheckItem[];
 }
 

@@ -2,7 +2,7 @@
 import { Check, Info, WarningCircle } from "@phosphor-icons/react";
 import type { AtsUploadCheckOut } from "@career-copilot/types";
 import { FOCUS_RING } from "@/lib/focus";
-import { SCORE_NOTE, TONE_TEXT, band, fixes, isUnreadable, toneOf, type Fix } from "@/lib/ats-score";
+import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, type Fix } from "@/lib/ats-score";
 import { ScoreRing } from "./ScoreRing";
 
 const CARD = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md shadow-lg shadow-on-surface/5 sm:p-lg";
@@ -70,9 +70,11 @@ export function AtsReportView({
                 <li key={a.key}>
                   <div className="flex items-baseline justify-between gap-xs text-caption">
                     <span className="truncate text-on-surface">{a.label}</span>
-                    <span className="tabular-nums text-on-surface-variant">{a.score}</span>
+                    <span className="shrink-0 tabular-nums text-on-surface-variant">
+                      <span className="font-semibold text-on-surface">{a.points}</span>/{a.max}
+                    </span>
                   </div>
-                  <div aria-hidden className={`mt-1 h-1.5 overflow-hidden rounded-full bg-surface-container-high ${TONE_TEXT[toneOf(a.score)]}`}>
+                  <div aria-hidden className={`mt-1 h-1.5 overflow-hidden rounded-full bg-surface-container-high ${TONE_TEXT[areaTone(report, a.key)]}`}>
                     <div className="h-full rounded-full bg-current" style={{ width: `${a.score}%` }} />
                   </div>
                 </li>

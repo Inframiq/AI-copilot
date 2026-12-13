@@ -103,7 +103,11 @@ const FAQ = [
   },
   {
     q: "Does AI decide the score?",
-    a: "No. It comes from fixed rules, so the same file always gets the same score and every point lost has a reason you can read.",
+    a: "No. It comes from fixed rules, so the same file always gets the same score and every mark lost has a reason you can read.",
+  },
+  {
+    q: "What is a good score?",
+    a: "90 and up means there is little left to fix: four things to improve already put a résumé below it. From 75 it reads well with a few things to improve. Below that, start with what is listed under Fix first.",
   },
   {
     q: "How is it different from the job match estimate?",
@@ -157,7 +161,7 @@ export default function AtsCheckerPage() {
             id="checks-heading"
             eyebrow="What it checks"
             title="Five areas, one score."
-            lead="What an ATS would lose costs the most. Good writing doesn't make up for a job whose dates never came out."
+            lead="The five add up to the score. Anything an ATS would lose costs double, because good writing doesn't make up for a job whose dates never came out."
           />
           <ul className="mt-[56px] border-b border-[var(--line)]">
             {AREAS.map((a) => (

@@ -18,12 +18,15 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api-client", async (original) => ({ ...(await original<object>()), apiClient: api }));
 
 import AtsCheckPage from "@/app/(app)/ats-check/page";
-import { band, fixes } from "@/lib/ats-score";
+import { areaTone, band, fixes } from "@/lib/ats-score";
 import { useTailoringStore } from "@/stores/tailoring-store";
 
 const REPORT: AtsReport = {
   score: 82,
-  areas: [{ key: "read", label: "Can it be read", score: 71 }, { key: "impact", label: "Impact", score: 76 }],
+  areas: [
+    { key: "read", label: "Can it be read", points: 30, max: 45, score: 67 },
+    { key: "impact", label: "Impact", points: 52, max: 55, score: 95 },
+  ],
   checks: [
     { key: "numbers", area: "impact", label: "Points show results in numbers", status: "warn",
       findings: [{ id: "few-numbers", level: "warning", message: "Add results." }] },
@@ -33,7 +36,7 @@ const REPORT: AtsReport = {
   ],
 };
 const SCAN: AtsReport = {
-  score: 0, areas: [{ key: "read", label: "Can it be read", score: 0 }],
+  score: 0, areas: [{ key: "read", label: "Can it be read", points: 0, max: 100, score: 0 }],
   checks: [{ key: "text", area: "read", label: "Text", status: "fail", findings: [{ id: "no-text", level: "error", message: "No text." }] }],
 };
 const pdf = (name = "asha.pdf") => new File(["%PDF-1.4"], name, { type: "application/pdf" });
@@ -78,6 +81,7 @@ describe("ATS Checker", () => {
     expect(sheet.textContent).toContain("KripaX's own score");
     await userEvent.click(within(sheet).getByRole("button", { name: "See what to fix" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("list", { name: "Score by area" }).textContent).toBe("Can it be read30/45Impact52/55");
     const first = screen.getByRole("region", { name: "Fix first · 1" });
     expect(first.textContent).toContain("Data Analyst, Example Retail");
     expect(screen.getByRole("region", { name: "Passed · 1" }).textContent).toContain("One column");
@@ -138,6 +142,7 @@ describe("ATS Checker", () => {
   it("never calls a résumé strong while an ATS would lose something", () => {
     expect(band({ ...REPORT, score: 95 }).label).toBe("Good");
     expect(band({ ...REPORT, score: 95, checks: [] }).label).toBe("Strong");
+    expect(["read", "impact", "format"].map((a) => areaTone(REPORT, a))).toEqual(["low", "fair", "good"]);
     expect(fixes(REPORT).first.map((f) => f.id)).toEqual(["date-missing"]);
   });
 
