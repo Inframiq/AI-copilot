@@ -12,7 +12,7 @@ const OLD_HOST = "resumebuilder.inframiq.com";
 const NEW_HOST = "kripax.inframiq.com";
 
 // Mirrors app/core/config.py's ADMIN_ONLY_EMAILS on the backend — these
-// accounts have no normal app access at all, only the /admin dashboard.
+// accounts have no normal app access at all, only the admin dashboard.
 // The backend still enforces this on every API call regardless of what
 // happens here; this just keeps an admin-only account from landing on a
 // normal page shell before its first API call 403s.
@@ -21,9 +21,33 @@ const ADMIN_ONLY_EMAILS = ["bharathrockz.k@gmail.com", "tanishqkundrapu@gmail.co
 // Pages only a signed-out visitor needs: someone signed in is sent to the app.
 const SIGNED_IN_ELSEWHERE = ["/", "/login", "/register"];
 
-const isAdminPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
+// The folder the admin dashboard is built from (app/admin).
+const ADMIN_FOLDER = "/admin";
 
-/** What the API says about this sign-in and /admin. */
+/**
+ * The address the admin dashboard opens at: ADMIN_PATH, set in Vercel. The
+ * repo is public, so the address is never written in it. Unset or unusable,
+ * the dashboard stays at /admin. The address protects nothing by itself: the
+ * API's check below does. (The API's own /admin/... routes are separate.)
+ */
+function adminPage(): string {
+  const name = (process.env.ADMIN_PATH ?? "").trim().replace(/^\/+|\/+$/g, "");
+  return /^[a-z0-9-]+$/i.test(name) ? `/${name}` : ADMIN_FOLDER;
+}
+
+/** What follows `page` in this address ("" for the page itself), however it
+ *  was encoded, or null when the address isn't under it. */
+function restUnder(pathname: string, page: string): string | null {
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    // Not decodable: compared as it came.
+  }
+  return path === page || path.startsWith(`${page}/`) ? path.slice(page.length) : null;
+}
+
+/** What the API says about this sign-in and the admin dashboard. */
 async function adminAccess(token: string | null): Promise<"allowed" | "forbidden" | "unavailable"> {
   const api = process.env.NEXT_PUBLIC_API_URL;
   if (!token) return "forbidden";
@@ -92,6 +116,10 @@ export async function middleware(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const isPlaceholder = supabaseUrl.includes("placeholder");
 
+  const adminAddress = adminPage();
+  const adminRest = restUnder(request.nextUrl.pathname, adminAddress);
+  const isAdminRoute = adminRest !== null;
+
   let user: { id: string; email?: string | null } | null = null;
   let accessToken: string | null = null;
 
@@ -115,7 +143,7 @@ export async function middleware(request: NextRequest) {
     // Refresh session if expired — required for Server Components
     const { data } = await supabase.auth.getUser();
     user = data.user;
-    if (user && isAdminPath(request.nextUrl.pathname)) {
+    if (user && isAdminRoute) {
       // Only handed to the API, which verifies it (GET /admin/access).
       const { data: session } = await supabase.auth.getSession();
       accessToken = session.session?.access_token ?? null;
@@ -166,7 +194,7 @@ export async function middleware(request: NextRequest) {
   // Their place is the app.
   if (user && SIGNED_IN_ELSEWHERE.includes(pathname)) {
     const appUrl = request.nextUrl.clone();
-    appUrl.pathname = user.email && ADMIN_ONLY_EMAILS.includes(user.email.toLowerCase()) ? "/admin" : "/dashboard";
+    appUrl.pathname = user.email && ADMIN_ONLY_EMAILS.includes(user.email.toLowerCase()) ? adminAddress : "/dashboard";
     appUrl.search = "";
     const redirectResponse = NextResponse.redirect(appUrl);
     // Keep any session cookies Supabase just refreshed on `response`.
@@ -185,11 +213,10 @@ export async function middleware(request: NextRequest) {
   // other protected route to the admin dashboard before they land on a page
   // shell whose data calls would just 403 anyway (the backend is the real
   // enforcement point; this is just a smoother redirect).
-  const isAdminRoute = isAdminPath(pathname);
 
-  // /admin is for admins only. The API decides who is one (its allowlist
-  // and a Google sign-in, app/core/security.require_admin); anyone else
-  // gets a bare 403, without the page or its code. Fails closed: with the
+  // The admin dashboard is for admins only. The API decides who is one (its
+  // allowlist and a Google sign-in, app/core/security.require_admin); anyone
+  // else gets a bare 403, without the page or its code. Fails closed: with the
   // API unreachable, nobody gets in.
   if (isAdminRoute && user && !isPlaceholder) {
     const access = await adminAccess(accessToken);
@@ -206,7 +233,7 @@ export async function middleware(request: NextRequest) {
     ADMIN_ONLY_EMAILS.includes(user.email.toLowerCase())
   ) {
     const adminUrl = request.nextUrl.clone();
-    adminUrl.pathname = "/admin";
+    adminUrl.pathname = adminAddress;
     // NextResponse.redirect(...) builds a brand-new response, which would
     // silently drop any refreshed session cookies Supabase just wrote onto
     // `response` above — copy them across so a token refresh on this exact
@@ -214,6 +241,25 @@ export async function middleware(request: NextRequest) {
     const redirectResponse = NextResponse.redirect(adminUrl);
     response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
     return redirectResponse;
+  }
+
+  // With ADMIN_PATH set, that address shows the dashboard, and /admin is an
+  // address like any other that doesn't exist: not found, for admins too.
+  if (adminAddress !== ADMIN_FOLDER) {
+    const showing =
+      adminRest !== null
+        ? ADMIN_FOLDER + adminRest
+        : restUnder(pathname, ADMIN_FOLDER) !== null
+          ? "/not-a-page"
+          : null;
+    if (showing) {
+      const url = request.nextUrl.clone();
+      url.pathname = showing;
+      const shown = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+      shown.headers.set("Content-Security-Policy", csp);
+      response.cookies.getAll().forEach((cookie) => shown.cookies.set(cookie));
+      return shown;
+    }
   }
 
   return response;

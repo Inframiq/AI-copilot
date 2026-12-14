@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 let currentUser: { id: string; email?: string } | null = null;
@@ -187,5 +187,102 @@ describe("middleware: /admin is for admins only", () => {
     await visit("/dashboard");
     await visit("/administration-tips");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+// The repo is public, so the dashboard's address is a server setting and is
+// written nowhere in it. This one is made up.
+describe("middleware: the admin dashboard at the address set in ADMIN_PATH", () => {
+  const admin = { id: "a1", email: "tanishqkundrapu@gmail.com" };
+  const plainAdmin = { id: "a2", email: "another-admin@example.com" };
+  const customer = { id: "u1", email: "jane@example.com" };
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    currentUser = null;
+    process.env.NEXT_PUBLIC_API_URL = "https://api.example.com";
+    vi.stubEnv("ADMIN_PATH", "made-up-1");
+    apiSays(204);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  function apiSays(status: number) {
+    fetchMock = vi.fn(async () => new Response(null, { status }));
+    vi.stubGlobal("fetch", fetchMock);
+  }
+  const shows = (res: Response) => {
+    const to = res.headers.get("x-middleware-rewrite");
+    return to && new URL(to).pathname;
+  };
+  const sentTo = (res: Response) => {
+    const to = res.headers.get("location");
+    return to && new URL(to).pathname;
+  };
+
+  it.each([admin, plainAdmin])("opens for an admin ($email)", async (who) => {
+    currentUser = who;
+    const res = await visit("/made-up-1");
+    expect(res.status).toBe(200);
+    expect(shows(res)).toBe("/admin");
+    expect(res.headers.get("content-security-policy")).toContain("nonce-");
+  });
+
+  it.each(["/made-up-1", "/made-up-1/anything", "/%6dade-up-1"])("refuses anyone else at %s", async (path) => {
+    currentUser = customer;
+    apiSays(403);
+    const res = await visit(path);
+    expect(res.status).toBe(403);
+    expect(shows(res)).toBeNull();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("sends someone signed out to sign in", async () => {
+    expect(sentTo(await visit("/made-up-1"))).toBe("/login");
+  });
+
+  it.each(["/", "/dashboard", "/admin"])("sends an admin-only account there from %s", async (path) => {
+    currentUser = admin;
+    expect(sentTo(await visit(path))).toBe("/made-up-1");
+  });
+
+  // Nobody is told the dashboard moved, and /admin never shows it.
+  it.each(["/admin", "/admin/anything", "/%61dmin"])("has no page at %s", async (path) => {
+    for (const who of [customer, plainAdmin]) {
+      currentUser = who;
+      const res = await visit(path);
+      expect(shows(res)).toBe("/not-a-page");
+      expect(allPages()).not.toContain("/not-a-page");
+      expect(sentTo(res)).toBeNull();
+      expect(JSON.stringify([...res.headers])).not.toContain("made-up-1");
+    }
+    currentUser = null;
+    expect(sentTo(await visit(path))).toBe("/login");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["/made-up-1", "made-up-1/", " made-up-1 "])("reads the setting written as %j", async (value) => {
+    vi.stubEnv("ADMIN_PATH", value);
+    currentUser = plainAdmin;
+    expect(shows(await visit("/made-up-1"))).toBe("/admin");
+  });
+
+  it.each(["", "two words", "a/b", "https://example.com"])("stays at /admin when the setting is %j", async (value) => {
+    vi.stubEnv("ADMIN_PATH", value);
+    currentUser = plainAdmin;
+    const res = await visit("/admin");
+    expect(res.status).toBe(200);
+    expect(shows(res)).toBeNull();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  // Turborepo hides a setting it wasn't told about from the build.
+  it("reaches the build", () => {
+    const fs = require("node:fs") as typeof import("node:fs");
+    const path = require("node:path") as typeof import("node:path");
+    const turbo = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "turbo.json"), "utf8"));
+    expect(turbo.tasks.build.env).toContain("ADMIN_PATH");
   });
 });

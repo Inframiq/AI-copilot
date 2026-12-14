@@ -32,7 +32,7 @@ const TABS: Tab[] = ["users", "analytics", "support", "charged-twice", "coupons"
 // backend's ADMIN_EMAILS allowlist, surfaced below as a plain "no access"
 // state rather than gating navigation to this route client-side.
 /**
- * The middleware already refuses /admin to anyone the API doesn't call an
+ * The middleware already refuses this page to anyone the API doesn't call an
  * admin (a bare 403, before this page is sent). This is the same check in
  * the browser: nothing of the dashboard is drawn until the API says yes.
  */
