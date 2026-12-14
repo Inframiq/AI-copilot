@@ -10,6 +10,7 @@ import { FeedbackWidget, openFeedback } from "../feedback/FeedbackWidget";
 import { HelpButton } from "@/components/support/HelpButton";
 import { UpgradeButton } from "@/components/plans/UpgradeButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
+import { useBasics } from "@/lib/basics";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
@@ -20,6 +21,8 @@ const MORE = APP_NAV.filter((n) => !PHONE_TABS.includes(n.href));
 export function TopNav() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  // Nowhere to go until the sign-up details are in (BasicsGate).
+  const locked = useBasics() === "missing";
   const moreActive = MORE.some((n) => isActive(pathname, n.href));
 
   // Navigating away closes the sheet; so does Escape.
@@ -71,7 +74,8 @@ export function TopNav() {
           the iPhone home indicator. */}
       <nav
         aria-label="Main"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/30 grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))]"
+        inert={locked}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/30 grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))] ${locked ? "*:opacity-40" : ""}`}
       >
         {TABS.map(({ href, icon: Icon, label, short }) => {
           const active = isActive(pathname, href);

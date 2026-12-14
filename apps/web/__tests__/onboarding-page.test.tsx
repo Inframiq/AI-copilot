@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const pushMock = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
+const replaceMock = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, replace: replaceMock }) }));
 vi.mock("@/lib/supabase", () => ({
   createBrowserClient: () => ({
     auth: {
@@ -17,6 +18,7 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 vi.mock("@/lib/career-profile-client", () => ({
+  getCareerProfile: vi.fn().mockResolvedValue(null),
   upsertCareerProfile: vi.fn().mockResolvedValue({}),
   setProfileMasterResume: vi.fn(),
   resumeContentToCareerProfileInput: vi.fn(),
@@ -27,6 +29,7 @@ vi.mock("@/lib/api-client", () => ({
 
 import OnboardingPage from "../app/(app)/onboarding/page";
 import { apiClient } from "../lib/api-client";
+import { getCareerProfile, upsertCareerProfile } from "../lib/career-profile-client";
 import type { Plan } from "@career-copilot/types";
 
 const CATALOG: { plans: Plan[] } = {
@@ -219,5 +222,40 @@ describe("Onboarding — a résumé never replaces the details from step 1", () 
     const saved = vi.mocked(upsertCareerProfile).mock.calls[1][0] as unknown as { contact: Record<string, string> };
     expect(saved.contact.linkedin).toBe("");
     expect(saved.contact.github).toBe("github.com/jane");
+  });
+});
+
+describe("Onboarding: someone who already has a profile", () => {
+  beforeEach(() => {
+    pushMock.mockReset();
+    replaceMock.mockReset();
+    vi.mocked(upsertCareerProfile).mockClear();
+    vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
+  });
+
+  it("sends on anyone whose details are in", async () => {
+    vi.mocked(getCareerProfile).mockResolvedValueOnce({ contact: { name: "Jane" } } as never);
+    renderOnboarding();
+    await vi.waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/dashboard"));
+  });
+
+  it("adds the details to a profile made before they were asked for, and wipes nothing", async () => {
+    vi.mocked(getCareerProfile).mockResolvedValueOnce({
+      master_resume_id: "r1", contact: { location: "Pune", phone: "+91 98765 43210" }, headline: "Engineer",
+      experience: [{ id: "e1" }], projects: [], education: [], skills: ["SQL"], certifications: [],
+      photo_url: "p", photo_path: "p", role_status: "student",
+    } as never);
+    const user = userEvent.setup();
+    renderOnboarding();
+    await screen.findByDisplayValue("Jane");
+    await screen.findByDisplayValue("+91 98765 43210");
+    await user.click(screen.getByRole("button", { name: /^continue$/i }));
+    await vi.waitFor(() => expect(upsertCareerProfile).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(upsertCareerProfile).mock.calls[0][0]).toMatchObject({
+      master_resume_id: "r1", headline: "Engineer", experience: [{ id: "e1" }], skills: ["SQL"], photo_path: "p",
+      role_status: "student",
+      contact: { name: "Jane", email: "jane@example.com", location: "Pune", phone: "+91 98765 43210" },
+    });
+    await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard?tour=1"));
   });
 });

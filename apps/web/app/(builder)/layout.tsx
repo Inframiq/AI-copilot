@@ -1,6 +1,7 @@
 import { PlanTracker } from "@/components/analytics/PlanTracker";
 import { PolicyUpdatePrompt } from "@/components/legal/PolicyUpdatePrompt";
 import { ViewportLock } from "@/components/layout/ViewportLock";
+import { BasicsGate } from "@/components/auth/BasicsGate";
 import { SessionGuard } from "@/components/auth/SessionGuard";
 import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
 import { UpgradeHost } from "@/components/plans/UpgradeHost";
@@ -19,7 +20,7 @@ export default function BuilderLayout({ children }: { children: React.ReactNode 
     <div data-app-shell className="flex h-dvh flex-col overflow-hidden bg-background text-on-background">
       {/* The page under this one-screen layout never scrolls — see ViewportLock. */}
       <ViewportLock />
-      {children}
+      <BasicsGate>{children}</BasicsGate>
       <PlanTracker />
       <PolicyUpdatePrompt />
       <SessionGuard />

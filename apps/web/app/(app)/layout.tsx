@@ -5,6 +5,7 @@ import { GuidedTour } from "@/components/tour/GuidedTour";
 import { PlanTracker } from "@/components/analytics/PlanTracker";
 import { PolicyUpdatePrompt } from "@/components/legal/PolicyUpdatePrompt";
 import { ViewportLock } from "@/components/layout/ViewportLock";
+import { BasicsGate } from "@/components/auth/BasicsGate";
 import { SessionGuard } from "@/components/auth/SessionGuard";
 import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
 import { PaymentReconciler } from "@/components/plans/PaymentReconciler";
@@ -19,7 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <main className="flex-1 md:ml-[var(--sidebar-w)] flex flex-col h-dvh overflow-y-auto overscroll-y-contain scrollbar-none overflow-x-hidden w-full pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 transition-[margin] duration-300">
         <TopNav />
-        <PageTransition>{children}</PageTransition>
+        <PageTransition><BasicsGate>{children}</BasicsGate></PageTransition>
       </main>
       <GuidedTour />
       <PlanTracker />

@@ -1,6 +1,6 @@
 "use client";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { UploadSimple, FilePdf, FileDoc, Spinner, ArrowRight, User, EnvelopeSimple, Phone, Briefcase, LockSimple } from "@phosphor-icons/react";
@@ -13,6 +13,7 @@ import {
   setProfileMasterResume,
   resumeContentToCareerProfileInput,
   fileUnplacedPoints,
+  type CareerProfile,
   type RoleStatus,
 } from "@/lib/career-profile-client";
 import { PlansComparison } from "@/components/plans/PlansComparison";
@@ -21,6 +22,8 @@ import { tidyPhone } from "@/lib/phone";
 import { tidyContactLinks } from "@/lib/social-links";
 import { CheckoutSheet } from "@/components/plans/CheckoutSheet";
 import { takeUpgradeIntent } from "@/stores/upgrade-store";
+import { careerProfileQuery } from "@/lib/reveal";
+import { lacksBasics } from "@/lib/basics";
 
 const inputCls = "w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant/50 transition-all";
 
@@ -54,6 +57,24 @@ export default function OnboardingPage() {
   const [savingDetails, setSavingDetails] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
 
+  // Read afresh on arrival. Someone who has given these details already has
+  // nothing to do here. A profile kept from before they were asked for is
+  // added to below, never written over.
+  const existing = useRef<CareerProfile | null>(null);
+  useEffect(() => {
+    let here = true;
+    queryClient.fetchQuery({ ...careerProfileQuery, staleTime: 0 }).then((profile) => {
+      if (!here || !profile) return;
+      if (!lacksBasics(profile)) return router.replace("/dashboard");
+      existing.current = profile;
+      setPhone((typed) => typed || (profile.contact?.phone ?? ""));
+      setRoleStatus((chosen) => chosen || (profile.role_status ?? ""));
+    }).catch(() => undefined);
+    return () => { here = false; };
+    // Once, on arrival: the details saved below must not end the steps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const sb = createBrowserClient();
     (async () => {
@@ -76,20 +97,35 @@ export default function OnboardingPage() {
     setSavingDetails(true);
     setDetailsError(null);
     try {
-      await upsertCareerProfile({
+      // Read here too: saving before the read on arrival came back must not
+      // write over a profile either.
+      const before = existing.current
+        ?? await queryClient.fetchQuery({ ...careerProfileQuery, staleTime: 0 });
+      const saved = await upsertCareerProfile({
         master_resume_id: null,
-        contact: { name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) },
         headline: null,
         experience: [],
         projects: [],
         education: [],
         skills: [],
         certifications: [],
-        role_status: roleStatus,
         photo_url: null,
         photo_path: null,
+        ...before,
+        contact: {
+          ...before?.contact,
+          name: name.trim(), email: email.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}),
+        },
+        role_status: roleStatus,
       });
-      setStep("resume");
+      // The rest of the app opens on this (BasicsGate).
+      queryClient.setQueryData(careerProfileQuery.queryKey, saved);
+      // Reading a résumé in fills an empty profile; one with something in
+      // it is left as it is, and its owner has been here before: straight in.
+      const filled = before && (before.master_resume_id || before.experience?.length
+        || before.projects?.length || before.education?.length || before.skills?.length);
+      if (filled && !wantsPremium) finish();
+      else setStep(filled ? "plan" : "resume");
     } catch (err) {
       setDetailsError(err instanceof Error ? err.message : "Failed to save your details");
     } finally {

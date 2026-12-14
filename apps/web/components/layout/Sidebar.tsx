@@ -10,6 +10,7 @@ import { ByCompany } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
+import { useBasics } from "@/lib/basics";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -22,6 +23,8 @@ export function Sidebar() {
   useEffect(() => hydrate(), [hydrate]);
 
   const collapsed = override === "collapsed";
+  // Nowhere to go until the sign-up details are in (BasicsGate).
+  const locked = useBasics() === "missing";
 
   // The override lives on <html>, not on this element: --sidebar-w has to
   // resolve for <main> too (see (app)/layout.tsx), and <main> is a sibling.
@@ -115,7 +118,7 @@ export function Sidebar() {
       </button>
 
       {/* Nav Items */}
-      <nav className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-sm">
+      <nav inert={locked} className={`flex-1 min-h-0 overflow-y-auto flex flex-col gap-sm ${locked ? "opacity-40" : ""}`}>
         {APP_NAV.map(({ href, icon: Icon, label }) => {
             const active = isActive(pathname, href);
             return (
