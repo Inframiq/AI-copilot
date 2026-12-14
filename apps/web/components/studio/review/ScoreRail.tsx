@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowsClockwise,
+  CaretRight,
   Checks,
   CircleNotch,
   WarningCircle,
@@ -295,23 +296,99 @@ function ScoreStatus({ updating, stale, onRetryScore }: Pick<ScoreRailProps, "up
   );
 }
 
-/** What the breakdown folds behind, the same on every width. */
+/** What opens the breakdown, the same on every width. */
 export function breakdownTitle(before: number, after: number): string {
   return formatScore(after) === formatScore(before)
     ? "Where the score comes from"
     : `Where the ${signedScore(after - before)} comes from`;
 }
 
-/** The breakdown is the last thing in the rail's scrolling part, so on a
- * short window it opens out of sight: bring it up. Only the rail scrolls,
- * never the points beside it (scrollIntoView would move both). */
-function showOpened(details: HTMLElement) {
-  const box = details.parentElement;
-  if (!box) return;
-  box.scrollTo?.({
-    top: box.scrollTop + details.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
-    behavior: prefersReducedMotion() ? "auto" : "smooth",
-  });
+/** How long the popup takes to leave (globals.css, .rail-popup). */
+const POPUP_OUT_MS = 140;
+
+/** The breakdown, beside the panel and level with the line that opened it.
+ * It folded open inside the panel before, where a laptop had no room for it
+ * and the score had to scroll away. Closed by its own button, Escape, or a
+ * press anywhere else. */
+function BreakdownPopup({
+  title,
+  rows,
+  top,
+  closing,
+  onClose,
+  trigger,
+}: {
+  title: string;
+  rows: ScoreBreakdownRow[];
+  top: number;
+  closing: boolean;
+  onClose: () => void;
+  trigger: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    function onDown(e: Event) {
+      const t = e.target as Node;
+      // The line that opened it closes it on its own click.
+      if (!ref.current?.contains(t) && !trigger.current?.contains(t)) close.current();
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      close.current();
+      trigger.current?.focus({ preventScroll: true });
+    }
+    // It stands where it was opened: a new window size would leave it there.
+    const onResize = () => close.current();
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [trigger]);
+
+  return (
+    <div className="absolute left-full z-20 ml-3 w-[300px] -translate-y-1/2" style={{ top }}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-label={title}
+        tabIndex={-1}
+        data-closing={closing || undefined}
+        className="rail-popup relative rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-md shadow-[0_18px_50px_-16px_rgba(27,58,143,0.45)] outline-none"
+      >
+        <span
+          aria-hidden
+          className="absolute -left-[7px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-b border-l border-outline-variant/40 bg-surface-container-lowest"
+        />
+        <div className="mb-sm flex items-center justify-between gap-sm">
+          <p className="text-label-md font-semibold text-on-surface">{title}</p>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => {
+              onClose();
+              trigger.current?.focus({ preventScroll: true });
+            }}
+            className={`-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${FOCUS_RING}`}
+          >
+            <X size={14} />
+          </button>
+        </div>
+        {rows.some((r) => Math.round(r.delta * 10) !== 0) ? (
+          <ScoreBreakdown rows={rows} />
+        ) : (
+          <p className="text-body-sm text-on-surface-variant">No changes to the score yet.</p>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Desktop: the fixed left rail. Everything that answers "what will I get
@@ -326,94 +403,127 @@ export function ScoreRail(props: ScoreRailProps) {
   const { before, after, pointsOn, pointsTotal, skillsAdded } = props;
   const lift = before !== null && after !== null ? Math.round((after - before) * 10) / 10 : null;
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Where the breakdown popup stands; `closing` while it fades out.
+  const [popup, setPopup] = useState<{ top: number; closing: boolean } | null>(null);
+  const closePopup = () => setPopup((p) => (p && !p.closing ? { ...p, closing: true } : p));
+  useEffect(() => {
+    if (!popup?.closing) return;
+    const t = setTimeout(() => setPopup(null), POPUP_OUT_MS);
+    return () => clearTimeout(t);
+  }, [popup]);
+  function togglePopup() {
+    if (popup && !popup.closing) return closePopup();
+    const line = triggerRef.current!.getBoundingClientRect();
+    setPopup({ top: line.top + line.height / 2 - rootRef.current!.getBoundingClientRect().top, closing: false });
+  }
+
   return (
-    <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
-      <div data-testid="rail-score" className="flex min-h-0 flex-col gap-[14px] overflow-y-auto overscroll-y-contain p-5 [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:py-md">
-        {before !== null && after !== null && (
-          <>
-            <div className="relative flex flex-col items-center gap-sm">
-              <ScoreDial before={before} after={after} size={120} />
-              <div className="flex items-center justify-center gap-sm">
-                <span className="tabular whitespace-nowrap text-body-md text-on-surface-variant">Before {formatScore(before)}</span>
-                {lift !== null && lift !== 0 && (
-                  <span
-                    className={`tabular whitespace-nowrap rounded-full px-sm py-0.5 text-label-sm font-semibold ${
-                      lift > 0 ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"
-                    }`}
-                  >
-                    {signedScore(lift)} from tailoring
-                  </span>
-                )}
+    <div ref={rootRef} className="relative">
+      <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
+        <div data-testid="rail-score" onScroll={closePopup} className="flex min-h-0 flex-col gap-[14px] overflow-y-auto overscroll-y-contain p-5 [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:py-md">
+          {before !== null && after !== null && (
+            <>
+              <div className="relative flex flex-col items-center gap-sm">
+                <ScoreDial before={before} after={after} size={120} />
+                <div className="flex items-center justify-center gap-sm">
+                  <span className="tabular whitespace-nowrap text-body-md text-on-surface-variant">Before {formatScore(before)}</span>
+                  {lift !== null && lift !== 0 && (
+                    <span
+                      className={`tabular whitespace-nowrap rounded-full px-sm py-0.5 text-label-sm font-semibold ${
+                        lift > 0 ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"
+                      }`}
+                    >
+                      {signedScore(lift)} from tailoring
+                    </span>
+                  )}
+                </div>
+                {/* In the corner, so a re-score moves nothing. */}
+                {!props.stale && <div className="absolute right-0 top-0"><ScoreStatus {...props} /></div>}
               </div>
-              {/* In the corner, so a re-score moves nothing. */}
-              {!props.stale && <div className="absolute right-0 top-0"><ScoreStatus {...props} /></div>}
+              {props.stale && <div className="flex justify-center"><ScoreStatus {...props} /></div>}
+            </>
+          )}
+
+          <dl className="grid grid-cols-2 gap-sm">
+            <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
+              <dt className="text-caption text-on-surface-variant">Points on</dt>
+              <dd className="tabular text-headline-md font-semibold text-on-surface">
+                {pointsOn}<span className="text-body-sm font-normal text-on-surface-variant">/{pointsTotal}</span>
+              </dd>
             </div>
-            {props.stale && <div className="flex justify-center"><ScoreStatus {...props} /></div>}
-          </>
-        )}
-
-        <dl className="grid grid-cols-2 gap-sm">
-          <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
-            <dt className="text-caption text-on-surface-variant">Points on</dt>
-            <dd className="tabular text-headline-md font-semibold text-on-surface">
-              {pointsOn}<span className="text-body-sm font-normal text-on-surface-variant">/{pointsTotal}</span>
-            </dd>
-          </div>
-          <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
-            <dt className="text-caption text-on-surface-variant">Skills added</dt>
-            <dd className="tabular text-headline-md font-semibold text-on-surface">{skillsAdded}</dd>
-          </div>
-        </dl>
-        {before !== null && after !== null && props.breakdown && (
-          <details onToggle={(e) => e.currentTarget.open && showOpened(e.currentTarget)}>
-            <summary className={`cursor-pointer rounded text-center text-label-sm font-semibold text-primary ${FOCUS_RING}`}>
+            <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
+              <dt className="text-caption text-on-surface-variant">Skills added</dt>
+              <dd className="tabular text-headline-md font-semibold text-on-surface">{skillsAdded}</dd>
+            </div>
+          </dl>
+          {before !== null && after !== null && props.breakdown && (
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={popup !== null && !popup.closing}
+              onClick={togglePopup}
+              className={`flex items-center justify-center gap-1 self-center rounded-lg px-sm py-0.5 text-label-sm font-semibold text-primary hover:bg-primary/10 ${FOCUS_RING}`}
+            >
               {breakdownTitle(before, after)}
-            </summary>
-            <ScoreBreakdown rows={props.breakdown} className="mt-xs" />
-          </details>
-        )}
-      </div>
-
-      <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/30 px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
-        <div className="flex gap-sm">
-          <button
-            type="button"
-            onClick={props.onAutoSelect}
-            title={AUTO_SELECT_TITLE}
-            className={`flex h-11 flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
-          >
-            <Checks size={16} weight="bold" /> Auto-select
-          </button>
-          <button
-            type="button"
-            onClick={props.onClear}
-            className={`flex h-11 flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl border border-outline-variant/50 px-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
-          >
-            <X size={16} /> Clear all
-          </button>
+              <CaretRight size={12} weight="bold" />
+            </button>
+          )}
         </div>
-        {(props.unconfirmedAi ?? 0) > 0 && (
+
+        <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/30 px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
+          <div className="flex gap-sm">
+            <button
+              type="button"
+              onClick={props.onAutoSelect}
+              title={AUTO_SELECT_TITLE}
+              className={`flex h-11 flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
+            >
+              <Checks size={16} weight="bold" /> Auto-select
+            </button>
+            <button
+              type="button"
+              onClick={props.onClear}
+              className={`flex h-11 flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl border border-outline-variant/50 px-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+            >
+              <X size={16} /> Clear all
+            </button>
+          </div>
+          {(props.unconfirmedAi ?? 0) > 0 && (
+            <button
+              type="button"
+              data-testid="rail-ai-confirm-needed"
+              onClick={props.onShowUnconfirmed}
+              className={`rounded-lg px-sm py-0.5 text-center text-caption text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline ${FOCUS_RING}`}
+            >
+              {confirmLine(props.unconfirmedAi!)}
+            </button>
+          )}
           <button
             type="button"
-            data-testid="rail-ai-confirm-needed"
-            onClick={props.onShowUnconfirmed}
-            className={`rounded-lg px-sm py-0.5 text-center text-caption text-on-surface-variant underline-offset-2 hover:text-on-surface hover:underline ${FOCUS_RING}`}
+            onClick={props.onApply}
+            disabled={!props.canApply}
+            className={`group flex h-[54px] items-center justify-center gap-sm rounded-2xl bg-primary px-lg text-[17px] font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
           >
-            {confirmLine(props.unconfirmedAi!)}
+            Apply &amp; Preview
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={props.onApply}
-          disabled={!props.canApply}
-          className={`group flex h-[54px] items-center justify-center gap-sm rounded-2xl bg-primary px-lg text-[17px] font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
-        >
-          Apply &amp; Preview
-          <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
-        </button>
-        <TryAnotherButton onTryAnother={props.onTryAnother} />
-        {props.reusedRun && <RunNote reusedRun />}
+          <TryAnotherButton onTryAnother={props.onTryAnother} />
+          {props.reusedRun && <RunNote reusedRun />}
+        </div>
       </div>
+      {popup && props.breakdown && before !== null && after !== null && (
+        <BreakdownPopup
+          title={breakdownTitle(before, after)}
+          rows={props.breakdown}
+          top={popup.top}
+          closing={popup.closing}
+          onClose={closePopup}
+          trigger={triggerRef}
+        />
+      )}
     </div>
   );
 }

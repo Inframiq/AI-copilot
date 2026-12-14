@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { ScoreRail, type ScoreRailProps } from "@/components/studio/review/ScoreRail";
 
 function props(over: Partial<ScoreRailProps> = {}): ScoreRailProps {
@@ -32,31 +32,60 @@ describe("ScoreRail", () => {
   // It was taller than a laptop's window, with Apply at its foot: out of
   // sight until the very end of the points.
   it("keeps Apply outside what scrolls, in a rail no taller than the window", () => {
-    const { container } = render(<ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} />);
-    expect((container.firstElementChild as HTMLElement).className).toContain("max-h-[calc(100dvh-7rem)]");
+    render(<ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} />);
+    expect(screen.getByTestId("rail-score").parentElement!.className).toContain("max-h-[calc(100dvh-7rem)]");
     const actions = screen.getByTestId("rail-actions");
     expect(actions.className).toContain("shrink-0");
     for (const name of [/apply & preview/i, /auto-select/i, /clear all/i]) {
       expect(actions.contains(screen.getByRole("button", { name }))).toBe(true);
     }
     expect(screen.getByTestId("rail-score").className).toContain("overflow-y-auto");
-    // The breakdown waits behind its title.
-    expect(screen.getByText("Where the +18.0 comes from").closest("details")!.open).toBe(false);
   });
 
-  // It opens below the fold on a short window.
-  it("brings the breakdown up when it is opened, and leaves the rail alone when closed", () => {
-    render(<ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} />);
-    const scrollTo = vi.fn();
-    Object.assign(screen.getByTestId("rail-score"), { scrollTo });
-    const details = screen.getByText("Where the +18.0 comes from").closest("details")!;
-    details.open = true;
-    fireEvent(details, new Event("toggle"));
-    expect(scrollTo).toHaveBeenCalled();
-    scrollTo.mockClear();
-    details.open = false;
-    fireEvent(details, new Event("toggle"));
-    expect(scrollTo).not.toHaveBeenCalled();
+  // The user, 2026-12-14: it folded open inside the panel, where a laptop
+  // had no room for it and the score scrolled away.
+  describe("the breakdown popup", () => {
+    const open = () => {
+      render(<><ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} /><p>elsewhere</p></>);
+      const line = screen.getByRole("button", { name: "Where the +18.0 comes from" });
+      expect(line.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(line);
+      expect(line.getAttribute("aria-expanded")).toBe("true");
+      return line;
+    };
+    const gone = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    it("opens beside the panel, not in the part that scrolls", () => {
+      open();
+      const popup = screen.getByRole("dialog", { name: "Where the +18.0 comes from" });
+      expect(popup.textContent).toContain("Skills+18.0");
+      expect(screen.getByTestId("rail-score").parentElement!.contains(popup)).toBe(false);
+    });
+
+    it("closes on its line, a press elsewhere, Escape and its own button", async () => {
+      const line = open();
+      fireEvent.click(line);
+      await gone();
+      fireEvent.click(line);
+      fireEvent.pointerDown(screen.getByText("elsewhere"));
+      await gone();
+      fireEvent.click(line);
+      fireEvent.pointerDown(screen.getByText("Skills"));
+      expect(line.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(document.activeElement).toBe(line);
+      await gone();
+      fireEvent.click(line);
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(document.activeElement).toBe(line);
+      await gone();
+    });
+
+    it("says so when nothing has moved the score", () => {
+      render(<ScoreRail {...props({ after: 42, breakdown: [{ key: "start", delta: 0 }] })} />);
+      fireEvent.click(screen.getByRole("button", { name: "Where the score comes from" }));
+      expect(screen.getByRole("dialog").textContent).toContain("No changes to the score yet.");
+    });
   });
 
   it("offers a retry when a re-score failed", () => {

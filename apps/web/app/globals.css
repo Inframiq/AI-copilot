@@ -332,6 +332,31 @@ html:has([data-app-shell]) body {
   }
 }
 
+/* ── The score breakdown beside the review's panel (ScoreRail): grows out of
+   the line that opened it, and leaves quicker than it came. ───────────── */
+@keyframes rail-popup-in {
+  from { opacity: 0; transform: translateX(-10px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes rail-popup-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateX(-6px) scale(0.98); }
+}
+.rail-popup {
+  transform-origin: left center;
+  animation: rail-popup-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rail-popup[data-closing] {
+  pointer-events: none;
+  animation: rail-popup-out 0.14s ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-popup,
+  .rail-popup[data-closing] {
+    animation: none;
+  }
+}
+
 /* ── Sheets (components/ui/Sheet.tsx): the backdrop fades, the sheet
    settles in with the cards' easing — a decision arriving, not a pop. ──── */
 .sheet-backdrop-enter {
