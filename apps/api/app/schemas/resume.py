@@ -96,11 +96,6 @@ class ResumeUpdate(BaseModel):
     _plain_text = field_validator("title", "content")(_plain)
 
 
-class AtsScoreRequest(BaseModel):
-    # From a locked answer: opens the same check again without paying twice.
-    receipt: str | None = Field(default=None, max_length=200)
-
-
 class PdfGenerateRequest(BaseModel):
     template_id: ValidTemplateId | None = None
     # Optional content override for rendering an unsaved preview (e.g. AI
@@ -126,6 +121,13 @@ class PdfGenerateRequest(BaseModel):
     body_size_delta: int | None = Field(default=None, ge=-1, le=1)
 
     _check_content_size = field_validator("content")(_validate_content_size)
+
+
+class AtsScoreRequest(PdfGenerateRequest):
+    """What to score: the résumé as saved, or as it is on screen in the
+    Studio (the render's own overrides)."""
+    # From a locked answer: opens the same check again without paying twice.
+    receipt: str | None = Field(default=None, max_length=200)
 
 
 def _standard_when_unset(value):

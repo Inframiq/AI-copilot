@@ -6,6 +6,7 @@ vi.mock("@/components/analytics/PlanTracker", () => ({ PlanTracker: () => <div /
 vi.mock("@/components/legal/PolicyUpdatePrompt", () => ({ PolicyUpdatePrompt: () => <div /> }));
 vi.mock("@/components/auth/SessionGuard", () => ({ SessionGuard: () => null }));
 vi.mock("@/components/plans/OutOfCreditsDialog", () => ({ OutOfCreditsDialog: () => null }));
+vi.mock("@/components/plans/UpgradeHost", () => ({ UpgradeHost: () => null }));
 
 import BuilderLayout from "../app/(builder)/layout";
 

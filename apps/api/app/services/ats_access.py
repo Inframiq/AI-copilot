@@ -85,3 +85,16 @@ async def deliver(
         "locked": True,
         "receipt": receipt or make_receipt(user_id, checked),
     }
+
+
+async def export_findings(db: AsyncSession, user_id, email: str | None, result: dict) -> dict:
+    """The Studio's free check of its export ({"text", "findings",
+    "page_count"}) as this account may see it. What an ATS would lose shows
+    on every plan (the user, 2026-12-14); on Free the rest is a count."""
+    if has_premium(await resolve_subscription(db, user_id, email)):
+        return {**result, "locked": False, "more": 0}
+    errors = [f for f in result["findings"] if f["level"] == "error"]
+    return {
+        "text": "", "findings": errors, "page_count": result["page_count"],
+        "locked": True, "more": len(result["findings"]) - len(errors),
+    }

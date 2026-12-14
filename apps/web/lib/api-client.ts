@@ -174,6 +174,20 @@ async function postForm<T>(path: string, form: FormData, fallback: string): Prom
   return res.json() as Promise<T>;
 }
 
+/** A résumé as it is on screen, for the checks that read its export. What is
+ * left out is taken as saved. */
+export interface AtsExportOptions {
+  content?: ResumeContent;
+  template_id?: string;
+  line_spacing?: number;
+  paragraph_spacing?: number;
+  font_choice?: string;
+  accent_color?: string | null;
+  heading_size_delta?: number;
+  body_size_delta?: number;
+  page_size?: PageSize;
+}
+
 /** An upload as read, stored nowhere (readResumeFile). */
 export interface ReadUpload {
   title: string;
@@ -446,17 +460,7 @@ export const apiClient = {
    * runs, so no credits; nothing persists. */
   atsCheck: (
     resumeId: string,
-    opts?: {
-      content?: ResumeContent;
-      template_id?: string;
-      line_spacing?: number;
-      paragraph_spacing?: number;
-      font_choice?: string;
-      accent_color?: string | null;
-      heading_size_delta?: number;
-      body_size_delta?: number;
-      page_size?: PageSize;
-    },
+    opts?: AtsExportOptions,
     /** A job this résumé is for: adds the checks against that job's stored
      *  analysis (skills only listed, the job title nowhere, a repeated
      *  keyword). Still no model call. */
@@ -468,11 +472,12 @@ export const apiClient = {
       opts ?? {},
     ),
 
-  /** The ATS Checker on a saved résumé. Costs credits (ats_check); the report
-   *  comes only to Premium. `receipt`, from a locked answer, makes the same
-   *  check again free. */
-  atsScore: (resumeId: string, receipt?: string): Promise<AtsScoreOut> =>
-    request<AtsScoreOut>("POST", `/resumes/${resumeId}/ats-score`, receipt ? { receipt } : {}),
+  /** The ATS Checker on a saved résumé, or on it as the Studio has it on
+   *  screen (`opts`). Costs credits (ats_check); the report comes only to
+   *  Premium. `receipt`, from a locked answer, makes the same check again
+   *  free. */
+  atsScore: (resumeId: string, opts?: AtsExportOptions & { receipt?: string }): Promise<AtsScoreOut> =>
+    request<AtsScoreOut>("POST", `/resumes/${resumeId}/ats-score`, opts ?? {}),
 
   /** The ATS Checker on a PDF: scored and dropped, nothing is stored. Same
    *  price, lock and receipt as atsScore. */

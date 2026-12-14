@@ -11,6 +11,7 @@ from httpx import AsyncClient, ASGITransport
 
 pytest.importorskip("weasyprint")
 
+from app.core.rate_limit import limiter  # noqa: E402
 from app.main import app  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.db.models import Resume  # noqa: E402
@@ -26,6 +27,15 @@ CONTENT = {
     "education": [{"degree": "B.S. Computer Science", "institution": "State U", "year": "2021", "gpa": "3.8"}],
     "skills": ["Python", "Go"],
 }
+
+
+@pytest.fixture(autouse=True)
+def premium(ledger):
+    """The whole answer is Premium's; what Free gets is tested at the end."""
+    ledger.premium.add(uuid.UUID(TEST_USER_ID))
+    limiter.reset()  # more than ten checks in this file
+    yield
+    limiter.reset()
 
 
 def _resume(**overrides):
@@ -69,7 +79,7 @@ async def test_returns_the_extracted_text_and_findings():
     assert not [f for f in data["findings"] if f["level"] == "error"], data["findings"]
     # The ATS Checker's score isn't given away here: it costs credits
     # (POST /resumes/{id}/ats-score).
-    assert set(data) == {"text", "findings", "page_count"}
+    assert set(data) == {"text", "findings", "page_count", "locked", "more"}
 
 
 @pytest.mark.asyncio
@@ -190,3 +200,22 @@ def test_a_light_accent_is_a_warning(accent, warned):
 async def test_the_accent_warning_is_returned():
     r, _ = await _post({"accent_color": "#37c235"})
     assert "accent-light" in {f["id"] for f in r.json()["findings"]}
+
+
+@pytest.mark.asyncio
+async def test_free_sees_what_an_ats_would_lose_and_a_count_of_the_rest(ledger):
+    """The user, 2026-12-14: the serious problems on every plan, the rest
+    Premium's, and left out of the answer, not hidden by the page."""
+    body = {"content": {**CONTENT, "contact": {"name": "Jane Doe"}}}
+    full = (await _post(body))[0].json()
+    ledger.premium.clear()
+    r, session = await _post(body)
+    free = r.json()
+    errors = [f for f in full["findings"] if f["level"] == "error"]
+    rest = [f for f in full["findings"] if f["level"] != "error"]
+    assert errors and rest and full["text"] and full["locked"] is False
+    assert free == {"text": "", "findings": errors, "page_count": 1, "locked": True, "more": len(rest)}
+    for f in rest:
+        assert f["message"] not in {g["message"] for g in free["findings"]}
+    assert ledger.spent == []
+    session.commit.assert_not_called()

@@ -10,7 +10,8 @@ import { accentReadsOnWhite, accentShowsOnWhite, contrastOnWhite } from "../../l
 import { ensureResumeFonts, resumeFontFaceCss, RESUME_FONT_FILES } from "../../lib/resume-fonts";
 import { RESUME_TEMPLATES } from "../../lib/resume-templates";
 
-describe("ATS view", () => {
+// Not used anywhere for now; kept working in case it comes back.
+describe("ATS view (kept, not shown)", () => {
   const text = "Jane Doe\njane@x.com | +1 555 010 0100\nEXPERIENCE\nEngineer, Acme | Jun 2022 - Present";
 
   it("shows the extracted text beside the findings", () => {
@@ -19,6 +20,8 @@ describe("ATS view", () => {
         data={{
           text,
           page_count: 1,
+          locked: false,
+          more: 0,
           findings: [
             { id: "link-unreadable", level: "error", message: "The link x.com did not come out.", field: "contact.linkedin" },
             { id: "filler", level: "warning", message: 'Lead with what was done, not "responsible for".', field: "experience.1.bullets.0" },
@@ -36,7 +39,7 @@ describe("ATS view", () => {
   });
 
   it("says so when nothing would trip a parser", () => {
-    render(<AtsView data={{ text, page_count: 1, findings: [] }} isPending={false} isError={false} onRetry={() => {}} />);
+    render(<AtsView data={{ text, page_count: 1, findings: [], locked: false, more: 0 }} isPending={false} isError={false} onRetry={() => {}} />);
     expect(screen.getByRole("status").textContent).toMatch(/reads cleanly/i);
     expect(screen.queryByRole("list", { name: "Problems" })).toBeNull();
   });

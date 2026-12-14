@@ -151,10 +151,11 @@ export default function FeaturesPage() {
         flip
         eyebrow="Check"
         title="The ATS check reads your PDF the way software does"
-        text="Before you send it, KripaX pulls the text out of the exact PDF you will export and shows it beside what it found: contact details that didn't come out, headings that ran into other lines, characters that broke on the way."
+        text="Before you send it, KripaX reads the exact PDF you will export and names what an ATS would lose, on every plan: contact details that didn't come out, headings that ran into other lines, characters that broke on the way."
         facts={[
           "It checks the real export, not a preview, so what you see is what a parser gets.",
-          "Findings name the section they are about: a job without a start date, a point too short to say anything, buzzwords in place of what was done.",
+          "Findings name the section they are about, such as a job without a start date.",
+          "Premium adds the writing points, such as buzzwords in place of what was done, and the text an ATS reads.",
           "Templates with a photo are flagged for job portals that don't expect one.",
         ]}
         visual={<AtsCheckCard />}

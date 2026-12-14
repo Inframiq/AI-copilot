@@ -1,7 +1,7 @@
 "use client";
 import { hasBody } from "@/lib/resume-minimum";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleNotch, FileDashed, WarningCircle } from "@phosphor-icons/react";
@@ -17,7 +17,7 @@ import { WRITE_SUMMARY_CREDITS, summaryWillBeWritten, writeMissingSummary } from
 import { writeSkillGroup } from "@/lib/skill-groups";
 import { downloadFile, resumeFileName } from "@/lib/download";
 import { ResumeCanvas, type CaretAt, type DateTarget, type LinkTarget } from "@/components/studio/ResumeCanvas";
-import { AtsView } from "@/components/studio/AtsView";
+import { StudioAtsScore } from "@/components/studio/StudioAtsScore";
 import { MonthYearSheet } from "@/components/ui/MonthYearPicker";
 import { LinkEditor } from "@/components/studio/LinkEditor";
 import { FormatToolbar } from "@/components/studio/FormatToolbar";
@@ -31,10 +31,11 @@ import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";
 import { confirmLeave, releaseLeaveWarning, useLeaveWarning, useSaveBeforeUnload } from "@/lib/use-leave-warning";
 import { commitActiveEdit } from "@/lib/commit-active-edit";
-import { careerProfileQuery } from "@/lib/reveal";
+import { PRICING } from "@/lib/pricing";
+import { careerProfileQuery, subscriptionQuery } from "@/lib/reveal";
 import { pointPool, withChosenPoints } from "@/lib/point-pool";
 import { ChoosePointsDialog } from "@/components/studio/ChoosePointsDialog";
-import type { ResumeContent } from "@career-copilot/types";
+import type { AtsReport, ResumeContent, Subscription } from "@career-copilot/types";
 
 const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Project", education: "Education entry" };
 
@@ -296,27 +297,56 @@ export default function StudioPreviewPage({
     enabled: !!content,
   });
 
-  // The ATS view reads the same export, so it is keyed on the same things —
-  // and only fetched while that view is open: it is a full PDF render.
+  // The ATS score tab reads the same export, so it is keyed on the same
+  // things (and the plan: Premium sees more of it), and only fetched while
+  // that tab is open: it is a full PDF render.
+  const onScreen = {
+    content: content ?? undefined,
+    template_id: templateId,
+    line_spacing: lineSpacing,
+    paragraph_spacing: paragraphSpacing,
+    font_choice: fontChoice,
+    accent_color: accentColor,
+    heading_size_delta: headingSizeDelta,
+    body_size_delta: bodySizeDelta,
+    page_size: pageSize,
+  };
+  const { data: subscription } = useQuery<Subscription>({ ...subscriptionQuery, enabled: mode === "ats" });
   const ats = useQuery({
-    queryKey: [
-      "resumeAtsCheck", resumeId, templateId, lineSpacing, paragraphSpacing,
-      fontChoice, accentColor, headingSizeDelta, bodySizeDelta, pageSize, content, linkedJdId,
-    ],
-    queryFn: () =>
-      apiClient.atsCheck(resumeId, {
-        content: content ?? undefined,
-        template_id: templateId,
-        line_spacing: lineSpacing,
-        paragraph_spacing: paragraphSpacing,
-        font_choice: fontChoice,
-        accent_color: accentColor,
-        heading_size_delta: headingSizeDelta,
-        body_size_delta: bodySizeDelta,
-        page_size: pageSize,
-      }, linkedJdId),
+    queryKey: ["resumeAtsCheck", resumeId, onScreen, linkedJdId, subscription?.plan, subscription?.status],
+    queryFn: () => apiClient.atsCheck(resumeId, onScreen, linkedJdId),
     enabled: !!content && mode === "ats",
   });
+
+  // The score costs credits, so it is made on the button and never again by
+  // itself: an edit afterwards says so and offers a new one.
+  // Kept in the query cache, not the page: Save to JD moves to the saved
+  // copy's page, and the score paid for goes along.
+  const { data: scored } = useQuery<{ resumeId: string; of: string; report: AtsReport }>({
+    queryKey: ["studioAtsScore"], enabled: false, gcTime: Infinity,
+  });
+  const onScreenNow = mode === "ats" && scored ? JSON.stringify(onScreen) : null;
+  const score = scored && (scored.resumeId === resumeId || scored.of === onScreenNow) ? scored : null;
+  const [scoring, setScoring] = useState(false);
+  const [scoreError, setScoreError] = useState<string | null>(null);
+  const scoreBusy = useRef(false);
+  async function handleScore() {
+    // Held outside state: a second click lands before the button is disabled.
+    if (scoreBusy.current) return;
+    scoreBusy.current = true;
+    setScoring(true);
+    setScoreError(null);
+    try {
+      const { report } = await apiClient.atsScore(resumeId, onScreen);
+      queryClient.setQueryData(["studioAtsScore"], { resumeId, of: JSON.stringify(onScreen), report });
+    } catch (e) {
+      setScoreError(e instanceof Error && e.message ? e.message : "The score didn't come back. Try again.");
+    } finally {
+      scoreBusy.current = false;
+      setScoring(false);
+      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
+    }
+  }
 
   // The job, project or degree last taken off, for Undo; the timer is the
   // notice's, so a later one is never cut short by an earlier.
@@ -539,7 +569,19 @@ export default function StudioPreviewPage({
     }
     if (mode === "ats") {
       return (
-        <AtsView data={ats.data} isPending={ats.isPending} isError={ats.isError} onRetry={() => ats.refetch()} />
+        <StudioAtsScore
+          data={ats.data}
+          isPending={ats.isPending}
+          isError={ats.isError}
+          onRetry={() => ats.refetch()}
+          report={score?.report ?? null}
+          changed={!!score && score.of !== onScreenNow}
+          cost={subscription?.costs?.ats_check ?? PRICING.costs.atsCheck}
+          scoring={scoring}
+          scoreError={scoreError}
+          onScore={() => void handleScore()}
+          subscription={subscription}
+        />
       );
     }
     return (

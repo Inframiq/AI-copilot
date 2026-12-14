@@ -1,12 +1,12 @@
 "use client";
 import { Check, CircleNotch, Info, LockSimple, WarningCircle } from "@phosphor-icons/react";
-import type { AtsScoreOut, Subscription } from "@career-copilot/types";
+import type { AtsFinding, AtsReport, AtsScoreOut, Subscription } from "@career-copilot/types";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
 import { FOCUS_RING } from "@/lib/focus";
 import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, toFix, type Fix } from "@/lib/ats-score";
 import { ScoreRing } from "./ScoreRing";
 
-const CARD = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md shadow-lg shadow-on-surface/5 sm:p-lg";
+export const CARD = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md shadow-lg shadow-on-surface/5 sm:p-lg";
 
 /**
  * The ATS checker's report: the score and its five areas, what to fix with
@@ -44,7 +44,6 @@ export function AtsReportView({
   editError: string | null;
 }) {
   const { report, text, page_count } = result;
-  const b = band(report);
   const { first, next, passed } = fixes(report);
   const unreadable = isUnreadable(report);
 
@@ -67,39 +66,7 @@ export function AtsReportView({
           </button>
         </div>
 
-        {/* Ring and areas side by side at every width. */}
-        <div className="flex items-center gap-md sm:gap-lg">
-          <ScoreRing score={report.score} tone={b.tone} className="h-28 w-28 sm:h-32 sm:w-32" />
-          {unreadable ? (
-            <div className="min-w-0">
-              <p className={`text-headline-md font-semibold ${TONE_TEXT[b.tone]}`}>{b.label}</p>
-              <p className="mt-xs text-body-sm text-on-surface-variant">{b.line}</p>
-            </div>
-          ) : (
-            <ul aria-label="Score by area" className="flex min-w-0 flex-1 flex-col gap-sm">
-              {report.areas.map((a) => (
-                <li key={a.key}>
-                  <div className="flex items-baseline justify-between gap-xs text-caption">
-                    <span className="truncate text-on-surface">{a.label}</span>
-                    <span className="shrink-0 tabular-nums text-on-surface-variant">
-                      <span className="font-semibold text-on-surface">{a.points}</span>/{a.max}
-                    </span>
-                  </div>
-                  <div aria-hidden className={`mt-1 h-1.5 overflow-hidden rounded-full bg-surface-container-high ${TONE_TEXT[areaTone(report, a.key)]}`}>
-                    <div className="h-full rounded-full bg-current" style={{ width: `${a.score}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {!unreadable && (
-          <div>
-            <p className={`text-headline-md font-semibold ${TONE_TEXT[b.tone]}`}>{b.label}</p>
-            <p className="mt-xs text-body-sm text-on-surface-variant">{b.line}</p>
-          </div>
-        )}
+        <ScoreSummary report={report} />
 
         {!unreadable && (
           <div className="flex gap-sm">
@@ -164,23 +131,65 @@ export function AtsReportView({
           </section>
         )}
 
-        {text && (
-          <details className={`${CARD} group`}>
-            <summary className={`flex cursor-pointer items-center justify-between gap-sm text-label-lg font-semibold text-on-surface ${FOCUS_RING}`}>
-              What an ATS reads
-              <span className="text-label-sm font-normal text-primary group-open:hidden">Show the text</span>
-              <span className="hidden text-label-sm font-normal text-primary group-open:inline">Hide</span>
-            </summary>
-            <p className="mt-xs text-body-sm text-on-surface-variant">
-              The text in the file, in the order software reads it. It should read top to bottom like the page.
-            </p>
-            <pre className="mt-sm max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-outline-variant/40 bg-surface p-sm font-mono text-caption leading-relaxed text-on-surface">
-              {text}
-            </pre>
-          </details>
-        )}
+        {text && <AtsText text={text} />}
       </div>
     </div>
+  );
+}
+
+/** The score, its areas and what it means. Ring and areas side by side at
+ * every width. */
+export function ScoreSummary({ report }: { report: AtsReport }) {
+  const b = band(report);
+  const meaning = (
+    <div className="min-w-0">
+      <p className={`text-headline-md font-semibold ${TONE_TEXT[b.tone]}`}>{b.label}</p>
+      <p className="mt-xs text-body-sm text-on-surface-variant">{b.line}</p>
+    </div>
+  );
+  const ring = <ScoreRing score={report.score} tone={b.tone} className="h-28 w-28 sm:h-32 sm:w-32" />;
+  if (isUnreadable(report)) return <div className="flex items-center gap-md sm:gap-lg">{ring}{meaning}</div>;
+  return (
+    <>
+      <div className="flex items-center gap-md sm:gap-lg">
+        {ring}
+        <ul aria-label="Score by area" className="flex min-w-0 flex-1 flex-col gap-sm">
+          {report.areas.map((a) => (
+            <li key={a.key}>
+              <div className="flex items-baseline justify-between gap-xs text-caption">
+                <span className="truncate text-on-surface">{a.label}</span>
+                <span className="shrink-0 tabular-nums text-on-surface-variant">
+                  <span className="font-semibold text-on-surface">{a.points}</span>/{a.max}
+                </span>
+              </div>
+              <div aria-hidden className={`mt-1 h-1.5 overflow-hidden rounded-full bg-surface-container-high ${TONE_TEXT[areaTone(report, a.key)]}`}>
+                <div className="h-full rounded-full bg-current" style={{ width: `${a.score}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {meaning}
+    </>
+  );
+}
+
+/** The text an ATS reads, folded away until asked for. */
+export function AtsText({ text }: { text: string }) {
+  return (
+    <details className={`${CARD} group`}>
+      <summary className={`flex cursor-pointer items-center justify-between gap-sm text-label-lg font-semibold text-on-surface ${FOCUS_RING}`}>
+        What an ATS reads
+        <span className="text-label-sm font-normal text-primary group-open:hidden">Show the text</span>
+        <span className="hidden text-label-sm font-normal text-primary group-open:inline">Hide</span>
+      </summary>
+      <p className="mt-xs text-body-sm text-on-surface-variant">
+        The text in the file, in the order software reads it. It should read top to bottom like the page.
+      </p>
+      <pre className="mt-sm max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-outline-variant/40 bg-surface p-sm font-mono text-caption leading-relaxed text-on-surface">
+        {text}
+      </pre>
+    </details>
   );
 }
 
@@ -233,7 +242,13 @@ function place(field?: string): string | null {
   return /^\d+$/.test(index ?? "") ? `${name} ${Number(index) + 1}` : name;
 }
 
-function FixList({ id, title, lead, items }: { id: string; title: string; lead: string; items: Fix[] }) {
+export function FixList({ id, title, lead, items }: {
+  id: string;
+  title: string;
+  lead: string;
+  /** `check` is the name of the check, where the list comes from a report. */
+  items: (AtsFinding & Partial<Pick<Fix, "check">>)[];
+}) {
   return (
     <section aria-labelledby={id} className={CARD}>
       <h2 id={id} className="text-label-lg font-semibold text-on-surface">{title} · {items.length}</h2>
@@ -241,14 +256,14 @@ function FixList({ id, title, lead, items }: { id: string; title: string; lead: 
       <ul className="mt-sm divide-y divide-outline-variant/30">
         {items.map((f, i) => {
           const error = f.level === "error";
-          const at = place(f.field);
+          const label = [f.check?.label, place(f.field)].filter(Boolean).join(" · ");
           return (
             <li key={`${f.id}-${i}`} className="flex gap-sm py-sm">
               <span className={`mt-0.5 shrink-0 ${error ? "text-error" : "text-tertiary"}`} aria-hidden>
                 {error ? <WarningCircle size={18} weight="fill" /> : <Info size={18} />}
               </span>
               <div className="min-w-0">
-                <p className="text-caption text-on-surface-variant">{at ? `${f.check.label} · ${at}` : f.check.label}</p>
+                {label && <p className="text-caption text-on-surface-variant">{label}</p>}
                 <p className="text-body-sm text-on-surface sm:text-body-md">{f.message}</p>
                 {f.quote && (
                   <p className="mt-xs break-words border-l-2 border-outline-variant/60 pl-sm text-body-sm text-on-surface-variant">

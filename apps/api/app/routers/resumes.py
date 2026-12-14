@@ -699,7 +699,9 @@ async def ats_check_endpoint(
     user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """What an ATS reads out of this résumé's PDF, and what it would miss.
+    """What an ATS would lose of this résumé's PDF: free on every plan, so a
+    broken PDF is never exported unawares. What is only worth improving, and
+    the text an ATS reads, are Premium's (ats_access.export_findings).
 
     With ?jd_id (a job the caller owns), also the tailoring checks against
     that job's stored analysis — skills only listed, the job title nowhere,
@@ -718,13 +720,7 @@ async def ats_check_endpoint(
     resume = result.scalar_one_or_none()
     if not resume:
         raise HTTPException(status_code=404, detail="Resume not found")
-    template_id = (body.template_id if body else None) or resume.template_id
-    if template_id not in _VALID_TEMPLATES:
-        raise HTTPException(status_code=400, detail="Invalid template_id.")
-    content = photo_owned_by(
-        (body.content if body and body.content is not None else resume.content) or {}, user["sub"]
-    )
-    content = account_contact.onto(content, await account_contact.load(db, user))
+    content, template_id, look = await _as_exported(db, user, resume, body)
     jd_analysis = None
     if jd_id is not None:
         jd_row = (await db.execute(
@@ -742,20 +738,33 @@ async def ats_check_endpoint(
             except Exception:
                 jd_analysis = None  # an unreadable cache is no analysis, not an error
 
-    text, findings, page_count = await _check_export(
-        content, template_id, (
-            _given(body, "line_spacing", resume.line_spacing),
-            _given(body, "paragraph_spacing", resume.paragraph_spacing),
-            _given(body, "font_choice", resume.font_choice),
-            _given_accent(body, resume.accent_color),
-            _given(body, "heading_size_delta", resume.heading_size_delta) or 0,
-            _given(body, "body_size_delta", resume.body_size_delta) or 0,
-            _given(body, "page_size", resume.page_size),
-        ),
-    )
+    text, findings, page_count = await _check_export(content, template_id, look)
     if jd_analysis is not None:
         findings += await asyncio.to_thread(check_against_jd, content, jd_analysis)
-    return {"text": text, "findings": [f.to_dict() for f in findings], "page_count": page_count}
+    return await ats_access.export_findings(db, uuid.UUID(user["sub"]), user.get("email"), {
+        "text": text, "findings": [f.to_dict() for f in findings], "page_count": page_count,
+    })
+
+
+async def _as_exported(db: AsyncSession, user: dict, resume: Resume, body: PdfGenerateRequest | None):
+    """(content, template, look) of the PDF *resume* exports to, with what
+    *body* overrides. look: see _check_export."""
+    template_id = (body.template_id if body else None) or resume.template_id
+    if template_id not in _VALID_TEMPLATES:
+        raise HTTPException(status_code=400, detail="Invalid template_id.")
+    content = photo_owned_by(
+        (body.content if body and body.content is not None else resume.content) or {}, user["sub"]
+    )
+    content = account_contact.onto(content, await account_contact.load(db, user))
+    return content, template_id, (
+        _given(body, "line_spacing", resume.line_spacing),
+        _given(body, "paragraph_spacing", resume.paragraph_spacing),
+        _given(body, "font_choice", resume.font_choice),
+        _given_accent(body, resume.accent_color),
+        _given(body, "heading_size_delta", resume.heading_size_delta) or 0,
+        _given(body, "body_size_delta", resume.body_size_delta) or 0,
+        _given(body, "page_size", resume.page_size),
+    )
 
 
 async def _check_export(content: dict, template_id: str, look: tuple):
@@ -784,19 +793,12 @@ async def ats_score_endpoint(
     user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """The ATS Checker on a résumé saved in KripaX, as saved: scored by the
-    same rules as an upload, with the same price and the same report kept for
+    """The ATS Checker on a résumé in KripaX, as saved or as the Studio has
+    it on screen: scored by the same rules as an upload, with the same price and the same report kept for
     Premium (services/ats_access.py)."""
     uid = uuid.UUID(user["sub"])
     resume = await _owned_resume(db, uid, resume_id)
-    content = account_contact.onto(
-        photo_owned_by(resume.content or {}, user["sub"]), await account_contact.load(db, user)
-    )
-    template_id = resume.template_id
-    look = (
-        resume.line_spacing, resume.paragraph_spacing, resume.font_choice, resume.accent_color,
-        resume.heading_size_delta or 0, resume.body_size_delta or 0, resume.page_size,
-    )
+    content, template_id, look = await _as_exported(db, user, resume, body)
     checked = ats_access.fingerprint(
         str(resume_id), json.dumps([content, template_id, look], sort_keys=True, default=str)
     )

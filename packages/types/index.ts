@@ -179,11 +179,14 @@ export interface AtsScoreOut {
   receipt: string | null;
 }
 
-/** POST /resumes/{id}/ats-check: the Studio's view of its own export. */
+/** POST /resumes/{id}/ats-check: the Studio's free check of its own export. */
 export interface AtsCheckOut {
   text: string;
   page_count: number;
   findings: AtsFinding[];
+  /** Free: only what an ATS would lose, no text. `more` counts the rest. */
+  locked: boolean;
+  more: number;
 }
 
 export interface Resume {

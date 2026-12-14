@@ -63,7 +63,7 @@ export default function AtsCheckPage() {
     queryFn: () =>
       checked!.file
         ? apiClient.atsCheckUpload(checked!.file, receipt!)
-        : apiClient.atsScore(checked!.resumeId!, receipt!),
+        : apiClient.atsScore(checked!.resumeId!, { receipt: receipt! }),
     enabled: !!receipt && subscription?.plan === "premium" && subscription.status === "active",
     staleTime: Infinity,
     retry: false,

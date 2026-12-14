@@ -29,6 +29,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
       resume_saved: true,
     })),
     getSubscription: vi.fn(async () => ({ credits_remaining: 40, costs: { prep_questions: 5 } })),
+    atsCheck: vi.fn(async () => ({ text: "", page_count: 1, findings: [], locked: true, more: 2 })),
+    atsScore: vi.fn(),
+    getPlans: vi.fn(async () => ({ plans: [] })),
     getResume: vi.fn(async () => ({
       id: "r1", content: { contact: {}, summary: "Fetched.", experience: [], education: [], skills: [] },
       template_id: "ats_clean", line_spacing: 1.25, paragraph_spacing: 12,
@@ -1112,5 +1115,46 @@ describe("Studio — Replace on a point", () => {
     fireEvent.click(await within(dialog).findByRole("button", { name: /^add: ran the on-call rota/i }));
     fireEvent.click(within(dialog).getByRole("button", { name: /apply changes/i }));
     expect(useResumeStore.getState().content?.experience[0].bullets).toEqual(["Ran the on-call rota.", "Mentored two."]);
+  });
+});
+
+describe("ATS score tab", () => {
+  const report = {
+    score: 82, areas: [{ key: "read", label: "Can it be read", points: 30, max: 45, score: 67, status: "pass" }],
+    counts: { first: 0, next: 2, passed: 20 }, checks: [],
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useResumeStore.setState({
+      resumeId: "r1", content: { contact: {}, summary: "Now.", experience: [], education: [], skills: [] } as never,
+      templateId: "ats_clean", draftJdId: null, isDirty: false,
+    });
+  });
+
+  it("opening it charges nothing; the button scores what is on screen, once", async () => {
+    let answer!: (v: unknown) => void;
+    vi.mocked(apiClient.atsScore).mockReturnValue(new Promise((r) => { answer = r; }) as never);
+    await renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "ATS score" }));
+    const button = await screen.findByRole("button", { name: /Get the ATS score/ });
+    expect(apiClient.atsCheck).toHaveBeenCalled();
+    expect(apiClient.atsScore).not.toHaveBeenCalled();
+    act(() => { button.click(); button.click(); });
+    expect(apiClient.atsScore).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(apiClient.atsScore).mock.calls[0]).toMatchObject(["r1", { content: { summary: "Now." }, template_id: "ats_clean" }]);
+    await act(async () => answer({ report, locked: true, receipt: "x", text: "", page_count: 1 }));
+    expect(await screen.findByRole("img", { name: "ATS score 82 out of 100" })).toBeTruthy();
+    // An edit: the score stays, marked as an older version's. Nothing is charged.
+    act(() => useResumeStore.setState({ lineSpacing: 1.5 }));
+    expect(await screen.findByRole("button", { name: /Score again/ })).toBeTruthy();
+    expect(apiClient.atsScore).toHaveBeenCalledTimes(1);
+  });
+
+  it("says why when the score is refused", async () => {
+    vi.mocked(apiClient.atsScore).mockRejectedValue(new Error("Out of credits: An ATS check costs 3 credits and you have 1."));
+    await renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "ATS score" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Get the ATS score/ }));
+    expect(await screen.findByText(/Out of credits/)).toBeTruthy();
   });
 });

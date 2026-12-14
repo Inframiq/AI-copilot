@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
+import { join, dirname, relative, resolve } from "node:path";
 
 /**
  * No component may sit in the tree with nothing rendering it.
@@ -17,8 +17,13 @@ import { join, dirname, resolve } from "node:path";
  */
 const ROOT = process.cwd();
 
-/** Components kept deliberately despite having no caller. Keep it empty. */
-const ALLOWED: string[] = [];
+/** Components kept deliberately despite having no caller. Only on the user's
+ * word, each with the reason. */
+const ALLOWED: string[] = [
+  // Replaced by StudioAtsScore; the user wants it kept in the code until it
+  // is needed again or deleted (2026-12-14).
+  "components/studio/AtsView.tsx",
+];
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -71,7 +76,7 @@ describe("component reachability", () => {
   it("has no component that nothing renders", () => {
     const orphans = walk(join(ROOT, "components"))
       .filter((f) => !reached.has(f))
-      .map((f) => f.replace(`${ROOT}/`, ""))
+      .map((f) => relative(ROOT, f).replaceAll("\\", "/"))
       .filter((f) => !ALLOWED.includes(f));
     expect(orphans).toEqual([]);
   });

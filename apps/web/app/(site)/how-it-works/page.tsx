@@ -84,13 +84,13 @@ const STEPS: Step[] = [
     id: "check",
     short: "Check",
     title: "Format it, then read it the way software does",
-    text: "Pick a template, font and spacing, and watch the page count as you go. The ATS check pulls the text out of the exact PDF you will send and shows it next to what it found, such as contact details that didn't come out or a job without a start date.",
+    text: "Pick a template, font and spacing, and watch the page count as you go. The ATS check reads the exact PDF you will send and names what an ATS would lose, such as contact details that didn't come out or a job without a start date.",
     facts: [
       "Templates for students and for working professionals, all exported to PDF.",
       "The page meter counts pages of the real PDF, not an estimate.",
       "Repeated opening verbs inside a job are flagged before you export.",
     ],
-    cost: "Formatting and the ATS check: free.",
+    cost: `Formatting, and what an ATS would lose: free. An ATS score: ${credits(C.atsCheck)}. Writing points and the text an ATS reads: Premium.`,
     visual: <AtsCheckCard />,
   },
   {

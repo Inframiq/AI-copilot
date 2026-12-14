@@ -12,16 +12,16 @@ const MODES = ["edit", "preview", "ats"] as const;
 const MODE_LABELS: Record<StudioMode, { full: string; short: string }> = {
   edit: { full: "Edit", short: "Edit" },
   preview: { full: "Preview", short: "Preview" },
-  ats: { full: "ATS view", short: "ATS" },
+  ats: { full: "ATS score", short: "ATS" },
 };
 
 /**
  * Minimal chrome for the Studio: back, the modes, export.
  *
  * The document is the interface, so nothing here competes with it. Edit,
- * Preview and ATS view are separate modes because they are different jobs —
- * changing copy, checking exactly what will export, and checking what a
- * parser reads out of that export.
+ * Preview and ATS score are separate modes because they are different jobs —
+ * changing copy, checking exactly what will export, and checking how well a
+ * parser reads that export.
  */
 export function StudioHeader({
   title,

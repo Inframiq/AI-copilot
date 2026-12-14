@@ -28,6 +28,9 @@ function FindingRow({ finding }: { finding: AtsFinding }) {
 }
 
 /**
+ * NOT USED: the Studio's ATS score tab (StudioAtsScore) took its place. Kept
+ * on purpose (the user, 2026-12-14) until it is wanted again or deleted.
+ *
  * What an ATS reads out of the export, beside what that reading misses.
  *
  * The text on the right is pulled out of the very PDF Export downloads — the

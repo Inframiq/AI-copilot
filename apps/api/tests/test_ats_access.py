@@ -163,6 +163,17 @@ async def test_an_edited_resume_is_a_new_check(ledger):
     assert ledger.spent == ["ats_check"]
 
 
+async def test_the_studio_scores_what_is_on_screen(ledger):
+    ledger.premium.add(UID)
+    as_saved = (await saved()).json()
+    changed = {"content": {**CONTENT, "contact": {"name": "Jane Doe"}}, "template_id": "ats_modern", "page_size": "Letter"}
+    r = await _call(f"/resumes/{RESUME_ID}/ats-score", json=changed)
+    assert r.status_code == 200, r.text
+    assert r.json()["report"]["score"] < as_saved["report"]["score"]
+    assert ledger.balance(UID) == FREE - 2 * COST
+    assert (await _call(f"/resumes/{RESUME_ID}/ats-score", json={"template_id": "nope"})).status_code == 422
+
+
 async def test_a_scan_is_free_and_says_what_is_wrong(ledger):
     r = await upload(text="")
     assert r.status_code == 200, r.text
