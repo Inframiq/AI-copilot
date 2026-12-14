@@ -245,6 +245,19 @@ describe("Studio review page", () => {
     expect(screen.getByText(/\+29\.0 from tailoring/)).toBeTruthy();
   });
 
+  // The user, 2026-12-14: the panel moved with the points, and a wheel over
+  // it scrolled them.
+  it("keeps the score panel out of what the points scroll in", async () => {
+    useTailoringStore.setState({ pendingContent: TAILORED, atsScoreBefore: 42, projectedAtsScore: 71 } as never);
+    await renderPage();
+    const scroller = screen.getByTestId("review-scroll");
+    expect(scroller.contains(screen.getByRole("region", { name: /tailored points/i }))).toBe(true);
+    expect(scroller.contains(screen.getByTestId("rail-actions"))).toBe(false);
+    for (let el = screen.getByTestId("rail-score").parentElement; el; el = el.parentElement) {
+      expect(el.className).not.toMatch(/overflow-y-(auto|scroll)/);
+    }
+  });
+
   it("shows an error on the point when its rewrite fails, instead of doing nothing", async () => {
     vi.mocked(apiClient.rewriteBullet).mockRejectedValueOnce(new Error("Out of credits"));
     useTailoringStore.setState({ pendingContent: TAILORED, bulletDecisions: { exp0_b0: "accept" } } as never);

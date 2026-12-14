@@ -40,7 +40,7 @@ import { FOCUS_RING, PRESS } from "@/lib/focus";
  * The tailoring review: the whole of the JD path between "Tailor Resume" and
  * the Studio.
  *
- * Laid out as a cockpit: on desktop a sticky rail keeps the live score and
+ * Laid out as a cockpit: on desktop a fixed rail keeps the live score and
  * the Apply button in view while you work through the points; on phones the
  * same answer is pinned to the bottom edge. The points are reviewed in
  * PointsLedger, grouped by where each came from — reworded, adds a JD term,
@@ -475,171 +475,183 @@ export function ReviewShell({
         </h1>
       </header>
 
-      <div className="flex-1 overflow-y-auto overscroll-y-contain">
-        <div
-          className={`mx-auto grid w-full gap-xl px-md py-lg sm:px-lg lg:py-xl ${
-            reviewing
-              ? "max-w-6xl lg:grid-cols-[320px_minmax(0,1fr)] xl:max-w-[88rem] xl:grid-cols-[320px_minmax(0,1fr)_320px]"
-              : "max-w-3xl"
-          }`}
-        >
-          {reviewing && (
-            <aside className="hidden lg:block">
-              <div className="sticky top-0">
-                <ScoreRail {...rail} />
-              </div>
-            </aside>
-          )}
+      {/* The rail is outside what scrolls, not sticky inside it: the points
+          move on their own, and a wheel over the rail doesn't move them (the
+          user, 2026-12-14). Its column carries the left margin of the
+          centred page, so the points scroll from there to the window's edge. */}
+      <div
+        className={`flex min-h-0 flex-1 flex-col ${
+          reviewing
+            ? "lg:grid lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[calc(max(0px,(100%-72rem)/2)+var(--spacing-lg)+320px)_minmax(0,1fr)] xl:grid-cols-[calc(max(0px,(100%-88rem)/2)+var(--spacing-lg)+320px)_minmax(0,1fr)]"
+            : ""
+        }`}
+      >
+        {reviewing && (
+          <aside className="hidden py-xl lg:flex lg:justify-end">
+            <div className="w-[320px]">
+              <ScoreRail {...rail} />
+            </div>
+          </aside>
+        )}
 
-          <main className="flex min-w-0 flex-col gap-xl">
-            {/* Path B's entry: with no JD chosen there is nothing to review
-                yet, and this is where you paste one. SourcePanel calls
-                runTailoring itself, so the review appears here when it
-                returns. */}
-            {!hasJd && !isLoading && <SourcePanel />}
+        <div data-testid="review-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
+          <div
+            className={`grid w-full gap-xl px-md py-lg sm:px-lg lg:py-xl ${
+              reviewing
+                ? "mx-auto max-w-6xl lg:mx-0 lg:max-w-[calc(72rem-320px-var(--spacing-lg))] lg:pl-xl xl:max-w-[calc(88rem-320px-var(--spacing-lg))] xl:grid-cols-[minmax(0,1fr)_320px]"
+                : "mx-auto max-w-3xl"
+            }`}
+          >
+            <main className="flex min-w-0 flex-col gap-xl">
+              {/* Path B's entry: with no JD chosen there is nothing to review
+                  yet, and this is where you paste one. SourcePanel calls
+                  runTailoring itself, so the review appears here when it
+                  returns. */}
+              {!hasJd && !isLoading && <SourcePanel />}
 
-            {isLoading && <TailoringProgress />}
+              {isLoading && <TailoringProgress />}
 
-            {error && !isLoading && (
-              <div
-                role="alert"
-                className="flex flex-col gap-sm rounded-3xl border border-error/30 bg-error-container/60 p-lg sm:flex-row sm:items-center"
-              >
-                <WarningCircle size={22} weight="fill" className="shrink-0 text-error" />
-                <p className="flex-1 text-body-md text-on-error-container">{error}</p>
-                {hasJd && (
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className={`flex shrink-0 items-center justify-center gap-xs rounded-xl bg-error px-md py-sm text-label-md font-semibold text-on-error active:brightness-90 ${PRESS} ${FOCUS_RING}`}
-                  >
-                    <ArrowsClockwise size={16} /> Try again
-                  </button>
-                )}
-              </div>
-            )}
+              {error && !isLoading && (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-sm rounded-3xl border border-error/30 bg-error-container/60 p-lg sm:flex-row sm:items-center"
+                >
+                  <WarningCircle size={22} weight="fill" className="shrink-0 text-error" />
+                  <p className="flex-1 text-body-md text-on-error-container">{error}</p>
+                  {hasJd && (
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className={`flex shrink-0 items-center justify-center gap-xs rounded-xl bg-error px-md py-sm text-label-md font-semibold text-on-error active:brightness-90 ${PRESS} ${FOCUS_RING}`}
+                    >
+                      <ArrowsClockwise size={16} /> Try again
+                    </button>
+                  )}
+                </div>
+              )}
 
-            {reviewing && (
-              <>
-                {/* Phones have no rail: the breakdown folds above the points. */}
-                {scoreBreakdown && before !== null && after !== null && (
-                  <details className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-md py-sm lg:hidden">
-                    <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
-                      {/* There from the first score on: shown only once the score
-                          moved, it pushed every point down on the first tick. */}
-                      {breakdownTitle(before, after)}
-                    </summary>
-                    <ScoreBreakdown rows={scoreBreakdown} className="mt-sm" />
-                  </details>
-                )}
-                {originalContent && (
-                  <PointsLedger
-                    changes={bulletChanges}
-                    decisions={bulletDecisions as Record<string, "accept" | "reject">}
-                    rationale={bulletRationale}
-                    original={originalContent}
-                    jdTerms={jdTerms}
-                    skills={mergedSkills}
-                    aiFixes={aiFixes}
-                    roles={roles}
-                    fixExperienceIndex={fixExperienceIndex}
+              {reviewing && (
+                <>
+                  {/* Phones have no rail: the breakdown folds above the points. */}
+                  {scoreBreakdown && before !== null && after !== null && (
+                    <details className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-md py-sm lg:hidden">
+                      <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
+                        {/* There from the first score on: shown only once the score
+                            moved, it pushed every point down on the first tick. */}
+                        {breakdownTitle(before, after)}
+                      </summary>
+                      <ScoreBreakdown rows={scoreBreakdown} className="mt-sm" />
+                    </details>
+                  )}
+                  {originalContent && (
+                    <PointsLedger
+                      changes={bulletChanges}
+                      decisions={bulletDecisions as Record<string, "accept" | "reject">}
+                      rationale={bulletRationale}
+                      original={originalContent}
+                      jdTerms={jdTerms}
+                      skills={mergedSkills}
+                      aiFixes={aiFixes}
+                      roles={roles}
+                      fixExperienceIndex={fixExperienceIndex}
+                      liveDeltas={fixDeltas}
+                      liveBulletDeltas={bulletDeltas}
+                      unchanged={unchangedBullets}
+                      targets={pointTargets}
+                      vouched={vouched}
+                      onVouch={setVouched}
+                      showAiRequest={showAiRequest}
+                      onAutoSelect={handleAutoSelect}
+                      reverted={revertedBullets}
+                      busy={bulletLoading}
+                      rewriteErrors={rewriteErrors}
+                      revertedReasons={rewriteReverted}
+                      questions={quantifyPrompts}
+                      fixBusy={fixBusy}
+                      fixErrors={fixErrors}
+                      fixFlags={fixFlags}
+                      miscIds={miscIds}
+                      bulkActionsClassName="lg:hidden"
+                      onDecide={setBulletDecision}
+                      onBulk={applyBulletDecisions}
+                      onFixDecide={setFixDecision}
+                      onFixRole={setFixExperienceIndex}
+                      onRewrite={handleRewriteBullet}
+                      onAddNumber={handleAddNumber}
+                      onFixAddNumber={handleFixAddNumber}
+                      onEdit={(change, text) => {
+                        // Hand-edited: the user's own words, so no longer flagged.
+                        updatePendingBullet(change.key, text);
+                        setRewriteReverted((prev) => ({ ...prev, [change.key]: [] }));
+                      }}
+                    />
+                  )}
+
+                  {originalContent && (
+                    <ProfilePoints
+                      points={miscPoints}
+                      content={originalContent}
+                      decisions={bulletDecisions}
+                      destinations={miscDestinations}
+                      onDecide={(id, d) => setBulletDecision(`misc:${id}`, d)}
+                      onDestination={setMiscDestination}
+                    />
+                  )}
+
+                  <WordingChecks
+                    gaps={gaps}
+                    quantified={quantifiedShare(finalBullets)}
+                    repetition={repetition}
+                    onSaveBullet={handleSaveOwnBullet}
+                  />
+
+                  <SkillsCard
+                    originalSkills={originalContent?.skills ?? []}
+                    suggestedSkills={dedupedSuggestedSkills}
+                    skillFixes={skillFixes}
                     liveDeltas={fixDeltas}
-                    liveBulletDeltas={bulletDeltas}
-                    unchanged={unchangedBullets}
-                    targets={pointTargets}
-                    vouched={vouched}
-                    onVouch={setVouched}
-                    showAiRequest={showAiRequest}
-                    onAutoSelect={handleAutoSelect}
-                    reverted={revertedBullets}
-                    busy={bulletLoading}
-                    rewriteErrors={rewriteErrors}
-                    revertedReasons={rewriteReverted}
-                    questions={quantifyPrompts}
-                    fixBusy={fixBusy}
-                    fixErrors={fixErrors}
-                    fixFlags={fixFlags}
-                    miscIds={miscIds}
-                    bulkActionsClassName="lg:hidden"
-                    onDecide={setBulletDecision}
-                    onBulk={applyBulletDecisions}
-                    onFixDecide={setFixDecision}
-                    onFixRole={setFixExperienceIndex}
-                    onRewrite={handleRewriteBullet}
-                    onAddNumber={handleAddNumber}
-                    onFixAddNumber={handleFixAddNumber}
-                    onEdit={(change, text) => {
-                      // Hand-edited: the user's own words, so no longer flagged.
-                      updatePendingBullet(change.key, text);
-                      setRewriteReverted((prev) => ({ ...prev, [change.key]: [] }));
-                    }}
-                  />
-                )}
-
-                {originalContent && (
-                  <ProfilePoints
-                    points={miscPoints}
-                    content={originalContent}
+                    shownDeltas={shownFixDeltas}
+                    matchedSkills={matchedSkills}
                     decisions={bulletDecisions}
-                    destinations={miscDestinations}
-                    onDecide={(id, d) => setBulletDecision(`misc:${id}`, d)}
-                    onDestination={setMiscDestination}
+                    onDecide={setBulletDecision}
+                    onFixDecision={setFixDecision}
+                    onApply={applyBulletDecisions}
                   />
-                )}
 
-                <WordingChecks
-                  gaps={gaps}
-                  quantified={quantifiedShare(finalBullets)}
-                  repetition={repetition}
-                  onSaveBullet={handleSaveOwnBullet}
-                />
+                  <SummaryCard
+                    original={originalContent?.summary ?? ""}
+                    tailored={pendingContent?.summary ?? ""}
+                    decision={bulletDecisions["summary"] as "accept" | "reject" | undefined}
+                    busy={summaryLoading}
+                    error={summaryError}
+                    prompt={summaryPrompt}
+                    setPrompt={setSummaryPrompt}
+                    onDecide={(d) => setBulletDecision("summary", d)}
+                    onRewrite={handleRewriteSummary}
+                    flags={summaryFlags}
+                  />
 
-                <SkillsCard
-                  originalSkills={originalContent?.skills ?? []}
-                  suggestedSkills={dedupedSuggestedSkills}
-                  skillFixes={skillFixes}
-                  liveDeltas={fixDeltas}
-                  shownDeltas={shownFixDeltas}
-                  matchedSkills={matchedSkills}
-                  decisions={bulletDecisions}
-                  onDecide={setBulletDecision}
-                  onFixDecision={setFixDecision}
-                  onApply={applyBulletDecisions}
-                />
+                  {/* Below xl there is no room for a third column, so the notes
+                      canvas closes the list; from xl it has its own (below). */}
+                  <div className="xl:hidden">
+                    <MiscNotesCanvas />
+                  </div>
 
-                <SummaryCard
-                  original={originalContent?.summary ?? ""}
-                  tailored={pendingContent?.summary ?? ""}
-                  decision={bulletDecisions["summary"] as "accept" | "reject" | undefined}
-                  busy={summaryLoading}
-                  error={summaryError}
-                  prompt={summaryPrompt}
-                  setPrompt={setSummaryPrompt}
-                  onDecide={(d) => setBulletDecision("summary", d)}
-                  onRewrite={handleRewriteSummary}
-                  flags={summaryFlags}
-                />
+                  <RunAgain onTryAnother={onTryAnother} reusedRun={reusedRun} className="lg:hidden" />
+                </>
+              )}
+            </main>
 
-                {/* Below xl there is no room for a third column, so the notes
-                    canvas closes the list; from xl it has its own (below). */}
-                <div className="xl:hidden">
+            {/* The notes canvas beside the points, in view while you work
+                through them — a thought tends to come mid-list, not after it. */}
+            {reviewing && (
+              <aside className="hidden xl:block">
+                <div className="sticky top-xl max-h-[calc(100dvh-7rem)] overflow-y-auto">
                   <MiscNotesCanvas />
                 </div>
-
-                <RunAgain onTryAnother={onTryAnother} reusedRun={reusedRun} className="lg:hidden" />
-              </>
+              </aside>
             )}
-          </main>
-
-          {/* The notes canvas beside the points, in view while you work
-              through them — a thought tends to come mid-list, not after it. */}
-          {reviewing && (
-            <aside className="hidden xl:block">
-              <div className="sticky top-0 max-h-[calc(100dvh-7rem)] overflow-y-auto">
-                <MiscNotesCanvas />
-              </div>
-            </aside>
-          )}
+          </div>
         </div>
       </div>
 

@@ -314,7 +314,7 @@ function showOpened(details: HTMLElement) {
   });
 }
 
-/** Desktop: the sticky left rail. Everything that answers "what will I get
+/** Desktop: the fixed left rail. Everything that answers "what will I get
  * if I apply now?" in one place that never scrolls away.
  *
  * Never taller than the window: it was, on every laptop, and Apply at its
