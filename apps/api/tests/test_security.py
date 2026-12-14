@@ -90,8 +90,10 @@ def _unsigned(header: dict) -> str:
         "not-a-jwt",
         _unsigned({"alg": "HS512"}),
         _unsigned({"alg": "RS256", "kid": "PROBE-KID-123"}),
-        make_token("user-123", secret="wrong-secret-padding-padding-!!!"),
-        make_token("user-123", aud=None),
+        # Made when the tests are collected: a day, so a long or paused run
+        # doesn't find them expired.
+        make_token("user-123", secret="wrong-secret-padding-padding-!!!", exp_offset=86_400),
+        make_token("user-123", aud=None, exp_offset=86_400),
     ],
 )
 async def test_rejected_token_says_only_invalid_token(token, monkeypatch):
