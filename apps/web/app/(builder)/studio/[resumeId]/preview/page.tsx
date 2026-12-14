@@ -89,6 +89,8 @@ export default function StudioPreviewPage({
   const jdId = useTailoringStore((s) => s.jdId);
   const jdText = useTailoringStore((s) => s.jdText);
   const fromJd = !!jdId || !!jdText.trim();
+  // The résumé whose review, choices and all, is still in memory.
+  const reviewOf = useTailoringStore((s) => (s.pendingContent ? s.runResumeId : null));
   const [mode, setMode] = useState<StudioMode>("edit");
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -128,6 +130,7 @@ export default function StudioPreviewPage({
     enabled: !!linkedJdId,
   });
   const savedToJd = !draftJdId && (!!ownJdId || (!!jd && jd.tailored_resume_id === resumeId));
+  const savedReview = reviewOf && linkedJdId === jdId ? `/studio/${reviewOf}/review` : null;
 
   // Typing in a point reaches the résumé only when the point loses focus,
   // so until then the store reads saved. Save to JD must not say "Saved"
@@ -235,6 +238,7 @@ export default function StudioPreviewPage({
     // The draft is saved: take the leave warning's extra Back entry off the
     // history before moving to the saved copy.
     await releaseLeaveWarning();
+    useTailoringStore.getState().markJobDone();
     return savedId;
   }
 
@@ -484,7 +488,10 @@ export default function StudioPreviewPage({
       if (savedFromDraft) {
         offerQuestions(s.draftJdId);
         router.replace(`/studio/${savedFromDraft}/preview?done=exported`);
-      } else setDone("exported");
+      } else {
+        if (savedToJd && linkedJdId === jdId) useTailoringStore.getState().markJobDone();
+        setDone("exported");
+      }
     } catch (err) {
       if (isResumeLimitCancelled(err)) return;
       // Previously a bare finally: a failed export reset the button and said
@@ -609,9 +616,10 @@ export default function StudioPreviewPage({
         title="Resume"
         mode={mode}
         onMode={setMode}
-        // Once saved, the review is behind you: it belongs to the source
-        // résumé, and this is the JD's own copy.
-        backLabel={savedToJd ? "Back to Analyzer" : fromJd ? "Back to Review" : "Back to Builder"}
+        // To the points, saved or exported since or not: applying again
+        // replaces this job's saved copy. A copy opened later has no review
+        // to go back to (and making one would cost credits).
+        backLabel={savedToJd && !savedReview ? "Back to Analyzer" : fromJd ? "Back to Review" : "Back to Builder"}
         onBack={async () => {
           // The page's own Back asks too: it routes in code, so neither the
           // link guard nor the browser's Back sees it.
@@ -626,7 +634,7 @@ export default function StudioPreviewPage({
           await releaseLeaveWarning();
           router.push(
             savedToJd
-              ? `/jd/${linkedJdId}`
+              ? savedReview ?? "/jd"
               : fromJd
                 ? `/studio/${resumeId}/review`
                 : `/studio/${resumeId}`,
@@ -662,7 +670,7 @@ export default function StudioPreviewPage({
           className="flex shrink-0 items-center gap-xs border-b border-primary/20 bg-primary/5 px-lg py-sm text-caption text-on-surface"
         >
           Unsaved tailored draft{jd?.title ? ` for ${jd.title}` : ""}. Your master résumé is not
-          changed - Save to JD keeps this version with the job.
+          changed - Save to JD {jd?.tailored_resume_id ? "replaces the version already saved with the job" : "keeps this version with the job"}.
         </p>
       )}
       {/* The autosave's refusals too: they used to show only in the

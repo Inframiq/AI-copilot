@@ -1,6 +1,6 @@
 "use client";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { useState, useRef } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,7 +106,9 @@ export default function JDIndexPage() {
   // away (e.g. to Studio after Tailor) and back remounts this page with an
   // empty textarea while the analysis results below it (which read from the
   // same store) are still populated, which reads as broken/half-blank.
-  const [jdText, setJdText] = useState(() => useTailoringStore.getState().jdText);
+  // Except once that job's résumé was saved or exported: then the next job
+  // starts here, and this one is in the list below.
+  const [jdText, setJdText] = useState(() => (useTailoringStore.getState().jobDone ? "" : useTailoringStore.getState().jdText));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -127,7 +129,12 @@ export default function JDIndexPage() {
   const [tailorError, setTailorError] = useState<string | null>(null);
   // Held here, not in the store: editing the JD text calls setJd, which
   // clears the store's company. handleTailor writes it once the JD is final.
-  const [company, setCompany] = useState(() => useTailoringStore.getState().companyName);
+  const [company, setCompany] = useState(() => (useTailoringStore.getState().jobDone ? "" : useTailoringStore.getState().companyName));
+  // Before the first paint, so the finished analysis never shows.
+  useLayoutEffect(() => {
+    const s = useTailoringStore.getState();
+    if (s.jobDone) s.resetStore();
+  }, []);
   const [interviewPrompt, setInterviewPrompt] = useState<{ jdTitle: string; jdId: string } | null>(null);
   // Pending "Save As" — set when the user Analyzes or Tailors new JD text,
   // cleared once they confirm a name (or cancel) in SaveAnalysisModal. `then`

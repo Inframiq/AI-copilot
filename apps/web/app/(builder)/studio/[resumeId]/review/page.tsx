@@ -2,11 +2,14 @@
 import { use, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { ReviewShell } from "@/components/builder/ReviewShell";
+import { CanvasNotice } from "@/components/studio/CanvasNotice";
 import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
-import { useTailoringStore } from "@/stores/tailoring-store";
+import { analyzerPath, useTailoringStore } from "@/stores/tailoring-store";
 import { apiClient } from "@/lib/api-client";
+import { FOCUS_RING } from "@/lib/focus";
 import type { Resume } from "@career-copilot/types";
 
 /**
@@ -36,7 +39,7 @@ export default function StudioReviewPage({
   // allowDraft, with the draft discarded once on arrival instead: Apply loads
   // a draft while this page is still mounted, and letting the hook replace it
   // would wipe it before the Studio opens.
-  useHydratedResume(resumeId, { allowDraft: true });
+  const { isError } = useHydratedResume(resumeId, { allowDraft: true });
   useEffect(() => {
     // Coming back from the Studio: the review diffs against the original.
     useResumeStore.getState().discardDraft();
@@ -58,10 +61,40 @@ export default function StudioReviewPage({
     useTailoringStore.getState().runTailoring(resumeId);
   }, [hasJdContext, resumeLoaded, pendingContent, resumeId]);
 
+  // Back from the JD's saved copy, the store still holds that copy. Reviewed
+  // against it, every point would be compared with, and applied to, the
+  // tailored résumé instead of the one it was made from.
+  if (pendingContent && storeResumeId !== resumeId) {
+    return <div className="flex-1 overflow-y-auto bg-background px-md py-xl">{isError ? (
+      <CanvasNotice
+        tone="problem"
+        icon={<WarningCircle size={28} />}
+        title="Couldn't open this review"
+        detail="The résumé it was made from may have been deleted, or the connection dropped."
+        action={
+          <button
+            type="button"
+            onClick={() => router.push("/jd")}
+            className={`mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+          >
+            Back to Analyzer
+          </button>
+        }
+      />
+    ) : (
+      <CanvasNotice
+        tone="working"
+        icon={<CircleNotch size={28} className="animate-spin" />}
+        title="Opening your review"
+        detail="Your choices are as you left them."
+      />
+    )}</div>;
+  }
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-background">
       <ReviewShell
-        onBack={() => router.push(jdId ? `/jd/${jdId}` : `/studio/${resumeId}`)}
+        onBack={() => router.push(jdId ? analyzerPath(useTailoringStore.getState()) : `/studio/${resumeId}`)}
         onTryAnother={() => useTailoringStore.getState().runTailoring(resumeId, { fresh: true })}
         onRetry={() => useTailoringStore.getState().runTailoring(resumeId)}
         onApply={() => {

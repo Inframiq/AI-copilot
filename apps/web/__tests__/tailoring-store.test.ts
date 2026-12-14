@@ -41,7 +41,7 @@ const mockCompletedSession = {
   suggested_skills: [],
 };
 
-import { useTailoringStore, MAX_MERGED_SKILLS, deriveBulletChanges, deriveUnchangedBullets } from "../stores/tailoring-store";
+import { analyzerPath, useTailoringStore, MAX_MERGED_SKILLS, deriveBulletChanges, deriveUnchangedBullets } from "../stores/tailoring-store";
 import { useResumeStore } from "../stores/resume-store";
 import { apiClient } from "../lib/api-client";
 
@@ -279,6 +279,27 @@ describe("useTailoringStore", () => {
     expect(state.missingSkills).toEqual(["GraphQL"]);
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
+  });
+
+  it("keeps the review through a save, and sends the analyzer on to the next job only then", async () => {
+    const at = () => useTailoringStore.getState();
+    useResumeStore.getState().setResume("resume-abc", SAMPLE_CONTENT, "ats_clean");
+    at().setJd("jd-001", "We need TypeScript engineers");
+    await at().runTailoring("resume-abc");
+    expect(at().runResumeId).toBe("resume-abc");
+    expect(at().commitReview()).toBe(true);
+    expect(analyzerPath(at())).toBe("/jd/jd-001");
+
+    at().markJobDone();
+    expect(analyzerPath(at())).toBe("/jd");
+    expect(at().pendingContent).not.toBeNull();
+    // Applied again: there is an unsaved draft, so the job is open again.
+    expect(at().commitReview()).toBe(true);
+    expect(analyzerPath(at())).toBe("/jd/jd-001");
+    // And so is another job taken up.
+    at().markJobDone();
+    at().setJd("jd-002", "Another job");
+    expect(analyzerPath(at())).toBe("/jd/jd-002");
   });
 
   it("runTailoring without jdId or jdText sets error and does not call API", async () => {

@@ -704,6 +704,14 @@ interface TailoringState {
 
   // Pending review state — populated after tailoring, cleared after save/discard
   pendingContent: ResumeContent | null;
+  /** The résumé the review in memory was made from: where it is opened again
+   *  once the Studio has moved on to the JD's saved copy. */
+  runResumeId: string | null;
+  /** The tailored résumé was saved or exported, so the job is done with: the
+   *  analyzer opens empty for the next one (the user, 2026-12-14). Not once
+   *  it is applied again, or another job is taken up. */
+  jobDone: boolean;
+  markJobDone: () => void;
   bulletDecisions: Record<string, BulletDecision>;
   /** The profile's Miscellaneous points, offered in the review under
    * `misc:<id>` decisions that start off. ReviewShell keeps this in step
@@ -831,11 +839,15 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   isReanalyzing: false,
   error: null,
   pendingContent: null,
+  runResumeId: null,
+  jobDone: false,
   bulletDecisions: {},
   miscPoints: [],
   miscDestinations: {},
   mergedContent: null,
   previewPdfUrl: null,
+
+  markJobDone: () => set({ jobDone: true }),
 
   setJd: (id, text) => {
     const current = get();
@@ -862,6 +874,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       scoreBreakdown: isDifferentJd ? null : current.scoreBreakdown,
       fixExperienceIndex: isDifferentJd ? {} : current.fixExperienceIndex,
       pendingContent: null,
+      jobDone: false,
       sessionId: isDifferentJd ? null : current.sessionId,
       bulletDecisions: {},
       miscDestinations: {},
@@ -1360,6 +1373,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           exactScoreBefore: null,
           scoreBreakdown: null,
           pendingContent: session.tailored_content,
+          runResumeId: resumeId,
+          jobDone: false,
           bulletDecisions: initialDecisions,
           miscDestinations: {},
           reusedRun: started.reused ?? false,
@@ -1400,7 +1415,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       pendingContent, originalContent, bulletDecisions, suggestedSkills, atsFixes, fixExperienceIndex,
       miscMerge(get()), jdForOrdering(get()),
     );
-    set({ mergedContent });
+    set({ mergedContent, jobDone: false });
     // A draft, not updateContent: the store's résumé is the one tailoring ran
     // against — usually the master — and updateContent would autosave the
     // tailored version over it. The Studio's "Save to JD" writes it instead.
@@ -1636,6 +1651,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       isApplying: false,
       error: null,
       pendingContent: null,
+      runResumeId: null,
+      jobDone: false,
       reusedRun: false,
       bulletDecisions: {},
       miscDestinations: {},
@@ -1643,3 +1660,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       previewPdfUrl: null,
     }),
 }));
+
+/** Where "Back to Analyzer" goes: the job's analysis while it is being worked
+ * on, the empty analyzer with the recent ones once it is done with. */
+export function analyzerPath({ jdId, jobDone }: Pick<TailoringState, "jdId" | "jobDone">): string {
+  return jdId && !jobDone ? `/jd/${jdId}` : "/jd";
+}

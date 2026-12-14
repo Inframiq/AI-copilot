@@ -234,6 +234,8 @@ describe("Studio preview page", () => {
       await waitFor(() => screen.getByRole("button", { name: /export pdf/i }));
       fireEvent.click(screen.getByRole("button", { name: /export pdf/i }));
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/studio/saved-1/preview?done=exported"));
+      // The job is done with: the analyzer opens empty next.
+      expect(useTailoringStore.getState().jobDone).toBe(true);
       expect(order).toEqual(["save", "pdf"]);
       // Questions cost credits: asked about once the PDF is down, never made
       // unasked. A yes makes them for the run reviewed.
@@ -455,7 +457,7 @@ describe("Studio preview page", () => {
       await renderPage();
       expect(await screen.findByRole("button", { name: "Saved to JD" })).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /back to analyzer/i }));
-      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd/jd1"));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd"));
     });
 
     it("writes the last edit before its Back leaves", async () => {
@@ -464,10 +466,29 @@ describe("Studio preview page", () => {
       node.textContent = "New summary.";
       fireEvent.blur(node);
       fireEvent.click(await screen.findByRole("button", { name: /back to analyzer/i }));
-      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd/jd1"));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd"));
       expect(apiClient.updateResume).toHaveBeenCalledWith(
         "r1", expect.objectContaining({ content: expect.objectContaining({ summary: "New summary." }) }),
       );
+    });
+
+    // The user, 2026-12-14: Back led to the job's analysis once the résumé
+    // was saved or exported, past the points it was made from.
+    it("goes back to the points it was made from, while they are there", async () => {
+      useTailoringStore.setState({ pendingContent: { summary: "x" }, runResumeId: "master-1" } as never);
+      await renderPage();
+      await screen.findByRole("button", { name: "Saved to JD" });
+      fireEvent.click(screen.getByRole("button", { name: /back to review/i }));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/studio/master-1/review"));
+    });
+
+    it("never opens another job's points", async () => {
+      useTailoringStore.setState({ jdId: "jd-other", pendingContent: { summary: "x" }, runResumeId: "master-1" } as never);
+      vi.mocked(apiClient.getJds).mockResolvedValueOnce([{ id: "jd1", tailored_resume_id: "r1" }] as never);
+      await renderPage();
+      await screen.findByRole("button", { name: "Saved to JD" });
+      fireEvent.click(screen.getByRole("button", { name: /back to analyzer/i }));
+      await waitFor(() => expect(push).toHaveBeenCalledWith("/jd"));
     });
 
     it("writes an edit still waiting on a refresh, and the browser asks", async () => {

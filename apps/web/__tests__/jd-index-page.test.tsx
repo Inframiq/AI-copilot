@@ -87,6 +87,26 @@ describe("JDIndexPage — Tailor Resume", () => {
     expect(mockPush).toHaveBeenCalledWith("/studio/resume-1/review");
   });
 
+  // The user, 2026-12-14: after an export the analyzer still showed that job.
+  it("opens empty once the last job's résumé was saved or exported", async () => {
+    const analyzed = () => {
+      useTailoringStore.getState().setJd("jd-1", "We need a senior engineer with Python.");
+      useTailoringStore.setState({ companyName: "Acme", profileAnalysis: { atsScore: 72, matchedSkills: ["Python"], missingSkills: ["AWS"] } });
+    };
+    analyzed();
+    const { unmount } = renderWithQueryClient(<JDIndexPage />);
+    expect((await screen.findByLabelText<HTMLTextAreaElement>("Job posting")).value).toContain("senior engineer");
+    expect(screen.getByText("Good fit")).toBeTruthy();
+    unmount();
+
+    useTailoringStore.getState().markJobDone();
+    renderWithQueryClient(<JDIndexPage />);
+    expect((await screen.findByLabelText<HTMLTextAreaElement>("Job posting")).value).toBe("");
+    expect(screen.queryByText("Good fit")).toBeNull();
+    expect((screen.getByLabelText(/Target Company/) as HTMLInputElement).value).toBe("");
+    expect(useTailoringStore.getState()).toMatchObject({ jdId: null, jobDone: false, profileAnalysis: null });
+  });
+
   // "55% · Needs Work" read as the score or the JD needing work. The verdict
   // is about the résumé against this job, and the fix is the Tailor button.
   it.each([

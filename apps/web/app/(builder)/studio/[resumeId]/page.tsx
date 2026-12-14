@@ -5,7 +5,7 @@ import { BuilderShell } from "@/components/builder/BuilderShell";
 import { PhotoPrompt } from "@/components/resume/PhotoPrompt";
 import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
-import { useTailoringStore } from "@/stores/tailoring-store";
+import { analyzerPath, useTailoringStore } from "@/stores/tailoring-store";
 import { apiClient } from "@/lib/api-client";
 import type { Resume } from "@career-copilot/types";
 
@@ -82,7 +82,7 @@ export default function StudioPage({
       <BuilderShell
         title={resume?.title ?? "Resume"}
         backLabel={jdId ? "Back to Analyzer" : "Back to Resumes"}
-        onBack={() => router.push(jdId ? `/jd/${jdId}` : "/studio")}
+        onBack={() => router.push(jdId ? analyzerPath(useTailoringStore.getState()) : "/studio")}
         onPreview={() => router.push(`/studio/${resumeId}/preview`)}
         onTailor={() => router.push(`/studio/${resumeId}/review`)}
       />

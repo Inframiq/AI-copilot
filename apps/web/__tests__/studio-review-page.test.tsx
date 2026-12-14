@@ -254,6 +254,26 @@ describe("Studio review page", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/couldn't rewrite this point - out of credits/i));
   });
 
+  // Back from the JD's saved copy, which the store still holds.
+  it("opens the review against the résumé it was made from, choices kept, at no cost", async () => {
+    let arrive!: (r: unknown) => void;
+    vi.mocked(apiClient.getResume).mockReturnValueOnce(new Promise((r) => { arrive = r; }) as never);
+    useResumeStore.setState({ resumeId: "saved-1", content: TAILORED } as never);
+    useTailoringStore.setState({
+      pendingContent: TAILORED, runResumeId: "r1", jobDone: true, bulletDecisions: { exp0_b0: "reject" },
+    } as never);
+    await renderPage();
+    expect(screen.getByText("Opening your review")).toBeTruthy();
+    await act(async () => arrive({ id: "r1", content: ORIGINAL, template_id: "modern", updated_at: "2026-12-14T00:00:00Z" }));
+    const points = await screen.findByRole("region", { name: /tailored points/i });
+    expect(points.textContent).toContain("Managed the deploy process.");
+    expect(useTailoringStore.getState().bulletDecisions.exp0_b0).toBe("reject");
+    expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
+    // Saved or exported: on to the empty analyzer, not this job's analysis.
+    fireEvent.click(screen.getByRole("button", { name: /back to analyzer/i }));
+    expect(push).toHaveBeenCalledWith("/jd");
+  });
+
   it("goes back to the analyzer, not to the resume list", async () => {
     useTailoringStore.setState({ pendingContent: TAILORED } as never);
     await renderPage();
