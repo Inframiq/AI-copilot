@@ -11,11 +11,14 @@ The file isn't kept, so opening the full report after upgrading means
 checking it again. The locked answer comes with a receipt, signed for this
 account and exactly what was checked, that makes that second check free.
 """
+import asyncio
 import hashlib
 import hmac
 import time
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -59,15 +62,41 @@ def _unreadable(report: dict) -> bool:
     return any(f["id"] == "no-text" for c in report["checks"] for f in c["findings"])
 
 
+@asynccontextmanager
+async def watch(request: Request):
+    """Yields a function saying whether the caller has gone: the check was
+    cancelled, or the page closed. Start it once the request's body is read.
+
+    Not request.is_disconnected(): it looks for an instant, too short for the
+    news to come through this app's middleware, and always said no."""
+    news = asyncio.create_task(request.receive())
+
+    def left() -> bool:
+        return (
+            news.done() and not news.cancelled() and news.exception() is None
+            and news.result()["type"] == "http.disconnect"
+        )
+
+    try:
+        yield left
+    finally:
+        # Before the answer is sent: that listens for the same news.
+        news.cancel()
+        await asyncio.gather(news, return_exceptions=True)
+
+
 async def deliver(
-    db: AsyncSession, user_id, email: str | None, checked: str, result: dict, receipt: str | None,
+    left: Callable[[], bool], db: AsyncSession, user_id, email: str | None, checked: str, result: dict, receipt: str | None,
 ) -> dict:
     """*result* ({"text", "page_count", "report"}) as this account may see it,
     charged for unless a receipt already paid. *receipt* must have been
     through require_receipt. Charged only here, once the check has worked, so
-    nothing is ever refunded.
+    nothing is ever refunded. A check cancelled before that (the X on the
+    page closes the connection: *left*, from watch) has nobody to deliver to and costs nothing.
 
     A scan costs nothing and locks nothing: nothing in it could be checked."""
+    if left():
+        raise HTTPException(status_code=499, detail="The check was cancelled.")
     if _unreadable(result["report"]):
         return {**result, "locked": False, "receipt": None}
     if receipt:

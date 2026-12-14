@@ -1,10 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AtsScoreOut, JobDescription, Resume, Subscription } from "@career-copilot/types";
 import { AtsPicker } from "@/components/ats/AtsPicker";
 import { AtsReportView } from "@/components/ats/AtsReportView";
+import { ReportLoading } from "@/components/ats/Reading";
 import { ScoreSheet } from "@/components/ats/ScoreSheet";
 import { TailorSheet, type TailorJob } from "@/components/ats/TailorSheet";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
@@ -71,21 +72,40 @@ export default function AtsCheckPage() {
   const result = fullReport.data ?? checked?.result;
   const ready = usePageReady(settled(resumesQuery, jdsQuery));
 
+  // The check under way. Cancelling it closes its connection, which is how
+  // the API knows not to charge for it; so does leaving the page.
+  const running = useRef<AbortController | null>(null);
+  useEffect(() => () => running.current?.abort(), []);
+  function letGo() {
+    running.current = null;
+    busy.current = false;
+    setChecking(null);
+  }
+  function cancel() {
+    running.current?.abort();
+    letGo();
+  }
+
   async function check(name: string, file: File | null, resumeId: string | null) {
     if (busy.current) return;
     busy.current = true;
+    const control = new AbortController();
+    running.current = control;
     setChecking(name);
     setCheckError(null);
     try {
-      const result = file ? await apiClient.atsCheckUpload(file) : await apiClient.atsScore(resumeId!);
+      const result = file
+        ? await apiClient.atsCheckUpload(file, undefined, control.signal)
+        : await apiClient.atsScore(resumeId!, undefined, control.signal);
+      if (control.signal.aborted) return;
       setChecked({ name, file, resumeId, result });
       setWorkError(null);
       setSheet("score");
     } catch (e) {
-      setCheckError(message(e, "The check didn't run. Try again."));
+      if (!control.signal.aborted) setCheckError(message(e, "The check didn't run. Try again."));
     } finally {
-      busy.current = false;
-      setChecking(null);
+      // A cancelled check has let go already, and another may be running.
+      if (running.current === control) letGo();
       void queryClient.invalidateQueries({ queryKey: ["subscription"] });
     }
   }
@@ -171,6 +191,8 @@ export default function AtsCheckPage() {
 
       {!ready ? (
         <SkeletonCard lines={4} />
+      ) : checking !== null ? (
+        <ReportLoading name={checking} />
       ) : checked && result ? (
         <AtsReportView
           name={checked.name}
@@ -189,7 +211,6 @@ export default function AtsCheckPage() {
       ) : (
         <AtsPicker
           resumes={resumesQuery.data ?? []}
-          checking={checking}
           cost={checkCost}
           error={checkError}
           onFile={(f) => void check(f.name, f, null)}
@@ -197,11 +218,12 @@ export default function AtsCheckPage() {
         />
       )}
 
-      {checked && result && sheet === "score" && (
+      {(checking !== null || (checked && result && sheet === "score")) && (
         <ScoreSheet
-          name={checked.name}
-          report={result.report}
-          locked={result.locked}
+          name={checking ?? checked!.name}
+          report={checking !== null ? null : result!.report}
+          locked={result?.locked ?? false}
+          onCancel={cancel}
           onFixes={() => setSheet(null)}
           onUpgrade={() => { setSheet(null); openUpgrade(); }}
           onTailor={() => setSheet("tailor")}

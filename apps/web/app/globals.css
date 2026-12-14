@@ -643,6 +643,33 @@ html:has([data-app-shell]) body {
   animation: skeleton-shimmer 1.6s linear infinite;
 }
 
+/* A résumé being read (ats/Reading): the light goes down the page, and the
+   text behind it is uncovered at the same pace; both rest, fade and start
+   again. The two share one clock, so the edge is always under the light. */
+@keyframes ats-read {
+  0%        { clip-path: inset(0 0 100% 0); opacity: 1; }
+  68%, 84%  { clip-path: inset(0 0 0 0); opacity: 1; }
+  100%      { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@keyframes ats-light {
+  0%        { transform: translateY(-100%); opacity: 1; }
+  68%       { transform: translateY(0); opacity: 1; }
+  76%, 100% { transform: translateY(0); opacity: 0; }
+}
+.ats-read  { animation: ats-read 2.4s cubic-bezier(0.45, 0, 0.4, 1) infinite; }
+.ats-light { animation: ats-light 2.4s cubic-bezier(0.45, 0, 0.4, 1) infinite; }
+/* What replaces it when the score is in. */
+@keyframes ats-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.ats-arrive { animation: ats-arrive 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ats-read { animation: none; clip-path: inset(0 0 45% 0); }
+  .ats-light { animation: none; transform: translateY(-45%); }
+  .ats-arrive { animation: none; }
+}
+
 /* Tailoring progress (TailoringProgress): each stage slides in, its ring
    spins while open, a light sweeps its label, and the tick pops in when it
    is done. The bar carries a slow sheen. */

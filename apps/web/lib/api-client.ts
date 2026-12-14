@@ -131,7 +131,9 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 async function request<T>(
   method: string,
   path: string,
-  body?: unknown
+  body?: unknown,
+  /** Cancels it: the caller gets the AbortError. */
+  signal?: AbortSignal,
 ): Promise<T> {
   const token = await getToken();
   const res = await send(`${BASE}${path}`, {
@@ -141,6 +143,7 @@ async function request<T>(
       Authorization: `Bearer ${token}`,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -157,12 +160,13 @@ async function request<T>(
 }
 
 /** `request` for a form with a file in it. */
-async function postForm<T>(path: string, form: FormData, fallback: string): Promise<T> {
+async function postForm<T>(path: string, form: FormData, fallback: string, signal?: AbortSignal): Promise<T> {
   const token = await getToken();
   const res = await send(`${BASE}${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: form,
+    signal,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -475,17 +479,19 @@ export const apiClient = {
   /** The ATS Checker on a saved résumé, or on it as the Studio has it on
    *  screen (`opts`). Costs credits (ats_check); the report comes only to
    *  Premium. `receipt`, from a locked answer, makes the same check again
-   *  free. */
-  atsScore: (resumeId: string, opts?: AtsExportOptions & { receipt?: string }): Promise<AtsScoreOut> =>
-    request<AtsScoreOut>("POST", `/resumes/${resumeId}/ats-score`, opts ?? {}),
+   *  free. Cancelled (`signal`) before it is done, it isn't charged. */
+  atsScore: (
+    resumeId: string, opts?: AtsExportOptions & { receipt?: string }, signal?: AbortSignal,
+  ): Promise<AtsScoreOut> =>
+    request<AtsScoreOut>("POST", `/resumes/${resumeId}/ats-score`, opts ?? {}, signal),
 
   /** The ATS Checker on a PDF: scored and dropped, nothing is stored. Same
-   *  price, lock and receipt as atsScore. */
-  atsCheckUpload: (file: File, receipt?: string): Promise<AtsScoreOut> => {
+   *  price, lock, receipt and cancelling as atsScore. */
+  atsCheckUpload: (file: File, receipt?: string, signal?: AbortSignal): Promise<AtsScoreOut> => {
     const form = new FormData();
     form.append("file", file);
     if (receipt) form.append("receipt", receipt);
-    return postForm<AtsScoreOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.");
+    return postForm<AtsScoreOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.", signal);
   },
 
   generatePdf: (

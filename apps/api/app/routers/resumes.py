@@ -805,12 +805,13 @@ async def ats_score_endpoint(
     receipt = body.receipt if body else None
     if receipt:
         ats_access.require_receipt(receipt, uid, checked)
-    text, findings, page_count = await _check_export(content, template_id, look)
-    return await ats_access.deliver(db, uid, user.get("email"), checked, {
-        "text": text,
-        "page_count": page_count,
-        "report": build_report(findings, skipped_for_own_export(has_points(content))),
-    }, receipt)
+    async with ats_access.watch(request) as left:
+        text, findings, page_count = await _check_export(content, template_id, look)
+        return await ats_access.deliver(left, db, uid, user.get("email"), checked, {
+            "text": text,
+            "page_count": page_count,
+            "report": build_report(findings, skipped_for_own_export(has_points(content))),
+        }, receipt)
 
 
 # What the ATS checker shows of a file's text: a long résumé many times over.
@@ -839,13 +840,14 @@ async def ats_check_upload(
     checked = ats_access.fingerprint(raw_bytes, file_name or "")
     if receipt:
         ats_access.require_receipt(receipt, uid, checked)
-    text, hidden, layout = await _in_sandbox(sandbox.read_pdf_with_layout, raw_bytes)
-    findings, skipped = await asyncio.to_thread(check_upload, text, hidden, layout, file_name, len(raw_bytes))
-    return await ats_access.deliver(db, uid, user.get("email"), checked, {
-        "text": text.split(LINKS_MARK)[0].strip()[:_MAX_SHOWN_TEXT],
-        "page_count": layout["pages"],
-        "report": build_report(findings, skipped),
-    }, receipt)
+    async with ats_access.watch(request) as left:
+        text, hidden, layout = await _in_sandbox(sandbox.read_pdf_with_layout, raw_bytes)
+        findings, skipped = await asyncio.to_thread(check_upload, text, hidden, layout, file_name, len(raw_bytes))
+        return await ats_access.deliver(left, db, uid, user.get("email"), checked, {
+            "text": text.split(LINKS_MARK)[0].strip()[:_MAX_SHOWN_TEXT],
+            "page_count": layout["pages"],
+            "report": build_report(findings, skipped),
+        }, receipt)
 
 
 @router.post("/generate", response_model=GenerateResumeOut, status_code=status.HTTP_201_CREATED)

@@ -162,6 +162,85 @@ describe("ATS Checker", () => {
     expect(api.atsScore).toHaveBeenCalledTimes(1);
   });
 
+  describe("while it runs", () => {
+    /** A check that is answered, or fails, only when told to. */
+    function held() {
+      const calls: { signal: AbortSignal; answer: (v: unknown) => void; fail: (e: Error) => void }[] = [];
+      api.atsCheckUpload.mockImplementation((_file: File, _receipt: undefined, signal: AbortSignal) =>
+        new Promise((answer, fail) => {
+          calls.push({ signal, answer, fail });
+          signal.addEventListener("abort", () => fail(new DOMException("Aborted", "AbortError")));
+        }));
+      return calls;
+    }
+
+    it("moves to the report at once, all loading, with one popup that becomes the score", async () => {
+      const calls = held();
+      open();
+      await checkFile();
+      const popup = screen.getByRole("dialog", { name: "Checking the resume" });
+      expect(popup.textContent).toContain("asha.pdf");
+      // The picker is gone and the report's own shape is there, empty.
+      expect(screen.queryByLabelText("Resume PDF")).toBeNull();
+      expect(document.querySelector("[aria-busy]")).not.toBeNull();
+      await act(async () => calls[0].answer(full(REPORT)));
+      expect(screen.getByRole("dialog", { name: /Good/ })).toBe(popup);
+      expect(within(popup).getByRole("img", { name: "ATS score 82 out of 100" })).toBeTruthy();
+      expect(within(popup).getByRole("button", { name: "Close" })).toBeTruthy();
+      expect(document.querySelector("[aria-busy]")).toBeNull();
+    });
+
+    it("leaves nothing else usable, and a click outside doesn't cancel", async () => {
+      const shell = document.createElement("div");
+      shell.setAttribute("data-app-shell", "");
+      document.body.append(shell);
+      const calls = held();
+      open();
+      await checkFile();
+      expect(shell.hasAttribute("inert")).toBe(true);
+      const popup = screen.getByRole("dialog");
+      await userEvent.click(popup.parentElement!.querySelector("[aria-hidden]")!);
+      expect(calls[0].signal.aborted).toBe(false);
+      await act(async () => calls[0].answer(full(REPORT)));
+      expect(shell.hasAttribute("inert")).toBe(false);
+      shell.remove();
+    });
+
+    it.each(["the X", "Escape"])("%s cancels it: back to the picker, no error, ready for another", async (how) => {
+      const calls = held();
+      open();
+      await checkFile();
+      if (how === "Escape") await userEvent.keyboard("{Escape}");
+      else await userEvent.click(screen.getByRole("button", { name: "Cancel the check" }));
+      expect(calls[0].signal.aborted).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await checkFile(pdf("second.pdf"));
+      expect(screen.getByRole("dialog").textContent).toContain("second.pdf");
+      await act(async () => calls[1].answer(full(REPORT)));
+      expect(screen.getByRole("dialog", { name: /Good/ }).textContent).toContain("second.pdf");
+    });
+
+    it("stops when the page is left", async () => {
+      const calls = held();
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { unmount } = render(<QueryClientProvider client={client}><AtsCheckPage /></QueryClientProvider>);
+      await checkFile();
+      unmount();
+      expect(calls[0].signal.aborted).toBe(true);
+    });
+
+    it("a check that fails goes back to the picker and says why", async () => {
+      const calls = held();
+      open();
+      await checkFile();
+      await act(async () => calls[0].fail(new Error("Offline")));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("alert").textContent).toBe("Offline");
+      expect(screen.getByLabelText("Resume PDF")).toBeTruthy();
+    });
+  });
+
   it("gives Free the score and offers the report with Premium", async () => {
     api.getSubscription.mockResolvedValue(sub("free"));
     api.atsCheckUpload.mockResolvedValue(LOCKED);

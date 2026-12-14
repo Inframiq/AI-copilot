@@ -216,7 +216,7 @@ async def test_on_a_real_database_only_running_premium_opens_it(pg_session, monk
 
     async def deliver(receipt=None):
         async with pg_session() as s:
-            return await ats_access.deliver(s, user, "a@example.com", "file", result, receipt)
+            return await ats_access.deliver(lambda: False, s, user, "a@example.com", "file", result, receipt)
 
     async def change(**values):
         async with pg_session() as s:
@@ -236,3 +236,81 @@ async def test_on_a_real_database_only_running_premium_opens_it(pg_session, monk
     await change(status="active")
     assert (await deliver(first["receipt"]))["locked"] is False
     assert await balance() == FREE - COST
+
+
+@pytest.mark.parametrize("leaves", [True, False])
+@pytest.mark.parametrize("path", ["/resumes/ats-check-upload", f"/resumes/{RESUME_ID}/ats-score"])
+def test_a_cancelled_check_costs_nothing(path, leaves, ledger):
+    """Over a real server and a real connection closed half way, as the X on
+    the page closes it: whether the app hears of that through its middleware
+    is the whole question, and a test client can't answer it."""
+    import socket
+    import threading
+
+    import uvicorn
+
+    limiter.reset()
+    started, finish, answered = threading.Event(), threading.Event(), threading.Event()
+
+    def slow(*_):
+        started.set()
+        assert finish.wait(20)
+        return FAULTY, [], PLAIN
+
+    async def slow_export(*_):
+        import asyncio
+        await asyncio.to_thread(slow)
+        return FAULTY, [], 1
+
+    real = ats_access.deliver
+
+    async def deliver(*args):
+        try:
+            return await real(*args)
+        finally:
+            answered.set()
+
+    override, session = make_mock_db()
+    row = MagicMock()
+    row.scalar_one_or_none.return_value = _resume()
+    session.execute = AsyncMock(return_value=row)
+    app.dependency_overrides[get_db] = override
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error", lifespan="off"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        for _ in range(200):
+            if server.started:
+                break
+            time.sleep(0.05)
+        if "upload" in path:
+            kind = "multipart/form-data; boundary=x"
+            body = (b'--x\r\nContent-Disposition: form-data; name="file"; filename="a.pdf"\r\n'
+                    b"Content-Type: application/pdf\r\n\r\n%PDF-1.4 x\r\n--x--\r\n")
+        else:
+            kind, body = "application/json", b"{}"
+        head = (f"POST {path} HTTP/1.1\r\nHost: t\r\nContent-Type: {kind}\r\nContent-Length: {len(body)}\r\n"
+                f"Authorization: {make_auth_header()['Authorization']}\r\n\r\n").encode()
+        with patch("app.routers.resumes.sandbox.read_pdf_with_layout", slow), \
+             patch("app.routers.resumes._check_export", slow_export), \
+             patch.object(ats_access, "deliver", deliver):
+            page = socket.create_connection(("127.0.0.1", port))
+            page.sendall(head + body)
+            assert started.wait(20)
+            if leaves:
+                page.close()
+                time.sleep(0.3)
+            finish.set()
+            assert answered.wait(20)
+            if not leaves:
+                assert page.recv(100).startswith(b"HTTP/1.1 200")
+                page.close()
+    finally:
+        finish.set()
+        server.should_exit = True
+        thread.join(10)
+        app.dependency_overrides.pop(get_db, None)
+    assert ledger.spent == ([] if leaves else ["ats_check"])

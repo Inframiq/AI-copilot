@@ -18,6 +18,8 @@ export function Sheet({
   describedBy,
   onClose,
   dismissible = true,
+  blocking = false,
+  closeLabel = "Close",
   role = "dialog",
   wide = false,
   workspace = false,
@@ -29,6 +31,11 @@ export function Sheet({
   /** False while something is in flight that must not be walked away from
    * (deleting, saving): no X, and Escape or a click outside do nothing. */
   dismissible?: boolean;
+  /** Something is running that only the X or Escape may stop: a click outside
+   * does nothing, and the page behind can't be used by keyboard either. */
+  blocking?: boolean;
+  /** What the X does, when that isn't just closing. */
+  closeLabel?: string;
   /** "alertdialog" for a question that has to be answered before going on. */
   role?: "dialog" | "alertdialog";
   /** Room for a picture (a template preview) rather than a question. */
@@ -40,6 +47,7 @@ export function Sheet({
   children: React.ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -54,10 +62,19 @@ export function Sheet({
     panel.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, [mounted]);
 
+  // The page is inert while blocked. The sheet is outside it, in <body>.
+  useEffect(() => {
+    if (!mounted || !blocking) return;
+    const shell = document.querySelector("[data-app-shell]");
+    shell?.setAttribute("inert", "");
+    closeButton.current?.focus();
+    return () => shell?.removeAttribute("inert");
+  }, [mounted, blocking]);
+
   if (!mounted) return null;
   return createPortal(
     <>
-      <div className="sheet-backdrop-enter fixed inset-0 z-[70] bg-on-surface/40 backdrop-blur-[2px]" onClick={dismissible ? onClose : undefined} />
+      <div className="sheet-backdrop-enter fixed inset-0 z-[70] bg-on-surface/40 backdrop-blur-[2px]" onClick={dismissible && !blocking ? onClose : undefined} />
       <div className="fixed inset-0 z-[71] flex items-end sm:items-center justify-center sm:p-lg pointer-events-none">
         <div
           ref={panel}
@@ -72,9 +89,11 @@ export function Sheet({
           <div className="sm:hidden mx-auto mt-sm h-1 w-10 rounded-full bg-outline-variant/70" aria-hidden />
           {dismissible && (
             <button
+              ref={closeButton}
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={closeLabel}
+              title={closeLabel === "Close" ? undefined : closeLabel}
               className={`absolute right-sm top-sm p-sm rounded-full text-on-surface-variant hover:bg-surface-container ${FOCUS_RING}`}
             >
               <X size={18} />
