@@ -5,7 +5,7 @@ import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 9, 2026";
+const LAST_UPDATED = "December 15, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 
@@ -117,7 +117,10 @@ export default function RefundPolicyPage() {
             <ul className="list-disc pl-lg text-body-md text-on-surface-variant flex flex-col gap-xs">
               <li>
                 <strong className="text-on-surface">We could not provide the Service</strong> - paid features
-                were unavailable because of a fault on our side for a substantial part of your period.
+                were unavailable for a substantial part of your period because of a fault on our side or at a
+                provider we rely on to run the Service. For an outage of more than 24 hours in a row, you can
+                ask us to extend your period instead, as Section 1 of the Terms sets out. Time we have already
+                added back is not also refunded.
               </li>
               <li>
                 <strong className="text-on-surface">We closed your account or ended the plan</strong> - for

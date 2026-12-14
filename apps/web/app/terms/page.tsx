@@ -5,7 +5,7 @@ import { CompanyAddress } from "@/components/legal/CompanyAddress";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { COUPON_RULE, CURRENCY_RULE, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, CREDITS_ADD_UP } from "@/lib/pricing";
 
-const LAST_UPDATED = "December 11, 2026";
+const LAST_UPDATED = "December 15, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
 const SEAT_CITY = "Visakhapatnam, Andhra Pradesh, India";
@@ -59,6 +59,16 @@ export default function TermsOfServicePage() {
               submitting it to an employer, or using it in any professional or legal context. The Service is
               not a substitute for professional career, legal, or employment advice, and does not guarantee
               any interview invitation, hiring decision, or job outcome.
+            </p>
+            <p className="text-body-md text-on-surface-variant">
+              <strong className="text-on-surface">Availability.</strong> We work to keep the Service
+              available but do not promise uninterrupted access or a specific uptime. The Service relies on
+              third-party hosting, database, AI and payment providers, and may be unavailable because of
+              maintenance, a failure at one of them, or events beyond our reasonable control. If paid
+              features are unavailable for more than 24 hours in a row during your Premium period, email us
+              and we will extend your period by the time lost. This does not affect your rights under our{" "}
+              <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link>{" "}
+              or the law.
             </p>
           </section>
 
