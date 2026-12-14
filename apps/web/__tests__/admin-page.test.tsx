@@ -124,6 +124,41 @@ describe("Admin page", () => {
     });
   });
 
+  it("says who paid, and finds users by name or email", async () => {
+    const person = { created_at: null, last_sign_in_at: null, status: "active", credits_remaining: 1, credits_allotment: 1 };
+    support.getAdminUsers.mockResolvedValue([
+      { ...person, id: "a", name: "Asha Rao", email: "asha@example.com", plan: "premium", paid: true, current_period_end: "2099-01-10T06:30:00Z" },
+      { ...person, id: "b", name: "Daniel Osei", email: "dan@example.com", plan: "premium", paid: false, current_period_end: "2099-01-10T06:30:00Z" },
+      { ...person, id: "c", name: null, email: "Mei@Example.com", plan: "free", paid: false, current_period_end: null },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    const row = async (email: string) => (await screen.findByText(email)).closest("tr")!;
+    expect(await row("asha@example.com")).toHaveTextContent("Paid");
+    expect(await row("dan@example.com")).toHaveTextContent("Premium (by hand)");
+    expect(await row("dan@example.com")).not.toHaveTextContent("Paid");
+    expect(await row("Mei@Example.com")).toHaveTextContent("Free");
+
+    const box = screen.getByRole("searchbox", { name: "Search users" });
+    await userEvent.type(box, " OSEI ");
+    expect(screen.getByRole("status")).toHaveTextContent("1 of 3 users");
+    expect(screen.queryByText("asha@example.com")).toBeNull();
+    expect(screen.getByText("dan@example.com")).toBeInTheDocument();
+    await userEvent.clear(box);
+    await userEvent.type(box, "mei@");
+    expect(screen.getByText("Mei@Example.com")).toBeInTheDocument();
+    await userEvent.type(box, "zzz");
+    expect(screen.getByText("No user matches this search.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    await userEvent.clear(box);
+    expect(screen.getByRole("status")).toHaveTextContent("3 users");
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+
   it("counts AI results per action, with failed runs apart, over the period picked", async () => {
     support.getAnalyticsAdmin.mockImplementation(async (days: number) => ({
       days,

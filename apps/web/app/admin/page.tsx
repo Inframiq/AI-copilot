@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Star, LockSimple, ArrowsClockwise, SignOut } from "@phosphor-icons/react";
+import { Star, LockSimple, ArrowsClockwise, MagnifyingGlass, SignOut } from "@phosphor-icons/react";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import type { FeedbackAdmin, AdminUser, DeletionRequestAdmin, DeletionRequestStatus } from "@career-copilot/types";
@@ -169,6 +169,7 @@ function UsersTab() {
   const queryClient = useQueryClient();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [extendingId, setExtendingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const { data, isLoading, error } = useQuery<AdminUser[]>({
     queryKey: ["admin-users"],
@@ -200,16 +201,47 @@ function UsersTab() {
   });
 
   if (error instanceof ApiError && error.status === 403) return <AccessDenied />;
+  const wanted = search.trim().toLowerCase();
+  const shown = wanted
+    ? data?.filter((u) => [u.name, u.email].some((v) => v?.toLowerCase().includes(wanted)))
+    : data;
   const extending = data?.find((u) => u.id === extendingId && u.current_period_end !== null);
 
   return (
     <div className="flex flex-col gap-md">
       {extending && <ExtendPremiumSheet key={extending.id} user={extending} onClose={() => setExtendingId(null)} />}
-      <p className="text-body-sm text-on-surface-variant">
-        {isLoading ? "Loading..." : `${data?.length ?? 0} user${data?.length === 1 ? "" : "s"}`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <p role="status" className="text-body-sm text-on-surface-variant">
+          {isLoading
+            ? "Loading..."
+            : `${wanted ? `${shown?.length ?? 0} of ` : ""}${data?.length ?? 0} user${data?.length === 1 ? "" : "s"}`}
+        </p>
+        {data && data.length > 0 && (
+          <label className="relative w-full sm:w-80">
+            <span className="sr-only">Search users</span>
+            <MagnifyingGlass
+              size={16}
+              aria-hidden
+              className="pointer-events-none absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or email"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-sm pl-9 pr-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </label>
+        )}
+      </div>
 
-      {data && data.length > 0 && (
+      {shown && wanted && shown.length === 0 && (
+        <p className="text-body-sm text-on-surface-variant">No user matches this search.</p>
+      )}
+
+      {shown && shown.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -223,7 +255,7 @@ function UsersTab() {
               </tr>
             </thead>
             <tbody>
-              {data.map((u) => {
+              {shown.map((u) => {
                 const isPending = pendingId === u.id;
                 const isActive = u.status === "active";
                 return (
@@ -234,13 +266,13 @@ function UsersTab() {
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
-                        className={`px-sm py-[2px] rounded-full text-label-sm font-medium ${
+                        className={`px-sm py-[2px] rounded-full text-label-sm font-medium whitespace-nowrap ${
                           u.plan === "premium"
                             ? "bg-primary-fixed text-on-primary-fixed"
                             : "bg-surface-container-high text-on-surface-variant"
                         }`}
                       >
-                        {u.plan === "premium" ? "Paid" : "Free"}
+                        {u.plan !== "premium" ? "Free" : u.paid ? "Paid" : "Premium (by hand)"}
                       </span>
                       {canExtend(u) && (
                         <div className="mt-xs text-label-sm text-on-surface-variant whitespace-nowrap">
