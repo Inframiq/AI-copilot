@@ -12,6 +12,7 @@ const support = vi.hoisted(() => ({
   updateDuplicatePayment: vi.fn(),
   checkAdminAccess: vi.fn().mockResolvedValue(true),
   getAdminUsers: vi.fn().mockResolvedValue([]),
+  extendUserPremium: vi.fn(),
   getAnalyticsAdmin: vi.fn().mockResolvedValue({ days: 30, since: null, actions: [], by_day: [] }),
 }));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
@@ -56,6 +57,71 @@ describe("Admin page", () => {
     await waitFor(() => expect(leaveMock).toHaveBeenCalledTimes(1));
     expect(signOutMock).toHaveBeenCalledTimes(1);
     expect(signOutMock.mock.invocationCallOrder[0]).toBeLessThan(leaveMock.mock.invocationCallOrder[0]);
+  });
+
+  describe("extending Premium", () => {
+    const ends = "2099-01-10T06:30:00.123456+00:00";
+    const buyer = {
+      id: "u1", email: "buyer@example.com", name: "Buyer", created_at: null, last_sign_in_at: null, plan: "premium",
+      status: "active", credits_remaining: 300, credits_allotment: 550, current_period_end: ends, paid: true,
+    };
+    const open = async (users: object[]) => {
+      support.extendUserPremium.mockReset();
+      support.getAdminUsers.mockResolvedValue(users);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <AdminPage />
+        </QueryClientProvider>
+      );
+      await screen.findByText("buyer@example.com");
+    };
+
+    it("adds the days to the end date on screen and shows the new one", async () => {
+      await open([buyer]);
+      support.extendUserPremium.mockResolvedValue({ ...buyer, current_period_end: "2099-01-13T06:30:00.123456+00:00" });
+      expect(screen.getByText("Ends 10 Jan 2099")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      const days = await screen.findByLabelText("Days to add");
+      await userEvent.clear(days);
+      await userEvent.type(days, "3");
+      expect(screen.getByTestId("new-end")).toHaveTextContent("13 Jan 2099");
+      await userEvent.click(screen.getByRole("button", { name: "Add 3 days" }));
+      expect(support.extendUserPremium).toHaveBeenCalledExactlyOnceWith("u1", 3, ends);
+      expect(await screen.findByText("Ends 13 Jan 2099")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it.each(["", "0", "31", "-2", "1.5"])("doesn't send %j days", async (typed) => {
+      await open([buyer]);
+      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      const days = await screen.findByLabelText("Days to add");
+      await userEvent.clear(days);
+      if (typed) await userEvent.type(days, typed.slice(0, 2) === "1." ? "1." : typed);
+      expect(screen.getByText("Enter a whole number from 1 to 30.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add days" })).toBeDisabled();
+      await userEvent.type(days, "{Enter}");
+      expect(support.extendUserPremium).not.toHaveBeenCalled();
+    });
+
+    it("says why it was refused and loads the date as it is now", async () => {
+      await open([buyer]);
+      support.extendUserPremium.mockRejectedValue(new Error("The end date changed since this page loaded."));
+      support.getAdminUsers.mockResolvedValue([{ ...buyer, current_period_end: "2099-01-12T06:30:00+00:00" }]);
+      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Add 1 day" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("The end date changed");
+      await waitFor(() => expect(screen.getByTestId("new-end")).toHaveTextContent("13 Jan 2099"));
+    });
+
+    it("is offered only for a paid period that is still running", async () => {
+      await open([
+        { ...buyer, paid: false },
+        { ...buyer, id: "u2", email: "ended@example.com", current_period_end: "2020-01-01T00:00:00Z" },
+        { ...buyer, id: "u3", email: "free@example.com", plan: "free", paid: false, current_period_end: null },
+      ]);
+      expect(screen.queryByRole("button", { name: "Extend" })).toBeNull();
+    });
   });
 
   it("counts AI results per action, with failed runs apart, over the period picked", async () => {

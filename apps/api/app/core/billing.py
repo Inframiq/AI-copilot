@@ -24,8 +24,9 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timedelta
 
-from sqlalchemy import and_, case, func, select, update
+from sqlalchemy import and_, case, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -231,7 +232,9 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
     """Record a refund of *row*. A full refund takes back what the payment
     added - its credits (those left, down to none) and its 30 days - from
     the Premium still running; with no paid days left after that, the
-    account is on Free with nothing left (Refund policy, Section 3). A
+    account is on Free with nothing left (Refund policy, Section 3). Days
+    added for an outage (extend_premium) go with the last payment: they
+    never keep Premium open for someone who has been paid back. A
     partial one (unused days) leaves the plan as it is. Once only: a
     payment already marked refunded changes nothing more."""
     now = utcnow()
@@ -257,7 +260,22 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
         # Premium isn't touched).
         added = PLAN_CREDITS["premium"]
         left = Subscription.current_period_end - BILLING_PERIOD
-        ends_now = left <= func.now()
+        # Wait for a payment or refund landing at the same moment, so the
+        # check below sees what it did.
+        await db.execute(
+            select(Subscription.id).where(Subscription.user_id == row.user_id).with_for_update()
+        )
+        # Begun by a payment (grant_premium gives both the same instant), not
+        # on top of Premium set by hand, and no payment of it still stands.
+        begun_by_payment = exists().where(
+            Payment.user_id == row.user_id, Payment.granted_at == Subscription.current_period_start
+        )
+        still_paid = exists().where(
+            Payment.user_id == row.user_id,
+            Payment.granted_at >= Subscription.current_period_start,
+            Payment.status != "refunded",
+        )
+        ends_now = (left <= func.now()) | (begun_by_payment & ~still_paid)
         await db.execute(
             update(Subscription)
             .where(
@@ -284,6 +302,33 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
     await db.commit()
     # A credit note for what was refunded, against the payment's invoice.
     await invoicing.settle_documents(db, row.id)
+
+
+async def extend_premium(db: AsyncSession, user_id: uuid.UUID, days: int, ends_at: datetime) -> bool:
+    """Add *days* to a paid Premium that is still running, for time lost to
+    an outage (Terms, Section 1). Only the end moves: credits, status and
+    the payment behind it stay as they are. Commits.
+
+    *ends_at* is the end the admin was looking at. The days are added only
+    if it is still the end, so a second click, or two admins at once, add
+    them once. False if nothing was added."""
+    done = (
+        await db.execute(
+            update(Subscription)
+            .where(
+                Subscription.user_id == user_id,
+                Subscription.plan == "premium",
+                Subscription.provider == "razorpay",
+                Subscription.current_period_end == ends_at,
+                Subscription.current_period_end > func.now(),
+            )
+            .values(current_period_end=Subscription.current_period_end + timedelta(days=days))
+            .returning(Subscription.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).first()
+    await db.commit()
+    return done is not None
 
 
 async def payment_for_order(db: AsyncSession, order_id: str, user_id: uuid.UUID | None = None) -> Payment | None:

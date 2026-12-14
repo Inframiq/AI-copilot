@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime, timedelta
 
@@ -7,13 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from app.db.session import get_db
 from app.db.models import AiRun, DuplicatePayment, Payment, Subscription, utcnow
+from app.core.billing import extend_premium
 from app.core.security import require_admin
 from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
 from app.core.invoicing import IST
 from app.core.supabase_admin import get_supabase_admin, extract_name, list_all_auth_users
-from app.schemas.admin import AdminUserOut, PlanUpdateIn
+from app.schemas.admin import AdminUserOut, PlanUpdateIn, PremiumExtendIn
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+logger = logging.getLogger("app")
 
 
 def _default_free_fields() -> dict:
@@ -23,6 +26,7 @@ def _default_free_fields() -> dict:
         "credits_remaining": PLAN_CREDITS["free"],
         "credits_allotment": PLAN_CREDITS["free"],
         "current_period_end": None,
+        "paid": False,
     }
 
 
@@ -34,6 +38,7 @@ def _to_admin_user_out(auth_user, sub: Subscription | None) -> AdminUserOut:
             "credits_remaining": sub.credits_remaining,
             "credits_allotment": sub.credits_allotment,
             "current_period_end": sub.current_period_end,
+            "paid": sub.plan == "premium" and sub.provider == "razorpay" and sub.current_period_end is not None,
         }
         if sub
         else _default_free_fields()
@@ -120,6 +125,34 @@ async def refresh_user_credits(
     await db.commit()
 
     return _to_admin_user_out(_get_auth_user_or_404(user_id), sub)
+
+
+@router.post("/users/{user_id}/premium/extend", response_model=AdminUserOut)
+async def extend_user_premium(
+    user_id: uuid.UUID,
+    body: PremiumExtendIn,
+    user=Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Days added to a paid Premium for time lost to an outage (Terms,
+    Section 1). Credits and the payment behind it are not touched."""
+    auth_user = _get_auth_user_or_404(user_id)
+    added = await extend_premium(db, user_id, body.days, body.current_period_end)
+    sub = (
+        await db.execute(
+            select(Subscription).where(Subscription.user_id == user_id).execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if not added:
+        if sub is None or sub.plan != "premium" or sub.provider != "razorpay" or sub.current_period_end is None:
+            detail = "This account has no paid Premium to extend."
+        elif sub.current_period_end <= utcnow():
+            detail = "This Premium period has ended, so it can't be extended."
+        else:
+            detail = "The end date changed since this page loaded. Check it before adding days."
+        raise HTTPException(status_code=409, detail=detail)
+    logger.info("premium_extended user_id=%s days=%s by=%s", user_id, body.days, user["sub"])
+    return _to_admin_user_out(auth_user, sub)
 
 
 # ── second payments on an order already paid (app.core.billing.note_duplicate)

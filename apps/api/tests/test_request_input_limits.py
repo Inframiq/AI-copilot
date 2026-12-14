@@ -47,6 +47,8 @@ def _reached_codes(path: str) -> tuple[int, ...]:
 KNOWN_VALUES = {
     "template_id": "ats_clean",
     "expected_updated_at": datetime(2026, 1, 1, tzinfo=timezone.utc).isoformat(),
+    # POST /admin/users/{user_id}/premium/extend: the end date on screen.
+    "current_period_end": datetime(2027, 1, 1, tzinfo=timezone.utc).isoformat(),
     # Razorpay's id shapes (POST /billing/verify).
     "razorpay_order_id": "order_Abc123456",
     "razorpay_payment_id": "pay_Abc123456",
@@ -96,6 +98,15 @@ def _razorpay_configured(monkeypatch):
         return {"id": "order_Abc123456", "amount": amount, "currency": currency}
 
     monkeypatch.setattr(razorpay, "create_order", fake_order)
+
+
+@pytest.fixture(autouse=True)
+def _the_user_exists(monkeypatch):
+    """Extending Premium looks the customer up in Supabase before the
+    database, so a failed lookup never hides days that were added."""
+    from app.routers import admin
+
+    monkeypatch.setattr(admin, "_get_auth_user_or_404", lambda user_id: None)
 
 
 @app.exception_handler(_ReachedTheDatabase)

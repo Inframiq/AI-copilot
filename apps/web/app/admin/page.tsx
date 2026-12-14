@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/SupportAdmin";
 import { AnalyticsTab } from "@/components/admin/AnalyticsAdmin";
 import { CouponsTab } from "@/components/admin/CouponsAdmin";
+import { ExtendPremiumSheet, canExtend, endDate } from "@/components/admin/ExtendPremium";
 
 type Tab = "users" | "analytics" | "support" | "charged-twice" | "coupons" | "feedback" | "deletion";
 
@@ -167,6 +168,7 @@ function AccessDenied() {
 function UsersTab() {
   const queryClient = useQueryClient();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [extendingId, setExtendingId] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery<AdminUser[]>({
     queryKey: ["admin-users"],
@@ -198,9 +200,11 @@ function UsersTab() {
   });
 
   if (error instanceof ApiError && error.status === 403) return <AccessDenied />;
+  const extending = data?.find((u) => u.id === extendingId && u.current_period_end !== null);
 
   return (
     <div className="flex flex-col gap-md">
+      {extending && <ExtendPremiumSheet key={extending.id} user={extending} onClose={() => setExtendingId(null)} />}
       <p className="text-body-sm text-on-surface-variant">
         {isLoading ? "Loading..." : `${data?.length ?? 0} user${data?.length === 1 ? "" : "s"}`}
       </p>
@@ -238,6 +242,11 @@ function UsersTab() {
                       >
                         {u.plan === "premium" ? "Paid" : "Free"}
                       </span>
+                      {canExtend(u) && (
+                        <div className="mt-xs text-label-sm text-on-surface-variant whitespace-nowrap">
+                          Ends {endDate(u.current_period_end as string)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
@@ -255,6 +264,15 @@ function UsersTab() {
                     </td>
                     <td className="px-md py-sm">
                       <div className="flex items-center justify-end gap-sm">
+                        {canExtend(u) && (
+                          <button
+                            onClick={() => setExtendingId(u.id)}
+                            disabled={isPending}
+                            className="px-md py-xs rounded-lg text-label-sm text-primary border border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-40 whitespace-nowrap"
+                          >
+                            Extend
+                          </button>
+                        )}
                         <button
                           onClick={() =>
                             planMutation.mutate({

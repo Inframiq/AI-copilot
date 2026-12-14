@@ -73,6 +73,7 @@ def test_the_admin_routes_are_the_ones_the_dashboard_uses():
         ("PATCH", "/admin/users/{user_id}/plan"),
         ("POST", "/admin/coupons"),
         ("POST", "/admin/users/{user_id}/credits/refresh"),
+        ("POST", "/admin/users/{user_id}/premium/extend"),
     ]
 
 

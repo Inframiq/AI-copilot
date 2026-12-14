@@ -956,6 +956,11 @@ export const apiClient = {
   updateUserPlan: (userId: string, plan: "free" | "premium"): Promise<AdminUser> =>
     request<AdminUser>("PATCH", `/admin/users/${userId}/plan`, { plan }),
 
+  /** Adds days to a running paid Premium, and nothing else. `endsAt` is the
+   * end date on screen: 409 if it has changed since. Admin only. */
+  extendUserPremium: (userId: string, days: number, endsAt: string): Promise<AdminUser> =>
+    request<AdminUser>("POST", `/admin/users/${userId}/premium/extend`, { days, current_period_end: endsAt }),
+
   /** Tops the user's credits back up to their plan's full allotment. Admin only. */
   refreshUserCredits: (userId: string): Promise<AdminUser> =>
     request<AdminUser>("POST", `/admin/users/${userId}/credits/refresh`),

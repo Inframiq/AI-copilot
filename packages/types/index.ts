@@ -569,6 +569,7 @@ export interface AdminUser {
   credits_remaining: number;
   credits_allotment: number;
   current_period_end: string | null;
+  paid: boolean; // a paid period, which ends; Premium set by hand refills
 }
 
 // GET /me/subscription — the signed-in user's plan and credit balance.
