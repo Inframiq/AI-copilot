@@ -17,6 +17,8 @@ interface Company {
   addressLabel: string;
   phone: string;
   email: string;
+  /** The company's own site, which lists KripaX as a product. */
+  website: string;
   city: string;
 }
 
@@ -34,6 +36,7 @@ export const COMPANY: Company = {
   addressLabel: "Principal place of business",
   phone: "+91 89854 54058",
   email: "support@inframiq.com",
+  website: "https://www.inframiq.com",
   city: "Visakhapatnam, Andhra Pradesh, India",
 };
 

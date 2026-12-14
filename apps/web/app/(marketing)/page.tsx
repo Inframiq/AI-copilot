@@ -10,6 +10,7 @@ import { FinalCta } from "@/components/marketing/FinalCta";
 import { FromTheBlog } from "@/components/marketing/FromTheBlog";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { MotionPrefs } from "@/components/marketing/MotionPrefs";
+import { COMPANY } from "@/lib/company";
 import { PRICING, money } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -19,10 +20,21 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// The name Google prints above the address in its results. It reads this from
+// a site's home page alone; without it a subdomain is shown under the parent
+// domain's name, "inframiq.com". The address is the last resort it may use.
+const WEBSITE = {
+  "@type": "WebSite",
+  name: "KripaX",
+  alternateName: ["KripaX AI Resume Builder", "kripax.inframiq.com"],
+  url: "https://kripax.inframiq.com/",
+  // Ties the product to its owner, whose own site lists it in return.
+  publisher: { "@type": "Organization", name: COMPANY.shortName, legalName: COMPANY.legalName, url: COMPANY.website },
+};
+
 // SoftwareApplication structured data — lets Google show a rich result
 // (rating/price snippet) for this page instead of a bare blue link.
-const JSON_LD = {
-  "@context": "https://schema.org",
+const APP = {
   "@type": "SoftwareApplication",
   name: "KripaX",
   applicationCategory: "BusinessApplication",
@@ -42,6 +54,8 @@ const JSON_LD = {
   ],
   url: "https://kripax.inframiq.com",
 };
+
+const JSON_LD = { "@context": "https://schema.org", "@graph": [WEBSITE, APP] };
 
 // The search-facing wording lives in the metadata above and the JSON-LD; the
 // page itself speaks to the person reading it.

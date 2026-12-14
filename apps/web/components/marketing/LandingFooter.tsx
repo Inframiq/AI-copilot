@@ -50,6 +50,8 @@ export function LandingFooter() {
             <Link href="/contact" className={LINK}>Contact</Link>
             <span aria-hidden className="mx-sm text-[var(--line)]">|</span>
             <a href={`mailto:${COMPANY.email}`} className={LINK}>{COMPANY.email}</a>
+            <span aria-hidden className="mx-sm text-[var(--line)]">|</span>
+            <a href={COMPANY.website} className={LINK}>{COMPANY.shortName}</a>
           </div>
         </div>
         {COLUMNS.map((col) => (
