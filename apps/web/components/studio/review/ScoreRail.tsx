@@ -302,6 +302,18 @@ export function breakdownTitle(before: number, after: number): string {
     : `Where the ${signedScore(after - before)} comes from`;
 }
 
+/** The breakdown is the last thing in the rail's scrolling part, so on a
+ * short window it opens out of sight: bring it up. Only the rail scrolls,
+ * never the points beside it (scrollIntoView would move both). */
+function showOpened(details: HTMLElement) {
+  const box = details.parentElement;
+  if (!box) return;
+  box.scrollTo?.({
+    top: box.scrollTop + details.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
+}
+
 /** Desktop: the sticky left rail. Everything that answers "what will I get
  * if I apply now?" in one place that never scrolls away.
  *
@@ -319,10 +331,10 @@ export function ScoreRail(props: ScoreRailProps) {
       <div data-testid="rail-score" className="flex min-h-0 flex-col gap-[14px] overflow-y-auto overscroll-y-contain p-5 [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:py-md">
         {before !== null && after !== null && (
           <>
-            <div className="flex items-center gap-md">
-              <ScoreDial before={before} after={after} size={128} />
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-xs">
-                <span className="tabular text-body-md text-on-surface-variant">Before {formatScore(before)}</span>
+            <div className="relative flex flex-col items-center gap-sm">
+              <ScoreDial before={before} after={after} size={120} />
+              <div className="flex items-center justify-center gap-sm">
+                <span className="tabular whitespace-nowrap text-body-md text-on-surface-variant">Before {formatScore(before)}</span>
                 {lift !== null && lift !== 0 && (
                   <span
                     className={`tabular whitespace-nowrap rounded-full px-sm py-0.5 text-label-sm font-semibold ${
@@ -332,18 +344,11 @@ export function ScoreRail(props: ScoreRailProps) {
                     {signedScore(lift)} from tailoring
                   </span>
                 )}
-                {!props.stale && <ScoreStatus {...props} />}
               </div>
+              {/* In the corner, so a re-score moves nothing. */}
+              {!props.stale && <div className="absolute right-0 top-0"><ScoreStatus {...props} /></div>}
             </div>
-            {props.stale && <div className="flex"><ScoreStatus {...props} /></div>}
-            {props.breakdown && (
-              <details>
-                <summary className={`cursor-pointer rounded text-label-sm font-semibold text-primary ${FOCUS_RING}`}>
-                  {breakdownTitle(before, after)}
-                </summary>
-                <ScoreBreakdown rows={props.breakdown} className="mt-xs" />
-              </details>
-            )}
+            {props.stale && <div className="flex justify-center"><ScoreStatus {...props} /></div>}
           </>
         )}
 
@@ -359,6 +364,14 @@ export function ScoreRail(props: ScoreRailProps) {
             <dd className="tabular text-headline-md font-semibold text-on-surface">{skillsAdded}</dd>
           </div>
         </dl>
+        {before !== null && after !== null && props.breakdown && (
+          <details onToggle={(e) => e.currentTarget.open && showOpened(e.currentTarget)}>
+            <summary className={`cursor-pointer rounded text-center text-label-sm font-semibold text-primary ${FOCUS_RING}`}>
+              {breakdownTitle(before, after)}
+            </summary>
+            <ScoreBreakdown rows={props.breakdown} className="mt-xs" />
+          </details>
+        )}
       </div>
 
       <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/30 px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">

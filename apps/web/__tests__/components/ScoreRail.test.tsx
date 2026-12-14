@@ -44,6 +44,21 @@ describe("ScoreRail", () => {
     expect(screen.getByText("Where the +18.0 comes from").closest("details")!.open).toBe(false);
   });
 
+  // It opens below the fold on a short window.
+  it("brings the breakdown up when it is opened, and leaves the rail alone when closed", () => {
+    render(<ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} />);
+    const scrollTo = vi.fn();
+    Object.assign(screen.getByTestId("rail-score"), { scrollTo });
+    const details = screen.getByText("Where the +18.0 comes from").closest("details")!;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    expect(scrollTo).toHaveBeenCalled();
+    scrollTo.mockClear();
+    details.open = false;
+    fireEvent(details, new Event("toggle"));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it("offers a retry when a re-score failed", () => {
     const p = props({ stale: true });
     render(<ScoreRail {...p} />);
