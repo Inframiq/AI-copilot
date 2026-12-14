@@ -131,18 +131,18 @@ export function ReviewCard() {
 }
 
 /** The ATS checker's answer: the score, its five areas and what to fix. The
- * figures are what a job with no dates, few numbers and a short-form degree
+ * figures are what a job with no dates, too few numbers and a short-form degree
  * really score (ats_report.py; test_ats_upload_check.py keeps them true),
  * set in the app's own type, not mono: it is a picture of the app. */
 export function AtsScoreCard() {
   const areas = [
-    { name: "Can it be read", points: 27, max: 38 },
-    { name: "Format", points: 22, max: 22 },
-    { name: "Impact", points: 10, max: 16 },
-    { name: "Writing", points: 9, max: 12 },
+    { name: "Can it be read", points: 10, max: 19 },
+    { name: "Format", points: 11, max: 11 },
+    { name: "Impact", points: 38, max: 45 },
+    { name: "Writing", points: 10, max: 13 },
     { name: "Length and sections", points: 12, max: 12 },
   ];
-  const score = 80;
+  const score = 81;
   const round = 2 * Math.PI * 45;
   return (
     <ExampleCard title="my-resume.pdf">

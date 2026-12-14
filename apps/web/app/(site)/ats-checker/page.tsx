@@ -27,7 +27,7 @@ const STEPS = [
 const AREAS = [
   {
     name: "Can it be read",
-    line: "The largest part of the score. What software can't read, nobody finds.",
+    line: "What software can't read, nobody finds.",
     checks: [
       "Text that can be selected, not a scan or a picture",
       "Your name on the first line, email and phone at the top",
@@ -43,18 +43,23 @@ const AREAS = [
   },
   {
     name: "Impact",
-    line: "What the person after the software looks for.",
-    checks: ["Work written as points", "Results in numbers", "Strong, varied opening verbs", "No \"responsible for\""],
+    line: "Close to half of the score: what the work achieved, not only what it was.",
+    checks: [
+      "Points that say what came of the work",
+      "Numbers that measure it, not a year or a version",
+      "Strong, varied opening verbs, no \"responsible for\"",
+      "Enough points to judge the work by",
+    ],
   },
   {
     name: "Writing",
     line: "Small things that read as careless.",
-    checks: ["Active voice, no \"I\" or \"my\"", "No buzzwords", "Degrees written in full, grades with their scale"],
+    checks: ["No common spelling mistakes", "Active voice, no \"I\" or \"my\"", "No buzzwords, no skill listed over and over", "Degrees written in full, grades with their scale"],
   },
   {
     name: "Length and sections",
     line: "Everything expected, nothing extra.",
-    checks: ["Summary, skills and education present", "A sensible page count", "Points of one or two lines"],
+    checks: ["Summary, skills and education present", "A summary and skills list that say enough", "A sensible page count", "Points of one or two lines"],
   },
 ];
 
@@ -80,7 +85,7 @@ const MYTHS: { myth: string; truth: string }[] = [
   },
   {
     myth: "\"A high score gets the interview.\"",
-    truth: "It means the résumé can be read and is well put together. Whether it fits the job is a separate question, and the one tailoring answers.",
+    truth: "It means the résumé can be read and shows results. Whether it fits the job is a separate question, and the one tailoring answers.",
   },
 ];
 
@@ -111,13 +116,13 @@ const FAQ = [
   },
   {
     q: "What is a good score?",
-    a: "90 and up means there is little left to fix: four things to improve already put a résumé below it. From 75 it reads well with a few things to improve. Below that, start with what is listed under Fix first.",
+    a: "90 and up means it reads cleanly and most of its points show a result. From 75 it is good, with a few things to improve. Below that, start with what is listed under Fix first, then add results to the points.",
   },
   {
     q: "How is it different from the job match estimate?",
     a: (
       <>
-        The ATS score is about the résumé on its own: can it be read, and is it well written. The job match estimate compares it with one
+        The ATS score is about the résumé on its own: can it be read, and does it show what the work achieved. The job match estimate compares it with one
         job&apos;s requirements.{" "}
         <Link href="/accuracy" className="text-[var(--blue)] underline-offset-2 hover:underline">Accuracy</Link> explains that one.
       </>
@@ -165,7 +170,7 @@ export default function AtsCheckerPage() {
             id="checks-heading"
             eyebrow="What it checks"
             title="Five areas, one score."
-            lead="The five add up to the score. Anything an ATS would lose costs double, because good writing doesn't make up for a job whose dates never came out."
+            lead="The five add up to the score. A tidy page isn't enough: what the work achieved counts most, and anything an ATS would lose costs extra."
           />
           <ul className="mt-[56px] border-b border-[var(--line)]">
             {AREAS.map((a) => (

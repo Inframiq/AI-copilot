@@ -325,7 +325,8 @@ def _writing(read: Read) -> tuple[list[Finding], bool]:
     if summary := read.summary():
         content["summary"] = summary
     if "skills" in read.headings:
-        content["skills"] = ["-"]
+        # The heading with nothing under it is judged as one skill, not none.
+        content["skills"] = [line for line in read.in_section("skills") if not is_section_name(line)] or ["-"]
     if "education" in read.headings:
         content["education"] = [{"degree": "-"}]
     found = quality_findings(content, None, None)
@@ -337,7 +338,8 @@ def _writing(read: Read) -> tuple[list[Finding], bool]:
         found.append(Finding("no-points", "warning", "Work is written as paragraphs. Split it into points of one or two lines."))
     filler = filler_findings(content)
     if len(filler) > MAX_LISTED_PER_CHECK:
-        filler = [Finding("filler", "warning", f'{len(filler)} points lean on "responsible for" and the like. Lead each with what was done.')]
+        filler = [Finding("filler", "warning", f'{len(filler)} points lean on "responsible for" and the like. Lead each with what was done.',
+                          loss=sum(f.loss or 0 for f in filler))]
     found += filler
 
     def about(f: Finding) -> Finding:

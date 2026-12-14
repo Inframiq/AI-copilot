@@ -22,4 +22,6 @@ pypdf==6.21.4
 # some ("Indi a", "new -hire"), see services/pdf_text.rejoin_split_words.
 # Also what tests/test_ats_check reads templates with, as ATS parsers do.
 pdfminer.six==20260107
+# Only its list of known misspellings is read (services/spelling.py).
+codespell==2.4.3
 slowapi==0.1.9

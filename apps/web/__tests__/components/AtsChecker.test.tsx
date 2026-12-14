@@ -310,6 +310,15 @@ describe("ATS Checker", () => {
     expect(fixes(REPORT).first.map((f) => f.id)).toEqual(["date-missing"]);
   });
 
+  it("says whether it is the reading or the work that is short", () => {
+    const readable = { ...REPORT, areas: REPORT.areas.slice(1) };
+    expect(band({ ...REPORT, score: 65 }).line).toMatch(/misread/);
+    expect(band({ ...readable, score: 65 }).line).toBe("Readable, but it doesn't show enough results.");
+    // No work written at all is red under Impact, and still nothing misread.
+    const empty = { ...readable, areas: [{ ...REPORT.areas[1], points: 0, status: "fail" as const }] };
+    expect(band({ ...empty, score: 52 }).line).toBe("It says too little about the work to judge it by.");
+  });
+
   it("names the same five areas on the website as the API scores", () => {
     const api = readFileSync(join(__dirname, "../../../api/app/services/ats_report.py"), "utf8");
     const areas = [...api.split("AREAS:")[1].split("\n)")[0].matchAll(/\("\w+", "([^"]+)"\)/g)].map((m) => m[1]);

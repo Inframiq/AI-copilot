@@ -18,6 +18,7 @@ writing checks on the text that comes back.
 """
 import io
 import re
+from collections import Counter
 from dataclasses import asdict, dataclass
 
 from app.services.pdf import (
@@ -29,6 +30,7 @@ from app.services.plain_text import plain_deep
 from app.services.phone import tidy_phone
 from app.services.resume_dates import is_present, is_standard_date, tidy_resume_dates
 from app.services.rich_text import strip_inline_tags
+from app.services.spelling import misspelled
 
 # Section → the headings a parser recognises for it (the reference's
 # "use one of these" column). Every template prints one of these; the check
@@ -76,7 +78,19 @@ _BARE_GRADE = re.compile(r"^\s*\d+(\.\d+)?\s*$")
 _WEAK_OPENERS = frozenset({
     "helped", "assisted", "worked", "participated", "involved", "handled",
     "did", "made", "got", "was", "were", "am", "is", "responsible", "tasked",
-    "duties", "various", "tried", "attempted",
+    "duties", "various", "tried", "attempted", "attended", "performed",
+    "supported", "provided", "ensured", "contributed", "used", "utilized",
+    "utilised", "learned", "learnt", "gained",
+})
+# Openers that name a duty. Fine on their own, but a small count after one
+# ("Managed 2 reports") measures nothing; after "Led" or "Built" it does.
+_DUTY_OPENERS = _WEAK_OPENERS | {
+    "managed", "coordinated", "maintained", "prepared", "monitored", "collaborated", "conducted", "created",
+    "developed", "updated", "documented",
+}
+_IRREGULAR_OPENERS = frozenset({
+    "led", "built", "cut", "ran", "won", "grew", "wrote", "taught", "drove", "sold", "set", "brought", "took", "kept",
+    "made", "began", "spoke", "oversaw", "rebuilt", "rewrote", "lead", "build", "run", "teach", "write", "drive", "sell",
 })
 # "was developed", "were migrated", "is maintained": the doer drops out.
 _PASSIVE = re.compile(
@@ -94,12 +108,47 @@ _BUZZWORDS = re.compile(
     r"|highly motivated|seasoned|leverag(?:e|ed|es|ing)|utili[sz](?:e|ed|es|ing))\b",
     re.I,
 )
-_HAS_NUMBER = re.compile(
-    r"\d|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|dozen|hundred|thousand|million|billion)s?\b", re.I,
+# Digits that measure nothing: a year, a name or a version with a number in
+# it (HTML5, S3, COVID-19, Python 3), round-the-clock.
+_NOT_A_MEASURE = re.compile(
+    r"\b(?:19|20)\d{2}\b|\b24\s?[/x]\s?7\b|\b(?!(?:rs|inr|usd|eur|gbp)\d)[a-z]+[-.]?\d[\w.]*"
+    r"|\b(?:python|java|angular|php|windows|android|ios|version|class|grade|semester|sem|phase|level|unit|module|chapter|week|day)\s+\d[\d.]*",
+    re.I,
 )
-# Fewer than half the points with a number is where the tools start
-# asking for results.
-MIN_NUMBERED_SHARE = 0.5
+# A number that says how much by itself: two digits or more, or any with a
+# unit, a percent or a currency.
+_MEASURE = re.compile(
+    r"\d[\d,.]*\d|\d\s?(?:%|\+|x\b|k\b|m\b|percent|lakh|crore|million|billion|hours?|hrs?|minutes?|mins?|seconds?|days?|weeks?|months?|years?)"
+    r"|[₹$€£]\s?\d|\b(?:rs|inr|usd|eur|gbp)\.?\s?\d|\b(?:ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|dozens?|hundreds?|thousands?|millions?|billions?|doubled|tripled|halved)\b",
+    re.I,
+)
+_SMALL_COUNT = re.compile(r"\b[2-9]\b|\b(?:two|three|four|five|six|seven|eight|nine)\b", re.I)
+# What came of the work: a change for the better, a thing won, or a "from
+# this to that". "To improve sales" and "for improved sales" are hopes.
+_RESULT = re.compile(
+    r"(?<!\bto )(?<!\bfor )\b(?:cut|cuts|cutting|reduc(?:ed|es|ing)|rais(?:ed|es|ing)|increas(?:ed|es|ing)|improv(?:ed|es|ing)|sav(?:ed|es|ing)"
+    r"|grew|grown|growing|boost(?:ed|ing)|decreas(?:ed|ing)|lower(?:ed|ing)|doubl(?:ed|ing)|tripl(?:ed|ing)|halv(?:ed|ing)"
+    r"|eliminat(?:ed|ing)|prevent(?:ed|ing)|replac(?:ed|ing)|won|earn(?:ed|ing)|secured|exceed(?:ed|ing)|outperform(?:ed|ing)"
+    r"|achiev(?:ed|ing)|accelerat(?:ed|ing)|shorten(?:ed|ing)|sped|generat(?:ed|ing)|recover(?:ed|ing)|enabl(?:ed|ing)|strengthen(?:ed|ing)|streamlin(?:ed|ing)|winner|awarded)\b"
+    r"|\bdeliver(?:ed|ing|s)?\s+(?:\S+\s+){0,3}?[~₹$€£]*\d|\bcontribut(?:ed|ing) to\b"
+    r"|\b(?:result(?:ed|ing) in|leading to|led to|so that|which (?:cut|saved|let|made|gave|reduced|improved|increased)"
+    r"|used by|adopted by|serving|with (?:no|zero)|without|ahead of|under budget|on time|rank(?:ed|ing)|first (?:place|prize)|selected (?:from|for|among))\b"
+    r"|\bfrom\s+\S+(?:\s+\S+){0,3}\s+to\s+\S*\d|\d\s?%",
+    re.I,
+)
+# The share of points that should have a number, and that should say what came
+# of the work. Not all of them: some work has neither, and inventing one is
+# worse than leaving it out. Short of it, the score falls in proportion.
+MIN_NUMBERED_SHARE = 0.6
+MIN_RESULT_SHARE = 0.5
+# Enough to judge the work by: about three points for each of two roles.
+MIN_POINTS = 6
+MIN_SKILLS = 5
+MIN_SUMMARY_WORDS = 10
+# The same skill listed over again, this many times in all, is padding.
+MAX_REPEATED_SKILLS = 2
+# One or two points out of many cost little, half of them everything.
+_PER_POINT = 2
 # One opening verb on more points than this reads as a template.
 MAX_SAME_OPENER = 3
 # A point is one or two lines: past 40 words it is a paragraph, under 4 it
@@ -125,12 +174,15 @@ class Finding:
     field: str | None = None
     # The line it is about, for an uploaded file, which has no fields to name.
     quote: str | None = None
-    # Nothing at all of what the check asks for is there (no point has a
-    # number, say): the score counts it double (services/ats_report.py).
+    # How much of its check's points this takes, 0 to 1, where that is a
+    # matter of degree: 2 points of 20 with a weak opener is not 15 of 20.
+    # None: all of them (services/ats_report.py).
+    loss: float | None = None
+    # There is no work to judge at all: its whole area earns nothing.
     absent: bool = False
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in asdict(self).items() if v is not None and k != "absent"}
+        return {k: v for k, v in asdict(self).items() if v is not None and k not in ("absent", "loss")}
 
 
 def extract_text(pdf_bytes: bytes) -> str:
@@ -284,9 +336,36 @@ def _first_word(text: str) -> str:
     return re.sub(r"[^a-z]", "", words[0].lower()) if words else ""
 
 
+def is_measured(point: str) -> bool:
+    """Whether the point has a number that says how much or how many."""
+    rest = _NOT_A_MEASURE.sub(" ", point)
+    if _MEASURE.search(rest):
+        return True
+    opener = _first_word(point)
+    did = opener in _IRREGULAR_OPENERS or (opener.endswith("ed") and opener not in _DUTY_OPENERS)
+    return did and bool(_SMALL_COUNT.search(rest))
+
+
+def shows_result(point: str) -> bool:
+    """Whether the point says what came of the work, not only what it was."""
+    return bool(_RESULT.search(point)) and not _FILLER.search(point)
+
+
+def listed_skills(content: dict) -> list[str]:
+    """Each skill as listed, "Languages: Python, SQL" giving two."""
+    skills = content.get("skills")
+    lines = [str(i) for items in skills.values() for i in items] if isinstance(skills, dict) else [str(s) for s in skills or []]
+    out = []
+    for line in lines:
+        line = re.sub(r"^[^:,|]{1,40}:\s*", "", strip_inline_tags(line))
+        out += [p.strip(" .-–•*").lower() for p in re.split(r"[,|;•·\n]", line)]
+    return [p for p in out if p]
+
+
 def filler_findings(content: dict) -> list[Finding]:
     """"Responsible for…" and its like, point by point."""
     findings: list[Finding] = []
+    points = max(1, len(_points(content)))
     for section in ("experience", "projects"):
         for i, entry in enumerate(content.get(section) or []):
             for j, bullet in enumerate((entry or {}).get("bullets") or [] if isinstance(entry, dict) else []):
@@ -295,7 +374,7 @@ def filler_findings(content: dict) -> list[Finding]:
                     findings.append(Finding(
                         "filler", "warning",
                         f'Lead with what was done, not "{match.group(1)}".',
-                        f"{section}.{i}.bullets.{j}",
+                        f"{section}.{i}.bullets.{j}", loss=_PER_POINT / points,
                     ))
     return findings
 
@@ -307,14 +386,30 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
     points = _points(content)
     summary = strip_inline_tags(str(content.get("summary") or content.get("objective") or ""))
 
-    # Impact: numbers, and verbs that say what was done.
-    if len(points) >= 3:
-        numbered = sum(1 for _, t in points if _HAS_NUMBER.search(t))
-        if numbered / len(points) < MIN_NUMBERED_SHARE:
+    # Impact: numbers, results, and verbs that say what was done.
+    n = len(points)
+    if points:
+        have = "point has" if n == 1 else "points have"
+        numbered = sum(is_measured(t) for _, t in points)
+        if numbered / n < MIN_NUMBERED_SHARE:
             findings.append(Finding(
                 "few-numbers", "warning",
-                f"{numbered} of {len(points)} points have a number. Where there is one, add it: users, time saved, size, %.",
-                absent=numbered == 0,
+                f"{numbered} of {n} {have} a number that measures something. Where there is one, add it: users, time saved, size, %.",
+                loss=1 - numbered / n / MIN_NUMBERED_SHARE,
+            ))
+        results = sum(shows_result(t) for _, t in points)
+        if results / n < MIN_RESULT_SHARE:
+            findings.append(Finding(
+                "few-results", "warning",
+                f"{results} of {n} {'point says' if n == 1 else 'points say'} what came of the work. "
+                "End a point with its result: what it cut, raised, saved or made possible.",
+                loss=1 - results / n / MIN_RESULT_SHARE,
+            ))
+        if n < MIN_POINTS:
+            findings.append(Finding(
+                "few-points", "warning",
+                f"Only {n} {'point' if n == 1 else 'points'} in all. Aim for three or more on each recent role or project.",
+                loss=1 - n / MIN_POINTS,
             ))
     openers: dict[str, list[str]] = {}
     weak: list[tuple[str, str]] = []
@@ -330,18 +425,21 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
         findings += [Finding(
             "weak-opener", "warning",
             f'Starts with "{word}": lead with a strong verb for what was done (Built, Led, Cut).', field,
+            loss=_PER_POINT / n,
         ) for field, word in weak]
     else:
         findings.append(Finding(
             "weak-opener", "warning",
             f"{len(weak)} points start with a weak word ({', '.join(dict.fromkeys(w for _, w in weak))}): "
             "lead each with a strong verb for what was done.",
+            loss=_PER_POINT * len(weak) / n,
         ))
     for verb, fields in openers.items():
         if len(fields) > MAX_SAME_OPENER and verb not in _WEAK_OPENERS:
             findings.append(Finding(
                 "repeated-opener", "warning",
                 f'{len(fields)} points start with "{verb.capitalize()}". Vary the verbs.',
+                loss=_PER_POINT * (len(fields) - MAX_SAME_OPENER) / n,
             ))
 
     # Writing: passive voice, first person, buzzwords.
@@ -349,12 +447,13 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
     if len(passive) <= MAX_LISTED_PER_CHECK:
         findings += [Finding(
             "passive-voice", "warning",
-            f'Reads as passive ("{phrase}"): start with the verb for what was done.', field,
+            f'Reads as passive ("{phrase}"): start with the verb for what was done.', field, loss=_PER_POINT / n,
         ) for field, phrase in passive]
     else:
         findings.append(Finding(
             "passive-voice", "warning",
             f"{len(passive)} points read as passive: start each with the verb for what was done.",
+            loss=_PER_POINT * len(passive) / n,
         ))
     first_person = [f for f, t in points if _FIRST_PERSON.search(t)]
     if _FIRST_PERSON.search(summary):
@@ -374,6 +473,22 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
             "buzzwords", "warning",
             f"Buzzwords: {', '.join(buzz[:5])}. Swap each for what was actually done.",
         ))
+    if wrong := misspelled([summary] + [t for _, t in points]):
+        shown = ", ".join(f'"{w}" ({r})' for w, r in list(wrong.items())[:5])
+        more = f" and {len(wrong) - 5} more" if len(wrong) > 5 else ""
+        findings.append(Finding(
+            "misspelled", "warning", f"Misspelled: {shown}{more}.",
+            # One slip is noticed; a second is remembered.
+            loss=min(1.0, 0.6 * len(wrong)),
+        ))
+    skills = listed_skills(content)
+    times = Counter(skills)
+    repeated = [s for s, k in times.items() if k > 1]
+    if len(skills) - len(times) > MAX_REPEATED_SKILLS:
+        findings.append(Finding(
+            "skills-repeated", "warning",
+            f"Skills listed more than once: {', '.join(repeated[:5])}. List each once; repeating them reads as stuffing.", "skills",
+        ))
 
     # Length: points, pages, sections.
     long = [(f, len(t.split())) for f, t in points if len(t.split()) > MAX_BULLET_WORDS]
@@ -381,21 +496,30 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
     # One line per point while there are a few; past that, one line in all
     # — seven identical rows read as noise, not as seven things to do.
     if len(long) <= MAX_LISTED_PER_CHECK:
-        findings += [Finding("point-too-long", "warning", f"{n} words: keep a point to one or two lines.", f) for f, n in long]
+        findings += [Finding("point-too-long", "warning", f"{words} words: keep a point to one or two lines.", f, loss=_PER_POINT / n)
+                     for f, words in long]
     else:
-        findings.append(Finding("point-too-long", "warning", f"{len(long)} points run past {MAX_BULLET_WORDS} words: keep each to one or two lines."))
+        findings.append(Finding("point-too-long", "warning", f"{len(long)} points run past {MAX_BULLET_WORDS} words: keep each to one or two lines.",
+                                loss=_PER_POINT * len(long) / n))
     if len(short) <= MAX_LISTED_PER_CHECK:
-        findings += [Finding("point-too-short", "warning", "Very short point: say what was done and what came of it.", f) for f in short]
+        findings += [Finding("point-too-short", "warning", "Very short point: say what was done and what came of it.", f, loss=_PER_POINT / n)
+                     for f in short]
     else:
-        findings.append(Finding("point-too-short", "warning", f"{len(short)} very short points: say what was done and what came of it."))
+        findings.append(Finding("point-too-short", "warning", f"{len(short)} very short points: say what was done and what came of it.",
+                                loss=_PER_POINT * len(short) / n))
     limit = MAX_PAGES.get(TEMPLATE_SETS.get(template_id or "", ""))
     if page_count and limit and page_count > limit:
         norm = "One page is the norm for a student or fresher." if limit == 1 else "Keep it to two."
         findings.append(Finding("too-long", "warning", f"{page_count} pages. {norm}"))
     if not content.get("summary"):
         findings.append(Finding("summary-missing", "warning", "Add a professional summary: it is the first thing a recruiter reads.", "summary"))
-    skills = content.get("skills")
-    if not skills or (isinstance(skills, dict) and not any(skills.values())):
+    elif len(summary.split()) < MIN_SUMMARY_WORDS:
+        findings.append(Finding("summary-short", "warning", "The summary says very little. Give the role, the years and what the work is in two or three lines.", "summary"))
+    if skills and len(times) < MIN_SKILLS:
+        findings.append(Finding("few-skills", "warning",
+                                f"Only {len(times)} {'skill' if len(times) == 1 else 'skills'} listed. Add the tools and methods the work really used.",
+                                "skills", loss=1 - len(times) / MIN_SKILLS))
+    if not skills:
         findings.append(Finding("skills-missing", "warning", "Add a Skills section: parsers and recruiters look there first for keywords.", "skills"))
     if not any(map(entry_prints, content.get("education") or [])):
         findings.append(Finding("education-missing", "warning", "Add Education: most applications filter on it.", "education"))
@@ -519,6 +643,8 @@ def check_text(
                 "no-points", "warning",
                 f"{str(job.get('company') or 'This job').strip()} has no points: add what was done there, with a number where possible.",
                 f"experience.{i}.bullets",
+                # One job of several, or nothing written under any.
+                absent=not _points(content),
             ))
 
     # ── Dates ───────────────────────────────────────────────────────────────

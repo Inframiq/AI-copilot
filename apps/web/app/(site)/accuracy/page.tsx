@@ -125,7 +125,7 @@ export default function AccuracyPage() {
                   <>
                     The{" "}
                     <Link href="/ats-checker" className="text-white underline underline-offset-4 hover:no-underline">ATS Checker</Link>{" "}
-                    score is separate: how well software can read the résumé, from fixed rules, with no job involved. It is KripaX&apos;s own too.
+                    score is separate: how well the résumé reads and shows results, from fixed rules, with no job involved. It is KripaX&apos;s own too.
                   </>,
                 ]}
               />

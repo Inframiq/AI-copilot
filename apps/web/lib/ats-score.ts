@@ -16,9 +16,11 @@ export function isUnreadable(report: AtsReport): boolean {
 export function band(report: AtsReport): Band {
   const { score } = report;
   if (isUnreadable(report)) return { label: "Not readable", line: "An ATS gets no text from this file.", tone: "low" };
-  // What an ATS would lose outranks the number: never "reads well" beside it.
-  const loses = report.areas.some((a) => a.status === "fail");
-  if (score >= 90 && !loses) return { label: "Strong", line: "An ATS can read this résumé well.", tone: "good" };
+  // What comes first outranks the number: never "Strong" beside it.
+  const first = report.areas.some((a) => a.status === "fail");
+  // Whether it is the reading that fails, or what there is to read.
+  const loses = report.areas.some((a) => a.status === "fail" && (a.key === "read" || a.key === "format"));
+  if (score >= 90 && !first) return { label: "Strong", line: "Easy to read, and it shows results.", tone: "good" };
   if (score >= 75) {
     return {
       label: "Good",
@@ -26,8 +28,18 @@ export function band(report: AtsReport): Band {
       tone: "fair",
     };
   }
-  if (score >= 60) return { label: "Needs work", line: "Parts of this résumé may be misread or skipped.", tone: "low" };
-  return { label: "At risk", line: "An ATS could lose important parts of this résumé.", tone: "low" };
+  if (score >= 60) {
+    return {
+      label: "Needs work",
+      line: loses ? "Parts of this résumé may be misread or skipped." : "Readable, but it doesn't show enough results.",
+      tone: "low",
+    };
+  }
+  return {
+    label: "At risk",
+    line: loses ? "An ATS could lose important parts of this résumé." : "It says too little about the work to judge it by.",
+    tone: "low",
+  };
 }
 
 export const TONE_TEXT: Record<Band["tone"], string> = {

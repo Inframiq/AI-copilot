@@ -108,7 +108,7 @@ export function AtsReportView({
           <FixList id="fix-first" title="Fix first" lead="What an ATS would lose or misread." items={first} />
         )}
         {next.length > 0 && (
-          <FixList id="improve" title="Improve" lead="Format and writing points that raise the score." items={next} />
+          <FixList id="improve" title="Improve" lead="What raises the score." items={next} />
         )}
         {report.counts.first + report.counts.next === 0 && (
           <section className={`${CARD} flex items-center gap-sm`}>

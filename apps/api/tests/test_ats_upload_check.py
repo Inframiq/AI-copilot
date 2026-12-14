@@ -32,11 +32,15 @@ Software Engineer | Fintech Pvt. Ltd. | Remote Jun 2022 – Present
 • Built a reconciliation service in Python that cut month-end work by 40%.
 • Migrated 12 branches to the new ledger with no downtime.
 • Led a team of 3 engineers through two audits.
+• Cut failed payments from 4% to 1.5% with a retry queue.
+• Built dashboards used by 60 branch managers every week.
+• Raised unit test coverage from 35% to 80% across 9 services.
 Education
 Bachelor of Technology (B.Tech), Computer Science
 Andhra University | May 2022 | CGPA: 8.5/10
 Skills
 Languages: Python, Go, SQL
+Tools: Docker, Kafka
 """
 
 
@@ -73,7 +77,11 @@ def test_a_clean_resume_scores_full_marks():
     (("Built a", "Responsible for a"), "filler"),
     (("Built a", "Helped with a"), "weak-opener"),
     (("Summary\nBackend engineer building payment systems in Python and Go for retail banks.\n", ""), "summary-missing"),
-    (("Skills\nLanguages: Python, Go, SQL\n", ""), "skills-missing"),
+    (("Skills\nLanguages: Python, Go, SQL\nTools: Docker, Kafka\n", ""), "skills-missing"),
+    (("Backend engineer building payment systems in Python and Go for retail banks.", "Backend engineer."), "summary-short"),
+    (("Languages: Python, Go, SQL\nTools: Docker, Kafka", "Python, SQL"), "few-skills"),
+    (("Docker, Kafka", "Docker, Kafka, Python, Go, SQL"), "skills-repeated"),
+    (("with no downtime", "with no downtime thanks to good managment"), "misspelled"),
 ])
 def test_each_fault_is_found(change, expected):
     before, after = change
@@ -116,12 +124,12 @@ def test_jobs_under_no_experience_heading():
     text = GOOD.replace("Experience\n", "Skills\nPython\n", 1)
     found = {f.id: f for f in check_upload(text, [], PLAIN)[0]}
     assert found["heading-missing"].quote.startswith("Software Engineer")
-    assert len(Read(text).points()[0]) == 3
+    assert len(Read(text).points()[0]) == 6
 
 
 def test_labels_inside_a_job_do_not_end_it():
     text = GOOD.replace("• Migrated", "Key Achievements:\n• Migrated").replace("• Led", "Technologies:\n• Led")
-    assert len(Read(text).points()[0]) == 3
+    assert len(Read(text).points()[0]) == 6
 
 
 def test_a_finding_about_a_point_quotes_it():
@@ -170,8 +178,9 @@ def test_errors_cost_more_than_warnings_and_nothing_goes_out_of_range():
     warn = build_report([Finding("dates-mixed", "warning", "")])
     error = build_report([Finding("date-missing", "error", "")])
     assert error["score"] < warn["score"] < 100
-    nothing_there = build_report([Finding("few-numbers", "warning", "", absent=True)])
-    assert nothing_there["score"] < build_report([Finding("few-numbers", "warning", "")])["score"]
+    # A matter of degree costs in proportion.
+    some, all_ = (build_report([Finding("few-numbers", "warning", "", loss=x)])["score"] for x in (0.5, 1.0))
+    assert all_ < some < 100
     everything = [Finding(i, "error", "") for c in CHECKS for i in c.ids]
     report = build_report(everything)
     assert report["score"] == 0 and all(a["score"] == 0 for a in report["areas"])
@@ -197,13 +206,97 @@ def test_the_areas_add_up_to_the_score():
         assert (report["score"] == 100) == (not left)
 
 
-def test_four_things_to_improve_never_score_in_the_nineties():
-    """The user, 2026-12-13: four found and still 92 was too lenient. True
-    of any four, the lightest included."""
-    lightest = sorted(CHECKS, key=lambda c: IMPORTANCE[c.importance])
-    assert build_report([_one(c) for c in lightest[:4]])["score"] < 90
-    scores = [build_report([_one(c) for c in lightest[:n]])["score"] for n in range(10)]
-    assert scores == sorted(scores, reverse=True) and len(set(scores)) == len(scores)
+def test_any_four_things_to_improve_score_under_ninety():
+    """The user, 2026-12-13: four found and still 92 was too lenient. Where
+    a finding is a matter of degree it can cost less (the test above)."""
+    from itertools import combinations
+
+    for four in combinations(CHECKS, 4):
+        assert build_report([_one(c) for c in four])["score"] < 90, [c.key for c in four]
+
+
+JOBS = """Asha Rao
+Visakhapatnam, India | +91 98765 43210 | asha.rao@example.com
+Summary
+Data analyst with five years in retail reporting, forecasting and dashboards for store teams.
+Experience
+Data Analyst, Example Retail
+Jun 2022 - Present
+{points}
+Education
+Bachelor of Technology (B.Tech) in Computer Science, Example University, 2020
+Skills
+Python, SQL, Power BI, Excel, Tableau
+"""
+
+
+def _with_points(*points):
+    return _score(JOBS.format(points="\n".join(f"• {p}" for p in points)))
+
+
+def test_a_tidy_page_does_not_stand_in_for_the_work():
+    """The user's review, 2026-12-14: 90 here and 49 elsewhere. In the same
+    faultless layout, duties had scored 88, nonsense 100 and nothing 95."""
+    strong = _with_points(
+        "Cut weekly report time from 6 hours to 40 minutes by rebuilding 12 SQL pipelines",
+        "Raised forecast accuracy from 71% to 88% across 140 stores",
+        "Led 4 analysts through a move to Power BI used by 300 managers",
+        "Saved Rs 18 lakh a year by finding duplicate supplier invoices",
+        "Built 9 dashboards that replaced 25 manual sheets",
+        "Trained 60 store managers on self-service reports",
+    )
+    duties = _with_points(
+        "Managed 2 reports for the team", "Coordinated with 3 departments on data", "Prepared dashboards for the business",
+        "Maintained databases and files in 2022", "Performed data entry and analysis", "Conducted reviews of monthly data",
+    )
+    nonsense = _with_points("Blue river table seven 7 cloud window", "Green chair 5 lamp under paper", "Orange cat 3 moves quiet garden")
+    nothing = _score(JOBS.format(points=""))
+    assert strong == 100
+    assert nothing < duties < 70
+    assert nonsense < 70
+    assert nothing < 60
+
+
+def test_no_work_at_all_earns_nothing_and_comes_first():
+    findings, skipped = check_upload(JOBS.format(points=""), [], PLAIN)
+    report = build_report(findings, skipped)
+    assert next(a for a in report["areas"] if a["key"] == "impact")["points"] == 0
+    assert report["counts"]["first"] == 1
+
+
+def test_more_results_never_score_lower():
+    duty, result = "Coordinated reporting work with the regional store teams", "Cut reporting time by 40% for 12 regional store teams"
+    scores = [_with_points(*[result] * n, *[duty] * (8 - n)) for n in range(9)]
+    assert scores[0] < scores[2] < scores[4]
+    # The same opening word over and over is its own finding, so vary only up to here.
+
+
+@pytest.mark.parametrize("point, measured, result", [
+    ("Cut costs by 5%", True, True),
+    ("Led a team of 3 engineers through an audit", True, False),
+    ("Delivered a $70K business benefit with the BI team", True, True),
+    ("Grew signups from 12 to 400 a week", True, True),
+    ("Built dashboards used by every branch", False, True),
+    ("Managed 2 reports for the team", False, False),
+    ("Used Python 3 and HTML5 on S3 in 2022", False, False),
+    ("Handled operations 24x7 during COVID-19", False, False),
+    ("Wrote scripts to improve sales", False, False),
+    ("Created pages for improved performance", False, False),
+    ("Responsible for increasing sales", False, False),
+])
+def test_what_counts_as_a_number_and_as_a_result(point, measured, result):
+    assert (ats_check.is_measured(point), ats_check.shows_result(point)) == (measured, result)
+
+
+def test_spelling_flags_known_mistakes_and_nothing_else():
+    from app.services.spelling import misspelled
+
+    assert misspelled(["Recieved an award for managment"]) == {"Recieved": "Received", "managment": "management"}
+    # Names, places, tools, British spelling, links: not its business.
+    assert misspelled([
+        "Asha Vinnakota from Visakhapatnam organised colour programmes in kubectl, numpy, postgres and nginx",
+        "github.com/asha/recieved asha@managment.com saved 4 lakh and 2 crore", "Worked at Recieved Ltd",
+    ]) == {}
 
 
 def test_job_findings_are_not_in_the_score():
@@ -268,12 +361,12 @@ def test_kripaxs_own_exports_pass_its_own_checker():
 
 
 def test_the_websites_example_score_is_a_real_one():
-    """AtsScoreCard on the public pages: no dates on a job, few numbers, a
-    degree in its short form."""
+    """AtsScoreCard on the public pages: no dates on a job, half the
+    numbers it should have, a degree in its short form."""
     from pathlib import Path
 
     report = build_report([
-        Finding("date-missing", "error", ""), Finding("few-numbers", "warning", ""), Finding("degree-short-form", "warning", ""),
+        Finding("date-missing", "error", ""), Finding("few-numbers", "warning", "", loss=0.5), Finding("degree-short-form", "warning", ""),
     ])
     web = Path(__file__).parents[2] / "web"
     card = (web / "components/marketing/site/examples.tsx").read_text(encoding="utf-8")

@@ -7,21 +7,27 @@ writing, length. It ranks what matters and gives no percentages, saying the
 published ones aren't backed by data. So a check here isn't given a number
 of its own, only an importance:
 
-  high    the parser loses it, or it is what the résumé is judged on
+  top     what the résumé is judged on
+  high    the parser loses it, or every recruiter stops at it
   medium  it is misread on some systems, or noticed by every recruiter
   low     polish
 
-and one rule turns that into the score. The 100 points are shared among the
-checks made, by importance. Something to improve loses the check's points;
-something an ATS would lose, or work with nothing to show, loses twice as
-many out of the same area: good writing doesn't make up for a job whose dates
-never came out. An area can't go below zero, and the five add up to the score
-exactly.
+Each area has a share of the 100 points, and its checks divide that share by
+importance. What the work shows has the largest, close to half. Most résumés
+can be read and are tidy, so while those were most of the score a page of
+duties had 88 and a page of nonsense 100 (the user's review, 2026-12-14).
+
+Then one rule. Something to improve loses the check's points, or the part of
+them it is worth where it is a matter of degree (4 of 10 points have a
+number). Something an ATS would lose costs several times that out of the same
+area: good formatting doesn't make up for a job whose dates never came out.
+With no work written there is nothing to judge, and Impact earns nothing. An
+area can't go below zero, and the five add up to the score exactly.
 
 Fixed rules, no model: the same file always scores the same. It is KripaX's own number. No ATS gives one and no
 employer sees it, which every screen showing it says.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.services.ats_check import Finding
 
@@ -32,6 +38,9 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("writing", "Writing"),
     ("length", "Length and sections"),
 )
+
+# Each area's share of the score.
+SHARE = {"read": 19, "format": 11, "impact": 45, "writing": 13, "length": 12}
 
 
 @dataclass(frozen=True)
@@ -63,22 +72,26 @@ CHECKS: tuple[Check, ...] = (
     _check("hidden", "format", "high", "No hidden text", "hidden-text"),
     _check("type", "format", "medium", "Type is easy to read", "small-text", "accent-light"),
     _check("file", "format", "low", "File name and size suit a job portal", "file-name", "file-large"),
-    _check("points", "impact", "medium", "Work is written as points", "work-missing", "no-points"),
-    _check("numbers", "impact", "high", "Points show results in numbers", "few-numbers"),
-    _check("verbs", "impact", "medium", "Points open with strong, varied verbs", "weak-opener", "repeated-opener"),
-    _check("filler", "impact", "low", 'No "responsible for" filler', "filler"),
+    _check("results", "impact", "top", "Points say what came of the work", "few-results"),
+    _check("numbers", "impact", "top", "Points have numbers that measure it", "few-numbers"),
+    _check("verbs", "impact", "high", "Points open with strong, varied verbs", "weak-opener", "repeated-opener", "filler"),
+    _check("detail", "impact", "medium", "Enough points to judge the work by", "few-points"),
+    _check("points", "impact", "low", "Work is written as points", "work-missing", "no-points"),
+    _check("spelling", "writing", "high", "No spelling mistakes", "misspelled"),
     _check("passive", "writing", "low", "Active voice", "passive-voice"),
     _check("person", "writing", "low", 'No "I" or "my"', "first-person"),
     _check("buzzwords", "writing", "low", "No buzzwords", "buzzwords"),
+    _check("stuffing", "writing", "low", "Each skill is listed once", "skills-repeated"),
     _check("education", "writing", "low", "Degrees and grades are written in full", "degree-short-form", "gpa-scale"),
     _check("sections", "length", "high", "Summary, skills and education are there", "summary-missing", "skills-missing",
            "education-missing"),
-    _check("pages", "length", "medium", "Page count", "too-long"),
+    _check("substance", "length", "medium", "The summary and skills say enough", "summary-short", "few-skills"),
+    _check("pages", "length", "high", "Page count", "too-long"),
     _check("point-length", "length", "low", "Points are one or two lines", "point-too-long", "point-too-short"),
 )
 
 # Judged only where there are points to judge.
-NEEDS_POINTS = frozenset({"numbers", "verbs", "filler", "passive", "point-length"})
+NEEDS_POINTS = frozenset({"results", "numbers", "verbs", "detail", "passive", "point-length"})
 # What an exported KripaX PDF can't be wrong about: its file is named and
 # laid out by KripaX. Not claimed as passed, just not listed.
 NOT_FOR_OWN_EXPORT = frozenset({"columns", "hidden", "file"})
@@ -88,10 +101,18 @@ JOB_FINDINGS = frozenset({
 })
 
 # How much more one importance counts than another. Only the proportions mean
-# anything: the points come from sharing out 100.
-IMPORTANCE = {"high": 6, "medium": 4, "low": 3}
-# What a check costs, as a share of its points.
-_LOST = {"pass": 0, "warn": 1, "fail": 2}
+# anything: the points come from sharing out the area's.
+IMPORTANCE = {"top": 12, "high": 6, "medium": 4, "low": 3}
+# What a check costs, as a share of its points. Half as much again for
+# something to improve, so four small ones together still take a résumé out of
+# the nineties (the user, 2026-12-13).
+_LOST = {"pass": 0, "warn": 1.5, "fail": 3}
+
+
+def _lost(status: str, findings: list[Finding]) -> float:
+    if status == "warn" and all(f.loss is not None for f in findings):
+        return min(1, sum(f.loss for f in findings))
+    return _LOST[status]
 
 
 def _shared_out(shares: dict[str, float], total: int) -> dict[str, int]:
@@ -120,13 +141,17 @@ def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset())
     checks: list[dict] = []
     worth: dict[str, float] = {}
     kept: dict[str, float] = {}
+    nothing: set[str] = set()
     for c in made:
         mine = found.get(c.key, [])
+        # No work to judge comes before any detail of it.
+        mine = [replace(f, level="error") if f.absent else f for f in mine]
         status = "pass" if not mine else "fail" if any(f.level == "error" for f in mine) else "warn"
-        lost = _LOST["fail" if any(f.absent for f in mine) else status]
         weight = IMPORTANCE[c.importance]
         worth[c.area] = worth.get(c.area, 0) + weight
-        kept[c.area] = kept.get(c.area, 0) + weight * (1 - lost)
+        kept[c.area] = kept.get(c.area, 0) + weight * (1 - _lost(status, mine))
+        if any(f.absent for f in mine):
+            nothing.add(c.area)
         checks.append({
             "key": c.key, "area": c.area, "label": c.label, "status": status,
             "findings": [f.to_dict() for f in mine],
@@ -134,10 +159,11 @@ def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset())
     if not made:
         return {"score": 0, "areas": [], "counts": {"first": 0, "next": 0, "passed": 0}, "checks": []}
 
-    of = sum(worth.values())
-    most = _shared_out({area: 100 * w / of for area, w in worth.items()}, 100)
-    earned = {area: most[area] * max(0, kept[area]) / worth[area] for area in worth}
-    score = round(sum(earned.values()))
+    of = sum(SHARE[area] for area in worth)
+    most = _shared_out({area: 100 * SHARE[area] / of for area in worth}, 100)
+    earned = {area: 0.0 if area in nothing else most[area] * max(0, kept[area]) / worth[area] for area in worth}
+    # Rounded down: 100 means nothing was found.
+    score = int(sum(earned.values()) + 1e-9)
     points = _shared_out(earned, score)
     statuses = {area: {c["status"] for c in checks if c["area"] == area} for area in worth}
     levels = [f["level"] for c in checks for f in c["findings"]]

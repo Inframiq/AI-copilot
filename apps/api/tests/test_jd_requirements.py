@@ -271,10 +271,14 @@ def _job(*bullets):
 
 
 def test_strong_points_raise_no_quality_warnings():
-    found = _quality({"summary": "Engineer building services.", **_job(
+    found = _quality({"summary": "Backend engineer with six years building payment services for retail banks.",
+                      "skills": ["Python", "Go", "SQL", "Docker", "Kafka"], **_job(
         "Built a billing service handling 2 million payments a month",
         "Cut deploy time from 40 minutes to 6 by moving builds to cached runners",
         "Led four engineers through a Postgres 16 upgrade with zero downtime",
+        "Raised unit test coverage from 35% to 80% across nine services",
+        "Saved Rs 18 lakh a year by retiring 40 idle servers",
+        "Trained 12 new joiners on the release process",
     )})
     assert found == set()
 
