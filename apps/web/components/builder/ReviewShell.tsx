@@ -479,7 +479,7 @@ export function ReviewShell({
         <div
           className={`mx-auto grid w-full gap-xl px-md py-lg sm:px-lg lg:py-xl ${
             reviewing
-              ? "max-w-6xl lg:grid-cols-[300px_minmax(0,1fr)] xl:max-w-[88rem] xl:grid-cols-[300px_minmax(0,1fr)_320px]"
+              ? "max-w-6xl lg:grid-cols-[320px_minmax(0,1fr)] xl:max-w-[88rem] xl:grid-cols-[320px_minmax(0,1fr)_320px]"
               : "max-w-3xl"
           }`}
         >

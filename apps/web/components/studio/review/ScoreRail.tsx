@@ -308,20 +308,21 @@ export function breakdownTitle(before: number, after: number): string {
  * Never taller than the window: it was, on every laptop, and Apply at its
  * foot came into view only at the very end of the points. So the actions
  * stay put and what is above them gives way, scrolling if it must. 7rem is
- * the page's header and the space around the rail. */
+ * the page's header and the space around the rail. Windows under 640px tighten the
+ * spacing, so it all still fits. */
 export function ScoreRail(props: ScoreRailProps) {
   const { before, after, pointsOn, pointsTotal, skillsAdded } = props;
   const lift = before !== null && after !== null ? Math.round((after - before) * 10) / 10 : null;
 
   return (
     <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
-      <div data-testid="rail-score" className="flex min-h-0 flex-col gap-sm overflow-y-auto overscroll-y-contain p-md">
+      <div data-testid="rail-score" className="flex min-h-0 flex-col gap-[14px] overflow-y-auto overscroll-y-contain p-5 [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:py-md">
         {before !== null && after !== null && (
           <>
             <div className="flex items-center gap-md">
-              <ScoreDial before={before} after={after} size={112} />
+              <ScoreDial before={before} after={after} size={128} />
               <div className="flex min-w-0 flex-1 flex-col items-start gap-xs">
-                <span className="tabular text-body-sm text-on-surface-variant">Before {formatScore(before)}</span>
+                <span className="tabular text-body-md text-on-surface-variant">Before {formatScore(before)}</span>
                 {lift !== null && lift !== 0 && (
                   <span
                     className={`tabular whitespace-nowrap rounded-full px-sm py-0.5 text-label-sm font-semibold ${
@@ -347,33 +348,33 @@ export function ScoreRail(props: ScoreRailProps) {
         )}
 
         <dl className="grid grid-cols-2 gap-sm">
-          <div className="flex items-baseline justify-between gap-xs rounded-xl bg-surface-container-low px-sm py-xs">
+          <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
             <dt className="text-caption text-on-surface-variant">Points on</dt>
-            <dd className="tabular text-label-md font-semibold text-on-surface">
-              {pointsOn}<span className="font-normal text-on-surface-variant">/{pointsTotal}</span>
+            <dd className="tabular text-headline-md font-semibold text-on-surface">
+              {pointsOn}<span className="text-body-sm font-normal text-on-surface-variant">/{pointsTotal}</span>
             </dd>
           </div>
-          <div className="flex items-baseline justify-between gap-xs rounded-xl bg-surface-container-low px-sm py-xs">
+          <div className="rounded-2xl bg-surface-container-low px-sm py-2.5 text-center [@media(max-height:640px)]:py-xs">
             <dt className="text-caption text-on-surface-variant">Skills added</dt>
-            <dd className="tabular text-label-md font-semibold text-on-surface">{skillsAdded}</dd>
+            <dd className="tabular text-headline-md font-semibold text-on-surface">{skillsAdded}</dd>
           </div>
         </dl>
       </div>
 
-      <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-xs border-t border-outline-variant/30 p-md">
-        <div className="flex gap-xs">
+      <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/30 px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
+        <div className="flex gap-sm">
           <button
             type="button"
             onClick={props.onAutoSelect}
             title={AUTO_SELECT_TITLE}
-            className={`flex flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm py-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
+            className={`flex h-11 flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
           >
             <Checks size={16} weight="bold" /> Auto-select
           </button>
           <button
             type="button"
             onClick={props.onClear}
-            className={`flex flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl px-sm py-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+            className={`flex h-11 flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl border border-outline-variant/50 px-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
           >
             <X size={16} /> Clear all
           </button>
@@ -392,13 +393,13 @@ export function ScoreRail(props: ScoreRailProps) {
           type="button"
           onClick={props.onApply}
           disabled={!props.canApply}
-          className={`group flex items-center justify-center gap-sm rounded-2xl bg-primary px-lg py-sm text-label-md font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+          className={`group flex h-[54px] items-center justify-center gap-sm rounded-2xl bg-primary px-lg text-[17px] font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
         >
           Apply &amp; Preview
-          <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
         </button>
         <TryAnotherButton onTryAnother={props.onTryAnother} />
-        <RunNote reusedRun={props.reusedRun} />
+        {props.reusedRun && <RunNote reusedRun />}
       </div>
     </div>
   );
