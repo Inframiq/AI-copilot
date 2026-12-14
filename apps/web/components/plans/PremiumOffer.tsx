@@ -31,15 +31,14 @@ export function endDate(sub: Subscription | undefined): string | null {
   return formatDate(sub.current_period_end);
 }
 
-/** Every plan is the same app with a different number of credits, so the
- * way out of running short depends only on the plan: Free upgrades,
+/** The way out of running short depends only on the plan: Free upgrades,
  * Premium renews (a fresh allowance now, or Premium back after it ended). */
 export function creditPath(sub: Subscription | undefined): "upgrade" | "renew" {
   return sub && sub.plan !== "free" ? "renew" : "upgrade";
 }
 
 /**
- * What running short of credits offers: "Upgrade to Premium" on Free,
+ * What running short of credits, or a report kept for Premium, offers: "Upgrade to Premium" on Free,
  * "Renew Premium" on Premium — price and allowance from the server's
  * catalog, so it never disagrees with the Plans page.
  */

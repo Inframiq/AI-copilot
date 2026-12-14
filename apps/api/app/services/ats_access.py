@@ -1,0 +1,87 @@
+"""Who sees what of an ATS Checker result, and what it costs.
+
+The user's rule (2026-12-14): everyone gets the score, the full report is
+Premium's, and a check costs credits on every plan.
+
+A locked report carries the score, the areas' points and how many things
+there are to fix. What they are, where, and the text an ATS reads are left
+out here, on the server, not hidden by the page.
+
+The file isn't kept, so opening the full report after upgrading means
+checking it again. The locked answer comes with a receipt, signed for this
+account and exactly what was checked, that makes that second check free.
+"""
+import hashlib
+import hmac
+import time
+
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.credits import has_premium, resolve_subscription, spend_credits
+
+ACTION = "ats_check"
+RECEIPT_SECONDS = 24 * 60 * 60
+# Never charged again in silence: the page asks for a new check instead.
+RECEIPT_REFUSED = "This check can't be reopened. Run it again."
+
+
+def fingerprint(*parts: bytes | str) -> str:
+    """What was checked, as one hash."""
+    h = hashlib.sha256()
+    for part in parts:
+        data = part.encode("utf-8") if isinstance(part, str) else part
+        h.update(len(data).to_bytes(8, "big") + data)
+    return h.hexdigest()
+
+
+def _sign(user_id, checked: str, expires: int) -> str:
+    key = ("kripax-ats-receipt:v1:" + settings.supabase_jwt_secret).encode()
+    return hmac.new(key, f"{user_id}|{checked}|{expires}".encode(), hashlib.sha256).hexdigest()
+
+
+def make_receipt(user_id, checked: str) -> str:
+    expires = int(time.time()) + RECEIPT_SECONDS
+    return f"{expires}.{_sign(user_id, checked, expires)}"
+
+
+def require_receipt(receipt: str, user_id, checked: str) -> None:
+    """409 unless *receipt* was given to this account for exactly this."""
+    expires, _, signature = receipt.partition(".")
+    if expires.isascii() and expires.isdigit() and len(expires) <= 12 and int(expires) >= time.time():
+        if hmac.compare_digest(_sign(user_id, checked, int(expires)).encode(), signature.encode()):
+            return
+    raise HTTPException(status_code=409, detail=RECEIPT_REFUSED)
+
+
+def _unreadable(report: dict) -> bool:
+    return any(f["id"] == "no-text" for c in report["checks"] for f in c["findings"])
+
+
+async def deliver(
+    db: AsyncSession, user_id, email: str | None, checked: str, result: dict, receipt: str | None,
+) -> dict:
+    """*result* ({"text", "page_count", "report"}) as this account may see it,
+    charged for unless a receipt already paid. *receipt* must have been
+    through require_receipt. Charged only here, once the check has worked, so
+    nothing is ever refunded.
+
+    A scan costs nothing and locks nothing: nothing in it could be checked."""
+    if _unreadable(result["report"]):
+        return {**result, "locked": False, "receipt": None}
+    if receipt:
+        sub = await resolve_subscription(db, user_id, email)
+    else:
+        sub = await spend_credits(db, user_id, ACTION, email=email)
+    full = has_premium(sub)
+    await db.commit()
+    if full:
+        return {**result, "locked": False, "receipt": None}
+    return {
+        "text": "",
+        "page_count": result["page_count"],
+        "report": {**result["report"], "checks": []},
+        "locked": True,
+        "receipt": receipt or make_receipt(user_id, checked),
+    }

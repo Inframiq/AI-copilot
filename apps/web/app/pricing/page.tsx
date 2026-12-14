@@ -30,7 +30,7 @@ export default function PricingPage() {
               Start free. Upgrade when you need more.
             </h1>
             <p className="mt-lg text-[15px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">
-              Premium adds credits for an active job search. {CURRENCY_RULE} Prices are shown
+              Premium adds credits for an active job search and opens the full ATS Checker report. {CURRENCY_RULE} Prices are shown
               before taxes and fees, which checkout adds, and the total shown at checkout is the full amount charged.
             </p>
           </header>
@@ -49,7 +49,7 @@ export default function PricingPage() {
               <p className="text-[16px] leading-[1.6] text-[var(--slate)]">
                 Each AI action uses credits from your allowance: a résumé tailoring run uses{" "}
                 {PRICING.costs.tailor}, a cover letter {PRICING.costs.coverLetter}, and a job description
-                analysis {PRICING.costs.analyze}. Spent on one action alone, the allowances cover up to:
+                analysis {PRICING.costs.analyze}. An ATS Checker score uses {PRICING.costs.atsCheck}. Spent on one action alone, the allowances cover up to:
               </p>
               <div className="mt-lg grid grid-cols-2 gap-sm sm:gap-lg">
                 <div className="rounded-[8px] bg-[var(--mist)] p-md sm:p-lg">

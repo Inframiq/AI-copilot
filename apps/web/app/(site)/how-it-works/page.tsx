@@ -48,10 +48,10 @@ const STEPS: Step[] = [
       <>
         Not sure about the résumé you have? The{" "}
         <Link href="/ats-checker" className="text-[var(--blue)] underline-offset-2 hover:underline">ATS Checker</Link>{" "}
-        scores it and shows what to fix first.
+        scores it out of 100, and Premium shows what to fix first.
       </>,
     ],
-    cost: `Reading a PDF: ${credits(C.parseResume)}. Building by hand and the ATS Checker: free.`,
+    cost: `Reading a PDF: ${credits(C.parseResume)}. An ATS Checker score: ${credits(C.atsCheck)}. Building by hand: free.`,
     visual: <UploadCard />,
   },
   {
@@ -125,6 +125,7 @@ const COSTS: { action: string; credits: number }[] = [
   { action: "Analyze a job description", credits: C.analyze },
   { action: "Read an uploaded PDF résumé", credits: C.parseResume },
   { action: "Rewrite a single point", credits: C.rewriteBullet },
+  { action: "Check a résumé's ATS score", credits: C.atsCheck },
   { action: "Write a summary", credits: C.writeSummary },
   { action: "Write a cover letter", credits: C.coverLetter },
   { action: "Answer an interview follow-up", credits: C.followupAnswer },

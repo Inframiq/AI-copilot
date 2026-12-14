@@ -44,6 +44,7 @@ export const PRICING = {
     coverLetter: 3,
     analyze: 1,
     parseResume: 1,
+    atsCheck: 3,
     prepQuestions: 5,
     followupAnswer: 3,
     writeSummary: 3,

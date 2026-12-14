@@ -17,11 +17,11 @@ from app.core.nul_chars import _without_nul
 from app.core.usage import record_ai_usage
 from app.schemas.resume import (
     ResumeCreate, ResumeUpdate, ResumeOut, UploadedResumeOut, UnplacedSection, PdfGenerateRequest,
-    OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText, ResumesMadeOut,
+    OriginalFileOut, ReadUploadOut, OtherPersonOut, LeftOutText, ResumesMadeOut, AtsScoreRequest,
 )
 from app.schemas.ai import GenerateResumeRequest, GenerateResumeOut
 from app.services.skill_identity import tidy_skills
-from app.services import account_contact
+from app.services import account_contact, ats_access
 from app.services.job_reading import shown_reading
 from app.services.pdf import (
     UPLOAD_FONT,
@@ -742,10 +742,8 @@ async def ats_check_endpoint(
             except Exception:
                 jd_analysis = None  # an unreadable cache is no analysis, not an error
 
-    def run():
-        pdf_bytes, page_meta = generate_pdf_with_meta(
-            content,
-            template_id,
+    text, findings, page_count = await _check_export(
+        content, template_id, (
             _given(body, "line_spacing", resume.line_spacing),
             _given(body, "paragraph_spacing", resume.paragraph_spacing),
             _given(body, "font_choice", resume.font_choice),
@@ -753,28 +751,64 @@ async def ats_check_endpoint(
             _given(body, "heading_size_delta", resume.heading_size_delta) or 0,
             _given(body, "body_size_delta", resume.body_size_delta) or 0,
             _given(body, "page_size", resume.page_size),
-        )
+        ),
+    )
+    if jd_analysis is not None:
+        findings += await asyncio.to_thread(check_against_jd, content, jd_analysis)
+    return {"text": text, "findings": [f.to_dict() for f in findings], "page_count": page_count}
+
+
+async def _check_export(content: dict, template_id: str, look: tuple):
+    """(text, findings, page count) of the PDF this content exports to.
+    *look*: generate_pdf's arguments after the template, in its order."""
+    def run():
+        pdf_bytes, page_meta = generate_pdf_with_meta(content, template_id, *look)
         text, findings = check_pdf(content, pdf_bytes, template_id)
-        findings += check_accent(_given_accent(body, resume.accent_color), template_id)
-        if jd_analysis is not None:
-            findings += check_against_jd(content, jd_analysis)
-        return text, findings, page_meta
+        return text, findings + check_accent(look[3], template_id), page_meta["page_count"]
 
     try:
-        text, findings, page_meta = await asyncio.to_thread(run)
+        return await asyncio.to_thread(run)
     except PhotoRequiredError as exc:
         raise HTTPException(
             status_code=409,
             detail="This template requires a profile photo. Add one before previewing or downloading.",
         ) from exc
-    return {
+
+
+@router.post("/{resume_id}/ats-score")
+@limiter.limit("10/minute")
+async def ats_score_endpoint(
+    request: Request,
+    resume_id: uuid.UUID,
+    body: AtsScoreRequest | None = None,
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """The ATS Checker on a résumé saved in KripaX, as saved: scored by the
+    same rules as an upload, with the same price and the same report kept for
+    Premium (services/ats_access.py)."""
+    uid = uuid.UUID(user["sub"])
+    resume = await _owned_resume(db, uid, resume_id)
+    content = account_contact.onto(
+        photo_owned_by(resume.content or {}, user["sub"]), await account_contact.load(db, user)
+    )
+    template_id = resume.template_id
+    look = (
+        resume.line_spacing, resume.paragraph_spacing, resume.font_choice, resume.accent_color,
+        resume.heading_size_delta or 0, resume.body_size_delta or 0, resume.page_size,
+    )
+    checked = ats_access.fingerprint(
+        str(resume_id), json.dumps([content, template_id, look], sort_keys=True, default=str)
+    )
+    receipt = body.receipt if body else None
+    if receipt:
+        ats_access.require_receipt(receipt, uid, checked)
+    text, findings, page_count = await _check_export(content, template_id, look)
+    return await ats_access.deliver(db, uid, user.get("email"), checked, {
         "text": text,
-        "findings": [f.to_dict() for f in findings],
-        "page_count": page_meta["page_count"],
-        # The ATS checker's score for a saved résumé, by the same rules as an
-        # upload's. Findings about the job post aren't part of it.
+        "page_count": page_count,
         "report": build_report(findings, skipped_for_own_export(has_points(content))),
-    }
+    }, receipt)
 
 
 # What the ATS checker shows of a file's text: a long résumé many times over.
@@ -786,22 +820,30 @@ _MAX_SHOWN_TEXT = 20_000
 async def ats_check_upload(
     request: Request,
     file: UploadFile = File(...),
+    # From a locked answer: opens the same check again without paying twice.
+    receipt: str | None = Form(default=None, max_length=200),
     user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """The ATS checker: score an uploaded résumé PDF and say what to fix.
 
-    The file is opened only in the sandbox, read as text and dropped:
-    nothing is stored, no model runs and no credits are spent, so the check
-    is free (services/upload_check.py, services/ats_report.py). A scan is an
-    answer here, not an error: an ATS gets no text from it either."""
+    The file is opened only in the sandbox, read as text and dropped: nothing
+    is stored and no model runs (services/upload_check.py, ats_report.py).
+    It costs credits, and only Premium gets more than the score
+    (services/ats_access.py). A scan is an answer here, not an error: an ATS
+    gets no text from it either."""
+    uid = uuid.UUID(user["sub"])
     raw_bytes, file_name = await _vetted_upload(file)
+    checked = ats_access.fingerprint(raw_bytes, file_name or "")
+    if receipt:
+        ats_access.require_receipt(receipt, uid, checked)
     text, hidden, layout = await _in_sandbox(sandbox.read_pdf_with_layout, raw_bytes)
     findings, skipped = await asyncio.to_thread(check_upload, text, hidden, layout, file_name, len(raw_bytes))
-    return {
+    return await ats_access.deliver(db, uid, user.get("email"), checked, {
         "text": text.split(LINKS_MARK)[0].strip()[:_MAX_SHOWN_TEXT],
         "page_count": layout["pages"],
         "report": build_report(findings, skipped),
-    }
+    }, receipt)
 
 
 @router.post("/generate", response_model=GenerateResumeOut, status_code=status.HTTP_201_CREATED)

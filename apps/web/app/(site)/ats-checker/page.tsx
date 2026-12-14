@@ -10,15 +10,15 @@ import { blogPath } from "@/lib/blog/posts";
 import { PRICING } from "@/lib/pricing";
 
 export const metadata: Metadata = {
-  title: "ATS Resume Checker - Free Score and What to Fix",
+  title: "ATS Resume Checker - Your Score and What to Fix",
   description:
-    "Upload your resume and see how an ATS reads it: a free score out of 100, what to fix first with the line quoted, and the exact text a parser gets.",
+    "See how an ATS reads your resume: a score out of 100 in five areas. Premium adds what to fix first, with the line quoted, and the text a parser gets.",
   alternates: { canonical: "/ats-checker" },
 };
 
 const STEPS = [
   { name: "Upload", text: "A PDF from your device, or a résumé already in KripaX." },
-  { name: "See the score", text: "Out of 100, with five areas and the fixes that matter most first." },
+  { name: "See the score", text: "Out of 100, in five areas, with how much there is to fix." },
   { name: "Fix or tailor", text: "Fix it in the Builder, or paste a job and tailor it." },
 ];
 
@@ -87,7 +87,11 @@ const MYTHS: { myth: string; truth: string }[] = [
 const FAQ = [
   {
     q: "Is the ATS Checker free?",
-    a: `Yes. Checking a résumé uses no credits, as often as you like. Tailoring it afterwards uses ${PRICING.costs.tailor} credits, and the cost is shown before you start. The Free plan starts with ${PRICING.freeCredits}.`,
+    a: `The Free plan covers it: a check uses ${PRICING.costs.atsCheck} credits, and the plan starts with ${PRICING.freeCredits}. Tailoring the résumé afterwards uses ${PRICING.costs.tailor}, and the cost is shown before you start.`,
+  },
+  {
+    q: "What do I see on the Free plan?",
+    a: "The score out of 100, the marks for each of the five areas, and how many things there are to fix. Premium adds the full report: each fix with the line it is on, every check that passed, and the text an ATS reads. Upgrade from a score and its report opens without a second charge.",
   },
   {
     q: "Why do I need an account?",
@@ -131,7 +135,7 @@ export default function AtsCheckerPage() {
             See your résumé <span className="text-[var(--blue)]">the way an ATS does.</span>
           </>
         }
-        lead="Upload it and get a score out of 100, what to fix first, and the exact text a parser reads. Free with an account, and the file isn't stored."
+        lead={`Upload it and get a score out of 100, in five areas. A check uses ${PRICING.costs.atsCheck} of the Free plan's ${PRICING.freeCredits} credits, and the file isn't stored. Premium opens the full report: what to fix first, and the exact text a parser reads.`}
         secondary={{ href: "#checks", label: "What it checks" }}
       >
         <div className="grid gap-xl lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-[80px]">
@@ -218,7 +222,7 @@ export default function AtsCheckerPage() {
             id="reads-heading"
             eyebrow="What an ATS reads"
             title="The page is for people. The text is for software."
-            lead="The report shows the text inside your PDF in the order software reads it. If it doesn't read top to bottom like the page does, neither will the copy a recruiter searches."
+            lead="The full report, part of Premium, shows the text inside your PDF in the order software reads it. If it doesn't read top to bottom like the page does, neither will the copy a recruiter searches."
           />
           <Reveal delay={0.1}>
             <AtsCheckCard />

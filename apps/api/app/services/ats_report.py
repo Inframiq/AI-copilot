@@ -18,8 +18,7 @@ many out of the same area: good writing doesn't make up for a job whose dates
 never came out. An area can't go below zero, and the five add up to the score
 exactly.
 
-Fixed rules, no model: the same file always scores the same, and a check
-costs no credits. It is KripaX's own number. No ATS gives one and no
+Fixed rules, no model: the same file always scores the same. It is KripaX's own number. No ATS gives one and no
 employer sees it, which every screen showing it says.
 """
 from dataclasses import dataclass
@@ -106,10 +105,11 @@ def _shared_out(shares: dict[str, float], total: int) -> dict[str, int]:
 
 
 def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset()) -> dict:
-    """{"score", "areas", "checks"} for *findings*. *skipped*: keys of the
-    checks that weren't made on this résumé, left out of the score and the
-    list alike. An area's points add up to the score, its max to 100; its
-    score is the same as a percentage."""
+    """{"score", "areas", "counts", "checks"} for *findings*. *skipped*: keys
+    of the checks that weren't made on this résumé, left out of the score and
+    the list alike. An area's points add up to the score, its max to 100; its
+    score is the same as a percentage, its status the worst of its checks.
+    "counts" is how many there are to fix first, to improve, and passed."""
     by_id = {i: c.key for c in CHECKS for i in c.ids}
     found: dict[str, list[Finding]] = {}
     for f in findings:
@@ -132,20 +132,28 @@ def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset())
             "findings": [f.to_dict() for f in mine],
         })
     if not made:
-        return {"score": 0, "areas": [], "checks": []}
+        return {"score": 0, "areas": [], "counts": {"first": 0, "next": 0, "passed": 0}, "checks": []}
 
     of = sum(worth.values())
     most = _shared_out({area: 100 * w / of for area, w in worth.items()}, 100)
     earned = {area: most[area] * max(0, kept[area]) / worth[area] for area in worth}
     score = round(sum(earned.values()))
     points = _shared_out(earned, score)
+    statuses = {area: {c["status"] for c in checks if c["area"] == area} for area in worth}
+    levels = [f["level"] for c in checks for f in c["findings"]]
     return {
         "score": score,
         "areas": [
             {"key": key, "label": label, "points": points[key], "max": most[key],
-             "score": round(100 * points[key] / most[key])}
+             "score": round(100 * points[key] / most[key]),
+             "status": next(s for s in ("fail", "warn", "pass") if s in statuses[key])}
             for key, label in AREAS if key in worth
         ],
+        "counts": {
+            "first": levels.count("error"),
+            "next": len(levels) - levels.count("error"),
+            "passed": sum(c["status"] == "pass" for c in checks),
+        },
         "checks": checks,
     }
 

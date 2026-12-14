@@ -1,8 +1,9 @@
 """The ATS checker: POST /resumes/ats-check-upload and what it is made of
 (services/upload_check.py, services/ats_report.py).
 
-Free by promise: no model, no credits, nothing stored. And consistent by
-promise: what KripaX exports has to pass KripaX's own checker.
+No model and nothing stored, by promise. And consistent by promise: what
+KripaX exports has to pass KripaX's own checker. What a check costs and who
+sees the report: test_ats_access.py.
 """
 import io
 import uuid
@@ -224,16 +225,14 @@ async def _post(data: bytes, name="resume.pdf", headers=None):
         app.dependency_overrides.pop(get_db, None)
 
 
-async def test_the_route_runs_no_model_spends_nothing_and_stores_nothing():
-    with patch("app.routers.resumes.spend_credits") as spend, \
-         patch("app.routers.resumes.get_ai_provider") as provider, \
+async def test_the_route_runs_no_model_and_stores_nothing():
+    with patch("app.routers.resumes.get_ai_provider") as provider, \
          patch("app.routers.resumes._supabase") as storage, \
          patch("app.routers.resumes.sandbox.read_pdf_with_layout", return_value=(GOOD, [], PLAIN)):
         r, session = await _post(b"%PDF-1.4 x", "Asha-Rao-Resume.pdf")
     assert r.status_code == 200, r.text
     assert r.json()["report"]["score"] == 100
-    assert r.json()["text"].startswith("Asha Rao")
-    for never in (spend, provider, storage, session.commit, session.add):
+    for never in (provider, storage, session.add):
         never.assert_not_called()
 
 

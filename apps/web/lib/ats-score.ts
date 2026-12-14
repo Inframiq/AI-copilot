@@ -17,7 +17,7 @@ export function band(report: AtsReport): Band {
   const { score } = report;
   if (isUnreadable(report)) return { label: "Not readable", line: "An ATS gets no text from this file.", tone: "low" };
   // What an ATS would lose outranks the number: never "reads well" beside it.
-  const loses = report.checks.some((c) => c.status === "fail");
+  const loses = report.areas.some((a) => a.status === "fail");
   if (score >= 90 && !loses) return { label: "Strong", line: "An ATS can read this résumé well.", tone: "good" };
   if (score >= 75) {
     return {
@@ -39,8 +39,8 @@ export const TONE_TEXT: Record<Band["tone"], string> = {
 /** An area's colour, by what was found in it: red only where something is
  * under Fix first, so it never disagrees with the lists beside it. */
 export function areaTone(report: AtsReport, area: string): Band["tone"] {
-  const found = report.checks.filter((c) => c.area === area).map((c) => c.status);
-  return found.includes("fail") ? "low" : found.includes("warn") ? "fair" : "good";
+  const status = report.areas.find((a) => a.key === area)?.status;
+  return status === "fail" ? "low" : status === "warn" ? "fair" : "good";
 }
 
 export interface Fix extends AtsFinding {
@@ -55,6 +55,13 @@ export function fixes(report: AtsReport): { first: Fix[]; next: Fix[]; passed: A
     next: all.filter((f) => f.level !== "error"),
     passed: report.checks.filter((c) => c.status === "pass"),
   };
+}
+
+/** "2 to fix first, 1 to improve"; "Nothing to fix." A locked report has the
+ * counts and not the list. */
+export function toFix({ counts: { first, next } }: AtsReport): string {
+  const parts = [first && `${first} to fix first`, next && `${next} to improve`].filter(Boolean);
+  return parts.length ? parts.join(", ") : "Nothing to fix.";
 }
 
 export const SCORE_NOTE = "KripaX's own score, from fixed rules. Employers don't see it, and no ATS gives one.";

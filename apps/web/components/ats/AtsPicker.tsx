@@ -16,6 +16,7 @@ export function pdfProblem(f: File): string | null {
 export function AtsPicker({
   resumes,
   checking,
+  cost,
   error,
   onFile,
   onResume,
@@ -23,6 +24,8 @@ export function AtsPicker({
   resumes: Resume[];
   /** What is being checked now: its name, or null. */
   checking: string | null;
+  /** Credits one check costs. */
+  cost: number;
   error: string | null;
   onFile: (file: File) => void;
   onResume: (resume: Resume) => void;
@@ -81,7 +84,7 @@ export function AtsPicker({
                 <span className="sm:hidden">Upload your resume</span>
                 <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
               </p>
-              <p className="text-body-sm text-on-surface-variant">PDF up to 10 MB. The file isn&apos;t stored.</p>
+              <p className="text-body-sm text-on-surface-variant">PDF up to 10 MB, {cost} credits. The file isn&apos;t stored.</p>
             </div>
             <button
               type="button"
@@ -98,7 +101,7 @@ export function AtsPicker({
 
       {resumes.length > 0 && (
         <section aria-labelledby="saved-to-check" className="flex flex-col gap-sm">
-          <h2 id="saved-to-check" className="text-label-md text-on-surface-variant">Or check a resume saved in KripaX</h2>
+          <h2 id="saved-to-check" className="text-label-md text-on-surface-variant">Or check a resume saved in KripaX, {cost} credits</h2>
           <ul className="grid grid-cols-2 gap-sm lg:grid-cols-3">
             {resumes.map((r) => (
               <li key={r.id}>

@@ -33,6 +33,7 @@ function tiers(region: PriceRegion): Tier[] {
       features: [
         "Résumé tailoring with a job match estimate",
         "Cover letters, interview questions and bullet rewrites",
+        "ATS score for any résumé",
         "PDF export",
       ],
       cta: "Get started free",
@@ -47,6 +48,7 @@ function tiers(region: PriceRegion): Tier[] {
       credits: `${PRICING.premiumCredits} credits for ${PRICING.premiumDays} days`,
       features: [
         "Everything in Free",
+        "Full ATS Checker report: what to fix and where",
         `${PRICING.premiumDays} days of Premium per payment`,
         "No automatic renewal",
         "Priority support",

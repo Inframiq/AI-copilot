@@ -1,19 +1,25 @@
 "use client";
-import { Check, Info, WarningCircle } from "@phosphor-icons/react";
-import type { AtsUploadCheckOut } from "@career-copilot/types";
+import { Check, CircleNotch, Info, LockSimple, WarningCircle } from "@phosphor-icons/react";
+import type { AtsScoreOut, Subscription } from "@career-copilot/types";
+import { PremiumOffer } from "@/components/plans/PremiumOffer";
 import { FOCUS_RING } from "@/lib/focus";
-import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, type Fix } from "@/lib/ats-score";
+import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, toFix, type Fix } from "@/lib/ats-score";
 import { ScoreRing } from "./ScoreRing";
 
 const CARD = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md shadow-lg shadow-on-surface/5 sm:p-lg";
 
 /**
  * The ATS checker's report: the score and its five areas, what to fix with
- * what an ATS would lose first, what passed, and the text an ATS reads.
+ * what an ATS would lose first, what passed, and the text an ATS reads. A
+ * locked result has the score alone: the rest is offered with Premium.
  */
 export function AtsReportView({
   name,
   result,
+  opening,
+  openError,
+  onOpen,
+  subscription,
   onTailor,
   onAnother,
   onEdit,
@@ -22,7 +28,12 @@ export function AtsReportView({
   editError,
 }: {
   name: string;
-  result: AtsUploadCheckOut;
+  result: AtsScoreOut;
+  /** Premium just bought: the full report is on its way, or failed to come. */
+  opening: boolean;
+  openError: string | null;
+  onOpen: () => void;
+  subscription?: Subscription;
   onTailor: () => void;
   onAnother: () => void;
   /** Opens the résumé in the Builder. */
@@ -117,13 +128,22 @@ export function AtsReportView({
       </section>
 
       <div className="flex min-w-0 flex-col gap-gutter">
+        {result.locked && (opening || openError || report.counts.first + report.counts.next > 0) && (
+          <LockedReport
+            summary={toFix(report)}
+            opening={opening}
+            error={openError}
+            onOpen={onOpen}
+            subscription={subscription}
+          />
+        )}
         {first.length > 0 && (
           <FixList id="fix-first" title="Fix first" lead="What an ATS would lose or misread." items={first} />
         )}
         {next.length > 0 && (
           <FixList id="improve" title="Improve" lead="Format and writing points that raise the score." items={next} />
         )}
-        {first.length + next.length === 0 && (
+        {report.counts.first + report.counts.next === 0 && (
           <section className={`${CARD} flex items-center gap-sm`}>
             <Check size={20} weight="bold" className="shrink-0 text-success" />
             <p className="text-body-md text-on-surface">Nothing to fix. Every check passed.</p>
@@ -161,6 +181,47 @@ export function AtsReportView({
         )}
       </div>
     </div>
+  );
+}
+
+/** In place of the report on Free: how much is in it, and the way to it. */
+function LockedReport({ summary, opening, error, onOpen, subscription }: {
+  summary: string;
+  opening: boolean;
+  error: string | null;
+  onOpen: () => void;
+  subscription?: Subscription;
+}) {
+  return (
+    <section aria-labelledby="full-report" className={`${CARD} flex flex-col gap-md`}>
+      <div className="flex items-start gap-sm">
+        <LockSimple size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+        <div className="min-w-0">
+          <h2 id="full-report" className="text-label-lg font-semibold text-on-surface">Full report: {summary}</h2>
+          <p className="mt-xs text-body-sm text-on-surface-variant">
+            Each fix with the line it is on, every check that passed, and the text an ATS reads.
+          </p>
+        </div>
+      </div>
+      {opening ? (
+        <p role="status" className="flex items-center gap-sm text-body-sm text-on-surface">
+          <CircleNotch size={18} className="shrink-0 animate-spin text-primary" aria-hidden />
+          Opening the full report
+        </p>
+      ) : error ? (
+        <div className="flex items-center justify-between gap-sm">
+          <p role="alert" className="text-body-sm text-error">{error}</p>
+          <button type="button" onClick={onOpen} className={`shrink-0 rounded-lg px-sm py-xs text-label-md text-primary hover:underline ${FOCUS_RING}`}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <PremiumOffer subscription={subscription} />
+          <p className="text-caption text-on-surface-variant">Opens right after the upgrade. No extra credits.</p>
+        </>
+      )}
+    </section>
   );
 }
 

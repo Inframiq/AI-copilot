@@ -126,7 +126,7 @@ export default function TermsOfServicePage() {
               Certain features consume credits allotted under your plan. We offer a Free plan, with a
               one-time allowance of {PRICING.freeCredits} credits, and a Premium plan, which costs{" "}
               {PREMIUM_PRICE} for {PRICING.premiumDays} days and adds {PRICING.premiumCredits} credits to your
-              account. Current plans and prices are shown on our{" "}
+              account. Some features, such as the full ATS Checker report, are part of Premium only. Current plans and prices are shown on our{" "}
               <Link href="/pricing" className="text-primary hover:underline">Pricing</Link> page.{" "}
               {CURRENCY_RULE} {PRICE_BREAKDOWN} {COUPON_RULE} Premium is paid in advance, once per period, at checkout, where the price,
               period, and credit allowance are shown to you and require your confirmation before you are

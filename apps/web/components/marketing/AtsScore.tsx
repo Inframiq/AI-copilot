@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { PRICING } from "@/lib/pricing";
 import { EYEBROW, H2, LEAD } from "./cta";
 import { Reveal } from "./Reveal";
 import { Facts } from "./site/kit";
@@ -14,13 +15,13 @@ export function AtsScore() {
           <p className={`${EYEBROW} text-[var(--blue)]`}>ATS Checker</p>
           <h2 className={`${H2} mt-md text-[var(--ink)]`}>First, can software read your résumé?</h2>
           <p className={`${LEAD} mt-lg text-[var(--slate)]`}>
-            Upload the one you have and see its ATS score, what to fix first, and the exact text a parser gets. Then tailor it to a
-            job from there.
+            Upload the one you have and see its ATS score, in five areas. Premium adds what to fix first and the exact text a parser
+            gets. Then tailor it to a job from there.
           </p>
           <Facts
             items={[
-              "Free: no credits used, and the file isn't stored.",
-              "What an ATS would lose comes first, with the line it is on.",
+              `${PRICING.costs.atsCheck} of the Free plan's ${PRICING.freeCredits} credits a check, and the file isn't stored.`,
+              "In the full report, what an ATS would lose comes first, with the line it is on.",
               "KripaX's own score. Employers don't see it.",
             ]}
           />

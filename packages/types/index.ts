@@ -155,24 +155,34 @@ export interface AtsCheckItem {
 }
 
 /** KripaX's own ATS score and what it is made of. Checks that weren't made
- *  on this résumé are left out, never shown as passed. */
+ *  on this résumé are left out, never shown as passed. In a locked answer
+ *  (Free) `checks` is empty; `counts` and each area's status still say how
+ *  much there is to fix. */
 export interface AtsReport {
   score: number;
   /** Each area's points of its max: the points add up to the score, the max
    *  to 100. `score` is the same as a percentage. */
-  areas: { key: string; label: string; points: number; max: number; score: number }[];
+  areas: { key: string; label: string; points: number; max: number; score: number; status: AtsCheckItem["status"] }[];
+  counts: { first: number; next: number; passed: number };
   checks: AtsCheckItem[];
 }
 
-/** POST /resumes/ats-check-upload: a file checked and not kept. */
-export interface AtsUploadCheckOut {
+/** The ATS Checker's answer: POST /resumes/ats-check-upload (a file checked
+ *  and not kept) and /resumes/{id}/ats-score. */
+export interface AtsScoreOut {
   text: string;
   page_count: number;
   report: AtsReport;
+  /** Free: the score without the report (no checks, no text). */
+  locked: boolean;
+  /** With a locked answer: opens the same check on Premium, at no charge. */
+  receipt: string | null;
 }
 
-/** POST /resumes/{id}/ats-check */
-export interface AtsCheckOut extends AtsUploadCheckOut {
+/** POST /resumes/{id}/ats-check: the Studio's view of its own export. */
+export interface AtsCheckOut {
+  text: string;
+  page_count: number;
   findings: AtsFinding[];
 }
 

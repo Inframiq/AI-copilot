@@ -77,7 +77,9 @@ def avatar_store(monkeypatch):
 
 # ── Credits ─────────────────────────────────────────────────────────────────
 
-_ROUTERS_THAT_CHARGE = ("app.routers.ai", "app.routers.jd", "app.routers.cover_letters", "app.routers.resumes")
+_ROUTERS_THAT_CHARGE = (
+    "app.routers.ai", "app.routers.jd", "app.routers.cover_letters", "app.routers.resumes", "app.services.ats_access",
+)
 
 
 class Ledger:
@@ -94,6 +96,7 @@ class Ledger:
         self.balances: dict = {}
         self.allotments: dict = {}
         self.inactive: set = set()
+        self.premium: set = set()
         self.spent: list[str] = []
         self.refunded: list[str] = []
 
@@ -123,7 +126,17 @@ class Ledger:
         self.balances[uid] = have - cost
         self.allotments.setdefault(uid, self.default)
         self.spent.append(action)
-        return None
+        return await self.resolve(db, uid)
+
+    async def resolve(self, db, user_id, email=None):
+        from types import SimpleNamespace
+        import uuid
+        uid = uuid.UUID(str(user_id))
+        return SimpleNamespace(
+            plan="premium" if uid in self.premium else "free",
+            status="expired" if uid in self.inactive else "active",
+            credits_remaining=self.balance(uid),
+        )
 
     async def refund(self, db, user_id, action):
         from app.core import credits
@@ -159,6 +172,8 @@ def ledger(monkeypatch):
             monkeypatch.setattr(mod, "spend_credits", book.spend)
         if hasattr(mod, "refund_credits"):
             monkeypatch.setattr(mod, "refund_credits", book.refund)
+        if name == "app.services.ats_access":
+            monkeypatch.setattr(mod, "resolve_subscription", book.resolve)
     return book
 
 

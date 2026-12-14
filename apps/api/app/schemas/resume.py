@@ -96,6 +96,11 @@ class ResumeUpdate(BaseModel):
     _plain_text = field_validator("title", "content")(_plain)
 
 
+class AtsScoreRequest(BaseModel):
+    # From a locked answer: opens the same check again without paying twice.
+    receipt: str | None = Field(default=None, max_length=200)
+
+
 class PdfGenerateRequest(BaseModel):
     template_id: ValidTemplateId | None = None
     # Optional content override for rendering an unsaved preview (e.g. AI

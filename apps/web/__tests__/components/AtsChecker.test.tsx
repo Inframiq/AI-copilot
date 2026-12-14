@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/reveal", async (original) => ({ ...(await original<object>()), usePageReady: (r: boolean) => r }));
 vi.mock("@/lib/career-profile-client", () => ({ fileUnplacedPoints: vi.fn(async () => null), getCareerProfile: vi.fn(async () => null) }));
 const api = vi.hoisted(() => ({
-  getResumes: vi.fn(), getJds: vi.fn(), getSubscription: vi.fn(), atsCheckUpload: vi.fn(), atsCheck: vi.fn(),
+  getResumes: vi.fn(), getJds: vi.fn(), getSubscription: vi.fn(), atsCheckUpload: vi.fn(), atsScore: vi.fn(), getPlans: vi.fn(),
   parseResumeFile: vi.fn(), createJd: vi.fn(), deleteJd: vi.fn(),
 }));
 vi.mock("@/lib/api-client", async (original) => ({ ...(await original<object>()), apiClient: api }));
@@ -20,13 +20,15 @@ vi.mock("@/lib/api-client", async (original) => ({ ...(await original<object>())
 import AtsCheckPage from "@/app/(app)/ats-check/page";
 import { areaTone, band, fixes } from "@/lib/ats-score";
 import { useTailoringStore } from "@/stores/tailoring-store";
+import { useUpgradeStore } from "@/stores/upgrade-store";
 
 const REPORT: AtsReport = {
   score: 82,
   areas: [
-    { key: "read", label: "Can it be read", points: 30, max: 45, score: 67 },
-    { key: "impact", label: "Impact", points: 52, max: 55, score: 95 },
+    { key: "read", label: "Can it be read", points: 30, max: 45, score: 67, status: "fail" },
+    { key: "impact", label: "Impact", points: 52, max: 55, score: 95, status: "warn" },
   ],
+  counts: { first: 1, next: 1, passed: 1 },
   checks: [
     { key: "numbers", area: "impact", label: "Points show results in numbers", status: "warn",
       findings: [{ id: "few-numbers", level: "warning", message: "Add results." }] },
@@ -36,17 +38,20 @@ const REPORT: AtsReport = {
   ],
 };
 const SCAN: AtsReport = {
-  score: 0, areas: [{ key: "read", label: "Can it be read", points: 0, max: 100, score: 0 }],
+  score: 0, areas: [{ key: "read", label: "Can it be read", points: 0, max: 100, score: 0, status: "fail" }],
+  counts: { first: 1, next: 0, passed: 0 },
   checks: [{ key: "text", area: "read", label: "Text", status: "fail", findings: [{ id: "no-text", level: "error", message: "No text." }] }],
 };
+const full = (report: AtsReport) => ({ text: "Asha Rao", page_count: 1, report, locked: false, receipt: null });
+/** What Free gets: the same score and counts, none of the rest. */
+const LOCKED = { text: "", page_count: 1, report: { ...REPORT, checks: [] }, locked: true, receipt: "r-1" };
+const sub = (plan: string) => ({ plan, status: "active", costs: { tailor: 10, ats_check: 3 } });
 const pdf = (name = "asha.pdf") => new File(["%PDF-1.4"], name, { type: "application/pdf" });
 
 function open() {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AtsCheckPage />
-    </QueryClientProvider>,
-  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><AtsCheckPage /></QueryClientProvider>);
+  return client;
 }
 async function checkFile(file = pdf()) {
   await userEvent.upload(await screen.findByLabelText("Resume PDF"), file, { applyAccept: false });
@@ -63,9 +68,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.getResumes.mockResolvedValue([{ id: "r1", title: "My master", updated_at: "2026-12-01T00:00:00Z" }]);
   api.getJds.mockResolvedValue([{ id: "old", title: "Data Analyst", raw_text: "An older post" }]);
-  api.getSubscription.mockResolvedValue({ costs: { tailor: 10 } });
-  api.atsCheckUpload.mockResolvedValue({ text: "Asha Rao", page_count: 1, report: REPORT });
-  api.atsCheck.mockResolvedValue({ text: "Asha Rao", page_count: 1, report: REPORT, findings: [] });
+  api.getSubscription.mockResolvedValue(sub("premium"));
+  api.getPlans.mockResolvedValue({ plans: [] });
+  api.atsCheckUpload.mockResolvedValue(full(REPORT));
+  api.atsScore.mockResolvedValue(full(REPORT));
+  useUpgradeStore.setState({ open: false });
   api.parseResumeFile.mockResolvedValue({ id: "new" });
   api.createJd.mockResolvedValue({ id: "jd1", company_name: null });
   api.deleteJd.mockResolvedValue(undefined);
@@ -132,17 +139,95 @@ describe("ATS Checker", () => {
   });
 
   it("offers no tailoring for a scan: there is no text to tailor", async () => {
-    api.atsCheckUpload.mockResolvedValue({ text: "", page_count: 1, report: SCAN });
+    api.atsCheckUpload.mockResolvedValue({ ...full(SCAN), text: "" });
     open();
     await checkFile();
     expect((await screen.findByRole("dialog")).textContent).toContain("Not readable");
     expect(screen.queryByRole("button", { name: "Tailor to a job" })).toBeNull();
   });
 
+  it("shows the cost of a check before it is made", async () => {
+    open();
+    await screen.findByLabelText("Resume PDF");
+    await waitFor(() => expect(document.body.textContent).toContain("3 credits a check."));
+    expect(document.body.textContent).toContain("PDF up to 10 MB, 3 credits.");
+    expect(document.body.textContent).toContain("Or check a resume saved in KripaX, 3 credits");
+  });
+
+  it("pays once for a double click", async () => {
+    api.atsScore.mockReturnValue(new Promise(() => {}));
+    open();
+    const card = await screen.findByRole("button", { name: /My master/ });
+    act(() => { card.click(); card.click(); });
+    expect(api.atsScore).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives Free the score and offers the report with Premium", async () => {
+    api.getSubscription.mockResolvedValue(sub("free"));
+    api.atsCheckUpload.mockResolvedValue(LOCKED);
+    open();
+    await checkFile();
+    const popup = await screen.findByRole("dialog");
+    expect(within(popup).getByRole("img", { name: "ATS score 82 out of 100" })).toBeTruthy();
+    expect(popup.textContent).toContain("1 to fix first, 1 to improve");
+    expect(popup.textContent).toContain("part of Premium");
+    await userEvent.click(within(popup).getByRole("button", { name: "See what to fix" }));
+    expect(useUpgradeStore.getState().open).toBe(true);
+    // Behind the checkout: the score by area, and the offer in place of the report.
+    expect(screen.getByRole("list", { name: "Score by area" }).textContent).toContain("30/45");
+    const offer = screen.getByRole("region", { name: "Full report: 1 to fix first, 1 to improve" });
+    expect(within(offer).getByRole("button", { name: /Upgrade to Premium/ })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Fix first/ })).toBeNull();
+    expect(screen.queryByText("What an ATS reads")).toBeNull();
+    expect(api.atsCheckUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the same report once Premium is bought, on the receipt", async () => {
+    api.getSubscription.mockResolvedValue(sub("free"));
+    api.atsCheckUpload.mockResolvedValueOnce(LOCKED);
+    const client = open();
+    const file = pdf();
+    await checkFile(file);
+    await userEvent.click(await screen.findByRole("button", { name: "See what to fix" }));
+    api.atsCheckUpload.mockRejectedValueOnce(new Error("Offline"));
+    api.getSubscription.mockResolvedValue(sub("premium"));
+    act(() => { client.setQueryData(["subscription"], sub("premium")); });  // what checkout does
+    expect((await screen.findByRole("alert")).textContent).toBe("Offline");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await screen.findByRole("region", { name: "Fix first · 1" })).textContent).toContain("Data Analyst, Example Retail");
+    expect(screen.queryByRole("region", { name: /^Full report/ })).toBeNull();
+    expect(api.atsCheckUpload.mock.calls.slice(1)).toEqual([[file, "r-1"], [file, "r-1"]]);
+  });
+
+  it("sells nothing when there is nothing to fix", async () => {
+    api.getSubscription.mockResolvedValue(sub("free"));
+    const clean = { ...LOCKED.report, score: 100, areas: [], counts: { first: 0, next: 0, passed: 24 } };
+    api.atsCheckUpload.mockResolvedValue({ ...LOCKED, report: clean });
+    open();
+    await checkFile();
+    await userEvent.click(await screen.findByRole("button", { name: "See the report" }));
+    expect(document.body.textContent).toContain("Every check passed.");
+    expect(screen.queryByRole("region", { name: /^Full report/ })).toBeNull();
+    expect(useUpgradeStore.getState().open).toBe(false);
+  });
+
+  it("is called free nowhere", () => {
+    const files = [
+      "app/(site)/ats-checker/page.tsx", "app/(site)/features/page.tsx", "app/(site)/how-it-works/page.tsx",
+      "components/marketing/AtsScore.tsx", "components/tour/tour-steps.ts", "app/(app)/ats-check/page.tsx", "app/(app)/dashboard/page.tsx",
+    ];
+    for (const file of files) {
+      const text = readFileSync(join(__dirname, "../..", file), "utf8").replace(/\s+/g, " ");
+      expect(text, file).not.toMatch(/free score|no credits used|uses no credits|Free with an account|It is free|ATS Checker: free|resume, free|fix, free/i);
+    }
+  });
+
   it("never calls a résumé strong while an ATS would lose something", () => {
     expect(band({ ...REPORT, score: 95 }).label).toBe("Good");
-    expect(band({ ...REPORT, score: 95, checks: [] }).label).toBe("Strong");
+    expect(band({ ...REPORT, score: 95, areas: REPORT.areas.slice(1) }).label).toBe("Strong");
     expect(["read", "impact", "format"].map((a) => areaTone(REPORT, a))).toEqual(["low", "fair", "good"]);
+    // A locked report reads the same: the score never changes with the plan.
+    expect(band({ ...LOCKED.report, score: 95 })).toEqual(band({ ...REPORT, score: 95 }));
     expect(fixes(REPORT).first.map((f) => f.id)).toEqual(["date-missing"]);
   });
 

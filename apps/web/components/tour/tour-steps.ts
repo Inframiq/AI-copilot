@@ -32,7 +32,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     href: "/ats-check",
     title: "ATS Checker",
-    body: "Upload a resume to see its ATS score and what to fix, free. From there, tailor the same resume to a job.",
+    body: "Upload a resume to see its ATS score, with what to fix on Premium. From there, tailor the same resume to a job.",
   },
   {
     href: "/cover-letters",

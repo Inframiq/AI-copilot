@@ -63,6 +63,9 @@ CREDIT_COSTS: dict[str, int] = {
     "analyze": 1,
     # Reading an uploaded PDF into résumé fields.
     "parse_resume": 1,
+    # The ATS Checker. The one priced action that runs no model: the user's
+    # decision (2026-12-14), on every plan (services/ats_access.py).
+    "ats_check": 3,
 }
 
 # What each action is called in an out-of-credits message.
@@ -77,6 +80,7 @@ ACTION_LABELS: dict[str, str] = {
     "restructure_notes": "Tidying your notes",
     "analyze": "Analyzing a job description",
     "parse_resume": "Reading an uploaded résumé",
+    "ats_check": "An ATS check",
 }
 
 # Starting balance per plan. "free" is a ONE-TIME grant (current_period_end
@@ -145,6 +149,7 @@ PLANS: list[dict] = [
             "Includes:",
             "Résumé tailoring with an ATS match score",
             "Cover letters, interview questions and bullet rewrites",
+            "ATS score for any résumé",
             "Credits cover up to:",
             *_covers(PLAN_CREDITS["free"]),
         ],
@@ -164,6 +169,7 @@ PLANS: list[dict] = [
         "refills": False,
         "features": [
             "Everything in Free, plus:",
+            "Full ATS Checker report: what to fix and where",
             "30 days of Premium per payment",
             "No automatic renewal",
             "Priority support",
@@ -180,7 +186,8 @@ BILLING_PERIOD = timedelta(days=30)
 PAUSED = "paused"
 PAUSED_DETAIL = "Paid features are paused while a payment dispute on this account is open."
 
-# Every priced action is enforced: anything that calls a model is metered.
+# Every priced action is enforced: anything that calls a model is metered,
+# and the ATS Checker.
 ENFORCED_ACTIONS = set(CREDIT_COSTS)
 
 
@@ -356,6 +363,13 @@ async def refund_credits(db: AsyncSession, user_id, action: str) -> None:
         )
         .execution_options(synchronize_session=False)
     )
+
+
+def has_premium(sub: Subscription) -> bool:
+    """Running Premium: what opens the features that are Premium's alone.
+    *sub* must come from resolve_subscription or spend_credits, which move
+    an ended period back to Free."""
+    return sub.plan == "premium" and sub.status == "active"
 
 
 def subscription_public(sub: Subscription) -> dict:

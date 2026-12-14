@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AtsUploadCheckOut, JobDescription, Resume, Subscription } from "@career-copilot/types";
+import type { AtsScoreOut, JobDescription, Resume, Subscription } from "@career-copilot/types";
 import { AtsPicker } from "@/components/ats/AtsPicker";
 import { AtsReportView } from "@/components/ats/AtsReportView";
 import { ScoreSheet } from "@/components/ats/ScoreSheet";
@@ -12,10 +12,12 @@ import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { fileUnplacedPoints } from "@/lib/career-profile-client";
 import { UPLOAD_COST } from "@/lib/missing-summary";
+import { PRICING } from "@/lib/pricing";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
+import { openUpgrade } from "@/stores/upgrade-store";
 
 /** What was checked: a file from this device (not stored anywhere until it
  * is tailored or opened in the Builder), or a résumé saved in KripaX. */
@@ -24,15 +26,16 @@ interface Checked {
   file: File | null;
   /** Its saved résumé, once there is one: a file is read (and paid for) once. */
   resumeId: string | null;
-  result: AtsUploadCheckOut;
+  result: AtsScoreOut;
 }
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 /**
  * The ATS checker: a résumé in, its ATS score in a popup, then either what
- * to fix or straight on to tailoring that résumé to a job. The check itself
- * is free and runs no model (POST /resumes/ats-check-upload).
+ * to fix or straight on to tailoring that résumé to a job. A check costs
+ * credits on every plan; the score is everyone's and the report Premium's
+ * (the user, 2026-12-14; the API decides, services/ats_access.py).
  */
 export default function AtsCheckPage() {
   const router = useRouter();
@@ -50,20 +53,40 @@ export default function AtsCheckPage() {
   const resumesQuery = useQuery<Resume[]>({ queryKey: ["resumes"], queryFn: () => apiClient.getResumes() });
   const jdsQuery = useQuery<JobDescription[]>({ queryKey: ["jds"], queryFn: () => apiClient.getJds() });
   const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
+  const checkCost = subscription?.costs?.ats_check ?? PRICING.costs.atsCheck;
+
+  // Premium bought while a score is on screen: its report opens by itself,
+  // paid for already. The file isn't kept, so it is sent again.
+  const receipt = checked?.result.locked ? checked.result.receipt : null;
+  const fullReport = useQuery<AtsScoreOut>({
+    queryKey: ["atsFullReport", receipt],
+    queryFn: () =>
+      checked!.file
+        ? apiClient.atsCheckUpload(checked!.file, receipt!)
+        : apiClient.atsScore(checked!.resumeId!, receipt!),
+    enabled: !!receipt && subscription?.plan === "premium" && subscription.status === "active",
+    staleTime: Infinity,
+    retry: false,
+  });
+  const result = fullReport.data ?? checked?.result;
   const ready = usePageReady(settled(resumesQuery, jdsQuery));
 
   async function check(name: string, file: File | null, resumeId: string | null) {
+    if (busy.current) return;
+    busy.current = true;
     setChecking(name);
     setCheckError(null);
     try {
-      const result = file ? await apiClient.atsCheckUpload(file) : await apiClient.atsCheck(resumeId!);
+      const result = file ? await apiClient.atsCheckUpload(file) : await apiClient.atsScore(resumeId!);
       setChecked({ name, file, resumeId, result });
       setWorkError(null);
       setSheet("score");
     } catch (e) {
       setCheckError(message(e, "The check didn't run. Try again."));
     } finally {
+      busy.current = false;
       setChecking(null);
+      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
     }
   }
 
@@ -142,16 +165,20 @@ export default function AtsCheckPage() {
           ATS Checker
         </h1>
         <p className="text-body-sm text-on-surface-variant sm:text-body-lg">
-          See how an ATS reads a resume and what to fix. Free, no credits used.
+          See how an ATS reads a resume. {checkCost} credits a check.
         </p>
       </header>
 
       {!ready ? (
         <SkeletonCard lines={4} />
-      ) : checked ? (
+      ) : checked && result ? (
         <AtsReportView
           name={checked.name}
-          result={checked.result}
+          result={result}
+          opening={fullReport.isFetching}
+          openError={fullReport.isError ? message(fullReport.error, "The report didn't open. Try again.") : null}
+          onOpen={() => void fullReport.refetch()}
+          subscription={subscription}
           onTailor={() => { setWorkError(null); setSheet("tailor"); }}
           onAnother={() => { setChecked(null); setCheckError(null); }}
           onEdit={edit}
@@ -163,17 +190,20 @@ export default function AtsCheckPage() {
         <AtsPicker
           resumes={resumesQuery.data ?? []}
           checking={checking}
+          cost={checkCost}
           error={checkError}
           onFile={(f) => void check(f.name, f, null)}
           onResume={(r) => void check(r.title, null, r.id)}
         />
       )}
 
-      {checked && sheet === "score" && (
+      {checked && result && sheet === "score" && (
         <ScoreSheet
           name={checked.name}
-          report={checked.result.report}
+          report={result.report}
+          locked={result.locked}
           onFixes={() => setSheet(null)}
+          onUpgrade={() => { setSheet(null); openUpgrade(); }}
           onTailor={() => setSheet("tailor")}
         />
       )}

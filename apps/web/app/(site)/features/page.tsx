@@ -133,9 +133,9 @@ export default function FeaturesPage() {
         id="ats-checker"
         eyebrow="Check"
         title="ATS Checker: upload a résumé, see its score"
-        text="Upload any résumé PDF, or pick one saved in KripaX, and see how well software can read it: a score out of 100, split into five areas, with the lines to fix. It is free, and an uploaded file isn't stored."
+        text="Upload any résumé PDF, or pick one saved in KripaX, and see how well software can read it: a score out of 100, split into five areas. Premium adds the full report, with the lines to fix. An uploaded file isn't stored."
         facts={[
-          "What an ATS would lose comes first: missing dates, two columns, headings it doesn't know.",
+          "The full report puts what an ATS would lose first: missing dates, two columns, headings it doesn't know.",
           "Fixed rules, no AI: the same file always gets the same score.",
           "From the score, go straight on to tailoring that résumé to a job.",
           <Link key="more" href="/ats-checker" className="text-[var(--blue)] underline-offset-2 hover:underline">

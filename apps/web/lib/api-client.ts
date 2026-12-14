@@ -6,7 +6,7 @@ import { reportPolicyRefusal } from "@/stores/policy-store";
 import { saveBlob } from "@/lib/download";
 import type {
   AtsCheckOut,
-  AtsUploadCheckOut,
+  AtsScoreOut,
   PageSize,
   Resume,
   UnplacedSection,
@@ -468,12 +468,19 @@ export const apiClient = {
       opts ?? {},
     ),
 
-  /** The ATS checker on a PDF: scored and dropped. Nothing is stored, no
-   *  model runs and no credits are spent. */
-  atsCheckUpload: (file: File): Promise<AtsUploadCheckOut> => {
+  /** The ATS Checker on a saved résumé. Costs credits (ats_check); the report
+   *  comes only to Premium. `receipt`, from a locked answer, makes the same
+   *  check again free. */
+  atsScore: (resumeId: string, receipt?: string): Promise<AtsScoreOut> =>
+    request<AtsScoreOut>("POST", `/resumes/${resumeId}/ats-score`, receipt ? { receipt } : {}),
+
+  /** The ATS Checker on a PDF: scored and dropped, nothing is stored. Same
+   *  price, lock and receipt as atsScore. */
+  atsCheckUpload: (file: File, receipt?: string): Promise<AtsScoreOut> => {
     const form = new FormData();
     form.append("file", file);
-    return postForm<AtsUploadCheckOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.");
+    if (receipt) form.append("receipt", receipt);
+    return postForm<AtsScoreOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.");
   },
 
   generatePdf: (

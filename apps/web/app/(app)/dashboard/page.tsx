@@ -407,7 +407,7 @@ export default function DashboardPage() {
                   <span className="sm:hidden">ATS score</span>
                   <span className="hidden sm:inline">Check Your ATS Score</span>
                 </p>
-                <p className="hidden sm:block text-caption text-on-surface-variant">Upload a resume, free</p>
+                <p className="hidden sm:block text-caption text-on-surface-variant">See how an ATS reads a resume</p>
               </div>
             </button>
             <button

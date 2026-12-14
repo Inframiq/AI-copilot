@@ -129,7 +129,9 @@ def test_every_charged_action_is_recorded():
     recorded = set()
     for path in APP.rglob("*.py"):
         recorded |= set(re.findall(r'record_ai_usage\([^,()]+(?:\([^()]*\))?,\s*"(\w+)"', path.read_text(encoding="utf-8")))
-    assert set(CREDIT_COSTS) <= recorded, set(CREDIT_COSTS) - recorded
+    # The ATS Checker costs credits but runs no model, so there is no AI run.
+    charged = set(CREDIT_COSTS) - {"ats_check"}
+    assert charged <= recorded, charged - recorded
 
 
 async def _seed(Session, *rows):
