@@ -117,6 +117,10 @@ export function AtsReportView({
           </section>
         )}
 
+        {!!report.tips?.length && (
+          <FixList id="tips" title="Worth a look" lead="Not part of the score." items={report.tips} />
+        )}
+
         {passed.length > 0 && (
           <section aria-labelledby="passed" className={CARD}>
             <h2 id="passed" className="text-label-lg font-semibold text-on-surface">Passed · {passed.length}</h2>

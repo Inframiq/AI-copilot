@@ -16,7 +16,7 @@ from app.db.session import get_db
 from app.main import app
 from app.services import ats_check, ats_report, sandbox, upload_check
 from app.services.ats_check import Finding
-from app.services.ats_report import AREAS, CHECKS, IMPORTANCE, JOB_FINDINGS, build_report
+from app.services.ats_report import AREAS, CHECKS, IMPORTANCE, JOB_FINDINGS, TIPS, build_report
 from app.services.pdf_text import _has_columns
 from app.services.upload_check import Read, check_upload
 from tests.test_jd_and_tailor_endpoints import make_auth_header, make_mock_db
@@ -132,6 +132,18 @@ def test_labels_inside_a_job_do_not_end_it():
     assert len(Read(text).points()[0]) == 6
 
 
+def test_the_next_projects_title_is_not_part_of_the_point_above():
+    full = "• Provided upskilling roadmaps, portfolio guidance and safe freelancing entry strategy modules."
+    title = "Smart Parking System – Embedded Automation"
+    after = "• Designed a parking system using sensors for slot detection."
+    text = GOOD.replace("Education\n", f"Projects\nSkill Bridge\n{full}\n{title}\n{after}\nEducation\n", 1)
+    assert full[2:] in Read(text).points()[0]
+    # Across a page break too. A second sentence of the point stays.
+    assert full[2:] in Read(text.replace(title, "\n" + title)).points()[0]
+    second = "Reduced drop-outs by 30% in Visakhapatnam"
+    assert f"{full[2:]} {second}" in Read(text.replace(title, second)).points()[0]
+
+
 def test_a_finding_about_a_point_quotes_it():
     [f] = [f for f in check_upload(GOOD.replace("Built a", "Helped with a"), [], PLAIN)[0] if f.id == "weak-opener"]
     assert f.quote.startswith("Helped with a reconciliation") and f.field is None
@@ -170,7 +182,8 @@ def test_every_finding_belongs_to_exactly_one_check():
         raised |= set(re.findall(r'Finding\(\s*f?"([a-z-]+)"', source))
     raised |= {f"{k}-{w}" for k in ("email", "phone") for w in ("missing", "unreadable")}
     assert len(raised) > 40
-    assert raised - set(named) - JOB_FINDINGS == set()
+    assert raised - set(named) - JOB_FINDINGS - TIPS == set()
+    assert not TIPS & set(named)
     assert {c.area for c in CHECKS} == {key for key, _ in AREAS}
 
 
@@ -283,6 +296,16 @@ def test_more_results_never_score_lower():
     ("Wrote scripts to improve sales", False, False),
     ("Created pages for improved performance", False, False),
     ("Responsible for increasing sales", False, False),
+    # How it is made, against how big it is.
+    ("Designed a four-phase learning cycle", False, False),
+    ("Built a 3-tier web app", False, False),
+    ("Led a 5-member team", True, False),
+    ("Cut a 6-hour job to minutes", True, True),
+    # A grade is Education's; a teacher's results are work.
+    ("90% in Intermediate board exams; 7.69 CGPA in first year", False, False),
+    ("CGPA: 8.5/10, balancing academics with projects", False, False),
+    ("Raised Class 10 results from 71% to 90% in board exams", True, True),
+    ("Cut errors by 12% in exam grading", True, True),
 ])
 def test_what_counts_as_a_number_and_as_a_result(point, measured, result):
     assert (ats_check.is_measured(point), ats_check.shows_result(point)) == (measured, result)
@@ -297,6 +320,75 @@ def test_spelling_flags_known_mistakes_and_nothing_else():
         "Asha Vinnakota from Visakhapatnam organised colour programmes in kubectl, numpy, postgres and nginx",
         "github.com/asha/recieved asha@managment.com saved 4 lakh and 2 crore", "Worked at Recieved Ltd",
     ]) == {}
+
+
+STUDENT = """Ravi Teja
++91 98765 43210 | ravi@example.com
+Summary
+{summary}
+Education
+Bachelor of Technology (B.Tech) in Computer Science, Example University | 2023 - Present
+Scored 90% in board examinations
+Skills
+Languages: Python, Java, HTML, SQL
+Soft Skills: Leadership, Teamwork, Communication
+Projects
+Parking Finder
+• Built a web app used by 120 students to find parking
+• Cut search time from 9 minutes to 2 for 120 students
+Achievements
+• Academic Excellence: 90% in Intermediate board exams
+Strengths
+{strengths}
+"""
+PLAIN_SUMMARY = "Computer science student building web apps for campus use, with two finished projects."
+
+
+def _student(summary=PLAIN_SUMMARY, strengths="• Won the 2024 campus hackathon out of 60 teams", pages=1, text=STUDENT):
+    findings, _ = check_upload(text.format(summary=summary, strengths=strengths), [], {**PLAIN, "pages": pages}, "Ravi-Teja-Resume.pdf")
+    return {f.id: f for f in findings}
+
+
+def test_one_page_for_a_fresher_two_for_anyone_else():
+    assert "too-long" not in _student(pages=1)
+    assert "student or fresher" in _student(pages=2)["too-long"].message
+    # A job or an internship, under any heading, or years of work claimed.
+    assert "too-long" not in _student(pages=2, text=STUDENT.replace("Projects\n", "Internships\n"))
+    assert "too-long" not in _student("Freelance developer with 6 years of work for retail and travel clients in India.", pages=2)
+    assert "too-long" not in _ids(GOOD, layout={**PLAIN, "pages": 2})
+
+
+@pytest.mark.parametrize("summary, flagged", [
+    ("Motivated B.Tech Engineering student with a base in web development and data structures.", True),
+    ("Computer science student and a team player with good communication skills, building web apps.", True),
+    ("Computer science student with demonstrated ability to deliver, building web apps for campus.", True),
+    ("Student lead who motivated 12 student volunteers to finish a campus app in one term.", False),
+    ("Student who built a communication skills app for 200 learners on campus this year.", False),
+])
+def test_claims_anyone_can_make(summary, flagged):
+    assert ("buzzwords" in _student(summary)) == flagged
+
+
+def test_a_strengths_section_of_claims():
+    claims = "• Effective communicator and team player\n• Leadership: experienced in leading teams during\nhackathons and events"
+    assert _student(strengths=claims)["claims-listed"].quote == "Effective communicator and team player"
+    assert "claims-listed" not in _student()
+
+
+def test_advice_is_shown_and_never_scored():
+    found = _student()
+    assert found["skills-not-shown"].message.startswith(
+        "Listed under Skills, but not mentioned in any job or project: Python, Java, SQL, HTML.")
+    assert "90%" in found["said-twice"].message
+    tips = [found["skills-not-shown"], found["said-twice"]]
+    report = build_report(tips)
+    assert report["score"] == 100 and report["counts"]["next"] == 0
+    assert [t["id"] for t in report["tips"]] == [t.id for t in tips]
+    # Named in a project: shown.
+    used = STUDENT.replace("Built a web app", "Built a Python, SQL and HTML web app")
+    assert "skills-not-shown" not in _student(text=used)
+    # The same grade twice in one section, or a figure that isn't a grade.
+    assert "said-twice" not in _student(text=STUDENT.replace("90% in Intermediate board exams", "won Tech Fest 6.0 and 6.0"))
 
 
 def test_job_findings_are_not_in_the_score():
@@ -356,7 +448,7 @@ def test_kripaxs_own_exports_pass_its_own_checker():
     for template in sorted(P.ALLOWED_TEMPLATES - set(P.TEMPLATES_REQUIRING_PHOTO)):
         text, hidden, layout = sandbox.read_pdf_with_layout(_render(RICH, template))
         findings, _ = check_upload(text, hidden, layout, "Asha-Rao-Resume.pdf", 1000)
-        assert {f.id for f in findings} <= writing, (template, findings)
+        assert {f.id for f in findings} <= writing | TIPS, (template, findings)
         assert not [f for f in findings if f.level == "error"], template
 
 

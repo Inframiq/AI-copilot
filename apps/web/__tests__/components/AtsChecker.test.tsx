@@ -57,6 +57,9 @@ async function checkFile(file = pdf()) {
   await userEvent.upload(await screen.findByLabelText("Resume PDF"), file, { applyAccept: false });
 }
 
+/** Advice outside the score. */
+const TIP = { id: "said-twice", level: "warning" as const, message: "The same grade is in two sections: 90%." };
+
 /** The popup's own button: the report behind it has one of the same name. */
 async function tailorFromPopup() {
   const popup = await screen.findByRole("dialog", { name: /Good/ });
@@ -94,6 +97,19 @@ describe("ATS Checker", () => {
     expect(screen.getByRole("region", { name: "Passed · 1" }).textContent).toContain("One column");
     // Checking alone never reads the file into KripaX (which costs credits).
     expect(api.parseResumeFile).not.toHaveBeenCalled();
+  });
+
+  it("lists advice apart from what costs marks, and only when there is some", async () => {
+    api.atsCheckUpload.mockResolvedValue(full({ ...REPORT, tips: [TIP] }));
+    open();
+    await checkFile();
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet.textContent).toContain("1 to fix first, 1 to improve");
+    await userEvent.click(within(sheet).getByRole("button", { name: "See what to fix" }));
+    const tips = screen.getByRole("region", { name: "Worth a look · 1" });
+    expect(tips.textContent).toContain("Not part of the score.");
+    expect(tips.textContent).toContain(TIP.message);
+    expect(screen.getByRole("region", { name: "Improve · 1" }).textContent).not.toContain(TIP.message);
   });
 
   it("refuses a file that isn't a PDF without sending it", async () => {
@@ -317,6 +333,8 @@ describe("ATS Checker", () => {
     // No work written at all is red under Impact, and still nothing misread.
     const empty = { ...readable, areas: [{ ...REPORT.areas[1], points: 0, status: "fail" as const }] };
     expect(band({ ...empty, score: 52 }).line).toBe("It says too little about the work to judge it by.");
+    // Plenty written, no results in it: not "too little".
+    expect(band({ ...readable, score: 52 }).line).toBe("Readable, but it shows few results, or none.");
   });
 
   it("names the same five areas on the website as the API scores", () => {

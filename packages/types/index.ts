@@ -165,6 +165,9 @@ export interface AtsReport {
   areas: { key: string; label: string; points: number; max: number; score: number; status: AtsCheckItem["status"] }[];
   counts: { first: number; next: number; passed: number };
   checks: AtsCheckItem[];
+  /** Advice that isn't in the score: a rule can't be sure of it. Empty in a
+   *  locked answer. */
+  tips?: AtsFinding[];
 }
 
 /** The ATS Checker's answer: POST /resumes/ats-check-upload (a file checked

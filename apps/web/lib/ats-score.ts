@@ -37,7 +37,9 @@ export function band(report: AtsReport): Band {
   }
   return {
     label: "At risk",
-    line: loses ? "An ATS could lose important parts of this résumé." : "It says too little about the work to judge it by.",
+    line: loses
+      ? "An ATS could lose important parts of this résumé."
+      : first ? "It says too little about the work to judge it by." : "Readable, but it shows few results, or none.",
     tone: "low",
   };
 }

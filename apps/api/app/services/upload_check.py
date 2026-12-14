@@ -11,12 +11,16 @@ No model and nothing stored: the check is free, and the same file always
 gives the same findings. Plain text in; the file itself is opened only in
 app.services.sandbox.
 """
+import functools
+import json
 import re
 from dataclasses import replace
+from pathlib import Path
 
 from app.services.ats_check import (
-    MAX_LISTED_PER_CHECK, Finding, filler_findings, quality_findings,
+    GRADE, MAX_LISTED_PER_CHECK, MAX_PAGES, Finding, filler_findings, is_fresher, is_measured, listed_skills, quality_findings, shows_result,
 )
+from app.services.ats import _exact_pattern
 from app.services.ats_report import NEEDS_POINTS
 from app.services.degree_names import full_degree_name
 from app.services.resume_layout import (
@@ -27,7 +31,6 @@ from app.services.resume_layout import (
 # résumé saved as a picture.
 MIN_WORDS = 40
 LETTER_SPACED_SHARE = 0.3
-MAX_PAGES = 2
 MIN_BODY_SIZE = 9.5  # 10 is the floor; LaTeX's 10 pt is 9.96
 MAX_FILE_BYTES = 1024 * 1024
 # The contact block: this many lines from the top, or before the first
@@ -52,6 +55,7 @@ _SECTIONS: tuple[tuple[str, re.Pattern], ...] = tuple((name, re.compile(p, re.I)
     ("certifications", r"\bcertif|\blicen[cs]e|\btrainings?\b|\bcourse|\bworkshop"),
     ("skills", r"\bskills?\b|\bcompetenc|\bproficienc|\bexpertise\b|\btechnolog|\btools\b|\btechnical (?:summary|knowledge|profile)"),
     ("summary", r"\bsummary\b|\bobjectives?\b|\bprofile\b|\babout me\b|\boverview\b|\bsynopsis\b"),
+    ("strengths", r"\bstrengths?\b"),
     ("other", r""),
 ))
 _WORK = ("experience", "projects")
@@ -118,6 +122,12 @@ def _section_of(heading: str) -> str:
     return next(key for key, pattern in _SECTIONS if pattern.search(heading))
 
 
+def _is_title(line: str) -> bool:
+    """A name on a line of its own: each word capitalised, no full stop."""
+    words = re.findall(r"[^\W\d_]{4,}", line)
+    return len(line) <= 80 and len(words) >= 2 and not line.endswith((".", "!", ";")) and all(w[0].isupper() for w in words)
+
+
 class Read:
     """The résumé's lines, each with the section a parser would file it under."""
 
@@ -181,11 +191,22 @@ class Read:
         """(the points under jobs and projects, whether they are printed as
         points). A résumé that writes its work as paragraphs gives those."""
         mine = [p for p in Layout(self.body, {}).points if self.section[p.line] in _WORK]
-        marked = [p.text for p in mine if p.marked and not DATE_RANGE.search(p.text)]
+        marked = [text for p in mine if p.marked and not DATE_RANGE.search(text := self._without_title(p))]
         if len(marked) >= 2:
             return marked, True
         prose = [p.text for p in mine if len(p.text.split()) >= 8 and not DATE_RANGE.search(p.text)]
         return marked + prose, bool(marked) and not prose
+
+    def _without_title(self, point) -> str:
+        """*point* without the next project's title, which a full last line
+        reads as running on into: "…entry strategy modules." / "Smart
+        Parking System – Embedded Automation"."""
+        kept = [self.lines[point.line]]
+        for line in filter(None, self.lines[point.line + 1:point.last + 1]):
+            if kept[-1].endswith((".", "!", ";")) and _is_title(line):
+                return LIST_MARK.sub("", " ".join(kept), count=1)
+            kept.append(line)
+        return point.text
 
     def summary(self) -> str:
         """The summary: what stands under its heading, or a paragraph printed
@@ -349,6 +370,82 @@ def _writing(read: Read) -> tuple[list[Finding], bool]:
     return [about(f) for f in found], bool(points)
 
 
+def _items(lines: list[str]) -> list[str]:
+    """*lines* as printed, a wrapped one joined to the point it belongs to."""
+    out: list[str] = []
+    marked = any(LIST_MARK.match(line) for line in lines)
+    for line in lines:
+        if marked and out and not LIST_MARK.match(line):
+            out[-1] += " " + line
+        else:
+            out.append(LIST_MARK.sub("", line, count=1))
+    return out
+
+
+def _claims(read: Read) -> list[Finding]:
+    """A Strengths section that only says so: "Effective communicator and
+    team player". One that gives a number or a result is left alone."""
+    said = _items([line for line in read.in_section("strengths") if not is_section_name(line)])
+    empty = [s for s in said if not is_measured(s) and not shows_result(s)]
+    if not empty or len(empty) * 2 <= len(said):
+        return []
+    return [Finding("claims-listed", "warning",
+                    "The Strengths section only makes claims. Show each one in a point about the work, or leave the section out.",
+                    quote=_quoted(empty[0]))]
+
+
+# Fewer listed skills than this left unshown is ordinary.
+MIN_UNSHOWN = 3
+# Known skills that a point shows without naming them.
+_UNNAMED = frozenset({
+    "Communication", "Leadership", "Teamwork", "Problem Solving", "Critical Thinking", "Time Management", "Public Speaking",
+    "Presentation Skills", "Mentoring", "Coaching", "Team Leadership", "Cross-functional Collaboration", "Decision Making",
+    "Attention to Detail", "Adaptability", "Analytical Skills", "Research", "Documentation", "Negotiation",
+})
+
+
+@functools.cache
+def _tools() -> tuple[tuple[str, ...], ...]:
+    """The app's known skills, each with the other names it goes by."""
+    names = json.loads(Path(__file__).with_name("skill_names.json").read_text(encoding="utf-8"))["names"]
+    groups = [(n,) if isinstance(n, str) else tuple(n) for n in names]
+    return tuple(g for g in groups if g[0] not in _UNNAMED)
+
+
+def _not_shown(read: Read) -> list[Finding]:
+    """Listed skills nothing else on the résumé mentions. Only ones the app
+    knows by name: anything else may be there in other words."""
+    listed = {re.split(r"\s+[–—-]\s+|\(", s)[0].strip(" .)")
+              for s in listed_skills({"skills": read.in_section("skills")})}
+    used = " | ".join([*read.in_section(*_WORK), read.summary()])
+    if not read.in_section(*_WORK):
+        return []
+    missing = [names[0] for names in _tools()
+               if any(n.lower() in listed for n in names) and not any(_exact_pattern(n).search(used) for n in names)]
+    if len(missing) < MIN_UNSHOWN:
+        return []
+    more = f" and {len(missing) - 5} more" if len(missing) > 5 else ""
+    return [Finding("skills-not-shown", "warning",
+                    f"Listed under Skills, but not mentioned in any job or project: {', '.join(missing[:5])}{more}. "
+                    "Where one was used, name it there.")]
+
+
+def _said_twice(read: Read) -> list[Finding]:
+    """The same grade in two sections: "90% in board exams" under Education
+    and again under Achievements. Grades only: any other figure can rightly
+    be on two lines ("Carnival 6.0", two things each cut by 40%)."""
+    where: dict[str, set[str]] = {}
+    for line, section in zip(read.lines, read.section):
+        for grade in GRADE.finditer(line):
+            number = re.search(r"\d+(?:\.\d+)?", grade.group()).group()
+            where.setdefault(number + ("%" if "%" in grade.group() else ""), set()).add(section)
+    twice = [grade for grade, sections in where.items() if len(sections) > 1]
+    if not twice:
+        return []
+    return [Finding("said-twice", "warning",
+                    f"The same grade is in two sections: {', '.join(twice[:3])}. Once is enough, and the space can show more work.")]
+
+
 def check_file(file_name: str | None, size: int) -> list[Finding]:
     out: list[Finding] = []
     if file_name and _FILE_MARKS.search(re.sub(r"\.pdf$", "", file_name, flags=re.I)):
@@ -395,8 +492,13 @@ def check_upload(
     findings += check_file(file_name, size)
     written, judged = _writing(read)
     findings += written + _education(read)
+    findings += _claims(read) + _not_shown(read) + _said_twice(read)
     pages = layout.get("pages") or 0
-    if pages > MAX_PAGES:
+    has_jobs = "experience" in read.headings or read.headless_job is not None
+    if is_fresher(has_jobs, f"{' '.join(read.in_section('top'))} {read.summary()}"):
+        if pages > MAX_PAGES["student"]:
+            findings.append(Finding("too-long", "warning", f"{pages} pages. One page is the norm for a student or fresher."))
+    elif pages > MAX_PAGES["professional"]:
         findings.append(Finding("too-long", "warning", f"{pages} pages. Keep it to two, or one for a student or fresher."))
     # Whether a job's title, company and dates read as one entry needs to know
     # which is which: a person or a model, not a rule.

@@ -80,7 +80,7 @@ CHECKS: tuple[Check, ...] = (
     _check("spelling", "writing", "high", "No spelling mistakes", "misspelled"),
     _check("passive", "writing", "low", "Active voice", "passive-voice"),
     _check("person", "writing", "low", 'No "I" or "my"', "first-person"),
-    _check("buzzwords", "writing", "low", "No buzzwords", "buzzwords"),
+    _check("buzzwords", "writing", "low", "No buzzwords or empty claims", "buzzwords", "claims-listed"),
     _check("stuffing", "writing", "low", "Each skill is listed once", "skills-repeated"),
     _check("education", "writing", "low", "Degrees and grades are written in full", "degree-short-form", "gpa-scale"),
     _check("sections", "length", "high", "Summary, skills and education are there", "summary-missing", "skills-missing",
@@ -99,6 +99,9 @@ NOT_FOR_OWN_EXPORT = frozenset({"columns", "hidden", "file"})
 JOB_FINDINGS = frozenset({
     "skill-not-shown", "title-not-mentioned", "keyword-repeated", "soft-skill-not-shown", "years-short", "degree-missing",
 })
+
+# Worth knowing, and not in the score: a rule can't be sure of them.
+TIPS = frozenset({"skills-not-shown", "said-twice"})
 
 # How much more one importance counts than another. Only the proportions mean
 # anything: the points come from sharing out the area's.
@@ -126,7 +129,7 @@ def _shared_out(shares: dict[str, float], total: int) -> dict[str, int]:
 
 
 def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset()) -> dict:
-    """{"score", "areas", "counts", "checks"} for *findings*. *skipped*: keys
+    """{"score", "areas", "counts", "checks", "tips"} for *findings*. *skipped*: keys
     of the checks that weren't made on this résumé, left out of the score and
     the list alike. An area's points add up to the score, its max to 100; its
     score is the same as a percentage, its status the worst of its checks.
@@ -157,7 +160,7 @@ def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset())
             "findings": [f.to_dict() for f in mine],
         })
     if not made:
-        return {"score": 0, "areas": [], "counts": {"first": 0, "next": 0, "passed": 0}, "checks": []}
+        return {"score": 0, "areas": [], "counts": {"first": 0, "next": 0, "passed": 0}, "checks": [], "tips": []}
 
     of = sum(SHARE[area] for area in worth)
     most = _shared_out({area: 100 * SHARE[area] / of for area in worth}, 100)
@@ -181,6 +184,7 @@ def build_report(findings: list[Finding], skipped: frozenset[str] = frozenset())
             "passed": sum(c["status"] == "pass" for c in checks),
         },
         "checks": checks,
+        "tips": [f.to_dict() for f in findings if f.id in TIPS],
     }
 
 

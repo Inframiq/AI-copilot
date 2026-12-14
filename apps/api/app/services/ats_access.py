@@ -110,7 +110,7 @@ async def deliver(
     return {
         "text": "",
         "page_count": result["page_count"],
-        "report": {**result["report"], "checks": []},
+        "report": {**result["report"], "checks": [], "tips": []},
         "locked": True,
         "receipt": receipt or make_receipt(user_id, checked),
     }

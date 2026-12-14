@@ -85,6 +85,7 @@ async def test_free_gets_the_score_and_none_of_the_detail(check, ledger):
         assert locked["report"][same] == full["report"][same]
     assert locked["page_count"] == full["page_count"]
     assert locked["report"]["checks"] == [] and locked["text"] == ""
+    assert locked["report"]["tips"] == []
     # Not anywhere else in the answer either.
     said = [f[k] for c in full["report"]["checks"] for f in c["findings"] for k in ("message", "quote") if f.get(k)]
     assert said and full["text"]

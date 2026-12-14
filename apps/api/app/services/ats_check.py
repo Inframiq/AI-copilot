@@ -105,7 +105,12 @@ _BUZZWORDS = re.compile(
     r"\b(hard[- ]?working|go[- ]getter|think(?:ing)? outside the box|synerg(?:y|ies|ize|ise)"
     r"|results[- ](?:driven|oriented)|proven track record|track record of success|best[- ]of[- ]breed"
     r"|(?<!non-)(?<!non )value[- ]add(?:ed)?|rock ?star|ninja|guru|wizard|self[- ]starter|passionate"
-    r"|highly motivated|seasoned|leverag(?:e|ed|es|ing)|utili[sz](?:e|ed|es|ing))\b",
+    r"|seasoned|leverag(?:e|ed|es|ing)|utili[sz](?:e|ed|es|ing)"
+    r"|team player|(?:quick|fast) learner|detail[- ]oriented|hard worker|(?:demonstrated|proven) ability"
+    r"|(?:excellent|effective|strong|great|good) (?:communicator|(?:(?:written|verbal|oral|and|&) ){0,4}communication skills)"
+    # "Motivated B.Tech student", not "motivated 12 volunteers".
+    r"|(?:highly |self[- ])motivated"
+    r"|motivated(?= (?!the |a |an |our |my )(?:[^\W\d][\w.+/-]* ){0,4}?(?:student|graduate|undergraduate|fresher|engineer|developer|analyst|professional|individual|learner|manager|accountant|designer)\b))\b",
     re.I,
 )
 # Digits that measure nothing: a year, a name or a version with a number in
@@ -113,6 +118,20 @@ _BUZZWORDS = re.compile(
 _NOT_A_MEASURE = re.compile(
     r"\b(?:19|20)\d{2}\b|\b24\s?[/x]\s?7\b|\b(?!(?:rs|inr|usd|eur|gbp)\d)[a-z]+[-.]?\d[\w.]*"
     r"|\b(?:python|java|angular|php|windows|android|ios|version|class|grade|semester|sem|phase|level|unit|module|chapter|week|day)\s+\d[\d.]*",
+    re.I,
+)
+# A grade: it belongs to Education, and says nothing about the work.
+GRADE = re.compile(
+    r"\b[cs]?gpa\b\s*(?:of|:|-|–)?\s*\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?|\b\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?\s*[cs]?gpa\b"
+    r"|(?<!\bby )\b\d+(?:\.\d+)?\s?%\s+(?:marks?\b|aggregate\b|in\s+(?:(?!by\b|from\b)[\w'.]+\s+){0,3}?"
+    r"(?:boards?|exams?|examinations?|intermediate|matriculation|semesters?|class|grade|school|10th|12th|ssc|hsc|cbse|icse)\b)",
+    re.I,
+)
+# "four-phase cycle", "3-tier app": how it is made, not how much. A size or
+# a time is one ("5-member team", "6-hour job").
+_KIND = re.compile(
+    r"\b(?:[2-9]|two|three|four|five|six|seven|eight|nine)-(?!(?:member|person|people|man|engineer|developer|analyst|hour|minute|second"
+    r"|day|week|month|year|fold|figure|store|branch|site|city|country)s?\b)[a-z]+",
     re.I,
 )
 # A number that says how much by itself: two digits or more, or any with a
@@ -159,6 +178,8 @@ MIN_BULLET_WORDS = 4
 MAX_LISTED_PER_CHECK = 3
 # Pages: one for a student or fresher, two at most otherwise.
 MAX_PAGES = {"student": 1, "professional": 2}
+# "5+ years of retail banking": not a fresher, whatever the headings say.
+_YEARS_WORKED = re.compile(r"\b(?:\d+(?:\.\d+)?|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s*\+?\s*(?:years?|yrs?)\b", re.I)
 # A label in front of a point: one to three capitalised words and a colon.
 _POINT_LABEL = re.compile(r"^\s*[A-Z][A-Za-z&/]*(?:\s+[A-Za-z&/]+){0,2}\s*:\s+(?=\S)")
 
@@ -338,7 +359,7 @@ def _first_word(text: str) -> str:
 
 def is_measured(point: str) -> bool:
     """Whether the point has a number that says how much or how many."""
-    rest = _NOT_A_MEASURE.sub(" ", point)
+    rest = _NOT_A_MEASURE.sub(" ", _KIND.sub(" ", GRADE.sub(" ", point)))
     if _MEASURE.search(rest):
         return True
     opener = _first_word(point)
@@ -348,7 +369,7 @@ def is_measured(point: str) -> bool:
 
 def shows_result(point: str) -> bool:
     """Whether the point says what came of the work, not only what it was."""
-    return bool(_RESULT.search(point)) and not _FILLER.search(point)
+    return bool(_RESULT.search(GRADE.sub(" ", point))) and not _FILLER.search(point)
 
 
 def listed_skills(content: dict) -> list[str]:
@@ -360,6 +381,11 @@ def listed_skills(content: dict) -> list[str]:
         line = re.sub(r"^[^:,|]{1,40}:\s*", "", strip_inline_tags(line))
         out += [p.strip(" .-–•*").lower() for p in re.split(r"[,|;•·\n]", line)]
     return [p for p in out if p]
+
+
+def is_fresher(has_jobs: bool, summary: str) -> bool:
+    """No job or internship on the résumé, and no years of work claimed."""
+    return not has_jobs and not _YEARS_WORKED.search(summary)
 
 
 def filler_findings(content: dict) -> list[Finding]:
@@ -508,6 +534,8 @@ def quality_findings(content: dict, page_count: int | None, template_id: str | N
         findings.append(Finding("point-too-short", "warning", f"{len(short)} very short points: say what was done and what came of it.",
                                 loss=_PER_POINT * len(short) / n))
     limit = MAX_PAGES.get(TEMPLATE_SETS.get(template_id or "", ""))
+    if limit and is_fresher(any(map(entry_prints, content.get("experience") or [])), summary):
+        limit = MAX_PAGES["student"]
     if page_count and limit and page_count > limit:
         norm = "One page is the norm for a student or fresher." if limit == 1 else "Keep it to two."
         findings.append(Finding("too-long", "warning", f"{page_count} pages. {norm}"))

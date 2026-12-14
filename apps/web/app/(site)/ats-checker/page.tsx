@@ -46,7 +46,7 @@ const AREAS = [
     line: "Close to half of the score: what the work achieved, not only what it was.",
     checks: [
       "Points that say what came of the work",
-      "Numbers that measure it, not a year or a version",
+      "Numbers that measure it, not a year, a version or a grade",
       "Strong, varied opening verbs, no \"responsible for\"",
       "Enough points to judge the work by",
     ],
@@ -54,12 +54,12 @@ const AREAS = [
   {
     name: "Writing",
     line: "Small things that read as careless.",
-    checks: ["No common spelling mistakes", "Active voice, no \"I\" or \"my\"", "No buzzwords, no skill listed over and over", "Degrees written in full, grades with their scale"],
+    checks: ["No common spelling mistakes", "Active voice, no \"I\" or \"my\"", "No buzzwords or empty claims, no skill listed over and over", "Degrees written in full, grades with their scale"],
   },
   {
     name: "Length and sections",
     line: "Everything expected, nothing extra.",
-    checks: ["Summary, skills and education present", "A summary and skills list that say enough", "A sensible page count", "Points of one or two lines"],
+    checks: ["Summary, skills and education present", "A summary and skills list that say enough", "Two pages at most, one for a student or fresher", "Points of one or two lines"],
   },
 ];
 
