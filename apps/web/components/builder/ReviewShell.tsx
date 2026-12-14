@@ -20,7 +20,6 @@ import {
   unconfirmedAi,
   type PointBusy,
 } from "@/components/studio/review/PointsLedger";
-import { formatScore, signedScore } from "@/components/studio/review/ScoreRail";
 import { bestAiPicks, impactTiers, strongestFirst } from "@/lib/point-impact";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
 import {
@@ -32,7 +31,7 @@ import { ProfilePoints } from "@/components/studio/review/ProfilePoints";
 import { MiscNotesCanvas } from "@/components/misc/MiscNotesCanvas";
 import { WordingChecks } from "@/components/studio/review/WordingChecks";
 import { findRepetition, listBullets, numberGaps, quantifiedShare } from "@/lib/wording-checks";
-import { ScoreRail, ScoreDock, RunAgain, ScoreBreakdown, type ScoreRailProps } from "@/components/studio/review/ScoreRail";
+import { breakdownTitle, ScoreRail, ScoreDock, RunAgain, ScoreBreakdown, type ScoreRailProps } from "@/components/studio/review/ScoreRail";
 import { SourcePanel } from "@/components/studio/canvas/SourcePanel";
 import { TailoringProgress } from "./TailoringProgress";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
@@ -528,9 +527,7 @@ export function ReviewShell({
                     <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
                       {/* There from the first score on: shown only once the score
                           moved, it pushed every point down on the first tick. */}
-                      {formatScore(after) === formatScore(before)
-                        ? "Where the score comes from"
-                        : `Where the ${signedScore(after - before)} comes from`}
+                      {breakdownTitle(before, after)}
                     </summary>
                     <ScoreBreakdown rows={scoreBreakdown} className="mt-sm" />
                   </details>

@@ -29,6 +29,21 @@ describe("ScoreRail", () => {
     expect(screen.getByText("Skills added").nextSibling?.textContent).toBe("2");
   });
 
+  // It was taller than a laptop's window, with Apply at its foot: out of
+  // sight until the very end of the points.
+  it("keeps Apply outside what scrolls, in a rail no taller than the window", () => {
+    const { container } = render(<ScoreRail {...props({ breakdown: [{ key: "skills", delta: 18 }] })} />);
+    expect((container.firstElementChild as HTMLElement).className).toContain("max-h-[calc(100dvh-7rem)]");
+    const actions = screen.getByTestId("rail-actions");
+    expect(actions.className).toContain("shrink-0");
+    for (const name of [/apply & preview/i, /auto-select/i, /clear all/i]) {
+      expect(actions.contains(screen.getByRole("button", { name }))).toBe(true);
+    }
+    expect(screen.getByTestId("rail-score").className).toContain("overflow-y-auto");
+    // The breakdown waits behind its title.
+    expect(screen.getByText("Where the +18.0 comes from").closest("details")!.open).toBe(false);
+  });
+
   it("offers a retry when a re-score failed", () => {
     const p = props({ stale: true });
     render(<ScoreRail {...p} />);

@@ -295,58 +295,89 @@ function ScoreStatus({ updating, stale, onRetryScore }: Pick<ScoreRailProps, "up
   );
 }
 
+/** What the breakdown folds behind, the same on every width. */
+export function breakdownTitle(before: number, after: number): string {
+  return formatScore(after) === formatScore(before)
+    ? "Where the score comes from"
+    : `Where the ${signedScore(after - before)} comes from`;
+}
+
 /** Desktop: the sticky left rail. Everything that answers "what will I get
- * if I apply now?" in one place that never scrolls away. */
+ * if I apply now?" in one place that never scrolls away.
+ *
+ * Never taller than the window: it was, on every laptop, and Apply at its
+ * foot came into view only at the very end of the points. So the actions
+ * stay put and what is above them gives way, scrolling if it must. 7rem is
+ * the page's header and the space around the rail. */
 export function ScoreRail(props: ScoreRailProps) {
   const { before, after, pointsOn, pointsTotal, skillsAdded } = props;
   const lift = before !== null && after !== null ? Math.round((after - before) * 10) / 10 : null;
 
   return (
-    <div className="flex flex-col gap-lg rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
-      {before !== null && after !== null && (
-        <div className="flex flex-col items-center gap-sm">
-          <ScoreDial before={before} after={after} />
-          <p className="flex items-center gap-xs text-body-sm text-on-surface-variant">
-            <span className="tabular">Before {formatScore(before)}</span>
-            <ArrowRight size={12} />
-            <span className="tabular font-semibold text-on-surface">{formatScore(after)} with your choices</span>
-          </p>
-          {lift !== null && lift !== 0 && (
-            <span
-              className={`tabular rounded-full px-sm py-0.5 text-label-sm font-semibold ${
-                lift > 0 ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"
-              }`}
-            >
-              {signedScore(lift)} from tailoring
-            </span>
-          )}
-          {props.breakdown && <ScoreBreakdown rows={props.breakdown} className="mt-xs" />}
-          <ScoreStatus {...props} />
-        </div>
-      )}
+    <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
+      <div data-testid="rail-score" className="flex min-h-0 flex-col gap-sm overflow-y-auto overscroll-y-contain p-md">
+        {before !== null && after !== null && (
+          <>
+            <div className="flex items-center gap-md">
+              <ScoreDial before={before} after={after} size={112} />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-xs">
+                <span className="tabular text-body-sm text-on-surface-variant">Before {formatScore(before)}</span>
+                {lift !== null && lift !== 0 && (
+                  <span
+                    className={`tabular whitespace-nowrap rounded-full px-sm py-0.5 text-label-sm font-semibold ${
+                      lift > 0 ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container"
+                    }`}
+                  >
+                    {signedScore(lift)} from tailoring
+                  </span>
+                )}
+                {!props.stale && <ScoreStatus {...props} />}
+              </div>
+            </div>
+            {props.stale && <div className="flex"><ScoreStatus {...props} /></div>}
+            {props.breakdown && (
+              <details>
+                <summary className={`cursor-pointer rounded text-label-sm font-semibold text-primary ${FOCUS_RING}`}>
+                  {breakdownTitle(before, after)}
+                </summary>
+                <ScoreBreakdown rows={props.breakdown} className="mt-xs" />
+              </details>
+            )}
+          </>
+        )}
 
-      <dl className="grid grid-cols-2 gap-sm">
-        <div className="rounded-2xl bg-surface-container-low p-sm text-center">
-          <dt className="text-caption text-on-surface-variant">Points on</dt>
-          <dd className="tabular text-headline-md font-semibold text-on-surface">
-            {pointsOn}<span className="text-body-sm font-normal text-on-surface-variant">/{pointsTotal}</span>
-          </dd>
-        </div>
-        <div className="rounded-2xl bg-surface-container-low p-sm text-center">
-          <dt className="text-caption text-on-surface-variant">Skills added</dt>
-          <dd className="tabular text-headline-md font-semibold text-on-surface">{skillsAdded}</dd>
-        </div>
-      </dl>
+        <dl className="grid grid-cols-2 gap-sm">
+          <div className="flex items-baseline justify-between gap-xs rounded-xl bg-surface-container-low px-sm py-xs">
+            <dt className="text-caption text-on-surface-variant">Points on</dt>
+            <dd className="tabular text-label-md font-semibold text-on-surface">
+              {pointsOn}<span className="font-normal text-on-surface-variant">/{pointsTotal}</span>
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-xs rounded-xl bg-surface-container-low px-sm py-xs">
+            <dt className="text-caption text-on-surface-variant">Skills added</dt>
+            <dd className="tabular text-label-md font-semibold text-on-surface">{skillsAdded}</dd>
+          </div>
+        </dl>
+      </div>
 
-      <div className="flex flex-col gap-xs">
-        <button
-          type="button"
-          onClick={props.onAutoSelect}
-          title={AUTO_SELECT_TITLE}
-          className={`flex items-center justify-center gap-xs rounded-xl bg-primary/10 px-md py-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
-        >
-          <Checks size={16} weight="bold" /> Auto-select
-        </button>
+      <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-xs border-t border-outline-variant/30 p-md">
+        <div className="flex gap-xs">
+          <button
+            type="button"
+            onClick={props.onAutoSelect}
+            title={AUTO_SELECT_TITLE}
+            className={`flex flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm py-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
+          >
+            <Checks size={16} weight="bold" /> Auto-select
+          </button>
+          <button
+            type="button"
+            onClick={props.onClear}
+            className={`flex flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl px-sm py-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+          >
+            <X size={16} /> Clear all
+          </button>
+        </div>
         {(props.unconfirmedAi ?? 0) > 0 && (
           <button
             type="button"
@@ -359,19 +390,9 @@ export function ScoreRail(props: ScoreRailProps) {
         )}
         <button
           type="button"
-          onClick={props.onClear}
-          className={`flex items-center justify-center gap-xs rounded-xl px-md py-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
-        >
-          <X size={16} /> Clear all
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-xs border-t border-outline-variant/30 pt-lg">
-        <button
-          type="button"
           onClick={props.onApply}
           disabled={!props.canApply}
-          className={`group flex items-center justify-center gap-sm rounded-2xl bg-primary px-lg py-md text-label-md font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+          className={`group flex items-center justify-center gap-sm rounded-2xl bg-primary px-lg py-sm text-label-md font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
         >
           Apply &amp; Preview
           <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
