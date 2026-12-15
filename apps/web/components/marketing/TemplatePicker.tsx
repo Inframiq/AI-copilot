@@ -17,7 +17,7 @@ export function TemplatePicker() {
   const chosen = RESUME_TEMPLATES.find((t) => t.id === id)!;
 
   return (
-    <div className="grid gap-[36px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-[72px]">
+    <div className="grid gap-[36px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[calc(var(--columns)*0.9)]">
       <div>
         <h3 className={`${H3} text-[var(--ink)]`}>Build the résumé. Then the letter.</h3>
         <p className={`${LEAD} mt-md text-[var(--slate)]`}>
@@ -55,9 +55,9 @@ export function TemplatePicker() {
         </div>
       </div>
 
-      <div className="@container relative h-[290px] overflow-hidden rounded-[18px] bg-[var(--mist)] sm:h-[536px]">
+      <div className="@container relative aspect-[5/4] overflow-hidden rounded-[18px] bg-[var(--mist)] md:aspect-[10/11] lg:aspect-auto lg:h-[536px] 3xl:h-[620px]">
         {/* A desk behind the two pages; its leaves show above the letter */}
-        <Image src="/photos/desk-with-leaves.jpg" alt="" fill sizes="(min-width: 1024px) 612px, 100vw" className="object-cover object-right-top" />
+        <Image src="/photos/desk-with-leaves.jpg" alt="" fill sizes="(min-width: 1680px) 730px, (min-width: 1240px) 612px, (min-width: 768px) 50vw, 100vw" className="object-cover object-right-top" />
         {/* The letter, behind and to the right */}
         <div aria-hidden className="absolute right-[5%] top-[24%] aspect-[834/1179] w-[56%] rounded-[4px] bg-white px-[4%] pt-[6%] font-[Georgia,'Times_New_Roman',serif] text-[1.9cqw] leading-[1.6] text-[#333] shadow-[0_0_0_1px_rgba(0,0,0,0.07)]">
           <div className="pl-[51%]">
@@ -76,7 +76,7 @@ export function TemplatePicker() {
             src={`/resume-templates/${chosen.id}.png`}
             alt={`${chosen.label} résumé template`}
             fill
-            sizes="(min-width: 1024px) 380px, 58vw"
+            sizes="(min-width: 1680px) 440px, (min-width: 1240px) 380px, (min-width: 768px) 30vw, 58vw"
             className="kx-fade object-cover object-top"
           />
         </div>

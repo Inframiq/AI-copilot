@@ -22,7 +22,7 @@ export function AuthScreen({
 }) {
   return (
     <div className="flex min-h-[100svh] flex-col">
-      <header className="mx-auto flex h-[68px] w-full max-w-[1240px] items-center justify-between gap-md px-gutter">
+      <header className="mx-auto flex h-[68px] w-full max-w-[var(--page)] items-center justify-between gap-md px-gutter">
         <Link
           href="/"
           aria-label="KripaX home"
@@ -33,16 +33,16 @@ export function AuthScreen({
         <AuthBackLink />
       </header>
 
-      <main className="flex flex-1 items-start lg:items-center">
-        <div className="mx-auto grid w-full max-w-[1240px] items-center gap-xl px-gutter pb-[72px] pt-[32px] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-[88px] lg:py-[72px]">
+      <main className="flex flex-1 items-start md:items-center">
+        <div className="mx-auto grid w-full max-w-[var(--page)] items-center gap-xl px-gutter pb-[56px] pt-[24px] md:grid-cols-2 md:gap-[40px] md:py-[56px] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-[88px] lg:py-[72px]">
           <div className="kx-fade">
             <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
             <h1
-              className={`${DISPLAY_FONT} mt-md text-[clamp(38px,5.4vw,68px)] font-semibold leading-[1] tracking-[-0.045em] text-[var(--ink)]`}
+              className={`${DISPLAY_FONT} mt-md text-[clamp(36px,5.4vw,68px)] font-semibold leading-[1] tracking-[-0.045em] text-[var(--ink)] 3xl:text-[76px]`}
             >
               {title}
             </h1>
-            <p className="mt-lg max-w-[28rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">{lead}</p>
+            <p className="mt-lg max-w-[28rem] text-[16px] leading-[1.6] text-[var(--slate)] 2xs:text-[17px] lg:text-[19px]">{lead}</p>
           </div>
           <div
             className="kx-fade rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_var(--line),0_40px_80px_-48px_rgba(0,0,0,0.45)] sm:p-xl"

@@ -373,7 +373,7 @@ export function PointsLedger({
 
   return (
     <section aria-label="Tailored points" className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface-container-low p-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface-container-low p-xs md:flex-row md:items-center md:justify-between">
         <div role="group" aria-label="Show" className="-mx-xs flex gap-1 overflow-x-auto px-xs [scrollbar-width:none] sm:flex-wrap">
           {tabs.map((t) => (
             <button
@@ -393,7 +393,7 @@ export function PointsLedger({
             </button>
           ))}
         </div>
-        <div className={`flex items-center gap-xs px-xs ${bulkActionsClassName}`}>
+        <div className={`flex shrink-0 items-center gap-xs whitespace-nowrap px-xs ${bulkActionsClassName}`}>
           <span className="tabular text-caption text-on-surface-variant">
             {onCount} of {total} on
           </span>

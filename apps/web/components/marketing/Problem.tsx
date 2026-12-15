@@ -67,11 +67,11 @@ export function Problem() {
 
   return (
     <section className="border-y border-[var(--line)] bg-[var(--mist)]">
-      <div className="mx-auto max-w-[1240px] px-gutter py-[72px] sm:py-[112px]">
+      <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section-sm)] lg:max-[1679px]:py-[112px]">
         <h2 className={`${H2} text-[var(--ink)]`}>
           Every job scans for different words. <span className="text-[#757575] lg:block">KripaX writes your experience in them.</span>
         </h2>
-        <div className="mt-[28px] flex flex-wrap items-center justify-between gap-md sm:mt-[44px]">
+        <div className="mt-[24px] flex flex-wrap items-center justify-between gap-md sm:mt-[32px] lg:mt-[44px]">
           <p className="text-[15px] text-[var(--slate)] sm:text-[17px]">The same résumé, read for three roles.</p>
           <Segmented
             label="Show the résumé as"
@@ -89,17 +89,17 @@ export function Problem() {
           {JOBS.map((job) => {
             const counted = job.terms.filter((t) => t.standing === "stated" || (tailored && t.standing === "reworded")).length;
             return (
-              <article key={job.title} className="flex min-w-0 flex-col p-[10px] sm:p-lg lg:p-xl">
+              <article key={job.title} className="flex min-w-0 flex-col p-[10px] max-[359px]:px-[7px] sm:p-lg lg:p-xl">
                 <h3 className="text-[14px] font-semibold leading-[1.25] tracking-[-0.01em] text-[var(--ink)] sm:text-[18px] lg:text-[20px]">{job.title}</h3>
                 <ul className="mt-sm flex flex-col sm:mt-md">
                   {job.terms.map((t) => {
                     const on = t.standing === "stated" || (tailored && t.standing === "reworded");
                     const written = tailored && t.standing === "reworded";
                     return (
-                      <li key={t.term} className="flex min-h-[46px] items-center gap-[6px] border-t border-[var(--line)] py-[8px] text-[12px] leading-[1.3] sm:gap-sm sm:text-[15px]">
+                      <li key={t.term} className="flex min-h-[46px] items-center gap-[6px] border-t border-[var(--line)] py-[8px] text-[12px] leading-[1.3] max-[359px]:gap-[4px] max-[359px]:text-[11px] sm:gap-sm sm:text-[15px]">
                         <span
                           aria-hidden
-                          className={`flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full transition-colors duration-300 sm:h-[18px] sm:w-[18px] ${
+                          className={`flex h-[16px] w-[16px] shrink-0 items-center max-[359px]:h-[14px] max-[359px]:w-[14px] justify-center rounded-full transition-colors duration-300 sm:h-[18px] sm:w-[18px] ${
                             written ? "bg-[var(--blue)] text-white" : on ? "bg-[var(--ink)] text-white" : "border border-dashed border-[var(--slate-2)]"
                           }`}
                         >

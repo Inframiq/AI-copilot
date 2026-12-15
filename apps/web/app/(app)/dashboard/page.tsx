@@ -341,7 +341,7 @@ export default function DashboardPage() {
                   {label}
                   <InfoTooltip text={tooltip} />
                 </span>
-                <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-primary/10 flex max-[359px]:hidden items-center justify-center">
                   <Icon size={18} weight="fill" className="text-primary" />
                 </div>
               </div>
@@ -373,7 +373,7 @@ export default function DashboardPage() {
         {/* Quick Actions */}
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex flex-col gap-md">
           <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
-            Quick Actions
+            <span><span className="hidden sm:inline">Quick </span>Actions</span>
             <InfoTooltip text="The fastest way into the app's main tools - analyzing a JD, checking an ATS score, building a resume, or practicing interview questions." />
           </h2>
           {createError && (
@@ -384,7 +384,7 @@ export default function DashboardPage() {
               onClick={() => router.push("/jd")}
               className="flex items-center gap-sm sm:gap-md p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:bg-surface-container hover:shadow-md active:bg-surface-container transition-all text-left"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex max-[359px]:hidden items-center justify-center shrink-0">
                 <FileDashed size={18} />
               </div>
               <div className="min-w-0">
@@ -399,7 +399,7 @@ export default function DashboardPage() {
               onClick={() => router.push("/ats-check")}
               className="flex items-center gap-sm sm:gap-md p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:bg-surface-container hover:shadow-md active:bg-surface-container transition-all text-left"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex max-[359px]:hidden items-center justify-center shrink-0">
                 <Gauge size={18} />
               </div>
               <div className="min-w-0">
@@ -414,7 +414,7 @@ export default function DashboardPage() {
               onClick={createNewResume}
               className="flex items-center gap-sm sm:gap-md p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:bg-surface-container hover:shadow-md active:bg-surface-container transition-all text-left"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex max-[359px]:hidden items-center justify-center shrink-0">
                 <Brain size={18} />
               </div>
               <div className="min-w-0">
@@ -429,7 +429,7 @@ export default function DashboardPage() {
               onClick={() => router.push("/interview")}
               className="flex items-center gap-sm sm:gap-md p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:bg-surface-container hover:shadow-md active:bg-surface-container transition-all text-left"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-surface-container rounded-lg text-primary flex max-[359px]:hidden items-center justify-center shrink-0">
                 <Briefcase size={18} />
               </div>
               <div className="min-w-0">
@@ -447,7 +447,7 @@ export default function DashboardPage() {
         <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex flex-col gap-md">
           <div className="flex items-center justify-between">
             <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-xs sm:gap-sm">
-              Recent Resumes
+              <span>Recent<span className="hidden sm:inline"> Resumes</span></span>
               <InfoTooltip text="Your most recently updated resumes - click one to open it in Resume Builder. The percentage is its ATS score, if it's been tailored to a JD." />
             </h2>
             <button
@@ -494,12 +494,12 @@ export default function DashboardPage() {
                   onClick={() => router.push(`/studio/${r.id}`)}
                 >
                   <div className="flex min-w-0 items-center gap-sm sm:gap-md">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-surface-container flex items-center justify-center">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-surface-container flex max-[359px]:hidden items-center justify-center">
                       <FileDashed size={16} className="text-primary" />
                     </div>
                     <div className="flex min-w-0 flex-col">
                       <span className="text-label-md text-on-surface truncate">{r.title}</span>
-                      <span className="text-caption text-on-surface-variant">
+                      <span className="truncate text-caption text-on-surface-variant">
                         {formatDate(r.updated_at)}
                       </span>
                     </div>

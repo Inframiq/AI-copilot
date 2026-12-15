@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,17 @@ import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
 import { useBasics } from "@/lib/basics";
 
+/** The widths where the stylesheet narrows the sidebar to its rail unless the
+ * user chose otherwise (--sidebar-w in globals.css). Without reading it here
+ * the rail kept the full sidebar's contents, spilling over the page. */
+const RAIL_RANGE = "(min-width: 48rem) and (max-width: 79.99rem)";
+function watchRail(changed: () => void) {
+  const mq = window.matchMedia?.(RAIL_RANGE);
+  mq?.addEventListener("change", changed);
+  return () => mq?.removeEventListener("change", changed);
+}
+const inRailRange = () => window.matchMedia?.(RAIL_RANGE).matches ?? false;
+
 export function Sidebar() {
   const pathname = usePathname();
   const override = useSidebarStore((s) => s.override);
@@ -22,7 +33,8 @@ export function Sidebar() {
   // the DOM before first paint; this only syncs React's copy of it.
   useEffect(() => hydrate(), [hydrate]);
 
-  const collapsed = override === "collapsed";
+  const rail = useSyncExternalStore(watchRail, inRailRange, () => false);
+  const collapsed = override === null ? rail : override === "collapsed";
   // Nowhere to go until the sign-up details are in (BasicsGate).
   const locked = useBasics() === "missing";
 
@@ -105,7 +117,7 @@ export function Sidebar() {
           block) and sets no overflow. */}
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => toggle(collapsed)}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className="absolute top-sm right-0 translate-x-full z-10 flex items-center justify-center w-6 h-10 rounded-r-lg border border-l-0 border-outline-variant/30 bg-surface-container-lowest/95 backdrop-blur-xl text-on-surface-variant shadow-sm hover:text-primary hover:border-primary/40 transition-colors duration-200"

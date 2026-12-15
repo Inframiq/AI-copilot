@@ -83,7 +83,7 @@ export function StudioHeader({
       </button>
 
       <h1 className="hidden sm:block lg:hidden xl:block truncate text-label-md font-semibold text-on-surface">{title}</h1>
-      <BetaBadge />
+      <BetaBadge className="max-[419px]:hidden" />
 
       <div
         role="tablist"
@@ -121,7 +121,7 @@ export function StudioHeader({
           disabled={isRefreshing}
           aria-label="Refresh preview"
           title="Refresh preview"
-          className={`flex h-9 shrink-0 items-center gap-xs rounded-xl px-xs sm:px-sm text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+          className={`flex h-9 shrink-0 items-center gap-xs rounded-xl px-xs sm:px-sm max-[359px]:hidden text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
         >
           <ArrowClockwise size={16} className={isRefreshing ? "animate-spin" : undefined} />
           <span className="hidden xl:inline">Refresh</span>

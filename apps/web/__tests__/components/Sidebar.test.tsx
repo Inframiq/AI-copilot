@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -359,5 +359,34 @@ describe("Sidebar collapse", () => {
     // correct rail paints before React hydrates.
     renderSidebar();
     expect(document.documentElement.dataset.sidebar).toBeUndefined();
+  });
+});
+
+// Between 768 and 1279px the stylesheet narrows the sidebar to its rail with
+// no choice stored. The contents didn't follow: the full sidebar's credits
+// card and owner line spilled out of 72px.
+describe("Sidebar at tablet widths", () => {
+  const rail = (matches: boolean) =>
+    vi.stubGlobal("matchMedia", (media: string) => ({ matches, media, addEventListener: () => {}, removeEventListener: () => {} }));
+
+  beforeEach(() => {
+    localStorage.clear();
+    useSidebarStore.setState({ override: null });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows the rail's contents, and the toggle opens it", () => {
+    rail(true);
+    renderSidebar();
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("title", "Analytics");
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(useSidebarStore.getState().override).toBe("expanded");
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
+  });
+
+  it("keeps the full sidebar on a laptop", () => {
+    rail(false);
+    renderSidebar();
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
 });

@@ -24,7 +24,7 @@ export function FinalCta() {
       <motion.div
         aria-hidden
         style={reduce ? undefined : { x }}
-        className="pointer-events-none flex justify-center gap-[18px] pt-[88px] sm:gap-[28px]"
+        className="pointer-events-none flex justify-center gap-[18px] pt-[64px] sm:gap-[28px] lg:pt-[88px]"
       >
         {Array.from({ length: SHEETS }, (_, i) => {
           const mid = i === Math.floor(SHEETS / 2);
@@ -48,8 +48,8 @@ export function FinalCta() {
         })}
       </motion.div>
 
-      <div className="mx-auto max-w-[1240px] px-gutter pb-[112px] pt-[72px] text-center sm:pb-[144px]">
-        <h2 className={`${DISPLAY_FONT} mx-auto max-w-[16ch] text-[clamp(40px,6.4vw,88px)] font-semibold leading-[1] tracking-[-0.045em]`}>
+      <div className="mx-auto max-w-[var(--page)] px-gutter pb-[calc(var(--section)*1.125)] pt-[48px] text-center lg:pt-[72px]">
+        <h2 className={`${DISPLAY_FONT} mx-auto max-w-[16ch] text-[clamp(38px,6.4vw,88px)] font-semibold leading-[1] tracking-[-0.045em] 3xl:text-[100px]`}>
           Stop sending the same résumé everywhere.
         </h2>
         <p className="mx-auto mt-lg max-w-[30rem] text-[17px] leading-[1.6] text-[#b5b5b5] sm:text-[19px]">
@@ -60,7 +60,7 @@ export function FinalCta() {
             Get started free
             <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
-          <Link href="/login" className="text-[15px] font-medium text-[#b5b5b5] underline-offset-4 transition-colors hover:text-white hover:underline">
+          <Link href="/login" className="py-[8px] text-[15px] font-medium text-[#b5b5b5] underline-offset-4 transition-colors hover:text-white hover:underline">
             I already have an account
           </Link>
         </div>

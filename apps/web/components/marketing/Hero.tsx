@@ -5,7 +5,7 @@ import { HeroHeadline } from "./HeroHeadline";
 import { HeroWorkbench } from "./HeroWorkbench";
 
 /** Phone: two buttons side by side, so a shorter pill; laptop: the large one. */
-const CTA_SIZE = "h-12 px-[18px] text-[14px] sm:h-[52px] sm:px-[26px] sm:text-[15px]";
+const CTA_SIZE = "h-12 px-[18px] text-[14px] max-[359px]:px-[12px] max-[359px]:text-[13px] sm:h-[52px] sm:px-[26px] sm:text-[15px]";
 
 /** The headline, edited as it is read; then the product making the same kind of edit. */
 export function Hero() {
@@ -13,10 +13,10 @@ export function Hero() {
 
   return (
     <section>
-      <div className="mx-auto max-w-[1240px] px-gutter pb-[84px] pt-[40px] sm:pt-[64px] lg:pb-[128px]">
+      <div className="mx-auto max-w-[var(--page)] px-gutter pb-[var(--section)] pt-[32px] sm:pt-[48px] lg:pt-[64px]">
         <HeroHeadline />
 
-        <div className="mt-[24px] flex flex-col gap-lg sm:mt-[44px] lg:flex-row lg:items-start lg:justify-between lg:gap-[64px]">
+        <div className="mt-[20px] flex flex-col gap-lg sm:mt-[32px] lg:mt-[44px] lg:flex-row lg:items-start lg:justify-between lg:gap-[64px]">
           <p style={delay(0.45)} className={`kx-fade ${LEAD} max-w-[39rem] text-pretty text-[var(--slate)]`}>
             Turn the résumé you already have into one written for each job, in the job&apos;s own words, and prepare for the interview
             that follows.
@@ -35,7 +35,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div style={delay(0.65)} className="kx-fade mt-[40px] sm:mt-[64px]">
+        <div style={delay(0.65)} className="kx-fade mt-[36px] sm:mt-[44px] lg:mt-[64px]">
           <HeroWorkbench />
         </div>
       </div>

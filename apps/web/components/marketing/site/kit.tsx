@@ -50,12 +50,12 @@ export function PhotoWithCard({ photo, children }: { photo: Photo; children: Rea
           src={photo.src}
           alt={photo.alt}
           fill
-          sizes="(min-width: 1240px) 600px, (min-width: 1024px) 48vw, 100vw"
+          sizes="(min-width: 1680px) 700px, (min-width: 1240px) 600px, (min-width: 768px) 48vw, 100vw"
           className="object-cover"
           style={{ objectPosition: photo.position }}
         />
       </div>
-      <div className="relative mx-md -mt-[48px] sm:mx-xl sm:-mt-[88px]">{children}</div>
+      <div className="relative mx-md -mt-[48px] sm:mx-xl sm:-mt-[88px] md:max-lg:mx-md md:max-lg:-mt-[48px]">{children}</div>
     </div>
   );
 }
@@ -83,17 +83,17 @@ export function PageHero({
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
-      <div className="mx-auto max-w-[1240px] px-gutter pb-[64px] pt-[48px] sm:pb-[88px] sm:pt-[88px]">
-        <div className="grid gap-[36px] lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-[48px]">
-          <Reveal className="max-w-[52rem]">
+      <div className="mx-auto max-w-[var(--page)] px-gutter pb-[56px] pt-[36px] sm:pb-[64px] sm:pt-[56px] lg:pb-[88px] lg:pt-[88px]">
+        <div className="grid gap-[28px] md:grid-cols-[minmax(0,1fr)_clamp(220px,27vw,340px)] md:gap-[32px] lg:gap-[48px] 3xl:grid-cols-[minmax(0,1fr)_420px]">
+          <Reveal className="max-w-[52rem] 3xl:max-w-[60rem]">
             <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
             <h1
-              className={`${DISPLAY_FONT} mt-md text-[clamp(40px,6.6vw,88px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
+              className={`${DISPLAY_FONT} mt-md text-[clamp(38px,6.6vw,88px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)] md:max-lg:text-[6vw] 3xl:text-[102px]`}
             >
               {title}
             </h1>
-            <p className="mt-lg max-w-[40rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[20px]">{lead}</p>
-            <div className="mt-xl flex flex-row flex-wrap items-center gap-xs sm:gap-sm">
+            <p className="mt-lg max-w-[40rem] text-[16px] leading-[1.6] text-[var(--slate)] 2xs:text-[17px] lg:text-[20px]">{lead}</p>
+            <div className="mt-lg flex flex-row flex-wrap items-center gap-xs sm:gap-sm lg:mt-xl">
               <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE} group`}>
                 Get started free
                 <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
@@ -105,21 +105,21 @@ export function PageHero({
               )}
             </div>
           </Reveal>
-          {/* Phones: a wide strip under the actions; laptops: a tall photo beside the headline. */}
-          <div className="kx-fade relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[#e6e6e6] sm:aspect-[21/9] lg:aspect-auto lg:min-h-[440px]">
+          {/* Phones: a wide strip under the actions; tablets and up: a tall photo beside the headline. */}
+          <div className="kx-fade relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[#e6e6e6] sm:aspect-[21/9] md:aspect-auto md:min-h-[320px] lg:min-h-[440px]">
             <Image
               src={photo.src}
               alt={photo.alt}
               fill
               loading="eager"
               fetchPriority="high"
-              sizes="(min-width: 1024px) 340px, 100vw"
+              sizes="(min-width: 1680px) 420px, (min-width: 1240px) 340px, (min-width: 768px) 27vw, 100vw"
               className="object-cover"
               style={{ objectPosition: photo.position }}
             />
           </div>
         </div>
-        {children && <div className="mt-[56px] sm:mt-[72px]">{children}</div>}
+        {children && <div className="mt-[40px] sm:mt-[48px] lg:mt-[72px]">{children}</div>}
       </div>
     </header>
   );
@@ -146,7 +146,7 @@ export function SectionHead({
         {title}
       </h2>
       {lead && (
-        <p className={`mt-lg max-w-[38rem] text-[17px] leading-[1.6] sm:text-[19px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>
+        <p className={`mt-lg max-w-[38rem] text-[16px] leading-[1.6] 2xs:text-[17px] lg:text-[19px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>
           {lead}
         </p>
       )}
@@ -161,7 +161,7 @@ export function Facts({ items, dark = false }: { items: readonly ReactNode[]; da
       {items.map((item, i) => (
         <li
           key={i}
-          className={`flex gap-md border-t py-[14px] text-[15px] leading-[1.55] sm:text-[16px] ${
+          className={`flex gap-md border-t py-[12px] text-[15px] leading-[1.55] lg:py-[14px] lg:text-[16px] ${
             dark ? "border-[var(--ink-line)] text-[#d4d4d4]" : "border-[var(--line)] text-[var(--ink-2)]"
           }`}
         >
@@ -173,7 +173,7 @@ export function Facts({ items, dark = false }: { items: readonly ReactNode[]; da
   );
 }
 
-/** A framed example card in the app's style, labelled Example. */
+/** A framed example card in the app's style, labelled Example. What is inside sizes itself to the card (@min-...), not the screen. */
 export function ExampleCard({
   title,
   children,
@@ -186,8 +186,9 @@ export function ExampleCard({
   className?: string;
 }) {
   return (
+    <div className="@container">
     <div
-      className={`rounded-[10px] p-md sm:p-lg ${
+      className={`rounded-[10px] p-md @min-[420px]:p-lg ${
         dark
           ? "bg-[var(--ink-2)] shadow-[0_0_0_1px_var(--ink-line)]"
           : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_30px_60px_-40px_rgba(0,0,0,0.35)]"
@@ -198,6 +199,7 @@ export function ExampleCard({
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
       <div className="mt-md">{children}</div>
+    </div>
     </div>
   );
 }
@@ -211,12 +213,12 @@ export function NextPage({ href, label, title }: { href: string; label: string; 
     <section aria-label="Next page" className="border-t border-[var(--line)] bg-white">
       <Link
         href={href}
-        className="group mx-auto flex max-w-[1240px] items-center justify-between gap-lg px-gutter py-[56px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-8px] focus-visible:outline-[var(--blue)] sm:py-[72px]"
+        className="group mx-auto flex max-w-[var(--page)] items-center justify-between gap-lg px-gutter py-[40px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-8px] focus-visible:outline-[var(--blue)] sm:py-[56px] lg:py-[72px]"
       >
         <span>
           <span className={`${EYEBROW} block text-[var(--slate-2)]`}>{label}</span>
           <span
-            className={`${DISPLAY_FONT} mt-sm block text-[clamp(28px,4vw,52px)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
+            className={`${DISPLAY_FONT} mt-sm block text-balance text-[clamp(26px,4vw,52px)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
           >
             {title}
           </span>
@@ -238,15 +240,15 @@ export function Questions({ items }: { items: readonly { q: string; a: ReactNode
   return (
     <div className="mt-xl divide-y divide-[var(--line)] border-y border-[var(--line)]">
       {items.map((it) => (
-        <details key={it.q} className="group py-md">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-md text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)] marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] sm:text-[19px] [&::-webkit-details-marker]:hidden">
+        <details key={it.q} className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-md py-md text-[17px] font-semibold tracking-[-0.01em] text-[var(--ink)] marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)] sm:text-[19px] [&::-webkit-details-marker]:hidden">
             {it.q}
             <span
               aria-hidden
               className="relative h-5 w-5 shrink-0 before:absolute before:left-0 before:top-1/2 before:h-[2px] before:w-5 before:-translate-y-1/2 before:bg-[var(--ink)] after:absolute after:left-1/2 after:top-0 after:h-5 after:w-[2px] after:-translate-x-1/2 after:bg-[var(--ink)] after:transition-transform after:duration-300 group-open:after:scale-y-0"
             />
           </summary>
-          <div className="mt-sm max-w-[48rem] text-[16px] leading-[1.65] text-[var(--slate)]">{it.a}</div>
+          <div className="-mt-sm max-w-[48rem] pb-md text-[16px] leading-[1.65] text-[var(--slate)]">{it.a}</div>
         </details>
       ))}
     </div>

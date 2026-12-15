@@ -27,7 +27,9 @@ interface SidebarState {
   /** null = follow the viewport breakpoint rule (the CSS default). A value
    * here is the user's explicit choice and wins at every width. */
   override: SidebarOverride | null;
-  toggle: () => void;
+  /** `collapsed`: how the sidebar is shown now, which with no choice made is
+   * the screen width's doing and not the store's to know. */
+  toggle: (collapsed?: boolean) => void;
   /** Read the stored choice once on mount. The inline script in app/layout.tsx
    * already applied it to the DOM before paint; this syncs React's copy. */
   hydrate: () => void;
@@ -36,11 +38,8 @@ interface SidebarState {
 export const useSidebarStore = create<SidebarState>((set, get) => ({
   override: null,
 
-  toggle: () => {
-    // No override yet means we're following the breakpoint. The only reason to
-    // reach for the toggle then is to collapse, so that's the first step.
-    const next: SidebarOverride =
-      get().override === "collapsed" ? "expanded" : "collapsed";
+  toggle: (collapsed = get().override === "collapsed") => {
+    const next: SidebarOverride = collapsed ? "expanded" : "collapsed";
     writeOverride(next);
     set({ override: next });
   },

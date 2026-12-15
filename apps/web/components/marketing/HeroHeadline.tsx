@@ -19,7 +19,7 @@ import { DISPLAY_FONT } from "./cta";
 export function HeroHeadline() {
   return (
     <h1
-      className={`kx-edit ${DISPLAY_FONT} whitespace-nowrap text-[12.4vw] font-semibold leading-[0.94] tracking-[-0.055em] text-[var(--ink)] sm:text-[min(7.6vw,97px)] sm:leading-[0.96]`}
+      className={`kx-edit ${DISPLAY_FONT} whitespace-nowrap text-[12.4vw] font-semibold leading-[0.94] tracking-[-0.055em] text-[var(--ink)] sm:text-[min(7.6vw,97px)] sm:leading-[0.96] 3xl:text-[112px]`}
     >
       <span className="kx-edit-in">Your experience</span> <br className="sm:hidden" />
       <span className="kx-edit-in max-sm:-ml-[0.032em]" style={{ animationDelay: "0.08s" }}>deserves a</span> <br />

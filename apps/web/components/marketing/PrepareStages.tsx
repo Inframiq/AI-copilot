@@ -20,28 +20,28 @@ export function PrepareStages() {
   const [index, setIndex] = useState(0);
   const { Panel, name, text } = STAGES[index];
   return (
-    <div className="grid gap-md lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-[72px]">
-      <div role="group" aria-label="After the application" className="grid grid-cols-3 gap-[6px] lg:grid-cols-1 lg:gap-0">
+    <div className="grid gap-md md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-[calc(var(--columns)*0.9)]">
+      <div role="group" aria-label="After the application" className="grid grid-cols-3 gap-[6px] md:grid-cols-1 md:gap-0">
         {STAGES.map((s, i) => (
           <button
             key={s.name}
             type="button"
             aria-pressed={i === index}
             onClick={() => setIndex(i)}
-            className={`group relative min-h-[52px] border-t-2 pt-sm text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] lg:border-l-2 lg:border-t-0 lg:py-lg lg:pl-lg ${
+            className={`group relative min-h-[52px] border-t-2 pt-sm text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] md:border-l-2 md:border-t-0 md:py-md md:pl-md lg:py-lg lg:pl-lg ${
               i === index ? "border-[var(--blue)]" : "border-[#d4d4d4] hover:border-[var(--slate)]"
             }`}
           >
             <span className={`block text-[14px] font-semibold tracking-[-0.01em] transition-colors sm:text-[18px] lg:text-[22px] ${i === index ? "text-[var(--ink)]" : "text-[var(--slate)] group-hover:text-[var(--ink)]"}`}>
               {s.name}
             </span>
-            <span className="mt-[6px] block max-w-[26rem] text-[16px] leading-[1.55] text-[var(--slate)] max-lg:hidden">{s.text}</span>
+            <span className="mt-[6px] block max-w-[26rem] text-[16px] leading-[1.55] text-[var(--slate)] max-md:hidden md:max-lg:text-[14px]">{s.text}</span>
           </button>
         ))}
       </div>
-      <p className="text-[15px] leading-[1.55] text-[var(--slate)] lg:hidden">{text}</p>
+      <p className="text-[15px] leading-[1.55] text-[var(--slate)] md:hidden">{text}</p>
 
-      <div key={name} className="kx-fade min-h-[400px] rounded-[18px] bg-white p-md ring-1 ring-inset ring-[var(--line)] sm:p-xl lg:min-h-[512px]">
+      <div key={name} className="kx-fade min-h-[400px] rounded-[18px] bg-white p-md ring-1 ring-inset ring-[var(--line)] sm:p-lg lg:min-h-[512px] lg:p-xl">
         <div className="flex items-center justify-between gap-sm border-b border-[var(--line)] pb-md">
           <span className="text-[14px] font-semibold text-[var(--ink)]">{index === 1 ? "Saved jobs" : index === 2 ? "Learning Path" : "Data Analyst, Example Foods"}</span>
           <span className={`${EXAMPLE_TAG} text-[var(--slate)]`}>Example</span>

@@ -30,12 +30,12 @@ export function Trust() {
 
   return (
     <section id="trust" className="scroll-mt-[68px] bg-white">
-      <div className="mx-auto max-w-[1240px] px-gutter py-[80px] sm:py-[128px]">
-        <div className="grid gap-[40px] lg:grid-cols-2 lg:items-center lg:gap-[72px]">
+      <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
+        <div className="grid gap-[40px] md:grid-cols-2 md:items-center md:gap-[calc(var(--columns)*0.9)]">
           <div>
             <h2
               ref={ref}
-              className={`${DISPLAY_FONT} text-[clamp(44px,11vw,72px)] lg:text-[clamp(50px,5vw,72px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
+              className={`${DISPLAY_FONT} text-[clamp(38px,11.4vw,72px)] md:text-[clamp(40px,5vw,72px)] 3xl:text-[84px] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
             >
               {PHRASES.map((p, i) => (
                 <Phrase key={p} text={p} index={i} progress={scrollYProgress} still={!!reduce} />
@@ -47,7 +47,7 @@ export function Trust() {
           <FlaggedDemo />
         </div>
 
-        <ul className="mt-[48px] grid grid-cols-2 gap-x-md gap-y-lg sm:mt-[80px] sm:gap-x-xl lg:grid-cols-4">
+        <ul className="mt-[40px] grid grid-cols-2 gap-x-md gap-y-lg sm:gap-x-xl md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">
           {RULES.map((r) => (
             <li key={r.title} className="border-t border-[var(--ink)] pt-md">
               <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)] sm:text-[18px]">{r.title}</h3>

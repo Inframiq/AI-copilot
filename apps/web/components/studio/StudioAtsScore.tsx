@@ -71,7 +71,7 @@ export function StudioAtsScore({
   const warnings = data.findings.filter((f) => f.level === "warning");
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl items-start gap-sm sm:gap-lg lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-sm sm:gap-lg lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <section aria-label="ATS score" className={`${CARD} flex flex-col gap-md`}>
         {report ? (
           <ScoreSummary report={report} />

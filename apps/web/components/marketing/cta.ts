@@ -13,13 +13,13 @@ export const EYEBROW = "text-[14px] font-semibold tracking-[-0.005em] sm:text-[1
 export const LABEL = "text-[12px] font-medium sm:text-[13px]";
 
 /** Section headlines. */
-export const H2 = `${DISPLAY} text-[clamp(34px,4.6vw,60px)] font-semibold leading-[1.02] tracking-[-0.038em]`;
+export const H2 = `${DISPLAY} text-[clamp(32px,4.6vw,60px)] font-semibold leading-[1.02] tracking-[-0.038em] 3xl:text-[68px]`;
 
 /** Headlines inside a section. */
-export const H3 = `${DISPLAY} text-[clamp(24px,2.4vw,32px)] font-semibold leading-[1.1] tracking-[-0.025em]`;
+export const H3 = `${DISPLAY} text-[clamp(23px,2.4vw,32px)] font-semibold leading-[1.1] tracking-[-0.025em] 3xl:text-[36px]`;
 
 /** Supporting paragraphs. */
-export const LEAD = "text-[17px] leading-[1.6] sm:text-[19px]";
+export const LEAD = "text-[16px] leading-[1.6] 2xs:text-[17px] lg:text-[19px] 3xl:text-[20px]";
 
 /** Every figure and date: the page's own font with digits of one width (a
  * lone step number in DISPLAY_FONT doesn't need it). Never MONO, and never

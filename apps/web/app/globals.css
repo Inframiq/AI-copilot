@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
+/* A laptop window with little height left under the browser's own bars. */
+@custom-variant short (@media (max-height: 45rem));
+
 @theme {
+  /* Two steps beside Tailwind's own (640, 768, 1024, 1280, 1536), in rem like
+     them: a pixel breakpoint (min-[1680px]:) sorts before them and loses. */
+  --breakpoint-2xs: 23.75rem; /* 380px: all but the small phones */
+  --breakpoint-3xl: 105rem;   /* 1680px: large desktop monitors */
+
   /* ── "Cobalt & Ink" — a considered premium-blue palette ────────────────
      Token names are unchanged; only hex values are retuned. The accent is a
      deep "ink cobalt" (#1b3a8f) — deep, quiet, pigment-like, and
@@ -847,8 +855,35 @@ html:has(.kx-mk)::-webkit-scrollbar {
   --blue: #2952ff;
   --blue-soft: #e9eeff;
   --blue-on-dark: #5b7bff;
+  /* Measures that follow the screen. At laptop widths they are the approved
+     design's own values; below they tighten, on large desktops they open up.
+     --page: the content's widest; --read: the same for pages that are mostly text; --section: space above and below a
+     section; --columns: the gap between two halves placed side by side. */
+  --page: 1240px;
+  --read: 1040px;
+  --section: clamp(60px, 10vw, 128px);
+  --section-sm: clamp(56px, 9.4vw, 120px);
+  --columns: clamp(32px, calc(9.4vw - 40px), 80px);
   background: var(--paper);
   color: var(--ink);
+}
+@media (min-width: 1680px) {
+  .kx-mk {
+    --page: 1440px;
+    --read: 1200px;
+    --section: 148px;
+    --section-sm: 136px;
+    --columns: 104px;
+  }
+}
+@media (min-width: 2300px) {
+  .kx-mk { --page: 1640px; }
+}
+/* No heading ends on a single stray word, and no paragraph on a scrap. */
+.kx-mk :is(h1, h2, h3) { text-wrap: pretty; }
+.kx-mk :is(p, li, dd) { text-wrap: pretty; }
+@media (max-width: 1023px) {
+  .kx-mk :is(h1, h2, h3) { text-wrap: balance; }
 }
 
 /* The template strip's slow drift; stops for reduced motion. */
@@ -994,11 +1029,16 @@ html:has(.kx-mk)::-webkit-scrollbar {
   color: var(--blue);
   animation: kx-edit-write 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.65s both;
 }
-/* "application." starts where "better" will stand: that word and a space, in this face. */
+/* "application." starts where "better" will stand: that word and a space, in
+   this face. On phones it has its own line and stays put. Only the distance
+   changes with the width, never the animation itself: one that appeared at
+   640px would play again, over "better", when a phone is turned sideways. */
+.kx-edit-shift {
+  --kx-shift: 0em;
+  animation: kx-edit-shift 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.6s both;
+}
 @media (min-width: 640px) {
-  .kx-edit-shift {
-    animation: kx-edit-shift 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.6s both;
-  }
+  .kx-edit-shift { --kx-shift: -2.825em; }
 }
 @keyframes kx-edit-in {
   from { transform: translateY(0.95em); clip-path: inset(-0.1em -0.2em 1em); }
@@ -1017,7 +1057,7 @@ html:has(.kx-mk)::-webkit-scrollbar {
   to { clip-path: inset(-0.1em -0.1em -0.3em 0); }
 }
 @keyframes kx-edit-shift {
-  from { transform: translateX(-2.825em); }
+  from { transform: translateX(var(--kx-shift)); }
   to { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

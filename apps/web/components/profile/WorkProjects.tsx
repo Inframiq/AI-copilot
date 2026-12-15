@@ -103,6 +103,9 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
         const line = projectLine(asResume);
         const expanded = open[p.id] ?? (startOpen?.has(p.id) || !line);
         const points = asResume.bullets.length;
+        // Beside the line on a laptop, under it on a phone, where it left the
+        // project's own name a few letters wide.
+        const dates = p.start && p.start === p.end ? p.start : `${p.start}${p.start ? " – " : ""}${p.end || (p.start ? "Present" : "")}`;
         return (
           <div key={p.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-low/40">
             <div className="flex items-center gap-xs px-sm py-xs">
@@ -115,12 +118,9 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
                   {points > 0 && (
                     <span className="text-caption text-on-surface-variant">{points} {points === 1 ? "point" : "points"}</span>
                   )}
+                  {dates && <span className="truncate text-caption text-on-surface-variant sm:hidden">{dates}</span>}
                 </span>
-                {(p.start || p.end) && (
-                  <span className="shrink-0 text-caption text-on-surface-variant">
-                    {p.start && p.start === p.end ? p.start : <>{p.start}{p.start ? " – " : ""}{p.end || (p.start ? "Present" : "")}</>}
-                  </span>
-                )}
+                {dates && <span className="hidden shrink-0 text-caption text-on-surface-variant sm:inline">{dates}</span>}
               </button>
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move project ${i + 1} up`} className={iconBtn}>
                 <ArrowUp size={14} />

@@ -144,17 +144,17 @@ export default function AtsCheckerPage() {
         secondary={{ href: "#checks", label: "What it checks" }}
         photo={{ src: "/photos/stack-of-paper.jpg", alt: "The corner of a tall stack of paper", position: "72% 55%" }}
       >
-        <div className="grid gap-xl lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-[80px]">
+        <div className="grid gap-xl md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-[var(--columns)]">
           <Reveal delay={0.1}>
             <AtsScoreCard />
           </Reveal>
           {/* Phones: the three steps stay side by side. */}
-          <ol className="grid grid-cols-3 gap-sm lg:grid-cols-1 lg:gap-0">
+          <ol className="grid grid-cols-3 gap-sm md:grid-cols-1 md:gap-0">
             {STEPS.map((s, i) => (
-              <li key={s.name} className="border-t border-[var(--line)] pt-sm lg:flex lg:gap-lg lg:py-lg">
+              <li key={s.name} className="border-t border-[var(--line)] pt-sm md:flex md:gap-md md:py-md lg:gap-lg lg:py-lg">
                 <span className={`${DISPLAY_FONT} text-[15px] font-semibold leading-[1.2] text-[var(--blue)] sm:text-[20px] lg:text-[24px]`}>{i + 1}</span>
                 <span className="block">
-                  <span className={`${DISPLAY_FONT} mt-xs block text-[15px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink)] sm:text-[20px] lg:mt-0 lg:text-[24px]`}>
+                  <span className={`${DISPLAY_FONT} mt-xs block text-[15px] font-semibold leading-[1.2] tracking-[-0.01em] text-[var(--ink)] sm:text-[20px] md:mt-0 lg:text-[24px]`}>
                     {s.name}
                   </span>
                   <span className="mt-xs block text-[12px] leading-[1.5] text-[var(--slate)] sm:text-[15px] lg:text-[16px]">{s.text}</span>
@@ -166,14 +166,14 @@ export default function AtsCheckerPage() {
       </PageHero>
 
       <section id="checks" aria-labelledby="checks-heading" className="scroll-mt-[68px] border-t border-[var(--line)] bg-white">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead
             id="checks-heading"
             eyebrow="What it checks"
             title="Five areas, one score."
             lead="The five add up to the score. A tidy page isn't enough: what the work achieved counts most, and anything an ATS would lose costs extra."
           />
-          <ul className="mt-[56px] border-b border-[var(--line)]">
+          <ul className="mt-[36px] lg:mt-[56px] border-b border-[var(--line)]">
             {AREAS.map((a) => (
               <li key={a.name} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-md border-t border-[var(--line)] py-lg sm:gap-[48px] sm:py-xl">
                 <div>
@@ -195,9 +195,9 @@ export default function AtsCheckerPage() {
       </section>
 
       <section aria-labelledby="fixes-heading" className="bg-[var(--mist)]">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead id="fixes-heading" eyebrow="Common fixes" title="Small changes software notices." />
-          <ul className="mt-[56px] grid gap-sm md:grid-cols-2 md:gap-md">
+          <ul className="mt-[36px] lg:mt-[56px] grid gap-sm md:grid-cols-2 md:gap-md">
             {FIXES.map((f, i) => (
               <li key={f.what}>
                 <Reveal delay={(i % 2) * 0.06} className="h-full">
@@ -223,7 +223,7 @@ export default function AtsCheckerPage() {
       </section>
 
       <section aria-labelledby="reads-heading" className="bg-white">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[var(--columns)]">
           <SectionHead
             id="reads-heading"
             eyebrow="What an ATS reads"
@@ -239,9 +239,9 @@ export default function AtsCheckerPage() {
       </section>
 
       <section aria-labelledby="myths-heading" className="bg-[var(--ink)] text-white">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead dark id="myths-heading" eyebrow="ATS myths" title="What a score can't tell you." />
-          <ul className="mt-[56px] border-b border-[var(--ink-line)]">
+          <ul className="mt-[36px] lg:mt-[56px] border-b border-[var(--ink-line)]">
             {MYTHS.map((m) => (
               <li key={m.myth} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-md border-t border-[var(--ink-line)] py-lg sm:gap-[48px]">
                 <h3 className={`${DISPLAY_FONT} text-[16px] font-semibold leading-[1.25] tracking-[-0.015em] sm:text-[24px]`}>{m.myth}</h3>
@@ -251,7 +251,7 @@ export default function AtsCheckerPage() {
           </ul>
           <Link
             href={blogPath("how-to-build-a-modern-resume")}
-            className="group mt-xl inline-flex items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
+            className="group mt-xl inline-flex min-h-[32px] items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
           >
             The research, with sources
             <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" aria-hidden />
@@ -260,7 +260,7 @@ export default function AtsCheckerPage() {
       </section>
 
       <section aria-labelledby="faq-heading" className="bg-white">
-        <div className="mx-auto max-w-[1040px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--read)] px-gutter py-[var(--section)]">
           <SectionHead id="faq-heading" eyebrow="Questions" title="Before you upload." />
           <Questions items={FAQ} />
         </div>

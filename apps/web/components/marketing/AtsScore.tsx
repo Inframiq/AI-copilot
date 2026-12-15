@@ -10,8 +10,8 @@ export function AtsScore() {
   const { score, areas } = ATS_EXAMPLE;
   return (
     <section id="ats-checker" className="scroll-mt-[68px] bg-[var(--ink)] text-white">
-      <div className="mx-auto grid max-w-[1240px] gap-[40px] px-gutter py-[72px] sm:py-[120px] lg:grid-cols-2 lg:items-center lg:gap-[72px]">
-        <Reveal className="max-lg:order-last">
+      <div className="mx-auto grid max-w-[var(--page)] gap-[40px] px-gutter py-[var(--section-sm)] md:grid-cols-2 md:items-center md:gap-[calc(var(--columns)*0.9)]">
+        <Reveal className="max-md:order-last">
           <AtsScan />
         </Reveal>
         <Reveal delay={0.08}>
@@ -21,16 +21,16 @@ export function AtsScore() {
             fix first, and the exact text a parser gets. Then tailor it to a job from there.
           </p>
 
-          <div className="mt-lg flex items-center gap-lg sm:mt-xl sm:gap-xl">
+          <div className="mt-lg flex items-center gap-lg sm:mt-xl lg:gap-xl">
             <p aria-label={`Example ATS score: ${score} out of 100`} className="shrink-0">
-              <span aria-hidden className={`${FIGURE} block text-[64px] font-semibold leading-[0.9] tracking-[-0.05em] sm:text-[96px]`}>{score}</span>
+              <span aria-hidden className={`${FIGURE} block text-[64px] font-semibold leading-[0.9] tracking-[-0.05em] sm:text-[96px] md:max-lg:text-[68px]`}>{score}</span>
               <span aria-hidden className="mt-sm block text-[13px] text-[#b5b5b5]">of 100</span>
             </p>
-            <ul className="min-w-0 flex-1">
+            <ul className="@container min-w-0 flex-1">
               {areas.map((a) => (
-                <li key={a.name} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-x-sm border-t border-[var(--ink-line)] py-[9px] text-[13px] first:border-t-0 sm:grid-cols-[148px_minmax(0,1fr)_48px] sm:gap-x-md sm:text-[14px]">
+                <li key={a.name} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-x-sm border-t border-[var(--ink-line)] py-[9px] text-[13px] first:border-t-0 @min-[300px]:grid-cols-[minmax(0,148px)_minmax(0,1fr)_48px] @min-[300px]:gap-x-md lg:text-[14px]">
                   <span>{a.name}</span>
-                  <span aria-hidden className="h-[4px] overflow-hidden rounded-full bg-[var(--ink-line)] max-sm:order-last max-sm:col-span-2 max-sm:mt-[6px]">
+                  <span aria-hidden className="h-[4px] overflow-hidden rounded-full bg-[var(--ink-line)] @max-[300px]:order-last @max-[300px]:col-span-2 @max-[300px]:mt-[6px]">
                     <span className="block h-full rounded-full bg-[var(--blue-on-dark)]" style={{ width: `${(100 * a.points) / a.max}%` }} />
                   </span>
                   <span className={`${FIGURE} text-right text-[#b5b5b5]`}>

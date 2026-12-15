@@ -198,7 +198,7 @@ export default function HowItWorksPage() {
       <Transformation />
 
       <section aria-labelledby="credits-heading" className="bg-[var(--mist)]">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-[var(--columns)]">
           <SectionHead
             id="credits-heading"
             eyebrow="Credits"
@@ -238,7 +238,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section aria-labelledby="faq-heading" className="bg-white">
-        <div className="mx-auto max-w-[1040px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--read)] px-gutter py-[var(--section)]">
           <SectionHead id="faq-heading" eyebrow="Questions" title="Before you start." />
           <Questions items={FAQ} />
         </div>
@@ -281,17 +281,17 @@ function StepRow({ step, index }: { step: Step; index: number }) {
   const flip = index % 2 === 1;
   return (
     <div id={step.id} className={`scroll-mt-[68px] ${flip ? "bg-[var(--mist)]" : "bg-white"}`}>
-      <div className="mx-auto grid max-w-[1240px] items-center gap-xl px-gutter py-[80px] sm:py-[112px] lg:grid-cols-2 lg:gap-[80px]">
-        <Reveal className={flip ? "lg:order-2" : ""}>
-          <p className={`${DISPLAY_FONT} text-[64px] font-semibold leading-none tracking-[-0.05em] text-[var(--blue)] sm:text-[88px]`}>
+      <div className="mx-auto grid max-w-[var(--page)] items-center gap-xl px-gutter py-[var(--section-sm)] lg:max-[1679px]:py-[112px] md:grid-cols-2 md:gap-[var(--columns)]">
+        <Reveal className={flip ? "md:order-2" : ""}>
+          <p className={`${DISPLAY_FONT} text-[52px] font-semibold leading-none tracking-[-0.05em] text-[var(--blue)] sm:text-[64px] lg:text-[88px]`}>
             {index + 1}
           </p>
           <h2 className={`${H3} mt-md max-w-[22ch] text-[var(--ink)]`}>{step.title}</h2>
-          <p className="mt-md max-w-[34rem] text-[16px] leading-[1.65] text-[var(--slate)] sm:text-[17px]">{step.text}</p>
+          <p className="mt-md max-w-[34rem] text-[16px] leading-[1.65] text-[var(--slate)] lg:text-[17px]">{step.text}</p>
           <Facts items={step.facts} />
           <p className={`${FIGURE} mt-md text-[14px] text-[var(--slate)]`}>{step.cost}</p>
         </Reveal>
-        <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+        <Reveal delay={0.1} className={flip ? "md:order-1" : ""}>
           {step.visual}
         </Reveal>
       </div>

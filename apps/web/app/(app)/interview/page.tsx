@@ -504,7 +504,7 @@ function EmptyState({ onStart }: { onStart: () => void }) {
   return (
     <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-md sm:p-xl">
       <p className="text-body-md text-on-surface font-semibold">No interview questions yet</p>
-      <ol className="mt-md grid gap-sm sm:grid-cols-3">
+      <ol className="mt-md grid grid-cols-1 gap-sm sm:grid-cols-3">
         {steps.map(([title, detail], i) => (
           <li key={title} className="flex gap-sm rounded-xl bg-surface-container-low p-sm sm:p-md">
             <span className="font-label-caps text-label-caps text-primary pt-0.5">{i + 1}</span>

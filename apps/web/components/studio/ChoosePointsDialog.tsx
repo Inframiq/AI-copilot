@@ -143,7 +143,7 @@ export function ChoosePointsDialog({
       </header>
 
       {/* ── Two panes ────────────────────────────────────────── */}
-      <div className="grid min-h-0 flex-1 content-start overflow-y-auto scrollbar-none md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:content-stretch md:overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 content-start overflow-y-auto scrollbar-none md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:content-stretch md:overflow-hidden">
         {/* The section as it will print. */}
         <section
           aria-labelledby="choose-on"

@@ -17,25 +17,26 @@ export function FlaggedDemo() {
   const typed = figure.trim();
 
   return (
-    <div className="rounded-[8px] bg-[var(--mist)] p-lg sm:p-xl">
-      <div className="flex items-center justify-between">
+    <div className="@container">
+    <div className="rounded-[8px] bg-[var(--mist)] p-md @min-[440px]:p-xl">
+      <div className="flex items-center justify-between gap-sm">
         <span className="text-[14px] font-medium text-[var(--ink)]">A suggestion that adds a number</span>
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
 
-      <div className="mt-lg grid grid-cols-2 gap-sm sm:gap-md">
-        <div className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md">
+      <div className="mt-lg grid grid-cols-2 gap-sm @min-[440px]:gap-md">
+        <div className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] @min-[440px]:p-md">
           <p className={`${LABEL} text-[var(--slate)]`}>Your original</p>
-          <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">Improved the onboarding flow for new users</p>
+          <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] @min-[440px]:text-[15px]">Improved the onboarding flow for new users</p>
         </div>
         <motion.div
           initial={false}
           animate={{ opacity: keepOriginal ? 0.45 : 1 }}
           transition={{ duration: reduce ? 0 : 0.3 }}
-          className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] sm:p-md"
+          className="rounded-[6px] bg-white p-sm shadow-[0_0_0_1px_rgba(0,0,0,0.06)] @min-[440px]:p-md"
         >
           <p className={`${LABEL} text-[var(--slate)]`}>Suggested</p>
-          <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">
+          <p className="mt-sm text-[13px] leading-[1.55] text-[var(--ink)] @min-[440px]:text-[15px]">
             Redesigned the onboarding flow for new users, raising activation by{" "}
             <span className="rounded-[3px] bg-[#fff1d6] px-[3px] font-medium text-[#8a5300] underline decoration-dotted underline-offset-2">
               {typed ? `${typed}%` : "25%"}
@@ -82,6 +83,7 @@ export function FlaggedDemo() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

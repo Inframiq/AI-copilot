@@ -218,11 +218,11 @@ export default function AccountPage() {
               {ACTION_ORDER.filter((a) => a in sub.costs).map((action) => {
                 const cost = sub.costs[action];
                 return (
-                  <div key={action} className="flex items-center justify-between py-sm">
+                  <div key={action} className="flex items-center justify-between gap-sm py-sm">
                     <span className="text-body-md text-on-surface">
                       {ACTION_LABELS[action] ?? action}
                     </span>
-                    <span className="text-label-md font-semibold text-on-surface-variant">
+                    <span className="shrink-0 whitespace-nowrap text-label-md font-semibold text-on-surface-variant">
                       {cost === 0 ? "Free" : `${cost} ${cost === 1 ? "credit" : "credits"}`}
                     </span>
                   </div>
@@ -241,7 +241,7 @@ export default function AccountPage() {
       )}
 
       {/* Upgrade beside Help: opens checkout itself (the user, 2026-12-11) */}
-      <div className="grid grid-cols-2 gap-gutter">
+      <div className="grid grid-cols-1 gap-gutter md:grid-cols-2">
         {sub && !subError && (
           <button
             type="button"
@@ -264,18 +264,18 @@ export default function AccountPage() {
           </button>
         )}
 
-        {/* Help */}
+        {/* Help. Not on a phone: the guide points at the sidebar, so there it
+            opened the dashboard and showed nothing. */}
         <Link
           href="/dashboard?tour=1"
-          className={`min-w-0 bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex items-center justify-between gap-sm sm:gap-md hover:bg-surface-container-low active:bg-surface-container-low transition-colors w-full ${sub && !subError ? "" : "col-span-2"}`}
+          className={`min-w-0 bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex items-center justify-between gap-sm sm:gap-md hover:bg-surface-container-low active:bg-surface-container-low transition-colors w-full max-md:hidden ${sub && !subError ? "" : "md:col-span-2"}`}
         >
           <div className="flex items-center gap-sm sm:gap-md min-w-0">
             <Compass size={20} weight="fill" className="hidden sm:block text-primary shrink-0" />
             <div className="min-w-0">
               <p className="text-body-md text-on-surface font-medium">Replay guide</p>
               <p className="text-body-sm text-on-surface-variant mt-xs">
-                <span className="sm:hidden">Quick tour</span>
-                <span className="hidden sm:inline">See the quick tour of what each section does, again.</span>
+                See the quick tour of what each section does, again.
               </p>
             </div>
           </div>

@@ -41,7 +41,7 @@ export default function ContactPage() {
             agreement between you and {COMPANY.legalName}.
           </p>
 
-          <div className="grid grid-cols-2 gap-sm sm:gap-lg">
+          <div className="grid grid-cols-2 gap-sm max-[359px]:grid-cols-1 sm:gap-lg">
             <section aria-labelledby="contact-product" className="flex flex-col gap-md rounded-lg border border-outline-variant/60 bg-white/60 p-md sm:p-lg">
               <h2 id="contact-product" className="text-body-md text-on-surface font-semibold">{COMPANY.product}</h2>
               <dl className="flex flex-col gap-md">

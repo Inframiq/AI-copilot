@@ -142,11 +142,11 @@ export function HeroWorkbench() {
         <span className={`${EXAMPLE_TAG} self-center text-[var(--slate)] max-sm:hidden`}>Example</span>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,490px)]">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,44%)] lg:grid-cols-[minmax(0,1fr)_minmax(0,490px)] 3xl:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
         {/* The review */}
-        <div className="flex flex-col p-md sm:p-lg lg:p-xl">
+        <div className="flex flex-col p-md sm:p-lg lg:p-xl 3xl:p-[44px]">
           <div className="flex items-center gap-md sm:gap-lg">
-            <div className="relative h-[76px] w-[76px] shrink-0 sm:h-[96px] sm:w-[96px]">
+            <div className="relative h-[76px] w-[76px] shrink-0 sm:h-[96px] sm:w-[96px] md:max-lg:h-[76px] md:max-lg:w-[76px]">
               <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
                 <circle cx="50" cy="50" r="42" fill="none" strokeWidth="8" className="stroke-[#ececec]" />
                 <motion.circle
@@ -161,13 +161,13 @@ export function HeroWorkbench() {
                 key={score}
                 initial={reduce ? false : { opacity: 0.25 }}
                 animate={{ opacity: 1 }}
-                className={`${FIGURE} absolute inset-0 flex items-center justify-center text-[26px] font-semibold tracking-[-0.04em] text-[var(--ink)] sm:text-[34px]`}
+                className={`${FIGURE} absolute inset-0 flex items-center justify-center text-[26px] font-semibold tracking-[-0.04em] text-[var(--ink)] sm:text-[34px] md:max-lg:text-[26px]`}
               >
                 {score}
               </motion.span>
             </div>
             <div>
-              <p className="text-[17px] font-semibold leading-[1.25] tracking-[-0.015em] text-[var(--ink)] sm:text-[21px]">Job match estimate</p>
+              <p className="text-[17px] font-semibold leading-[1.25] tracking-[-0.015em] text-[var(--ink)] sm:text-[21px] md:max-lg:text-[18px]">Job match estimate</p>
               <p className={`${FIGURE} mt-[4px] text-[14px] leading-[1.45] text-[var(--slate)] sm:text-[15px]`}>
                 {job.before} before.{" "}
                 <span className={`font-semibold text-[var(--blue)] transition-opacity duration-300 ${score > job.before ? "" : "opacity-0"}`}>+{score - job.before} with your choices.</span>
@@ -177,7 +177,7 @@ export function HeroWorkbench() {
 
           <ul className="mt-md flex flex-col gap-[10px] sm:mt-lg">
             {job.points.map((p, i) => (
-              <li key={i} className={`rounded-[12px] p-md ring-1 ring-inset transition-shadow duration-300 sm:p-[18px] ${on[i] ? "ring-[var(--blue)]" : "ring-[var(--line)]"}`}>
+              <li key={i} className={`rounded-[12px] p-md ring-1 ring-inset transition-shadow duration-300 sm:p-[18px] md:max-lg:p-[14px] ${on[i] ? "ring-[var(--blue)]" : "ring-[var(--line)]"}`}>
                 <div className="flex items-start justify-between gap-md">
                   <p className="text-[13px] leading-[1.45] sm:text-[14px]">
                     <span data-on={on[i]} className={`kx-strike transition-colors duration-500 ${on[i] ? "text-[#757575]" : "text-[var(--ink)]"}`}>{ORIGINALS[i]}</span>
@@ -205,8 +205,8 @@ export function HeroWorkbench() {
                   </button>
                 </div>
                 <p
-                  className={`mt-[8px] text-pretty text-[15px] font-medium leading-[1.45] transition-opacity duration-500 sm:text-[17px] ${
-                    i === 0 ? "min-h-[4.35em] sm:min-h-[2.9em] lg:min-h-[4.35em] xl:min-h-[2.9em]" : "min-h-[2.9em] md:min-h-[1.45em] lg:min-h-[2.9em] xl:min-h-[1.45em]"
+                  className={`mt-[8px] text-pretty text-[15px] font-medium leading-[1.45] transition-opacity duration-500 sm:text-[17px] md:max-lg:text-[15px] ${
+                    i === 0 ? "min-h-[4.35em] sm:min-h-[2.9em] md:min-h-[4.35em] xl:min-h-[2.9em]" : "min-h-[2.9em] xl:min-h-[1.45em]"
                   } ${on[i] ? "text-[var(--ink)]" : "opacity-40"}`}
                 >
                   <Marked text={p.text} />
@@ -221,21 +221,21 @@ export function HeroWorkbench() {
                 </p>
               </li>
             ))}
-            <li className="flex items-center justify-between gap-md rounded-[12px] px-[18px] py-[15px] ring-1 ring-inset ring-[var(--line)] max-lg:hidden">
+            <li className="flex items-center justify-between gap-md rounded-[12px] px-[18px] py-[15px] ring-1 ring-inset ring-[var(--line)] max-md:hidden md:max-lg:px-[14px] md:max-lg:py-[12px]">
               <span className="text-[14px] leading-[1.45] text-[var(--ink)]">{UNCHANGED}</span>
               <span className="shrink-0 text-[13px] text-[var(--slate)]">Not changed</span>
             </li>
           </ul>
 
-          <p className="mt-md text-[13px] leading-[1.5] text-[var(--slate)] sm:text-[14px] lg:mt-auto lg:pt-md">
+          <p className="mt-md text-[13px] leading-[1.5] text-[var(--slate)] sm:text-[14px] md:mt-auto md:pt-md">
             <span className="font-semibold text-[var(--ink)]">Left out:</span> {job.held}. The job asks, but the résumé does not show it.
           </p>
         </div>
 
         {/* The résumé, a whole page as the app exports it */}
-        <div className="border-[var(--line)] bg-[#f3f4f6] px-md pt-md max-lg:border-t sm:px-xl sm:pt-xl lg:border-l lg:px-[36px] lg:py-[36px]">
-          <div className="mx-auto h-[320px] max-w-[560px] overflow-hidden bg-white px-[7%] pt-[7.5%] font-[Arial,Helvetica,sans-serif] text-[11px] leading-[1.45] text-[#1c1c1c] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_12px_28px_-14px_rgba(0,0,0,0.25)] sm:h-[460px] sm:text-[12px] lg:h-full lg:min-h-[520px] lg:max-w-none lg:text-[11.5px]">
-            <p className="text-[19px] font-bold leading-[1.2] text-black sm:text-[21px]">Priya Sharma</p>
+        <div className="border-[var(--line)] relative bg-[#f3f4f6] px-md pt-md max-md:border-t sm:px-xl sm:pt-xl md:border-l md:px-[20px] md:py-[24px] lg:px-[36px] lg:py-[36px] 3xl:px-[48px] 3xl:py-[44px]">
+          <div className="mx-auto h-[320px] max-w-[560px] overflow-hidden bg-white px-[7%] pt-[7.5%] font-[Arial,Helvetica,sans-serif] text-[11px] leading-[1.45] text-[#1c1c1c] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_12px_28px_-14px_rgba(0,0,0,0.25)] sm:h-[460px] sm:text-[12px] md:h-full md:min-h-[460px] md:max-w-none md:text-[10.5px] lg:min-h-[520px] lg:text-[11.5px] 3xl:text-[13.5px]">
+            <p className="text-[19px] font-bold leading-[1.2] text-black sm:text-[21px] md:max-lg:text-[18px] 3xl:text-[25px]">Priya Sharma</p>
             <p className="mt-[2px] text-[#444]">priya@example.com | Hyderabad, India</p>
 
             <PageHeading>SUMMARY</PageHeading>
@@ -271,6 +271,8 @@ export function HeroWorkbench() {
             <PageHeading>SKILLS</PageHeading>
             <p>SQL, Excel, Google Sheets, Reporting, Data cleaning</p>
           </div>
+          {/* Phones show the top of the page: it fades out rather than stopping mid-line. */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[72px] bg-gradient-to-t from-[#f3f4f6] to-transparent md:hidden" />
         </div>
       </div>
     </div>
@@ -284,7 +286,7 @@ function PageHeading({ children }: { children: string }) {
 function PageJob({ title, company, dates, className = "" }: { title: string; company: string; dates: string; className?: string }) {
   return (
     <p className={className}>
-      <span className="font-bold text-black">{title}</span>, {company} <span className="text-[#5c5c5c]">| {dates}</span>
+      <span className="font-bold text-black">{title}</span>, {company} <span className="whitespace-nowrap text-[#5c5c5c]">| {dates}</span>
     </p>
   );
 }

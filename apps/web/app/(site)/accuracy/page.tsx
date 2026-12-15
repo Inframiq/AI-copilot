@@ -74,9 +74,9 @@ export default function AccuracyPage() {
       />
 
       <section aria-labelledby="rules-heading" className="border-t border-[var(--line)] bg-white">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead id="rules-heading" eyebrow="The rules" title="Six rules every suggestion follows." />
-          <ol className="mt-[64px] grid gap-px overflow-hidden rounded-[14px] bg-[var(--line)] shadow-[0_0_0_1px_var(--line)] md:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-[40px] lg:mt-[64px] grid gap-px overflow-hidden rounded-[14px] bg-[var(--line)] shadow-[0_0_0_1px_var(--line)] md:grid-cols-2 lg:grid-cols-3">
             {RULES.map((r, i) => (
               <li key={r.title} className="bg-white">
                 <Reveal delay={(i % 3) * 0.06} className="flex h-full flex-col p-lg sm:p-xl">
@@ -93,7 +93,7 @@ export default function AccuracyPage() {
       </section>
 
       <section aria-labelledby="demo-heading" className="border-t border-[var(--line)] bg-white">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-center md:gap-[var(--columns)]">
           <SectionHead
             id="demo-heading"
             eyebrow="Try it"
@@ -107,7 +107,7 @@ export default function AccuracyPage() {
       </section>
 
       <section aria-labelledby="estimate-heading" className="bg-[var(--ink)] text-white">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-2 lg:items-center lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-2 md:items-center md:gap-[var(--columns)]">
           <div>
             <SectionHead
               dark
@@ -140,14 +140,14 @@ export default function AccuracyPage() {
       </section>
 
       <section aria-labelledby="checks-heading" className="bg-white">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead
             id="checks-heading"
             eyebrow="Checks"
             title="What KripaX checks before you send."
             lead="The four things résumé readers trip over most, checked on the résumé you are about to export."
           />
-          <ul className="mt-[56px] grid grid-cols-2 gap-sm lg:grid-cols-4 lg:gap-md">
+          <ul className="mt-[36px] lg:mt-[56px] grid grid-cols-2 gap-sm lg:grid-cols-4 lg:gap-md">
             {CHECKS.map(({ icon: Glyph, name, text }, i) => (
               <li key={name}>
                 <Reveal delay={i * 0.06} className="h-full">
@@ -166,7 +166,7 @@ export default function AccuracyPage() {
       </section>
 
       <section aria-labelledby="limits-heading" className="border-t border-[var(--line)] bg-white">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-[var(--columns)]">
           <div className="flex flex-col gap-xl">
             <SectionHead
               id="limits-heading"
@@ -174,12 +174,12 @@ export default function AccuracyPage() {
               title="What a tool can't do for you."
               lead="Being clear about the limits is part of being accurate."
             />
-            <div className="relative aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] lg:aspect-auto lg:min-h-[300px] lg:flex-1">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] md:aspect-auto md:min-h-[240px] md:flex-1 lg:min-h-[300px]">
               <Image
                 src="/photos/checking-a-page.jpg"
                 alt="A hand with a red pencil going over a written page"
                 fill
-                sizes="(min-width: 1240px) 506px, (min-width: 1024px) 42vw, 100vw"
+                sizes="(min-width: 1680px) 590px, (min-width: 1240px) 506px, (min-width: 768px) 42vw, 100vw"
                 className="object-cover object-[30%_40%]"
               />
             </div>

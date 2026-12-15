@@ -20,7 +20,7 @@ export default function BlogIndex() {
     <div className="flex min-h-screen flex-col">
       <LandingNav />
       <main className="flex-1">
-        <div className="mx-auto max-w-[1040px] px-gutter pb-[96px] pt-[40px] sm:pb-[120px] sm:pt-[72px]">
+        <div className="mx-auto max-w-[var(--read)] px-gutter pb-[var(--section)] pt-[32px] sm:pt-[56px] lg:pb-[120px] lg:pt-[72px]">
           <header className="max-w-[44rem]">
             <p className={`${EYEBROW} text-[var(--blue)]`}>Blog</p>
             <h1

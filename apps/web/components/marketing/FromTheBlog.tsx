@@ -12,7 +12,7 @@ export function FromTheBlog() {
 
   return (
     <section id="blog" aria-labelledby="blog-heading" className="border-t border-[var(--line)] bg-white">
-      <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+      <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
         <div className="flex flex-wrap items-end justify-between gap-md">
           <div>
             <p className={`${EYEBROW} text-[var(--blue)]`}>From the blog</p>
@@ -22,7 +22,7 @@ export function FromTheBlog() {
           </div>
           <Link
             href="/blog"
-            className="text-[15px] font-medium text-[var(--slate)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+            className="py-[6px] text-[15px] font-medium text-[var(--slate)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
           >
             All articles
           </Link>
@@ -30,18 +30,18 @@ export function FromTheBlog() {
 
         <Link
           href={blogPath(lead.slug)}
-          className="group mt-[36px] grid gap-lg rounded-[18px] bg-[var(--mist)] p-md transition-colors hover:bg-[#efefef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] sm:mt-[48px] md:grid-cols-2 md:items-center md:gap-[48px]"
+          className="group mt-[36px] grid gap-lg rounded-[18px] bg-[var(--mist)] p-md transition-colors hover:bg-[#efefef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] md:grid-cols-2 md:items-center md:gap-[28px] lg:mt-[48px] lg:gap-[48px]"
         >
           <div className="relative aspect-[3/2] overflow-hidden rounded-[10px] bg-[#e6e6e6]">
             <Image
               src={lead.cover.src}
               alt={lead.cover.alt}
               fill
-              sizes="(min-width: 1240px) 560px, (min-width: 768px) 48vw, 100vw"
+              sizes="(min-width: 1680px) 660px, (min-width: 1240px) 560px, (min-width: 768px) 48vw, 100vw"
               className="object-cover transition-transform duration-700 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             />
           </div>
-          <div className="pb-sm md:pb-0 md:pr-xl">
+          <div className="pb-sm md:pb-0 lg:pr-xl">
             <p className={`${FIGURE} text-[13px] text-[var(--slate)]`}>
               {lead.topic} <span aria-hidden>/</span> <time dateTime={lead.published}>{blogDate(lead.published)}</time>
             </p>
@@ -50,7 +50,7 @@ export function FromTheBlog() {
             >
               {lead.title}
             </h3>
-            <p className="mt-md text-[16px] leading-[1.6] text-[var(--slate)]">{lead.description}</p>
+            <p className="mt-md text-[15px] leading-[1.6] text-[var(--slate)] lg:text-[16px]">{lead.description}</p>
             <span className="mt-lg inline-flex items-center gap-xs text-[15px] font-semibold text-[var(--ink)]">
               Read the article, {lead.readMinutes} min
               <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />

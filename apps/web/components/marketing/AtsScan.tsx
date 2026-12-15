@@ -52,26 +52,27 @@ export function AtsScan() {
   const seen = useInView(ref, { once: true, amount: 0.45 });
 
   return (
-    <div ref={ref} data-seen={seen} className="kx-scan relative isolate overflow-hidden rounded-[18px] bg-[var(--ink-2)] p-md sm:p-xl">
+    <div className="@container">
+    <div ref={ref} data-seen={seen} className="kx-scan relative isolate overflow-hidden rounded-[18px] bg-[var(--ink-2)] p-md @min-[440px]:p-xl">
       {/* Layered sheets behind the scan; the gradient keeps the readings beside the sheet legible. */}
-      <Image src="/photos/layered-sheets-dark.jpg" alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="-z-20 object-cover" />
+      <Image src="/photos/layered-sheets-dark.jpg" alt="" fill sizes="(min-width: 1680px) 650px, (min-width: 1240px) 560px, (min-width: 768px) 46vw, 100vw" className="-z-20 object-cover" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,10,10,0.35),rgba(10,10,10,0.62)_45%,rgba(10,10,10,0.82))]" />
       <div className="flex items-center justify-between text-[13px] text-[#d6d6d6]">
         <span>my-resume.pdf</span>
         <span className={EXAMPLE_TAG}>Example</span>
       </div>
-      <div className="relative mt-md grid grid-cols-[minmax(0,1fr)_112px] sm:grid-cols-[minmax(0,1fr)_148px]">
+      <div className="relative mt-md grid grid-cols-[minmax(0,1fr)_112px] @min-[440px]:grid-cols-[minmax(0,1fr)_148px]">
         {/* The sheet is the first column's background; rows span sheet and reading, so each tag sits level with its line. */}
-        <div aria-hidden className="absolute inset-y-0 left-0 right-[112px] rounded-[4px] bg-white sm:right-[148px]" />
-        <div aria-hidden className="kx-scan-line pointer-events-none absolute inset-y-0 left-0 right-[112px] z-10 sm:right-[148px]">
+        <div aria-hidden className="absolute inset-y-0 left-0 right-[112px] rounded-[4px] bg-white @min-[440px]:right-[148px]" />
+        <div aria-hidden className="kx-scan-line pointer-events-none absolute inset-y-0 left-0 right-[112px] z-10 @min-[440px]:right-[148px]">
           <span className="block h-[2px] bg-[var(--blue)] shadow-[0_0_16px_2px_rgba(41,82,255,0.55)]" />
         </div>
         <ul className="relative col-span-2 flex flex-col py-[10px]">
           {ROWS.map((r, i) => (
-            <li key={r.tag} className="grid grid-cols-[minmax(0,1fr)_112px] items-center sm:grid-cols-[minmax(0,1fr)_148px]">
-              <div className="px-[14px] py-[8px] font-[Georgia,'Times_New_Roman',serif] text-[12px] leading-[1.5] text-[#1c1c1c] sm:px-[26px] sm:py-[9px] sm:text-[14px]">{r.body}</div>
-              <div className="kx-scan-tag flex items-center gap-[6px] text-[12px] font-medium leading-[1.25] sm:text-[13px]" style={{ transitionDelay: `${0.25 + i * 0.3}s` }}>
-                <span aria-hidden className={`h-px w-[10px] shrink-0 sm:w-[18px] ${r.ok ? "bg-[var(--blue-on-dark)]" : "bg-[#ffb54a]"}`} />
+            <li key={r.tag} className="grid grid-cols-[minmax(0,1fr)_112px] items-center @min-[440px]:grid-cols-[minmax(0,1fr)_148px]">
+              <div className="px-[14px] py-[8px] font-[Georgia,'Times_New_Roman',serif] text-[12px] leading-[1.5] text-[#1c1c1c] @min-[440px]:px-[26px] @min-[440px]:py-[9px] @min-[440px]:text-[14px]">{r.body}</div>
+              <div className="kx-scan-tag flex items-center gap-[6px] text-[12px] font-medium leading-[1.25] @min-[440px]:text-[13px]" style={{ transitionDelay: `${0.25 + i * 0.3}s` }}>
+                <span aria-hidden className={`h-px w-[10px] shrink-0 @min-[440px]:w-[18px] ${r.ok ? "bg-[var(--blue-on-dark)]" : "bg-[#ffb54a]"}`} />
                 {r.ok ? (
                   <Check size={13} weight="bold" className="shrink-0 text-[var(--blue-on-dark)]" aria-hidden />
                 ) : (
@@ -83,9 +84,10 @@ export function AtsScan() {
           ))}
         </ul>
       </div>
-      <p className="mt-md border-t border-white/15 pt-md text-[13px] leading-[1.5] text-[#d6d6d6] sm:text-[14px]">
+      <p className="mt-md border-t border-white/15 pt-md text-[13px] leading-[1.5] text-[#d6d6d6] @min-[440px]:text-[14px]">
         <span className="font-semibold text-white">Fix first:</span> This job has no dates a parser can read.
       </p>
+    </div>
     </div>
   );
 }

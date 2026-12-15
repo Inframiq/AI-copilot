@@ -154,8 +154,8 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
       {/* Shown before the answer: knowing what is being tested is part of
           answering well. Older sets have none. */}
       {question.interviewer_intent?.trim() && (
-        <p className="text-body-sm flex items-start gap-xs rounded-lg bg-surface-container-low px-sm py-xs">
-          <span className="shrink-0 font-semibold text-on-surface">What they&apos;re testing:</span>
+        <p className="text-body-sm sm:flex items-start gap-xs rounded-lg bg-surface-container-low px-sm py-xs">
+          <span className="shrink-0 font-semibold text-on-surface">What they&apos;re testing:</span>{" "}
           <span className="text-on-surface-variant">{question.interviewer_intent.trim()}</span>
         </p>
       )}

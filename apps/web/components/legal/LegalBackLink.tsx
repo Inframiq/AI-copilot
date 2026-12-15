@@ -27,7 +27,7 @@ export function LegalBackLink() {
   return (
     <Link
       href={signedIn ? "/dashboard" : "/"}
-      className="text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
+      className="inline-flex min-h-[40px] shrink-0 items-center text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
     >
       {signedIn ? "Back to dashboard" : "Back to home"}
     </Link>

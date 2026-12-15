@@ -653,7 +653,7 @@ export default function JDIndexPage() {
                   <button
                     type="button"
                     onClick={handlePasteFromClipboard}
-                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-xs rounded-full border border-primary/30 bg-surface-container-lowest px-sm sm:px-md py-xs sm:py-sm text-caption sm:text-label-sm font-semibold text-primary shadow-sm hover:bg-primary/5 transition-colors whitespace-nowrap"
+                    className="absolute left-1/2 top-1/2 max-[359px]:top-2/3 -translate-x-1/2 -translate-y-1/2 flex items-center gap-xs rounded-full border border-primary/30 bg-surface-container-lowest px-sm sm:px-md py-xs sm:py-sm text-caption sm:text-label-sm font-semibold text-primary shadow-sm hover:bg-primary/5 transition-colors whitespace-nowrap"
                   >
                     <ClipboardText size={16} />
                     <span className="sm:hidden">Paste</span>
@@ -956,7 +956,7 @@ export default function JDIndexPage() {
                       if (e.key === "Enter") saveRenameJd(jd.id);
                       if (e.key === "Escape") setEditingTitleId(null);
                     }}
-                    className={`flex-1 text-label-md text-on-surface bg-transparent border rounded-lg px-sm py-xs outline-none min-w-0 transition-all ${
+                    className={`flex-1 truncate text-label-md text-on-surface bg-transparent border rounded-lg px-sm py-xs outline-none min-w-0 transition-all ${
                       editingTitleId === jd.id
                         ? "border-primary/50 bg-surface-container focus:ring-2 focus:ring-primary/30"
                         : "border-transparent hover:border-outline-variant/40"
@@ -1002,8 +1002,8 @@ export default function JDIndexPage() {
                     className="flex items-center gap-xs rounded-lg border border-success/30 bg-success-container/25 px-sm py-xs text-caption font-semibold text-on-success-container hover:border-success/60 transition-colors"
                   >
                     <FileText size={14} weight="fill" className="text-success shrink-0" />
-                    <span className="flex-1 text-left"><span className="sm:hidden">Tailored</span><span className="hidden sm:inline">Tailored résumé saved</span></span>
-                    <span className="text-primary">Open →</span>
+                    <span className="min-w-0 flex-1 truncate text-left"><span className="sm:hidden">Tailored</span><span className="hidden sm:inline">Tailored résumé saved</span></span>
+                    <span className="shrink-0 whitespace-nowrap text-primary">Open<span className="max-[359px]:hidden"> →</span></span>
                   </button>
                 )}
 

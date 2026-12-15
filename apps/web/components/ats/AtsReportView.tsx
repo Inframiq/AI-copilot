@@ -48,7 +48,7 @@ export function AtsReportView({
   const unreadable = isUnreadable(report);
 
   return (
-    <div className="grid items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+    <div className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
       <section aria-label="ATS score" className={`${CARD} flex flex-col gap-md lg:sticky lg:top-md`}>
         <div className="flex items-start justify-between gap-sm">
           <div className="min-w-0">

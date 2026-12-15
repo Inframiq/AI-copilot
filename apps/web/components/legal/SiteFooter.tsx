@@ -19,11 +19,11 @@ const LINKS = [
 export function SiteFooter() {
   return (
     <footer className="border-t border-outline-variant/40 px-gutter py-lg">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-sm text-caption text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-sm text-caption text-on-surface-variant lg:flex-row lg:items-center lg:justify-between">
         <p>{ownershipLine()}</p>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-lg gap-y-xs">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-lg lg:justify-end">
           {LINKS.map(({ href, label }) => (
-            <Link key={href} href={href} className="transition-colors hover:text-on-surface">
+            <Link key={href} href={href} className="inline-block py-[7px] transition-colors hover:text-on-surface">
               {label}
             </Link>
           ))}

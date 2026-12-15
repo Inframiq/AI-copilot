@@ -36,7 +36,7 @@ export function ReadingPage({ className = "" }: { className?: string }) {
 /** The report before there is one: its own layout, all of it loading. */
 export function ReportLoading({ name }: { name: string }) {
   return (
-    <div aria-busy className="grid items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+    <div aria-busy className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
       <div className={`${CARD} flex flex-col gap-md`}>
         <div>
           <p className="truncate text-label-md text-on-surface" title={name}>{name}</p>

@@ -37,18 +37,21 @@ export function TopNav() {
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="md:hidden flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
-        <Link href="/dashboard" className="shrink-0 flex items-center gap-xs">
+      <header className="md:hidden shrink-0 flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
+        <Link href="/dashboard" className="shrink-0 flex items-center gap-xs max-[359px]:[zoom:0.9]">
           <WordmarkLockup width={100} height={22} priority />
         </Link>
         {/* Tight gaps: at 360px the right side (search, the labelled Help,
             feedback, credits, avatar) only just clears the wordmark and Beta
-            badge, so the side padding narrows below 380px. */}
+            badge, so the side padding narrows below 380px. Below 360px the
+            feedback icon goes too: it is in the More sheet. */}
         <div className="flex items-center gap-0.5">
           <MobileSearch />
           <HelpButton />
           {/* The laptop bar's copy below shows the dialog. */}
-          <FeedbackWidget dialog={false} />
+          <span className="contents max-[359px]:hidden">
+            <FeedbackWidget dialog={false} />
+          </span>
           <CreditMeter variant="compact" />
           <AvatarMenu variant="header" />
         </div>

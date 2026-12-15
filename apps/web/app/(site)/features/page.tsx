@@ -105,8 +105,8 @@ export default function FeaturesPage() {
         visual={<HumanizeDemo />}
       />
 
-      <section id="builder" aria-labelledby="builder-heading" className="scroll-mt-[68px] bg-[var(--mist)] py-[96px] sm:py-[128px]">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-end lg:gap-[80px]">
+      <section id="builder" aria-labelledby="builder-heading" className="scroll-mt-[68px] bg-[var(--mist)] py-[var(--section)]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter md:grid-cols-2 md:items-end lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-[var(--columns)]">
           <SectionHead
             id="builder-heading"
             eyebrow="Build"
@@ -124,10 +124,10 @@ export default function FeaturesPage() {
             />
           </Reveal>
         </div>
-        <div className="mt-[64px]">
+        <div className="mt-[40px] lg:mt-[64px]">
           <TemplateStrip />
         </div>
-        <p className={`${EXAMPLE_TAG} mx-auto mt-md max-w-[1240px] px-gutter text-[var(--slate-2)]`}>The actual templates</p>
+        <p className={`${EXAMPLE_TAG} mx-auto mt-md max-w-[var(--page)] px-gutter text-[var(--slate-2)]`}>The actual templates</p>
       </section>
 
       <Feature
@@ -179,7 +179,7 @@ export default function FeaturesPage() {
       />
 
       <section aria-labelledby="prepare-heading" className="bg-[var(--ink)] text-white">
-        <div className="mx-auto max-w-[1240px] px-gutter py-[96px] sm:py-[128px]">
+        <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)]">
           <SectionHead
             dark
             id="prepare-heading"
@@ -187,7 +187,7 @@ export default function FeaturesPage() {
             title="From application to interview."
             lead="The résumé you send is the script the interview follows. KripaX prepares you for it, and keeps track of where every application stands."
           />
-          <div className="mt-[64px] grid gap-[56px] lg:grid-cols-3 lg:gap-lg">
+          <div className="mt-[40px] grid gap-[44px] lg:mt-[64px] lg:grid-cols-3 lg:gap-lg">
             <DarkFeature
               id="interview"
               name="Interview prep"
@@ -214,7 +214,7 @@ export default function FeaturesPage() {
       </section>
 
       <section aria-labelledby="dashboard-heading" className="bg-white">
-        <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-[80px]">
+        <div className="mx-auto grid max-w-[var(--page)] gap-xl px-gutter py-[var(--section)] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[var(--columns)]">
           <SectionHead
             id="dashboard-heading"
             eyebrow="Keep track"
@@ -296,16 +296,16 @@ function Feature({
       aria-labelledby={`${id}-heading`}
       className={`scroll-mt-[68px] ${tone === "mist" ? "bg-[var(--mist)]" : "bg-white"}`}
     >
-      <div className="mx-auto grid max-w-[1240px] items-center gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-2 lg:gap-[80px]">
-        <Reveal className={flip ? "lg:order-2" : ""}>
+      <div className="mx-auto grid max-w-[var(--page)] items-center gap-xl px-gutter py-[var(--section)] md:grid-cols-2 md:gap-[var(--columns)]">
+        <Reveal className={flip ? "md:order-2" : ""}>
           <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
           <h2 id={`${id}-heading`} className={`${H3} mt-sm max-w-[20ch] text-[var(--ink)] lg:text-[clamp(28px,3vw,40px)]`}>
             {title}
           </h2>
-          <p className="mt-md max-w-[34rem] text-[16px] leading-[1.65] text-[var(--slate)] sm:text-[17px]">{text}</p>
+          <p className="mt-md max-w-[34rem] text-[16px] leading-[1.65] text-[var(--slate)] lg:text-[17px]">{text}</p>
           <Facts items={facts} />
         </Reveal>
-        <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+        <Reveal delay={0.1} className={flip ? "md:order-1" : ""}>
           {visual}
         </Reveal>
       </div>
@@ -316,7 +316,8 @@ function Feature({
 function DarkFeature({ id, name, text, children }: { id: string; name: string; text: string; children: ReactNode }) {
   return (
     <Reveal>
-      <div id={id} className="flex scroll-mt-[96px] flex-col gap-md">
+      {/* Tablets: the words beside the card, as the sections above. */}
+      <div id={id} className="flex scroll-mt-[96px] flex-col gap-md md:max-lg:grid md:max-lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:max-lg:items-center md:max-lg:gap-[var(--columns)]">
         <div>
           <h3 className="text-[20px] font-semibold tracking-[-0.01em] text-white">{name}</h3>
           <p className="mt-[6px] text-[15px] leading-[1.6] text-[#b5b5b5]">{text}</p>

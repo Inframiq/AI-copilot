@@ -32,7 +32,7 @@ export function UploadCard() {
               <Check size={9} weight="bold" />
             </span>
             <span className="w-[92px] shrink-0 font-medium text-[var(--ink)]">{f.name}</span>
-            <span className="min-w-0 truncate text-[var(--slate)]">{f.detail}</span>
+            <span className="min-w-0 text-[var(--slate)]">{f.detail}</span>
           </li>
         ))}
       </ul>
@@ -72,7 +72,7 @@ export function RequirementsCard({ dark = false }: { dark?: boolean }) {
               <span className={`block font-medium ${dark ? "text-white" : "text-[var(--ink)]"}`}>{r.term}</span>
               <span className="block text-[12px] text-[var(--slate-2)]">{STATUS[r.status]}</span>
             </span>
-            <span className={`shrink-0 text-[12px] font-medium sm:text-[13px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>
+            <span className={`shrink-0 text-[12px] font-medium @min-[420px]:text-[13px] ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`}>
               {r.weight}
             </span>
           </li>
@@ -149,8 +149,8 @@ export function AtsScoreCard() {
   const round = 2 * Math.PI * 45;
   return (
     <ExampleCard title="my-resume.pdf">
-      <div className="flex items-center gap-md sm:gap-lg">
-        <div role="img" aria-label={`Example ATS score: ${score} out of 100`} className="relative h-[112px] w-[112px] shrink-0 sm:h-[144px] sm:w-[144px]">
+      <div className="flex items-center gap-md @min-[420px]:gap-lg">
+        <div role="img" aria-label={`Example ATS score: ${score} out of 100`} className="relative h-[112px] w-[112px] shrink-0 @max-[300px]:h-[92px] @max-[300px]:w-[92px] @min-[420px]:h-[144px] @min-[420px]:w-[144px]">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
             <circle cx="50" cy="50" r="45" fill="none" strokeWidth="7" className="stroke-[var(--line)]" />
             <circle
@@ -159,14 +159,14 @@ export function AtsScoreCard() {
             />
           </svg>
           <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`${FIGURE} text-[34px] font-bold leading-none tracking-[-0.03em] text-[var(--ink)] sm:text-[44px]`}>{score}</span>
-            <span className="mt-[4px] text-[11px] text-[var(--slate)] sm:text-[12px]">of 100</span>
+            <span className={`${FIGURE} text-[34px] font-bold leading-none tracking-[-0.03em] text-[var(--ink)] @max-[300px]:text-[28px] @min-[420px]:text-[44px]`}>{score}</span>
+            <span className="mt-[4px] text-[11px] text-[var(--slate)] @min-[420px]:text-[12px]">of 100</span>
           </span>
         </div>
-        <ul className="flex min-w-0 flex-1 flex-col gap-[9px] sm:gap-[11px]">
+        <ul className="flex min-w-0 flex-1 flex-col gap-[9px] @min-[420px]:gap-[11px]">
           {areas.map((a) => (
             <li key={a.name}>
-              <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] sm:text-[13px]">
+              <div className="flex items-baseline justify-between gap-xs text-[12px] text-[var(--ink)] @min-[420px]:text-[13px]">
                 <span className="truncate">{a.name}</span>
                 <span className={`shrink-0 ${FIGURE} text-[var(--slate)]`}>
                   <span className="font-semibold text-[var(--ink)]">{a.points}</span>/{a.max}
@@ -180,14 +180,14 @@ export function AtsScoreCard() {
         </ul>
       </div>
       <p className={`${CARD_LABEL} mt-lg`}>Fix first</p>
-      <div className="mt-sm flex gap-xs rounded-[8px] bg-[var(--mist)] p-sm text-[13px] leading-[1.5] text-[var(--ink)] sm:p-md sm:text-[14px]">
+      <div className="mt-sm flex gap-xs rounded-[8px] bg-[var(--mist)] p-sm text-[13px] leading-[1.5] text-[var(--ink)] @min-[420px]:p-md @min-[420px]:text-[14px]">
         <WarningCircle size={16} weight="fill" className="mt-[2px] shrink-0 text-[#b42318]" aria-hidden />
         <div className="min-w-0">
           This job has no dates a parser can read.
           <span className="mt-[2px] block text-[var(--slate)]">Data Analyst, Example Retail</span>
         </div>
       </div>
-      <div className="mt-md grid grid-cols-2 gap-sm text-center text-[13px] font-semibold sm:text-[14px]" aria-hidden>
+      <div className="mt-md grid grid-cols-2 gap-sm text-center text-[13px] font-semibold @min-[420px]:text-[14px]" aria-hidden>
         <span className="rounded-full py-[10px] text-[var(--ink)] ring-1 ring-inset ring-[var(--line)]">See what to fix</span>
         <span className="rounded-full bg-[var(--blue)] py-[10px] text-white">Tailor to a job</span>
       </div>
@@ -201,15 +201,15 @@ export function AtsCheckCard() {
   return (
     <ExampleCard title="ATS check">
       <div className="grid grid-cols-2 gap-sm">
-        <div className="min-w-0 rounded-[8px] bg-[var(--mist)] p-sm sm:p-md">
+        <div className="min-w-0 rounded-[8px] bg-[var(--mist)] p-sm @min-[420px]:p-md">
           <p className={CARD_LABEL}>What a parser reads</p>
-          <pre className={`${MONO} mt-sm whitespace-pre-wrap break-words text-[11px] leading-[1.7] text-[var(--ink-2)] sm:text-[12px]`}>
+          <pre className={`${MONO} mt-sm whitespace-pre-wrap break-words text-[11px] leading-[1.7] text-[var(--ink-2)] @min-[420px]:text-[12px]`}>
             {read.join("\n")}
           </pre>
         </div>
         <div className="min-w-0">
           <p className={CARD_LABEL}>Findings</p>
-          <ul className="mt-sm flex flex-col gap-xs text-[12px] leading-[1.5] sm:text-[13px]">
+          <ul className="mt-sm flex flex-col gap-xs text-[12px] leading-[1.5] @min-[420px]:text-[13px]">
             <li className="flex gap-xs rounded-[6px] bg-[var(--mist)] px-sm py-xs text-[var(--ink)]">
               <Check size={14} weight="bold" className="mt-[2px] shrink-0 text-[var(--blue)]" aria-hidden />
               Name is the first line

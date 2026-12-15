@@ -126,7 +126,7 @@ export default function AnalyticsPage() {
     return (
       <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
         {header}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter">
           {[0, 1, 2, 3].map((k) => <SkeletonCard key={k} lines={1} className="min-w-0" />)}
         </div>
         <div className="grid grid-cols-2 gap-gutter">
@@ -143,7 +143,7 @@ export default function AnalyticsPage() {
       {header}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-gutter">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter">
         {[
           {
             label: "Resumes Made",
@@ -174,13 +174,13 @@ export default function AnalyticsPage() {
             icon: Briefcase,
           },
         ].map(({ label, tooltip, value, trend, icon: Icon }) => (
-          <div key={label} className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow flex flex-col justify-between gap-sm min-h-24 sm:h-32 relative overflow-hidden">
+          <div key={label} className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow flex flex-col justify-between gap-sm min-h-24 sm:min-h-32 relative overflow-hidden">
             <div className="flex justify-between items-start gap-xs">
               <span className="text-label-md text-on-surface-variant flex items-center gap-xs leading-tight">
                 {label}
                 <InfoTooltip text={tooltip} />
               </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full bg-primary/10 flex max-[359px]:hidden items-center justify-center">
                 <Icon size={16} weight="fill" className="text-primary" />
               </div>
             </div>
@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
           {jds.length > 0 ? (
             <div className="flex items-end gap-xs sm:gap-md h-40">
               {weeklyApps.map(({ week, count }) => (
-                <div key={week} className="flex-1 flex flex-col items-center gap-sm">
+                <div key={week} className="flex-1 min-w-0 flex flex-col items-center gap-sm">
                   <span className="text-caption text-on-surface-variant font-semibold">{count}</span>
                   <div className="w-full rounded-t-lg bg-secondary-container relative overflow-hidden" style={{ height: "100px" }}>
                     <div
@@ -242,7 +242,10 @@ export default function AnalyticsPage() {
                       style={{ height: `${(count / maxApps) * 100}%` }}
                     />
                   </div>
-                  <span className="text-caption text-on-surface-variant text-center leading-tight">{week}</span>
+                  <span className="text-caption text-on-surface-variant text-center leading-tight">
+                    <span className="sm:hidden">{week === "This wk" ? "Now" : week.replace(" ago", "")}</span>
+                    <span className="hidden sm:inline">{week}</span>
+                  </span>
                 </div>
               ))}
             </div>

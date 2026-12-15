@@ -36,7 +36,8 @@ const STATUS_LABEL = {
 
 export function Transformation() {
   const reduce = useReduced();
-  const wide = useWide(1024);
+  // Pinned only where the whole section fits under the top bar.
+  const wide = useWide(1024, 600);
   return (
     <section id="transformation" className="scroll-mt-[68px] bg-[var(--ink)] text-white">
       {wide && !reduce ? <Pinned /> : <Stepped />}
@@ -48,8 +49,8 @@ function Intro() {
   return (
     <div className="max-w-[40rem]">
       <p className={`${EYEBROW} text-[var(--blue-on-dark)]`}>The review</p>
-      <h2 className={`${H2} mt-md lg:text-[clamp(34px,3.6vw,52px)]`}>From job description to a résumé that speaks its language.</h2>
-      <Link href="/how-it-works" className="group mt-lg inline-flex items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]">
+      <h2 className={`${H2} mt-md lg:text-[clamp(34px,3.6vw,52px)] 3xl:text-[56px] lg:short:text-[40px]`}>From job description to a résumé that speaks its language.</h2>
+      <Link href="/how-it-works" className="group mt-lg inline-flex min-h-[32px] lg:short:mt-sm items-center gap-xs text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]">
         See every step
         <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-1" aria-hidden />
       </Link>
@@ -68,13 +69,13 @@ function Pinned() {
 
   return (
     <div ref={ref} style={{ height: `${STEPS.length * 75 + 60}vh` }} className="relative">
-      <div className="sticky top-0 flex h-screen items-center">
-        <div className="mx-auto grid w-full max-w-[1240px] grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-[72px] px-gutter">
+      <div className="sticky top-0 flex h-screen items-center pt-[68px]">
+        <div className="mx-auto grid w-full max-w-[var(--page)] grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-[72px] px-gutter">
           <div>
             <Intro />
-            <ol className="mt-xl flex flex-col">
+            <ol className="mt-xl flex flex-col short:mt-lg">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="relative border-l border-[var(--ink-line)] py-[14px] pl-lg">
+                <li key={s.title} className="relative border-l border-[var(--ink-line)] py-[14px] pl-lg short:py-[10px]">
                   <motion.span
                     aria-hidden
                     className="absolute -left-px top-0 h-full w-[2px] origin-top bg-[var(--blue)]"
@@ -110,7 +111,8 @@ function Pinned() {
 function Stepped() {
   const [step, setStep] = useState(0);
   return (
-    <div className="mx-auto max-w-[1240px] px-gutter py-[96px]">
+    <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section)] md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[var(--columns)]">
+      <div>
       <Intro />
       <div role="group" aria-label="Review steps" className="mt-xl grid grid-cols-4 gap-xs">
         {STEPS.map((s, i) => (
@@ -129,19 +131,27 @@ function Stepped() {
       </div>
       <p className="mt-md text-[20px] font-semibold tracking-[-0.01em]">{STEPS[step].title}</p>
       <p className="mt-[6px] text-[15px] leading-[1.55] text-[#b5b5b5]">{STEPS[step].text}</p>
-      <div className="mt-lg">
+      <NextStep hidden={step === STEPS.length - 1} onNext={() => setStep((s) => s + 1)} className="max-md:hidden" />
+      </div>
+      <div className="mt-lg md:mt-0">
         <ReviewPanel step={step} />
       </div>
-      {step < STEPS.length - 1 && (
-        <button
-          type="button"
-          onClick={() => setStep((s) => s + 1)}
-          className="mt-lg h-12 w-full rounded-full text-[15px] font-semibold text-white ring-1 ring-inset ring-[var(--ink-line)] hover:ring-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)]"
-        >
-          Next step
-        </button>
-      )}
+      <NextStep hidden={step === STEPS.length - 1} onNext={() => setStep((s) => s + 1)} className="md:hidden" />
     </div>
+  );
+}
+
+/** Under the words on a tablet, under the panel on a phone. */
+function NextStep({ hidden, onNext, className }: { hidden: boolean; onNext: () => void; className: string }) {
+  if (hidden) return null;
+  return (
+    <button
+      type="button"
+      onClick={onNext}
+      className={`mt-lg h-12 w-full rounded-full text-[15px] font-semibold text-white ring-1 ring-inset ring-[var(--ink-line)] hover:ring-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue-on-dark)] ${className}`}
+    >
+      Next step
+    </button>
   );
 }
 
@@ -173,7 +183,7 @@ function ReviewPanel({ step }: { step: number }) {
         <span className={`${EXAMPLE_TAG} text-[var(--slate-2)]`}>Example</span>
       </div>
 
-      <div className="flex flex-col gap-lg p-lg">
+      <div className="flex flex-col gap-lg p-lg lg:short:gap-md lg:short:p-md">
         {/* 1. The original point */}
         <Layer show>
           <p className={`${LABEL} text-[var(--slate-2)]`}>Your point</p>
@@ -185,9 +195,9 @@ function ReviewPanel({ step }: { step: number }) {
         {/* 2. What the job asks for */}
         <Layer show={step >= 1}>
           <p className={`${LABEL} text-[var(--slate-2)]`}>The job asks for</p>
-          <ul className="mt-[8px] divide-y divide-[var(--ink-line)]">
+          <ul className="@container mt-[8px] divide-y divide-[var(--ink-line)]">
             {REQUIREMENTS.map((r) => (
-              <li key={r.term} className="flex items-center gap-sm py-[8px] text-[14px]">
+              <li key={r.term} className="flex items-center gap-sm py-[8px] text-[14px] lg:short:py-[6px]">
                 {r.status === "missing" ? (
                   <MinusCircle size={16} className="shrink-0 text-[var(--slate-2)]" aria-hidden />
                 ) : (
@@ -196,7 +206,7 @@ function ReviewPanel({ step }: { step: number }) {
                   </span>
                 )}
                 <span className="min-w-0 flex-1 text-white">{r.term}</span>
-                <span className="hidden text-[12px] text-[var(--slate-2)] sm:inline">{STATUS_LABEL[r.status]}</span>
+                <span className="hidden text-[12px] text-[var(--slate-2)] @min-[420px]:inline">{STATUS_LABEL[r.status]}</span>
                 <span className={"w-[60px] shrink-0 text-right text-[12px] font-medium text-[var(--blue-on-dark)]"}>
                   {r.weight}
                 </span>

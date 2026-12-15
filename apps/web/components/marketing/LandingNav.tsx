@@ -55,13 +55,13 @@ export function LandingNav() {
           : "border-b border-transparent bg-transparent"
       }`}
     >
-      <nav aria-label="Main" className="mx-auto flex h-[68px] max-w-[1240px] items-center justify-between gap-xs px-gutter min-[380px]:gap-md">
+      <nav aria-label="Main" className="mx-auto flex h-[68px] max-w-[var(--page)] items-center justify-between gap-xs px-gutter min-[380px]:gap-md">
         <Link
           href="/"
           aria-label="KripaX home"
           className="flex shrink-0 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--blue)]"
         >
-          <WordmarkLockup width={124} height={27} priority />
+          <span className="max-[359px]:[zoom:0.9]"><WordmarkLockup width={124} height={27} priority /></span>
         </Link>
 
         <div className="hidden items-center gap-xl text-[14px] font-medium text-[var(--slate)] lg:flex">
@@ -87,7 +87,8 @@ export function LandingNav() {
             Sign in
           </Link>
           <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM} max-[379px]:px-[12px] max-[379px]:text-[13px]`}>
-            Get started free
+            {/* One line of text, so the button's gap never falls between the words. */}
+            <span>Get started<span className="max-[359px]:hidden"> free</span></span>
           </Link>
           <button
             type="button"
@@ -112,11 +113,11 @@ export function LandingNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-full border-y border-[var(--line)] bg-white px-gutter pb-lg pt-sm shadow-[0_24px_40px_-24px_rgba(0,0,0,0.25)] lg:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-68px)] overflow-y-auto border-y border-[var(--line)] bg-white px-gutter pb-lg pt-sm shadow-[0_24px_40px_-24px_rgba(0,0,0,0.25)] lg:hidden"
           >
-            <ul className="flex flex-col">
+            <ul className="grid sm:grid-cols-2 sm:gap-x-xl">
               {[...LINKS, { href: "/login", label: "Sign in" }].map((l) => (
-                <li key={l.href}>
+                <li key={l.href} className={l.href === "/login" ? "sm:hidden" : undefined}>
                   <a
                     href={l.href}
                     onClick={() => setOpen(false)}
