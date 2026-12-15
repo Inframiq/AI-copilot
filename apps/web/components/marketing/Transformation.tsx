@@ -6,6 +6,7 @@ import { useReduced } from "./useReduced";
 import { ArrowCounterClockwise, ArrowRight, Check, MinusCircle } from "@phosphor-icons/react";
 import { EXAMPLE_TAG, EYEBROW, FIGURE, H2, LABEL } from "./cta";
 import { useWide } from "./useWide";
+import { REVIEW_STEPS as STEPS } from "./review-steps";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -17,25 +18,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * The panel is a recreation of the review's parts (impact dots, the job
  * items a point covers, the switch, Keep original), with example content.
  */
-
-const STEPS = [
-  {
-    title: "Start from what you wrote",
-    text: "Your original point stays in view the whole way through.",
-  },
-  {
-    title: "See what the job asks for",
-    text: "KripaX reads the job description for its requirements and how much each one matters.",
-  },
-  {
-    title: "Get a rewrite in the job's language",
-    text: "The suggestion rewords something you already did, and shows which requirements it covers.",
-  },
-  {
-    title: "Decide",
-    text: "Use the rewrite, keep your original wording, or edit it. Every suggestion has its own switch.",
-  },
-];
 
 const ORIGINAL = "Wrote SQL queries for weekly reports on delivery delays for the operations team";
 

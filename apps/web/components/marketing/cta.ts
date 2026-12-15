@@ -41,8 +41,8 @@ const BASE =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] " +
   "active:scale-[0.98] motion-reduce:transition-none";
 
-/** The one action: blue fill. */
-export const CTA_PRIMARY = `${BASE} bg-[var(--blue)] text-white hover:bg-[#1f43e6] shadow-[0_10px_30px_-12px_rgba(41,82,255,0.7)]`;
+/** The one action: a flat blue fill, no glow. */
+export const CTA_PRIMARY = `${BASE} bg-[var(--blue)] text-white hover:bg-[#1f43e6]`;
 
 /** The alternative: an outline in ink. */
 export const CTA_SECONDARY = `${BASE} bg-transparent text-[var(--ink)] ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--ink)]`;

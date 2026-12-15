@@ -917,3 +917,142 @@ html:has(.kx-mk)::-webkit-scrollbar {
     transition: none;
   }
 }
+
+/* Landing, ATS section: the line that reads down the sheet once, and the
+   readings that appear beside it as it passes (AtsScan.tsx). */
+.kx-scan-line {
+  opacity: 0;
+  transform: translateY(0);
+}
+.kx-scan-tag {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.35s ease-out,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kx-scan[data-seen="true"] .kx-scan-tag {
+  opacity: 1;
+  transform: none;
+}
+.kx-scan[data-seen="true"] .kx-scan-line {
+  animation: kx-scan 2.1s cubic-bezier(0.4, 0, 0.4, 1) 0.1s both;
+}
+@keyframes kx-scan {
+  0% { opacity: 0; transform: translateY(0); }
+  8% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-scan-tag {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .kx-scan[data-seen="true"] .kx-scan-line {
+    animation: none;
+  }
+}
+
+/* Landing headline: the edit (HeroHeadline.tsx). The lines rise, the old
+   word is struck, the next word moves over and the new one is written in. */
+.kx-edit-in,
+.kx-edit-old,
+.kx-edit-new,
+.kx-edit-shift {
+  display: inline-block;
+}
+.kx-edit-in,
+.kx-edit-old::before {
+  animation: kx-edit-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.kx-edit-old {
+  position: relative;
+}
+.kx-edit-old::before {
+  content: attr(data-word);
+  display: inline-block;
+  color: #b8b8b8;
+  animation:
+    kx-edit-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both,
+    kx-edit-grey 0.4s ease-out 1.3s both;
+}
+.kx-edit-old::after {
+  content: "";
+  position: absolute;
+  /* Level and exactly as wide as the letters: the same mark the review makes. */
+  left: 0.03em;
+  right: -0.028em;
+  top: 0.535em;
+  height: 0.06em;
+  background: var(--blue);
+  transform-origin: left center;
+  animation: kx-edit-strike 0.42s cubic-bezier(0.65, 0, 0.2, 1) 1.15s both;
+}
+.kx-edit-new {
+  color: var(--blue);
+  animation: kx-edit-write 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.65s both;
+}
+/* "application." starts where "better" will stand: that word and a space, in this face. */
+@media (min-width: 640px) {
+  .kx-edit-shift {
+    animation: kx-edit-shift 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.6s both;
+  }
+}
+@keyframes kx-edit-in {
+  from { transform: translateY(0.95em); clip-path: inset(-0.1em -0.2em 1em); }
+  to { transform: none; clip-path: inset(-0.1em -0.2em -0.3em); }
+}
+@keyframes kx-edit-grey {
+  from { color: var(--ink); }
+  to { color: #b8b8b8; }
+}
+@keyframes kx-edit-strike {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes kx-edit-write {
+  from { clip-path: inset(-0.1em 100% -0.3em 0); }
+  to { clip-path: inset(-0.1em -0.1em -0.3em 0); }
+}
+@keyframes kx-edit-shift {
+  from { transform: translateX(-2.825em); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-edit-in,
+  .kx-edit-old::before,
+  .kx-edit-old::after,
+  .kx-edit-new,
+  .kx-edit-shift {
+    animation: none;
+  }
+}
+
+/* Landing product view (HeroWorkbench.tsx): the headline's edit on a résumé
+   line. The strike is a background, so it runs on across wrapped lines. */
+.kx-strike {
+  background: linear-gradient(var(--blue), var(--blue)) no-repeat 0 56% / 0 1.5px;
+  box-decoration-break: slice;
+  transition: background-size 0.55s cubic-bezier(0.65, 0, 0.2, 1);
+}
+.kx-strike[data-on="true"] {
+  background-size: 100% 1.5px;
+}
+/* A line that has just changed on the page. */
+.kx-landed {
+  animation: kx-landed 0.6s ease-out both;
+}
+@keyframes kx-landed {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-strike {
+    transition: none;
+  }
+  .kx-landed {
+    animation: none;
+  }
+}

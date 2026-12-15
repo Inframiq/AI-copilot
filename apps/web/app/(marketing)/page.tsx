@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LandingNav } from "@/components/marketing/LandingNav";
 import { Hero } from "@/components/marketing/Hero";
 import { Problem } from "@/components/marketing/Problem";
-import { Transformation } from "@/components/marketing/Transformation";
+import { ReviewSteps } from "@/components/marketing/ReviewSteps";
 import { AtsScore } from "@/components/marketing/AtsScore";
 import { Capabilities } from "@/components/marketing/Capabilities";
 import { Trust } from "@/components/marketing/Trust";
@@ -62,7 +62,7 @@ const JSON_LD = { "@context": "https://schema.org", "@graph": [WEBSITE, APP] };
 export default function LandingPage() {
   return (
     // overflow-x-clip, not hidden: a hidden overflow would make this the
-    // scroll container and break the sticky nav and the pinned review.
+    // scroll container and break the sticky nav.
     <div data-smooth-scroll className="relative flex min-h-screen flex-col overflow-x-clip">
       <script
         type="application/ld+json"
@@ -74,7 +74,7 @@ export default function LandingPage() {
         <main className="flex-1">
           <Hero />
           <Problem />
-          <Transformation />
+          <ReviewSteps />
           <AtsScore />
           <Capabilities />
           <Trust />
