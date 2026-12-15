@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { BLOG_POSTS, blogDate, blogPath } from "@/lib/blog/posts";
@@ -29,21 +30,28 @@ export function FromTheBlog() {
 
         <Link
           href={blogPath(lead.slug)}
-          className="group mt-[48px] grid gap-lg rounded-[16px] bg-[var(--mist)] p-md transition-colors hover:bg-[#efefef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] sm:p-xl md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-[56px]"
+          className="group mt-[36px] grid gap-lg rounded-[18px] bg-[var(--mist)] p-md transition-colors hover:bg-[#efefef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] sm:mt-[48px] md:grid-cols-2 md:items-center md:gap-[48px]"
         >
-          <div>
+          <div className="relative aspect-[3/2] overflow-hidden rounded-[10px] bg-[#e6e6e6]">
+            <Image
+              src={lead.cover.src}
+              alt={lead.cover.alt}
+              fill
+              sizes="(min-width: 1240px) 560px, (min-width: 768px) 48vw, 100vw"
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            />
+          </div>
+          <div className="pb-sm md:pb-0 md:pr-xl">
             <p className={`${FIGURE} text-[13px] text-[var(--slate)]`}>
               {lead.topic} <span aria-hidden>/</span> <time dateTime={lead.published}>{blogDate(lead.published)}</time>
             </p>
             <h3
-              className={`${DISPLAY_FONT} mt-sm text-[clamp(26px,3.2vw,40px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
+              className={`${DISPLAY_FONT} mt-sm text-balance text-[clamp(26px,3.2vw,40px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
             >
               {lead.title}
             </h3>
-          </div>
-          <div className="flex flex-col justify-between gap-md">
-            <p className="text-[16px] leading-[1.6] text-[var(--slate)]">{lead.description}</p>
-            <span className="inline-flex items-center gap-xs text-[15px] font-semibold text-[var(--ink)]">
+            <p className="mt-md text-[16px] leading-[1.6] text-[var(--slate)]">{lead.description}</p>
+            <span className="mt-lg inline-flex items-center gap-xs text-[15px] font-semibold text-[var(--ink)]">
               Read the article, {lead.readMinutes} min
               <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
             </span>

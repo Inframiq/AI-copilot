@@ -55,9 +55,11 @@ export function TemplatePicker() {
         </div>
       </div>
 
-      <div className="@container relative h-[290px] overflow-hidden rounded-[18px] bg-[var(--mist)] ring-1 ring-inset ring-[var(--line)] sm:h-[536px]">
+      <div className="@container relative h-[290px] overflow-hidden rounded-[18px] bg-[var(--mist)] sm:h-[536px]">
+        {/* A desk behind the two pages; its leaves show above the letter */}
+        <Image src="/photos/desk-with-leaves.jpg" alt="" fill sizes="(min-width: 1024px) 612px, 100vw" className="object-cover object-right-top" />
         {/* The letter, behind and to the right */}
-        <div aria-hidden className="absolute right-[5%] top-[17%] aspect-[834/1179] w-[56%] rounded-[4px] bg-white px-[4%] pt-[6%] font-[Georgia,'Times_New_Roman',serif] text-[1.9cqw] leading-[1.6] text-[#333] shadow-[0_0_0_1px_rgba(0,0,0,0.07)]">
+        <div aria-hidden className="absolute right-[5%] top-[24%] aspect-[834/1179] w-[56%] rounded-[4px] bg-white px-[4%] pt-[6%] font-[Georgia,'Times_New_Roman',serif] text-[1.9cqw] leading-[1.6] text-[#333] shadow-[0_0_0_1px_rgba(0,0,0,0.07)]">
           <div className="pl-[51%]">
             <p className="font-bold text-black">Ada Lovelace</p>
             <p className="mt-[8%]">Dear Hiring Manager,</p>

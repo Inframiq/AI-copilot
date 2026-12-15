@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { H2 } from "./cta";
 import { MoreLink } from "./MoreLink";
 import { PrepareStages } from "./PrepareStages";
@@ -27,7 +28,16 @@ export function Capabilities() {
         <div className="mx-auto max-w-[1240px] px-gutter py-[72px] sm:py-[120px]">
           <Reveal>
             <h3 className={`${H2} text-[var(--ink)]`}>From application to interview.</h3>
-            <div className="mt-[28px] sm:mt-[48px]">
+            <div className="relative mt-[28px] aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] sm:mt-[48px] sm:aspect-[21/9]">
+              <Image
+                src="/photos/interview-by-window.jpg"
+                alt="Two people talking across a small round table in a sunlit office"
+                fill
+                sizes="(min-width: 1240px) 1192px, 100vw"
+                className="object-cover object-[50%_42%]"
+              />
+            </div>
+            <div className="mt-[28px] sm:mt-[56px]">
               <PrepareStages />
             </div>
           </Reveal>

@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import Image from "next/image";
 import { useInView } from "motion/react";
 import { Check, Warning } from "@phosphor-icons/react";
 import { EXAMPLE_TAG } from "./cta";
@@ -51,8 +52,11 @@ export function AtsScan() {
   const seen = useInView(ref, { once: true, amount: 0.45 });
 
   return (
-    <div ref={ref} data-seen={seen} className="kx-scan rounded-[18px] bg-[var(--ink-2)] p-md ring-1 ring-inset ring-[var(--ink-line)] sm:p-lg">
-      <div className="flex items-center justify-between text-[13px] text-[#b5b5b5]">
+    <div ref={ref} data-seen={seen} className="kx-scan relative isolate overflow-hidden rounded-[18px] bg-[var(--ink-2)] p-md sm:p-xl">
+      {/* Layered sheets behind the scan; the gradient keeps the readings beside the sheet legible. */}
+      <Image src="/photos/layered-sheets-dark.jpg" alt="" fill sizes="(min-width: 1024px) 560px, 100vw" className="-z-20 object-cover" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,10,10,0.35),rgba(10,10,10,0.62)_45%,rgba(10,10,10,0.82))]" />
+      <div className="flex items-center justify-between text-[13px] text-[#d6d6d6]">
         <span>my-resume.pdf</span>
         <span className={EXAMPLE_TAG}>Example</span>
       </div>
@@ -79,7 +83,7 @@ export function AtsScan() {
           ))}
         </ul>
       </div>
-      <p className="mt-md border-t border-[var(--ink-line)] pt-md text-[13px] leading-[1.5] text-[#b5b5b5] sm:text-[14px]">
+      <p className="mt-md border-t border-white/15 pt-md text-[13px] leading-[1.5] text-[#d6d6d6] sm:text-[14px]">
         <span className="font-semibold text-white">Fix first:</span> This job has no dates a parser can read.
       </p>
     </div>

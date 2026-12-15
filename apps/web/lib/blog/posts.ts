@@ -19,6 +19,8 @@ export interface BlogPost {
   updated: string;
   readMinutes: number;
   keywords: string[];
+  /** The photo beside the post on the landing page and the blog index. */
+  cover: { src: string; alt: string };
 }
 
 export const BLOG_POSTS: readonly BlogPost[] = [
@@ -44,6 +46,10 @@ export const BLOG_POSTS: readonly BlogPost[] = [
       "tailor resume to job description",
       "recruiter eye tracking resume",
     ],
+    cover: {
+      src: "/photos/reading-a-resume.jpg",
+      alt: "Hands holding a printed resume across a table from the applicant",
+    },
   },
 ];
 

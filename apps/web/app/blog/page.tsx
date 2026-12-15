@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { LandingNav } from "@/components/marketing/LandingNav";
@@ -37,15 +38,17 @@ export default function BlogIndex() {
               <li key={p.slug} className="border-b border-[var(--line)]">
                 <Link
                   href={blogPath(p.slug)}
-                  className="group grid gap-sm py-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] md:grid-cols-[180px_minmax(0,1fr)] md:gap-[48px]"
+                  className="group grid gap-sm py-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--blue)] md:grid-cols-[320px_minmax(0,1fr)] md:gap-[48px]"
                 >
-                  <p className={`${FIGURE} text-[13px] leading-[1.6] text-[var(--slate)]`}>
-                    <time dateTime={p.published}>{blogDate(p.published)}</time>
-                    <span className="block">{p.topic}</span>
-                  </p>
+                  <div className="relative aspect-[3/2] self-start overflow-hidden rounded-[12px] bg-[var(--mist)] max-md:mb-sm">
+                    <Image src={p.cover.src} alt={p.cover.alt} fill sizes="(min-width: 768px) 320px, 100vw" className="object-cover" />
+                  </div>
                   <div>
+                    <p className={`${FIGURE} text-[13px] leading-[1.6] text-[var(--slate)]`}>
+                      {p.topic} <span aria-hidden>/</span> <time dateTime={p.published}>{blogDate(p.published)}</time>
+                    </p>
                     <h2
-                      className={`${DISPLAY_FONT} text-[clamp(24px,2.8vw,32px)] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
+                      className={`${DISPLAY_FONT} mt-sm text-balance text-[clamp(24px,2.8vw,32px)] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] transition-colors group-hover:text-[var(--blue)]`}
                     >
                       {p.title}
                     </h2>
