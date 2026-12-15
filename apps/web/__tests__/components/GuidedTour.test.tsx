@@ -165,8 +165,20 @@ describe("GuidedTour bubble offset", () => {
 
   function bubbleLeft(): number {
     const el = screen.getByRole("dialog").querySelector<HTMLElement>("[data-tour-bubble]")!;
-    return parseInt(el.style.left, 10);
+    return parseInt(el.parentElement!.style.left, 10);
   }
+
+  // The bubble was placed for a guessed 260px of height, and "My Profile &
+  // Account" is taller: its Next button was off the bottom of the screen.
+  it("keeps the whole bubble on screen however tall its text", () => {
+    render(<GuidedTour />);
+    act(() => useTourStore.getState().start());
+    const bubble = screen.getByRole("dialog").querySelector<HTMLElement>("[data-tour-bubble]")!;
+    // Held between the top and bottom edges; the spacer above gives way first.
+    expect(bubble.parentElement).toHaveClass("fixed", "inset-y-md", "flex-col");
+    expect(bubble).toHaveClass("max-h-full", "shrink-0", "overflow-y-auto");
+    expect((bubble.previousElementSibling as HTMLElement).style.flexShrink).toBe("1");
+  });
 
   it("clears a full-width sidebar", () => {
     document.documentElement.style.setProperty("--sidebar-w", "280px");

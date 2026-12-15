@@ -48,6 +48,8 @@ export function GuidedTour() {
     function recompute() {
       setRect(measure(step.href));
     }
+    // On a short screen the sidebar's list scrolls: bring the item into view.
+    document.querySelector(`[data-tour="${step.href}"]`)?.scrollIntoView?.({ block: "nearest" });
     recompute();
     window.addEventListener("resize", recompute);
     return () => window.removeEventListener("resize", recompute);
@@ -64,11 +66,9 @@ export function GuidedTour() {
 
   if (!active || !rect) return null;
 
-  // Bubble sits just right of the sidebar, vertically aligned to the
-  // spotlighted item and clamped so it never runs off the bottom. The width
-  // is read live rather than hardcoded — the sidebar collapses to a 72px rail
-  // between md and xl, and the user can pin either state.
-  const bubbleTop = Math.min(Math.max(rect.top - 12, 16), window.innerHeight - 260);
+  // Bubble sits just right of the sidebar, level with the spotlighted item.
+  // The width is read live rather than hardcoded — the sidebar collapses to a
+  // 72px rail between md and xl, and the user can pin either state.
   const bubbleLeft = currentSidebarWidth() + 16;
 
   return (
@@ -86,61 +86,67 @@ export function GuidedTour() {
         }}
       />
 
-      <div
-        className="fixed w-[320px] bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-2xl p-lg animate-tour-pop-in"
-        data-tour-bubble
-        style={{ top: bubbleTop, left: bubbleLeft }}
-      >
-        <div className="flex items-start gap-md">
-          <Image
-            src="/brand/logo-mark-light.png"
-            alt=""
-            aria-hidden
-            width={40}
-            height={40}
-            className="w-10 h-10 shrink-0 animate-tour-float"
-          />
-          <div className="flex-1 min-w-0">
-            <p className="text-label-md text-on-surface font-bold">{step.title}</p>
-            <p className="text-body-sm text-on-surface-variant mt-xs">{step.body}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-xs mt-lg mb-md">
-          {TOUR_STEPS.map((s, i) => (
-            <span
-              key={s.href}
-              className={`h-[6px] rounded-full transition-all ${
-                i === stepIndex ? "w-6 bg-primary" : "w-[6px] bg-outline-variant"
-              }`}
+      {/* The spacer holds the bubble level with its item and gives way when
+          the bubble, however tall its text, would run past the bottom. It was
+          placed for a guessed height before, and a taller step lost its Next
+          button under the edge of the screen. */}
+      <div className="pointer-events-none fixed inset-y-md flex w-[320px] flex-col" style={{ left: bubbleLeft }}>
+        <div aria-hidden className="min-h-0" style={{ flex: `0 1 ${Math.max(rect.top - 28, 0)}px` }} />
+        <div
+          className="pointer-events-auto max-h-full shrink-0 overflow-y-auto bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-2xl p-lg animate-tour-pop-in"
+          data-tour-bubble
+        >
+          <div className="flex items-start gap-md">
+            <Image
+              src="/brand/logo-mark-light.png"
+              alt=""
+              aria-hidden
+              width={40}
+              height={40}
+              className="w-10 h-10 shrink-0 animate-tour-float"
             />
-          ))}
-        </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-label-md text-on-surface font-bold">{step.title}</p>
+              <p className="text-body-sm text-on-surface-variant mt-xs">{step.body}</p>
+            </div>
+          </div>
 
-        <div className="flex items-center justify-between gap-sm">
-          <button
-            onClick={skip}
-            className="text-label-sm text-on-surface-variant hover:text-on-surface hover:underline"
-          >
-            Skip tour
-          </button>
-          <div className="flex items-center gap-xs">
-            {!isFirst && (
-              <button
-                onClick={prev}
-                aria-label="Back"
-                className="p-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high/50 transition-colors"
-              >
-                <ArrowLeft size={16} />
-              </button>
-            )}
+          <div className="flex items-center gap-xs mt-lg mb-md">
+            {TOUR_STEPS.map((s, i) => (
+              <span
+                key={s.href}
+                className={`h-[6px] rounded-full transition-all ${
+                  i === stepIndex ? "w-6 bg-primary" : "w-[6px] bg-outline-variant"
+                }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-sm">
             <button
-              onClick={next}
-              className="flex items-center gap-xs px-md py-sm rounded-lg text-label-sm font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors"
+              onClick={skip}
+              className="text-label-sm text-on-surface-variant hover:text-on-surface hover:underline"
             >
-              {isLast ? "Got it!" : "Next"}
-              {!isLast && <ArrowRight size={14} />}
+              Skip tour
             </button>
+            <div className="flex items-center gap-xs">
+              {!isFirst && (
+                <button
+                  onClick={prev}
+                  aria-label="Back"
+                  className="p-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high/50 transition-colors"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+              )}
+              <button
+                onClick={next}
+                className="flex items-center gap-xs px-md py-sm rounded-lg text-label-sm font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors"
+              >
+                {isLast ? "Got it!" : "Next"}
+                {!isLast && <ArrowRight size={14} />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
