@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
@@ -30,18 +31,49 @@ export function SitePage({ children }: { children: ReactNode }) {
 /** Phones: smaller buttons, so the two stay side by side. */
 const HERO_CTA_PHONE = "max-sm:h-12 max-sm:px-[16px] max-sm:text-[14px] max-[359px]:px-[12px] max-[359px]:text-[13px]";
 
-/** The page's opening: label, headline, lead, the two actions, and an optional picture below. */
+/** A photo from public/photos. `position` keeps its subject in view when the frame crops it. */
+export interface Photo {
+  src: string;
+  alt: string;
+  position?: string;
+}
+
+/**
+ * A photo with a product card lying over its lower edge: the moment, and what
+ * KripaX shows at it.
+ */
+export function PhotoWithCard({ photo, children }: { photo: Photo; children: ReactNode }) {
+  return (
+    <div>
+      <div className="relative aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6]">
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          sizes="(min-width: 1240px) 600px, (min-width: 1024px) 48vw, 100vw"
+          className="object-cover"
+          style={{ objectPosition: photo.position }}
+        />
+      </div>
+      <div className="relative mx-md -mt-[48px] sm:mx-xl sm:-mt-[88px]">{children}</div>
+    </div>
+  );
+}
+
+/** The page's opening: label, headline, lead, the two actions, a photo beside them, and an optional picture below. */
 export function PageHero({
   eyebrow,
   title,
   lead,
   secondary,
+  photo,
   children,
 }: {
   eyebrow: string;
   title: ReactNode;
   lead: string;
   secondary?: { href: string; label: string };
+  photo: Photo;
   children?: ReactNode;
 }) {
   return (
@@ -52,26 +84,41 @@ export function PageHero({
         className="pointer-events-none absolute inset-0 -z-10 [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
       <div className="mx-auto max-w-[1240px] px-gutter pb-[64px] pt-[48px] sm:pb-[88px] sm:pt-[88px]">
-        <Reveal className="max-w-[52rem]">
-          <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
-          <h1
-            className={`${DISPLAY_FONT} mt-md text-[clamp(40px,6.6vw,88px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
-          >
-            {title}
-          </h1>
-          <p className="mt-lg max-w-[40rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[20px]">{lead}</p>
-          <div className="mt-xl flex flex-row flex-wrap items-center gap-xs sm:gap-sm">
-            <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE} group`}>
-              Get started free
-              <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
-            </Link>
-            {secondary && (
-              <Link href={secondary.href} className={`${CTA_SECONDARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE}`}>
-                {secondary.label}
+        <div className="grid gap-[36px] lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-[48px]">
+          <Reveal className="max-w-[52rem]">
+            <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
+            <h1
+              className={`${DISPLAY_FONT} mt-md text-[clamp(40px,6.6vw,88px)] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
+            >
+              {title}
+            </h1>
+            <p className="mt-lg max-w-[40rem] text-[17px] leading-[1.6] text-[var(--slate)] sm:text-[20px]">{lead}</p>
+            <div className="mt-xl flex flex-row flex-wrap items-center gap-xs sm:gap-sm">
+              <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE} group`}>
+                Get started free
+                <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
-            )}
+              {secondary && (
+                <Link href={secondary.href} className={`${CTA_SECONDARY} ${CTA_SIZE_LG} ${HERO_CTA_PHONE}`}>
+                  {secondary.label}
+                </Link>
+              )}
+            </div>
+          </Reveal>
+          {/* Phones: a wide strip under the actions; laptops: a tall photo beside the headline. */}
+          <div className="kx-fade relative aspect-[16/10] overflow-hidden rounded-[18px] bg-[#e6e6e6] sm:aspect-[21/9] lg:aspect-auto lg:min-h-[440px]">
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="(min-width: 1024px) 340px, 100vw"
+              className="object-cover"
+              style={{ objectPosition: photo.position }}
+            />
           </div>
-        </Reveal>
+        </div>
         {children && <div className="mt-[56px] sm:mt-[72px]">{children}</div>}
       </div>
     </header>

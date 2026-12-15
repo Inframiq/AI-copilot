@@ -5,7 +5,7 @@ import { Transformation } from "@/components/marketing/Transformation";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { DISPLAY_FONT, FIGURE, H3, LABEL } from "@/components/marketing/cta";
-import { Facts, NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
+import { Facts, NextPage, PageHero, PhotoWithCard, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import {
   AtsCheckCard,
   RequirementsCard,
@@ -117,7 +117,11 @@ const STEPS: Step[] = [
       "Skills the job wants that your résumé doesn't show are kept as a Learning Path.",
     ],
     cost: `Questions: ${credits(C.prepQuestions)} a set. A follow-up answer: ${credits(C.followupAnswer)}. Tracking: free.`,
-    visual: <StatusCard />,
+    visual: (
+      <PhotoWithCard photo={{ src: "/photos/preparing-at-a-laptop.jpg", alt: "A person in a suit reading from a laptop at an office desk", position: "62% 30%" }}>
+        <StatusCard />
+      </PhotoWithCard>
+    ),
   },
 ];
 
@@ -175,11 +179,12 @@ export default function HowItWorksPage() {
         eyebrow="How it works"
         title={
           <>
-            From a job post to the interview, <span className="text-[var(--blue)]">step by step.</span>
+            From a job post to the interview, <span className="whitespace-nowrap text-[var(--blue)]">step by step.</span>
           </>
         }
         lead="Bring the résumé you have. KripaX reads the job, rewords your real experience in its language for you to review, and prepares you for the questions that follow."
         secondary={{ href: "/features", label: "See the features" }}
+        photo={{ src: "/photos/laptop-by-city-window.jpg", alt: "A person working on a laptop at a counter beside a high window", position: "50% 45%" }}
       >
         <StepRail />
       </PageHero>

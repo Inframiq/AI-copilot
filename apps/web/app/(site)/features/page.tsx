@@ -20,7 +20,7 @@ import { LearningCard, QuestionCard } from "@/components/marketing/PrepCards";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { EXAMPLE_TAG, EYEBROW, H3, FIGURE } from "@/components/marketing/cta";
-import { ExampleCard, Facts, NextPage, PageHero, SectionHead, SitePage } from "@/components/marketing/site/kit";
+import { ExampleCard, Facts, NextPage, PageHero, PhotoWithCard, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import { AtsCheckCard, AtsScoreCard, CoverLetterCard, RequirementsCard, ReviewCard } from "@/components/marketing/site/examples";
 import { RESUME_TEMPLATES } from "@/lib/resume-templates";
 
@@ -58,6 +58,7 @@ export default function FeaturesPage() {
         }
         lead="Read the job, tailor the résumé you already have, check it the way software reads it, and walk into the interview ready for what it claims."
         secondary={{ href: "/how-it-works", label: "How it works" }}
+        photo={{ src: "/photos/office-lobby.jpg", alt: "Two people talking in a bright office lobby with tall windows", position: "25% 60%" }}
       >
         <FeatureIndex />
       </PageHero>
@@ -170,7 +171,11 @@ export default function FeaturesPage() {
           "One click from the review once the résumé is saved to the job.",
           "A letter that already exists for the job is opened, not written again.",
         ]}
-        visual={<CoverLetterCard />}
+        visual={
+          <PhotoWithCard photo={{ src: "/photos/writing-by-hand.jpg", alt: "A hand writing on a lined page", position: "60% 20%" }}>
+            <CoverLetterCard />
+          </PhotoWithCard>
+        }
       />
 
       <section aria-labelledby="prepare-heading" className="bg-[var(--ink)] text-white">

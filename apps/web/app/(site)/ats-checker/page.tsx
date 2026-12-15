@@ -4,7 +4,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { DISPLAY_FONT } from "@/components/marketing/cta";
-import { NextPage, PageHero, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
+import { NextPage, PageHero, PhotoWithCard, Questions, SectionHead, SitePage } from "@/components/marketing/site/kit";
 import { AtsCheckCard, AtsScoreCard } from "@/components/marketing/site/examples";
 import { blogPath } from "@/lib/blog/posts";
 import { PRICING } from "@/lib/pricing";
@@ -142,6 +142,7 @@ export default function AtsCheckerPage() {
         }
         lead={`Upload it and get a score out of 100, in five areas. A check uses ${PRICING.costs.atsCheck} of the Free plan's ${PRICING.freeCredits} credits, and the file isn't stored. Premium opens the full report: what to fix first, and the exact text a parser reads.`}
         secondary={{ href: "#checks", label: "What it checks" }}
+        photo={{ src: "/photos/stack-of-paper.jpg", alt: "The corner of a tall stack of paper", position: "72% 55%" }}
       >
         <div className="grid gap-xl lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-[80px]">
           <Reveal delay={0.1}>
@@ -230,7 +231,9 @@ export default function AtsCheckerPage() {
             lead="The full report, part of Premium, shows the text inside your PDF in the order software reads it. If it doesn't read top to bottom like the page does, neither will the copy a recruiter searches."
           />
           <Reveal delay={0.1}>
-            <AtsCheckCard />
+            <PhotoWithCard photo={{ src: "/photos/holding-a-page.jpg", alt: "A person holding a printed page over a desk", position: "60% 40%" }}>
+              <AtsCheckCard />
+            </PhotoWithCard>
           </Reveal>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, FileMagnifyingGlass, Hash, Repeat, Ruler } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -69,6 +70,7 @@ export default function AccuracyPage() {
         }
         lead="Tailoring rewords what you did. It never decides what you did. These are the rules KripaX keeps so that every line you send is one you can stand behind."
         secondary={{ href: "/how-it-works", label: "How it works" }}
+        photo={{ src: "/photos/pen-on-notebook.jpg", alt: "A blue pen resting on an open, blank notebook", position: "12% 50%" }}
       />
 
       <section aria-labelledby="rules-heading" className="border-t border-[var(--line)] bg-white">
@@ -165,12 +167,23 @@ export default function AccuracyPage() {
 
       <section aria-labelledby="limits-heading" className="border-t border-[var(--line)] bg-white">
         <div className="mx-auto grid max-w-[1240px] gap-xl px-gutter py-[96px] sm:py-[128px] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[80px]">
-          <SectionHead
-            id="limits-heading"
-            eyebrow="Where it stops"
-            title="What a tool can't do for you."
-            lead="Being clear about the limits is part of being accurate."
-          />
+          <div className="flex flex-col gap-xl">
+            <SectionHead
+              id="limits-heading"
+              eyebrow="Where it stops"
+              title="What a tool can't do for you."
+              lead="Being clear about the limits is part of being accurate."
+            />
+            <div className="relative aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] lg:aspect-auto lg:min-h-[300px] lg:flex-1">
+              <Image
+                src="/photos/checking-a-page.jpg"
+                alt="A hand with a red pencil going over a written page"
+                fill
+                sizes="(min-width: 1240px) 506px, (min-width: 1024px) 42vw, 100vw"
+                className="object-cover object-[30%_40%]"
+              />
+            </div>
+          </div>
           <Reveal delay={0.1}>
             <Facts
               items={[
