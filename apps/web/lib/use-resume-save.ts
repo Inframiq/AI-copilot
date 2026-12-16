@@ -1,10 +1,9 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { commitActiveEdit } from "@/lib/commit-active-edit";
 import { useSaveBeforeUnload } from "@/lib/use-leave-warning";
+import { useNotice } from "@/lib/use-notice";
 import { useResumeStore } from "@/stores/resume-store";
-
-const NOTICE_MS = 4000;
 
 function saveEditsNow() {
   useResumeStore.getState().saveNow().catch(() => {});
@@ -36,14 +35,7 @@ export function useSavedOnLeave(resumeId: string): void {
  * `notice` is what was just done, in words, for a few seconds.
  */
 export function useResumeSave() {
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
-
-  const say = useCallback((text: string) => setNotice({ text }), []);
+  const { notice, say, clear } = useNotice();
   const save = useCallback(async () => {
     commitActiveEdit();
     const { isDirty, isSaving, saveNow } = useResumeStore.getState();
@@ -51,9 +43,9 @@ export function useResumeSave() {
       if (isDirty || isSaving) await saveNow();
       say("Resume saved successfully");
     } catch {
-      setNotice(null);
+      clear();
     }
-  }, [say]);
+  }, [say, clear]);
 
-  return { notice: notice?.text ?? null, say, save };
+  return { notice, say, save };
 }

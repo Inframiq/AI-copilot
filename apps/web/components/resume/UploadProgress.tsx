@@ -1,8 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Check, WarningCircle } from "@phosphor-icons/react";
 import { BTN_MD } from "@/components/ui/controls";
-import { FOCUS_RING } from "@/lib/focus";
+import { ProgressStage, STAGE_OUTLINE, STAGE_WHITE, type StageFailure } from "@/components/ui/ProgressStage";
 import { PdfPage } from "./PdfPage";
 
 /**
@@ -19,16 +17,9 @@ export const UPLOAD_STEPS = [
   { label: "Preparing your resume editor", at: Infinity },
 ] as const;
 
-/** Past this, it says the read is slower than usual. */
-const SLOW_AFTER = 60;
+export type UploadFailure = StageFailure;
 
-export interface UploadFailure {
-  title: string;
-  message: string;
-}
-
-/** The whole page while an upload is read, and when it fails: the file, what
- *  is happening to it, and the way on. */
+/** The whole page while an upload is read, and when it fails. */
 export function UploadProgress({
   fileName,
   opening,
@@ -45,94 +36,30 @@ export function UploadProgress({
   other: { label: string; onClick: () => void };
 }) {
   return (
-    <section
-      aria-label="Reading the upload"
-      aria-busy={!failure}
-      className="rb-latest flex min-h-[460px] flex-col overflow-hidden rounded-2xl p-md text-white sm:p-xl"
-    >
-      <p title={fileName} className="truncate text-label-md font-medium text-white/75">
-        {fileName}
-      </p>
-      <div className="my-auto flex flex-col items-center gap-lg py-lg sm:flex-row sm:gap-xl lg:gap-[72px] lg:px-xxl">
+    <ProgressStage
+      label="Reading the upload"
+      heading={fileName}
+      className="rb-latest"
+      picture={
         <PdfPage scanning={!failure} run={150} className="w-[138px] rounded-lg! shadow-2xl sm:w-[200px] lg:w-[250px]" />
-        {failure ? (
-          <div role="alert" className="flex min-w-0 max-w-[26rem] flex-col gap-sm max-sm:items-center max-sm:text-center">
-            <WarningCircle size={32} weight="fill" className="text-[#ffb4a8]" />
-            <h2 className="font-display text-[24px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">
-              {failure.title}
-            </h2>
-            <p className="text-body-md text-white/85 [overflow-wrap:anywhere]">{failure.message}</p>
-            <div className="mt-md flex flex-wrap gap-sm max-sm:justify-center">
-              <button type="button" onClick={onRetry} className={`${WHITE} ${BTN_MD}`}>
+      }
+      steps={UPLOAD_STEPS}
+      opening={opening}
+      failure={
+        failure && {
+          ...failure,
+          actions: (
+            <>
+              <button type="button" onClick={onRetry} className={`${STAGE_WHITE} ${BTN_MD}`}>
                 Try again
               </button>
-              <button type="button" onClick={other.onClick} className={`${OUTLINE} ${BTN_MD}`}>
+              <button type="button" onClick={other.onClick} className={`${STAGE_OUTLINE} ${BTN_MD}`}>
                 {other.label}
               </button>
-            </div>
-          </div>
-        ) : (
-          <Steps opening={opening} />
-        )}
-      </div>
-    </section>
-  );
-}
-
-const WHITE = `inline-flex items-center rounded-lg bg-white font-semibold text-on-primary-fixed transition-colors hover:bg-primary-fixed ${FOCUS_RING}`;
-const OUTLINE = `inline-flex items-center rounded-lg border border-white/35 font-semibold text-white transition-colors hover:bg-white/15 ${FOCUS_RING}`;
-
-function Steps({ opening }: { opening: boolean }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  const last = UPLOAD_STEPS.length - 1;
-  let current = 0;
-  UPLOAD_STEPS.forEach((s, i) => { if (seconds >= s.at) current = i; });
-  if (opening) current = last;
-
-  return (
-    <div className="flex min-w-0 flex-col">
-      <p className="sr-only" aria-live="polite">{UPLOAD_STEPS[current].label}</p>
-      <ol aria-hidden className="flex flex-col gap-md sm:gap-lg">
-        {UPLOAD_STEPS.map((step, i) => {
-          const done = i < current;
-          const now = i === current;
-          return (
-            <li
-              key={step.label}
-              className={`flex items-center gap-3 transition-opacity duration-500 sm:gap-md ${done ? "opacity-75" : now ? "" : "opacity-40"}`}
-            >
-              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
-                {done ? (
-                  <span className="tp-check flex h-7 w-7 items-center justify-center rounded-full bg-white text-on-primary-fixed">
-                    <Check size={15} weight="bold" />
-                  </span>
-                ) : (
-                  <>
-                    <span
-                      className={`absolute inset-0 rounded-full border-2 ${now ? "tp-ring border-white/25 border-t-white" : "border-white/50"}`}
-                    />
-                    {now && <span className="h-2 w-2 rounded-full bg-white" />}
-                  </>
-                )}
-              </span>
-              <span
-                className={`font-display text-[17px] tracking-[-0.015em] sm:whitespace-nowrap sm:text-[19px] lg:text-[22px] ${now ? "font-semibold" : "font-medium"}`}
-              >
-                {step.label}
-                {now ? "..." : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="tabular mt-lg pl-10 text-label-md font-normal text-white/75 sm:pl-11">
-        {seconds >= SLOW_AFTER && !opening ? "Taking longer than usual. Still working." : `${seconds}s`}
-      </p>
-    </div>
+            </>
+          ),
+        }
+      }
+    />
   );
 }

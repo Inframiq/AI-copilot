@@ -24,7 +24,7 @@ import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 //     company plus a textarea for a job description pasted right here.
 //
 // Every store call and argument is carried over verbatim. The one control
-// deliberately left behind is HumanizeSlider: per-bullet Humanize in the
+// deliberately left behind is the Humanize slider: per-bullet Humanize in the
 // triage deck is the single model for that knob now, so `humanizeLevel`
 // simply keeps the tailoring store's default.
 export function SourcePanel() {

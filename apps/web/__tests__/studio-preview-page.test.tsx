@@ -262,7 +262,7 @@ describe("Studio preview page", () => {
     expect(within(next).getByText(/next, the cover letter/i)).toBeTruthy();
     fireEvent.click(within(next).getByRole("button", { name: /write cover letter/i }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/cover-letters/cl-1"));
-    expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("r1", "jd1", 50);
+    expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("r1", "jd1", 50, undefined);
   });
 
   it("asks about interview questions from Next steps when the job has none — a 'Not now' isn't final", async () => {

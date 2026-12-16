@@ -1,12 +1,12 @@
 "use client";
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle, CircleNotch, EnvelopeSimple, Microphone, X } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import type { JDCoverLetter, JDDetails } from "@career-copilot/types";
+import { useLetterCost, useWriteLetter } from "@/lib/cover-letter";
 import { offerPrepQuestions, usePrepQuestionsStore } from "@/stores/prep-questions-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
 
@@ -35,9 +35,8 @@ export function NextSteps({
   onDismiss: () => void;
 }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const [writing, setWriting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { write, writing, error } = useWriteLetter();
+  const letterCost = useLetterCost();
 
   const { data: letter } = useQuery<JDCoverLetter>({
     queryKey: ["jdCoverLetter", jdId],
@@ -71,19 +70,8 @@ export function NextSteps({
       router.push(`/cover-letters/${existing}`);
       return;
     }
-    setWriting(true);
-    setError(null);
-    try {
-      const { cover_letter_id } = await apiClient.generateCoverLetter(resumeId, jdId, 50);
-      queryClient.invalidateQueries({ queryKey: ["jdCoverLetter", jdId] });
-      queryClient.invalidateQueries({ queryKey: ["coverLetters"] });
-      // Writing a letter spends credits — keep the meter honest.
-      queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      router.push(`/cover-letters/${cover_letter_id}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't start the cover letter. Please try again.");
-      setWriting(false);
-    }
+    const id = await write({ resumeId, jdId });
+    if (id) router.push(`/cover-letters/${id}`);
   }
 
   return (
@@ -96,7 +84,7 @@ export function NextSteps({
           <CheckCircle size={18} weight="fill" className="shrink-0 text-success" />
           <span className="min-w-0 sm:truncate">
             Résumé {done === "exported" ? "exported" : "saved"}
-            {jdTitle ? <> for <span className="font-semibold">{jdTitle}</span></> : null}. Next, the cover letter.
+            {jdTitle ? <> for <span className="font-semibold">{jdTitle}</span></> : null}. Next, the cover letter{existing ? "" : ` (${letterCost})`}.
           </span>
         </p>
         {/* The whole journey, so this reads as a step in it, not an end. */}

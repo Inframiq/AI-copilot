@@ -397,6 +397,8 @@
 .rb-latest { background: radial-gradient(95% 130% at 88% 8%, #6a4df5 0%, #3b2fb4 34%, transparent 72%), #0b1f5c; }
 .side-credits { background: radial-gradient(120% 150% at 100% 0%, #2952ff 0%, #1b3bc4 38%, transparent 78%), #0b1f5c; background-origin: border-box; }
 .ats-stage { background: radial-gradient(85% 135% at 92% 4%, #0b87d6 0%, #1257b5 32%, transparent 72%), #0b1f5c; }
+/* Cover Letters: where a letter is started, and written. */
+.cl-stage { background: radial-gradient(90% 135% at 92% 4%, #d13b78 0%, #8f2767 34%, transparent 74%), #0b1f5c; }
 /* Analytics: the search as one stream, poured in from the left. */
 .an-stage { background: radial-gradient(90% 140% at 4% 100%, #16864a 0%, #0d5a35 36%, transparent 76%), #06291d; }
 @keyframes an-pour { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
@@ -900,12 +902,6 @@ html:has([data-app-shell]) body {
   transform: scaleX(0);
   animation: cl-write 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-@keyframes cl-bob {
-  0%, 100% { transform: translateY(0) rotate(-8deg); }
-  50%      { transform: translateY(-4px) rotate(4deg); }
-}
-.cl-nib { animation: cl-bob 2.4s ease-in-out infinite; }
-
 /* The finished letter settles in. */
 @keyframes cl-arrive {
   from { opacity: 0; transform: translateY(12px) scale(0.99); }
@@ -915,7 +911,6 @@ html:has([data-app-shell]) body {
 
 @media (prefers-reduced-motion: reduce) {
   .cl-line { animation: none !important; transform: none; }
-  .cl-nib,
   .cl-arrive { animation: none !important; }
 }
 

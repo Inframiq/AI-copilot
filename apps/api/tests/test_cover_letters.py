@@ -35,6 +35,10 @@ def make_auth_header():
     return {"Authorization": f"Bearer {token}"}
 
 
+# The start lock, then the look for the same letter still being written: none.
+NOTHING_RUNNING = (MagicMock(), MagicMock(**{"scalar_one_or_none.return_value": None}))
+
+
 def make_mock_db():
     mock_session = MagicMock()
     mock_session.execute = AsyncMock()
@@ -65,7 +69,7 @@ async def test_generate_creates_pending_row_and_returns_202():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, MagicMock()])  # + the stale-draft clean-up
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, *NOTHING_RUNNING, MagicMock()])  # + the stale-draft clean-up
 
     async def fake_refresh(obj):
         obj.id = obj.id or uuid.uuid4()
@@ -134,7 +138,7 @@ async def test_generate_deducts_three_credits(ledger):
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, MagicMock()])  # + the stale-draft clean-up
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, *NOTHING_RUNNING, MagicMock()])  # + the stale-draft clean-up
 
     async def fake_refresh(obj):
         obj.id = obj.id or uuid.uuid4()
@@ -191,7 +195,7 @@ async def test_generate_refunds_credits_when_pipeline_fails(ledger):
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, MagicMock()])  # + the stale-draft clean-up
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, *NOTHING_RUNNING, MagicMock()])  # + the stale-draft clean-up
 
     async def fake_refresh(obj):
         obj.id = obj.id or uuid.uuid4()

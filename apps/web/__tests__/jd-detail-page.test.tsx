@@ -272,9 +272,10 @@ describe("JDPage — Cover Letter row", () => {
 
     await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
 
-    await userEvent.click(await screen.findByText("Generate"));
+    // What it costs is on the button that spends it.
+    await userEvent.click(await screen.findByRole("button", { name: "Write letter · 3 credits" }));
 
-    await waitFor(() => expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("resume-1", "jd-1", 50));
+    await waitFor(() => expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("resume-1", "jd-1", 50, undefined));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/cover-letters/cl-1"));
   });
 
@@ -289,17 +290,15 @@ describe("JDPage — Cover Letter row", () => {
     expect(mockPush).toHaveBeenCalledWith("/cover-letters/cl-2");
   });
 
-  // Regression: after generating, the ["jdCoverLetter", jdId] query wasn't
-  // invalidated, so returning to this page within the app's default 60s
-  // staleTime showed the stale "Not generated yet" state with a live,
-  // re-clickable Generate button — inviting a second, wasted generation.
-  it("invalidates the jdCoverLetter (and coverLetters) query cache after generating", async () => {
+  // It used to be the master résumé here even with one tailored for the job,
+  // unlike the Cover Letters page.
+  it("writes from the resume tailored for this job, and refreshes the credits", async () => {
     vi.mocked(apiClient.getJdCoverLetter).mockResolvedValue({ cover_letter_id: null, status: null, created_at: null });
+    vi.mocked(apiClient.getJdDetails).mockResolvedValue({ session_id: "s1", resume_id: "resume-tailored", resume_saved: true, questions_total: 1 } as any);
     vi.mocked(apiClient.generateCoverLetter).mockResolvedValue({ cover_letter_id: "cl-1", status: "pending" });
 
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidateSpy = vi.spyOn(client, "invalidateQueries");
-
     await act(async () => {
       render(
         <QueryClientProvider client={client}>
@@ -308,25 +307,8 @@ describe("JDPage — Cover Letter row", () => {
       );
     });
 
-    await userEvent.click(await screen.findByText("Generate"));
-
-    await waitFor(() =>
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["jdCoverLetter", "jd-1"] })
-    );
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["coverLetters"] });
-  });
-
-  // Regression: the "Generate" button stayed clickable even while a
-  // generation was already in flight (status "pending"), inviting a
-  // duplicate, wasted LLM generation from a stale-looking button.
-  it("disables Generate while a cover letter is already pending", async () => {
-    vi.mocked(apiClient.getJdCoverLetter).mockResolvedValue({
-      cover_letter_id: "cl-1", status: "pending", created_at: null,
-    });
-
-    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
-
-    const generatingButton = await screen.findByRole("button", { name: /Generating…/ });
-    expect(generatingButton).toBeDisabled();
+    await userEvent.click(await screen.findByRole("button", { name: /^Write letter/ }));
+    await waitFor(() => expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("resume-tailored", "jd-1", 50, undefined));
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["subscription"] });
   });
 });

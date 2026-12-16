@@ -12,15 +12,18 @@ import type { CoverLetter } from "@career-copilot/types";
 export function LetterCard({
   letter,
   about,
+  unsaved = false,
   onDelete,
 }: {
   letter: CoverLetter;
   about?: string | null;
+  /** Written, and not saved yet. */
+  unsaved?: boolean;
   onDelete: () => Promise<void>;
 }) {
   const failed = letter.status === "failed";
   const title =
-    letter.status === "pending" ? "Generating…" : failed ? "Generation failed" : letter.title || "Cover Letter";
+    letter.status === "pending" ? "Writing…" : failed ? "Letter not written" : letter.title || "Cover Letter";
   const opening = letter.content?.trim().slice(0, 420);
   return (
     <li className="group relative flex min-w-0 flex-col rounded-2xl bg-[#b9caff] pt-3 transition-shadow duration-200 focus-within:shadow-lg hover:shadow-lg">
@@ -59,9 +62,15 @@ export function LetterCard({
           <p className="relative mt-0.5 line-clamp-1 text-caption font-normal text-on-primary-fixed/80">{about}</p>
         )}
         <div className="mt-auto flex min-h-10 flex-wrap items-center justify-between gap-x-xs pt-xs">
-          <span className="relative text-caption font-normal text-on-primary-fixed/80">
-            {formatDate(letter.created_at)}
-          </span>
+          {unsaved && letter.status === "completed" ? (
+            <span className="relative rounded-md bg-on-primary-fixed px-1.5 py-0.5 text-caption font-medium text-white">
+              Not saved
+            </span>
+          ) : (
+            <span className="relative text-caption font-normal text-on-primary-fixed/80">
+              {formatDate(letter.created_at)}
+            </span>
+          )}
           <div className="relative z-10 -mr-1.5">
             <DeleteLetter compact onDelete={onDelete} />
           </div>

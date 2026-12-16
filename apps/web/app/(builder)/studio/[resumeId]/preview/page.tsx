@@ -27,7 +27,7 @@ import { StudioHeader, type StudioMode } from "@/components/studio/StudioHeader"
 import { PhotoPrompt } from "@/components/resume/PhotoPrompt";
 import { CanvasNotice } from "@/components/studio/CanvasNotice";
 import { SaveButton } from "@/components/studio/SaveButton";
-import { DoneNotice } from "@/components/resume/DoneNotice";
+import { DoneNotice } from "@/components/ui/DoneNotice";
 import { NextSteps } from "@/components/studio/NextSteps";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";

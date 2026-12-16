@@ -6,7 +6,7 @@ import { BuilderHeader } from "./BuilderHeader";
 import { SectionStepper } from "./SectionStepper";
 import { SectionBody } from "./SectionBody";
 import { BuilderNav } from "./BuilderNav";
-import { DoneNotice } from "@/components/resume/DoneNotice";
+import { DoneNotice } from "@/components/ui/DoneNotice";
 import { useResumeSave } from "@/lib/use-resume-save";
 import { ContextRail } from "./ContextRail";
 import { MinimumSheet } from "./MinimumSheet";

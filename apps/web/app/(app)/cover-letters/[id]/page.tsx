@@ -1,22 +1,28 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { DownloadSimple, Copy, FloppyDisk, Sparkle, Check, WarningCircle } from "@phosphor-icons/react";
-import { apiClient, isLetterChanged } from "@/lib/api-client";
+import { Check, Copy, DownloadSimple, FloppyDisk, WarningCircle } from "@phosphor-icons/react";
+import { ApiError, apiClient, isLetterChanged } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
 import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
-import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
+import { DoneNotice } from "@/components/ui/DoneNotice";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { usePageReady } from "@/lib/reveal";
-import { HumanizeSlider } from "@/components/resume/HumanizeSlider";
+import { authUserQuery, careerProfileQuery, settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { CoverLetterWriting } from "@/components/cover-letter/CoverLetterWriting";
 import { DeleteLetter } from "@/components/cover-letter/DeleteLetter";
+import { LetterPage } from "@/components/cover-letter/LetterPage";
+import { Wording } from "@/components/cover-letter/Wording";
+import {
+  forgetUnsavedLetter, letterFileName, printedName, useLetterCost, useWriteLetter, wordingOf,
+} from "@/lib/cover-letter";
 import { confirmLeave, releaseLeaveWarning, useLeaveWarning } from "@/lib/use-leave-warning";
+import { useNotice } from "@/lib/use-notice";
+import type { CoverLetter, Resume } from "@career-copilot/types";
 
 const LETTER_LEAVE = "This cover letter has unsaved changes. Leave without saving?";
-import type { CoverLetter } from "@career-copilot/types";
 
 export default function CoverLetterEditorPage({
   params,
@@ -28,11 +34,14 @@ export default function CoverLetterEditorPage({
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [isRegenerating, setIsRegenerating] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sliderValue, setSliderValue] = useState<number | null>(null);
+  const [level, setLevel] = useState<number | null>(null);
+  const { write, writing, error: writeError } = useWriteLetter();
+  const cost = useLetterCost();
+  const { notice, say } = useNotice();
+  // The letter this one was written beside ("Write again").
+  const other = useSearchParams().get("from");
 
   const letterQuery = useQuery<CoverLetter>({
     queryKey: ["coverLetter", id],
@@ -47,18 +56,34 @@ export default function CoverLetterEditorPage({
     // status=completed; a reload showed it instantly.
     refetchIntervalInBackground: true,
   });
-  const { data: letter, isError, refetch } = letterQuery;
-
-  // Defense in depth on top of refetchIntervalInBackground above — if
-  // polling ever stalls for any other reason, don't leave the user staring
-  // at a spinner with no way out.
-  const [pollingStalled, setPollingStalled] = useState(false);
+  const { data: letter, refetch } = letterQuery;
+  // Only a letter that never loaded: one dropped request behind an open
+  // letter used to take the page, and the edits on it, off the screen.
+  const isError = letterQuery.isError && !letter;
+  const gone = letterQuery.error instanceof ApiError && letterQuery.error.status === 404;
+  const status = letter?.status;
+  const keptOnServer = !!letter?.saved_at;
   useEffect(() => {
-    setPollingStalled(false);
-    if (letter?.status !== "pending") return;
-    const timer = setTimeout(() => setPollingStalled(true), 20_000);
-    return () => clearTimeout(timer);
-  }, [letter?.status, id]);
+    if (keptOnServer || gone) forgetUnsavedLetter(id);
+  }, [keptOnServer, gone, id]);
+  // A letter that couldn't be written gave its credits back.
+  useEffect(() => {
+    if (status === "failed") void queryClient.invalidateQueries({ queryKey: subscriptionQuery.queryKey });
+  }, [status, queryClient]);
+
+  // What the PDF heads the letter with (the API's account_contact): the
+  // account's name, email and phone, and the résumé's location.
+  const profileQuery = useQuery(careerProfileQuery);
+  const authQuery = useQuery(authUserQuery);
+  const resumesQuery = useQuery<Resume[]>({ queryKey: ["resumes"], queryFn: () => apiClient.getResumes() });
+  const account = profileQuery.data?.contact;
+  const onResume = resumesQuery.data?.find((r) => r.id === letter?.resume_id)?.content?.contact;
+  const head = {
+    name: account?.name || onResume?.name || null,
+    email: authQuery.data?.email || onResume?.email || null,
+    phone: account?.phone || onResume?.phone || null,
+    location: onResume?.location || null,
+  };
 
   // Seed the draft from the fetched content exactly once it arrives — never
   // re-seed on a later refetch (that would blow away unsaved edits). Tracks
@@ -91,7 +116,7 @@ export default function CoverLetterEditorPage({
   // (lib/reveal). Loading a finished letter used to show the "writing"
   // animation until it arrived.
   const ready = usePageReady(
-    !letterQuery.isPending && !(letter?.status === "completed" && letter.content !== null && seededFor !== id),
+    settled(letterQuery, profileQuery, authQuery, resumesQuery) && !(letter?.status === "completed" && letter.content !== null && seededFor !== id),
   );
   const isDirty = draft !== savedContent || title.trim() !== savedTitle;
   // A generated letter is a draft: nothing keeps it but the Save button.
@@ -107,16 +132,25 @@ export default function CoverLetterEditorPage({
   /** Writes the draft to the server; false (with the error shown) on failure. */
   async function persistDraft(over?: string): Promise<boolean> {
     const content = draft;
+    const sent = title.trim();
     try {
-      const saved = await apiClient.updateCoverLetter(id, content, title.trim() || undefined, over ?? version);
+      const saved = await apiClient.updateCoverLetter(id, content, sent || undefined, over ?? version);
       setConflict(null);
       setVersion(saved?.saved_at ?? null);
       setSavedContent(content);
       // The server may number it ("… (2)") beside the job's other letters.
-      const name = saved?.title ?? title.trim();
-      setTitle(name);
+      const name = saved?.title ?? sent;
+      // Unless it was renamed again while this save was on its way.
+      setTitle((now) => (now.trim() === sent ? name : now));
       setSavedTitle(name);
       setSavedNow(true);
+      forgetUnsavedLetter(id);
+      // On the list at once, not after it is fetched again.
+      if (saved?.id) {
+        queryClient.setQueryData<CoverLetter[]>(["coverLetters"], (list) =>
+          list?.some((l) => l.id === id) ? list.map((l) => (l.id === id ? saved : l)) : list && [saved, ...list],
+        );
+      }
       queryClient.invalidateQueries({ queryKey: ["coverLetters"] });
       queryClient.invalidateQueries({ queryKey: ["jdCoverLetter", letter?.jd_id] });
       queryClient.invalidateQueries({ queryKey: ["coverLetter", id] });
@@ -132,7 +166,7 @@ export default function CoverLetterEditorPage({
   async function handleSave(over?: string) {
     setIsSaving(true);
     setError(null);
-    await persistDraft(over);
+    if (await persistDraft(over)) say("Cover letter saved successfully");
     setIsSaving(false);
   }
 
@@ -143,34 +177,25 @@ export default function CoverLetterEditorPage({
     setSeededFor(null);
   }
 
-  async function handleRegenerate(nextHumanizeLevel: number) {
-    if (!letter || isRegenerating) return;
+  /** Writes another letter beside this one (nothing here is replaced). */
+  async function handleWriteAgain(nextLevel: number) {
+    if (!letter?.resume_id) return;
     if (!confirmLeave(isDirty, LETTER_LEAVE)) return;
-    // The resume this letter was generated from has since been deleted —
-    // regenerating needs a real resume to run the AI against, unlike
-    // viewing/editing/exporting the existing letter, which only needs its
-    // own already-saved content.
-    if (!letter.resume_id) {
-      setError("Can't regenerate - the resume this letter was written from has been deleted.");
-      return;
-    }
-    setIsRegenerating(true);
-    setError(null);
-    try {
-      // The backend always creates a brand-new CoverLetter row rather than
-      // mutating this one, so re-fetching this id would just show the same
-      // stale content. Navigate to the new letter's page instead — it
-      // already handles the "pending" status with a spinner + polling.
-      const { cover_letter_id } = await apiClient.generateCoverLetter(
-        letter.resume_id, letter.jd_id, nextHumanizeLevel, letter.tailoring_session_id ?? undefined
-      );
-      await releaseLeaveWarning();
-      router.push(`/cover-letters/${cover_letter_id}`);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to regenerate");
-    } finally {
-      setIsRegenerating(false);
-    }
+    const next = await write({
+      resumeId: letter.resume_id, jdId: letter.jd_id, level: nextLevel, sessionId: letter.tailoring_session_id,
+    });
+    if (!next) return;
+    await releaseLeaveWarning();
+    // A failed letter is nothing to come back to.
+    if (letter.status === "failed") router.replace(`/cover-letters/${next}`);
+    else router.push(`/cover-letters/${next}?from=${id}`);
+  }
+
+  /** The server holds both, so only edits made here are asked about. */
+  async function openOther() {
+    if (!other || !confirmLeave(isDirty, LETTER_LEAVE)) return;
+    await releaseLeaveWarning();
+    router.push(`/cover-letters/${encodeURIComponent(other)}?from=${id}`);
   }
 
   async function handleExportPdf() {
@@ -182,7 +207,9 @@ export default function CoverLetterEditorPage({
       const { signed_url } = await apiClient.generateCoverLetterPdf(id, draft);
       // signed_url is a data: URI; fetch() on it is blocked by the CSP's
       // connect-src, so it must be decoded in place (downloadFile does).
-      await downloadFile(signed_url, "Cover Letter.pdf");
+      const fileName = letterFileName(head.name && printedName(head.name));
+      await downloadFile(signed_url, fileName);
+      say(`Exported as ${fileName}`);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to export PDF");
     } finally {
@@ -193,6 +220,8 @@ export default function CoverLetterEditorPage({
   async function handleDelete() {
     await apiClient.deleteCoverLetter(id);
     // Deleted on purpose: nothing left to warn about on the way out.
+    forgetUnsavedLetter(id);
+    queryClient.setQueryData<CoverLetter[]>(["coverLetters"], (list) => list?.filter((l) => l.id !== id));
     setSavedNow(true);
     setSavedContent(draft);
     setSavedTitle(title.trim());
@@ -203,9 +232,13 @@ export default function CoverLetterEditorPage({
   }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(draft);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(draft);
+      say("Letter copied");
+    } catch {
+      setError("The browser blocked copying. Select the text and copy it instead.");
+    }
   }
 
   const back = { label: "Cover Letters", href: "/cover-letters" };
@@ -222,36 +255,54 @@ export default function CoverLetterEditorPage({
     );
   }
 
-  if (isError || letter?.status === "failed") {
+  if (!letter) {
     return (
       <Page>
         <PageHeader back={back} title="Cover letter" />
         <Panel>
           <EmptyState
             icon={<WarningCircle size={20} />}
-            title={isError ? "Could not load this cover letter" : "Generation failed"}
+            title="Could not load this cover letter"
             action={
-              <Link href="/cover-letters" className={`${BTN_SECONDARY} ${BTN_MD}`}>
-                Back to Cover Letters
-              </Link>
+              gone ? (
+                <Link href="/cover-letters" className={`${BTN_SECONDARY} ${BTN_MD}`}>
+                  Back to Cover Letters
+                </Link>
+              ) : (
+                <button type="button" onClick={() => void refetch()} disabled={letterQuery.isFetching} className={`${BTN_PRIMARY} ${BTN_MD}`}>
+                  {letterQuery.isFetching ? "Loading…" : "Try again"}
+                </button>
+              )
             }
           >
-            {isError
-              ? "It may have been deleted, or you may not have access to it."
-              : "Try regenerating from the Cover Letters list."}
+            {gone
+              ? "It may have been deleted. A letter that isn't saved is kept for a day."
+              : "The connection may have dropped."}
           </EmptyState>
         </Panel>
       </Page>
     );
   }
 
-  if (!letter || letter.status === "pending") {
+  if (letter.status !== "completed") {
     return (
-      <Page width="read">
-        <CoverLetterWriting slow={pollingStalled} onCheck={() => refetch()} />
+      <Page>
+        <PageHeader back={back} title="Cover letter" />
+        <CoverLetterWriting
+          key={letter.status}
+          name={letter.title ?? "Cover letter"}
+          failed={letter.status === "failed"}
+          retry={
+            letter.resume_id
+              ? { cost, busy: writing, error: writeError, onClick: () => void handleWriteAgain(letter.humanize_level) }
+              : null
+          }
+        />
       </Page>
     );
   }
+
+  const blank = !draft.trim();
 
   return (
     <Page>
@@ -261,6 +312,7 @@ export default function CoverLetterEditorPage({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
             placeholder="Cover letter"
             maxLength={255}
             aria-label="Letter name"
@@ -296,64 +348,65 @@ export default function CoverLetterEditorPage({
       )}
 
       {/* The letter, with what can be done to it beside it: on a laptop the
-          actions stay in view however far down the letter the reading is. */}
-      <div className="cl-arrive grid grid-cols-1 items-start gap-section lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-3">
-        <div className="rounded-2xl bg-[#e9eefc] p-sm sm:p-lg xl:px-xl">
-        <textarea
-          value={draft}
-          aria-label="Letter text"
-          onChange={(e) => setDraft(e.target.value)}
-          rows={20}
-          className="mx-auto block min-h-[420px] w-full max-w-[46rem] resize-y rounded-lg bg-white p-md text-body-md leading-[1.7] text-on-surface shadow-md outline-none transition-shadow focus:ring-3 focus:ring-primary/30 sm:p-xl lg:min-h-[640px]"
-        />
+          actions stay in view however far down the letter the reading is. On
+          a phone they are one row, held at the top while the letter scrolls. */}
+      <div className="cl-arrive grid grid-cols-1 items-start gap-section lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-lg">
+        <div className="min-w-0 max-lg:order-2">
+          <LetterPage head={head} value={draft} onChange={setDraft} />
         </div>
 
-        <div className="flex flex-col gap-section lg:sticky lg:top-lg lg:gap-3">
-          <Panel bodyClassName="gap-sm">
-            <button
-              onClick={() => void handleSave()}
-              disabled={isSaving || (isSaved && !isDirty)}
-              className={`${BTN_PRIMARY} ${BTN_MD} w-full`}
-            >
-              {isSaved && !isDirty && !isSaving ? <Check size={18} /> : <FloppyDisk size={18} />}
-              {isSaving ? "Saving…" : !isSaved ? "Save letter" : isDirty ? "Save" : "Saved"}
-            </button>
-            <div className="grid grid-cols-2 gap-sm">
-              <button onClick={handleExportPdf} disabled={isExporting} className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
-                <DownloadSimple size={16} className="shrink-0" />
-                {isExporting ? "Exporting…" : "Download PDF"}
+        <div className="max-lg:contents lg:sticky lg:top-[72px] lg:flex lg:flex-col lg:gap-3">
+          <div className="z-10 flex flex-col gap-sm max-lg:sticky max-lg:top-12 max-lg:order-1 max-lg:-mx-gutter max-lg:border-b max-lg:border-line max-lg:bg-surface max-lg:px-gutter max-lg:py-sm md:max-lg:top-14 lg:rounded-2xl lg:border lg:border-line lg:p-lg">
+            <div className="grid grid-cols-3 gap-sm lg:grid-cols-2">
+              <button
+                onClick={() => void handleSave()}
+                disabled={isSaving || blank || (isSaved && !isDirty)}
+                aria-label={!isSaved && !isSaving ? "Save letter" : undefined}
+                className={`${BTN_PRIMARY} ${BTN_MD} px-sm lg:col-span-2`}
+              >
+                {isSaved && !isDirty && !isSaving ? <Check size={18} /> : <FloppyDisk size={18} />}
+                {isSaving ? "Saving…" : !isSaved ? <span>Save<span className="max-2xs:hidden"> letter</span></span> : isDirty ? "Save" : "Saved"}
               </button>
-              <button onClick={handleCopy} className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
-                <Copy size={16} />
-                {copied ? "Copied!" : "Copy Text"}
+              <button onClick={handleExportPdf} disabled={isExporting || blank} aria-label={isExporting ? undefined : "Export PDF"} className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
+                <DownloadSimple size={16} className="shrink-0" />
+                {isExporting ? "Exporting…" : <span><span className="max-sm:hidden">Export </span>PDF</span>}
+              </button>
+              <button onClick={handleCopy} disabled={blank} aria-label="Copy text" className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
+                <Copy size={16} className="shrink-0" />
+                <span>Copy<span className="max-sm:hidden"> text</span></span>
               </button>
             </div>
             {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
-          </Panel>
+          </div>
 
-          <Panel bodyClassName="gap-md">
-            <HumanizeSlider
-              value={sliderValue ?? letter.humanize_level}
-              onChange={setSliderValue}
-              onCommit={handleRegenerate}
-              disabled={isRegenerating || !letter.resume_id}
-            />
+          <div className="flex flex-col gap-md rounded-2xl border border-line p-md max-lg:order-3 sm:p-lg">
+            <Wording value={level ?? wordingOf(letter.humanize_level)} onChange={setLevel} />
             <button
-              onClick={() => handleRegenerate(sliderValue ?? letter.humanize_level)}
-              disabled={isRegenerating || !letter.resume_id}
-              title={!letter.resume_id ? "The resume this letter was written from has been deleted" : undefined}
+              onClick={() => void handleWriteAgain(level ?? wordingOf(letter.humanize_level))}
+              disabled={writing || !letter.resume_id}
               className={`${BTN_SECONDARY} ${BTN_MD} w-full`}
             >
-              <Sparkle size={16} className={isRegenerating ? "animate-pulse" : ""} />
-              {isRegenerating ? "Regenerating…" : "Regenerate"}
+              {writing ? "Starting…" : `Write again · ${cost}`}
             </button>
-          </Panel>
+            <p className="text-body-sm text-on-surface-variant">
+              {letter.resume_id
+                ? "Another version. This one isn't replaced."
+                : "The resume this letter was written from has been deleted."}
+            </p>
+            {writeError && <p role="alert" className="text-body-sm text-error">{writeError}</p>}
+            {other && (
+              <button type="button" onClick={() => void openOther()} className={`${BTN_SECONDARY} ${BTN_MD} w-full`}>
+                Open the other version
+              </button>
+            )}
+          </div>
 
-          <div className="lg:px-1">
+          <div className="max-lg:order-4">
             <DeleteLetter onDelete={handleDelete} />
           </div>
         </div>
       </div>
+      <DoneNotice text={notice} />
     </Page>
   );
 }

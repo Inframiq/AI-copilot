@@ -1,5 +1,3 @@
-import { toneStyle } from "@/components/ui/EmptyStage";
-
 /**
  * The envelope for the letter about to be written. Picking a job addresses
  * it: the company and role on the front, the sender in the corner. Nothing
@@ -8,14 +6,10 @@ import { toneStyle } from "@/components/ui/EmptyStage";
 export function Envelope({ from, to, role }: { from?: string | null; to?: string | null; role?: string | null }) {
   const blank = (w: string) => <span className="block h-2 rounded-full bg-[#d5def6]" style={{ width: w }} />;
   return (
-    <div
-      aria-hidden
-      style={toneStyle("air")}
-      className="relative grid min-h-[220px] place-items-center overflow-hidden rounded-xl bg-(--ground) p-md sm:p-lg"
-    >
+    <div aria-hidden className="relative w-full max-w-[27rem] pt-5 lg:rotate-2 lg:pt-7">
       {/* The letter, tucked in behind. */}
-      <div className="absolute left-1/2 top-4 h-40 w-[min(19rem,70%)] -translate-x-1/2 rounded-lg bg-white/70 sm:top-5" />
-      <div className="relative mt-4 flex aspect-[1.85] w-full max-w-[24rem] flex-col overflow-hidden rounded-lg bg-white p-4 shadow-lg sm:p-5">
+      <div className="absolute inset-x-[12%] top-0 h-1/2 rounded-lg bg-white/60" />
+      <div className="relative flex aspect-[1.85] w-full flex-col overflow-hidden rounded-xl bg-white p-4 shadow-2xl sm:p-5">
         <span className="absolute inset-x-0 top-0 h-2 bg-[repeating-linear-gradient(115deg,#2952ff_0_16px,#fff_16px_26px,#f0705a_26px_42px,#fff_42px_52px)]" />
         <div className="flex items-start justify-between gap-md pt-1.5">
           <span className="min-w-0 pt-1 text-label-sm font-medium text-on-surface-variant">

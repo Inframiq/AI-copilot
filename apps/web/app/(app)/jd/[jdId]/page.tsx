@@ -16,6 +16,7 @@ import { useTailoringStore } from "@/stores/tailoring-store";
 import { usePrepQuestionsStore, offerPrepQuestions } from "@/stores/prep-questions-store";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import type { CareerProfile } from "@/lib/career-profile-client";
+import { letterSource, useLetterCost, useWriteLetter } from "@/lib/cover-letter";
 import { careerProfileQuery, settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import type { AnalyzeOut, JobDescription, Resume, JDDetails, JDCoverLetter, Subscription } from "@career-copilot/types";
@@ -85,8 +86,8 @@ export default function JDPage({
   });
   const jdDetails = jdDetailsQuery.data;
 
-  const [isGeneratingLetter, setIsGeneratingLetter] = useState(false);
-  const [letterError, setLetterError] = useState<string | null>(null);
+  const { write: writeLetter, writing: isGeneratingLetter, error: letterError } = useWriteLetter();
+  const letterCost = useLetterCost();
 
   const coverLetterQuery = useQuery<JDCoverLetter>({
     queryKey: ["jdCoverLetter", jdId],
@@ -100,21 +101,12 @@ export default function JDPage({
   const ready = usePageReady(settled(jdQuery, profileQuery, resumesQuery, jdDetailsQuery, coverLetterQuery));
 
   async function handleGenerateCoverLetter() {
-    if (!masterResume) return;
-    setIsGeneratingLetter(true);
-    setLetterError(null);
-    try {
-      const { cover_letter_id } = await apiClient.generateCoverLetter(masterResume.id, jdId, 50);
-      // Invalidate so a return-navigation to this page within the default
-      // 60s staleTime window (see providers.tsx) doesn't show the stale
-      // "Not generated yet" state with a re-clickable Generate button.
-      queryClient.invalidateQueries({ queryKey: ["jdCoverLetter", jdId] });
-      queryClient.invalidateQueries({ queryKey: ["coverLetters"] });
-      router.push(`/cover-letters/${cover_letter_id}`);
-    } catch (e: unknown) {
-      setLetterError(e instanceof Error ? e.message : "Failed to generate cover letter");
-      setIsGeneratingLetter(false);
-    }
+    // From the résumé tailored for this job when there is one, as on the
+    // Cover Letters page. It used to be the master résumé here either way.
+    const source = letterSource(jdDetails, masterResume?.id, () => null);
+    if (!source) return;
+    const id = await writeLetter({ resumeId: source.id, jdId });
+    if (id) router.push(`/cover-letters/${id}`);
   }
 
   // Only show the master resume; fall back to first resume if no profile set
@@ -407,21 +399,17 @@ export default function JDPage({
                   ) : (
                     <button
                       onClick={handleGenerateCoverLetter}
-                      disabled={isGeneratingLetter || !masterResume || coverLetter?.status === "pending"}
+                      disabled={isGeneratingLetter || !letterSource(jdDetails, masterResume?.id, () => null)}
                       className={`${BTN_SECONDARY} ${BTN_SM}`}
                     >
-                      {isGeneratingLetter || coverLetter?.status === "pending" ? "Generating…" : "Generate"}
+                      {isGeneratingLetter ? "Starting…" : `Write letter · ${letterCost}`}
                     </button>
                   )
                 }
               >
                 {coverLetter?.status === "completed"
-                  ? `Generated ${coverLetter.created_at ? formatDate(coverLetter.created_at) : ""}`
-                  : coverLetter?.status === "pending"
-                  ? "Generating…"
-                  : coverLetter?.status === "failed"
-                  ? "Generation failed - try again"
-                  : "Not generated yet"}
+                  ? `Written ${coverLetter.created_at ? formatDate(coverLetter.created_at) : ""}`
+                  : "Not written yet"}
               </MadeRow>
             </ul>
           </Panel>

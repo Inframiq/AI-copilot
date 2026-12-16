@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 from supabase import create_client
 from app.core.config import settings
 from app.db.session import get_db, AsyncSessionLocal
@@ -40,6 +40,9 @@ def first_free_title(base: str, taken: "set[str | None]") -> str:
 # A draft nobody saved within this long was abandoned: cleared out the next
 # time the same user generates a letter, so unsaved drafts don't pile up.
 _DRAFT_TTL = timedelta(days=1)
+# Writing takes well under a minute. A row still pending after this long is a
+# letter the server lost (a restart mid-write), never one to wait for.
+_WRITING_WINDOW = timedelta(minutes=5)
 from app.services import account_contact
 from app.services.ai_engine.factory import get_ai_provider
 from app.services.tailoring import write_cover_letter, analyze_jd_match, JDAnalysis
@@ -102,10 +105,14 @@ async def _run_cover_letter_background(
         except Exception:
             logger.exception("Cover letter generation failed for %s", cover_letter_id)
             row_result = await session_db.execute(
-                select(CoverLetter).where(CoverLetter.id == cover_letter_id)
+                select(CoverLetter).where(CoverLetter.id == cover_letter_id).with_for_update()
             )
             row = row_result.scalar_one_or_none()
             if row:
+                if row.status == "failed":
+                    # Given up on and refunded already (get_cover_letter).
+                    await session_db.rollback()
+                    return
                 row.status = "failed"
             # spend_credits already charged for this run before the background
             # job started — give it back since no letter was ever delivered.
@@ -162,6 +169,33 @@ async def generate_cover_letter(
             raise HTTPException(status_code=404, detail="Tailoring session not found")
         if session_row.tailored_content:
             resume_content = session_row.tailored_content
+
+    # The same letter still being written (a second press, another tab, or a
+    # connection that dropped after this ran): pick it up rather than write
+    # and charge for another. One start at a time per user (a lock held until
+    # the new row commits), or two at once would both find nothing running.
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": f"kripax:letter-start:{uid}"}
+    )
+    running = (
+        await db.execute(
+            select(CoverLetter.id)
+            .where(
+                CoverLetter.user_id == uid,
+                CoverLetter.resume_id == body.resume_id,
+                CoverLetter.jd_id == body.jd_id,
+                CoverLetter.tailoring_session_id.is_not_distinct_from(body.tailoring_session_id),
+                CoverLetter.humanize_level == body.humanize_level,
+                CoverLetter.status == "pending",
+                CoverLetter.created_at > datetime.now(timezone.utc) - _WRITING_WINDOW,
+            )
+            .order_by(CoverLetter.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if running is not None:
+        return CoverLetterStartOut(cover_letter_id=running, status="pending")
+
     # The letter is signed with the account's name, whatever the résumé holds.
     resume_content = account_contact.onto(resume_content, await account_contact.load(db, user))
 
@@ -227,7 +261,28 @@ async def get_cover_letter(
     letter = result.scalar_one_or_none()
     if not letter:
         raise HTTPException(status_code=404, detail="Cover letter not found")
+    if letter.status == "pending" and letter.created_at < datetime.now(timezone.utc) - _WRITING_WINDOW:
+        await _give_up(db, letter)
     return letter
+
+
+async def _give_up(db: AsyncSession, letter: CoverLetter) -> None:
+    """A letter lost mid-write: failed, and its credits returned. The page
+    used to wait on it for ever. The status changes in one conditional
+    UPDATE, so two polls (or the writer failing late) can't refund twice."""
+    lost = (
+        await db.execute(
+            update(CoverLetter)
+            .where(CoverLetter.id == letter.id, CoverLetter.status == "pending")
+            .values(status="failed")
+            .returning(CoverLetter.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).scalar_one_or_none()
+    if lost is not None:
+        await refund_credits(db, letter.user_id, "cover_letter")
+    await db.commit()
+    await db.refresh(letter)
 
 
 @router.get("", response_model=list[CoverLetterOut])
