@@ -89,10 +89,12 @@ describe("TopNav", () => {
 
   it("marks the current mobile nav item active", () => {
     renderTopNav();
-    const jdLink = screen.getByText("JD").closest("a");
-    expect(jdLink?.className).toContain("text-primary");
-    const dashboardLink = screen.getByText("Dashboard").closest("a");
-    expect(dashboardLink?.className).not.toContain("text-primary");
+    const jdLink = screen.getByText("JD").closest("a")!;
+    expect(jdLink).toHaveAttribute("aria-current", "page");
+    expect(jdLink.style.color).not.toBe("");
+    const dashboardLink = screen.getByText("Dashboard").closest("a")!;
+    expect(dashboardLink).not.toHaveAttribute("aria-current");
+    expect(dashboardLink.style.color).toBe("");
   });
 
   // The user, 2026-12-11: as a bare icon nobody knew what it was.

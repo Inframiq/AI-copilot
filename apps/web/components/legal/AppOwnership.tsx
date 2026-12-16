@@ -35,8 +35,8 @@ export function AppOwnership({ variant, className = "" }: { variant: "sidebar" |
       data-testid="app-ownership"
       className={`flex flex-col gap-xs text-[11px] leading-snug text-on-surface-variant ${centred ? "items-center text-center" : ""} ${className}`}
     >
-      <p>{line}</p>
-      <nav aria-label="Company" className={`flex flex-wrap gap-x-sm gap-y-0.5 ${centred ? "justify-center" : ""}`}>
+      <p className={centred ? "" : "pr-md"}>{line}</p>
+      <nav aria-label="Company" className={`flex flex-wrap gap-y-0.5 ${centred ? "justify-center gap-x-sm" : "justify-between gap-x-1"}`}>
         {LINKS.map(({ href, label }) => (
           <Link key={href} href={href} className="underline-offset-2 transition-colors hover:text-on-surface hover:underline">
             {label}

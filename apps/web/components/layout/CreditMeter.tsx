@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Lightning } from "@phosphor-icons/react";
+import { FOCUS_RING } from "@/lib/focus";
 import { subscriptionQuery, useShellRevealed } from "@/lib/reveal";
 import type { Subscription } from "@career-copilot/types";
 
@@ -72,13 +73,13 @@ export function CreditMeter({
       <MeterBox
         ghost={ghost}
         summary={summary}
-        className={`flex flex-col items-center justify-center gap-0.5 px-0 py-2 rounded-lg border tabular text-label-sm font-semibold transition-colors ${
+        className={`flex flex-col items-center justify-center gap-0.5 px-0 py-2 rounded-xl border tabular text-label-sm font-semibold transition-colors ${FOCUS_RING} ${
           low
             ? "border-error/40 text-error bg-error/5 hover:bg-error/10"
-            : "border-outline-variant text-on-surface-variant hover:bg-surface-container-high/50"
+            : `border-transparent text-white ${ghost ? "" : "side-credits"}`
         }`}
       >
-        <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
+        <Lightning size={16} weight="fill" />
         {credits_remaining}
       </MeterBox>
     );
@@ -110,18 +111,25 @@ export function CreditMeter({
   return (
     <MeterBox
       ghost={ghost}
-      className="block rounded-lg border border-line bg-surface-container-lowest px-sm py-2 hover:border-outline-variant transition-colors"
+      className={`group relative isolate block overflow-hidden rounded-2xl px-3.5 py-3 text-white ${ghost ? "" : "side-credits"} ${FOCUS_RING}`}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-label-sm text-on-surface flex items-center gap-1.5">
-          <Lightning size={14} weight="fill" className={low ? "text-error" : "text-primary"} />
-          Credits left
-        </span>
-        <span className={`text-label-md font-semibold tabular ${low ? "text-error" : "text-on-surface"}`}>
-          {credits_remaining}
-        </span>
-      </div>
-      <span className="block pl-5 text-caption text-on-surface-variant capitalize">{plan} plan</span>
+      <span className="flex items-center justify-between gap-sm text-label-sm font-medium text-white/80">
+        Credits left
+        <span className="first-letter:uppercase">{plan} plan</span>
+      </span>
+      <span
+        className={`mt-1 block font-display text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+          low ? "text-[#ffb4ab]" : "text-white"
+        }`}
+      >
+        {credits_remaining}
+      </span>
+      <Lightning
+        data-act="scene-rise"
+        size={46}
+        weight="fill"
+        className="absolute -bottom-1.5 right-3 -z-10 text-white/25"
+      />
     </MeterBox>
   );
 }

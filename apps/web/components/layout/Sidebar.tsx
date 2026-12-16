@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -24,6 +24,9 @@ function watchRail(changed: () => void) {
 }
 const inRailRange = () => window.matchMedia?.(RAIL_RANGE).matches ?? false;
 
+/** A row and the gap under it, in px: how far the highlight travels. */
+const ROW_STEP = 46;
+
 export function Sidebar() {
   const pathname = usePathname();
   const override = useSidebarStore((s) => s.override);
@@ -38,6 +41,7 @@ export function Sidebar() {
   const collapsed = override === null ? rail : override === "collapsed";
   // Nowhere to go until the sign-up details are in (BasicsGate).
   const locked = useBasics() === "missing";
+  const at = APP_NAV.findIndex((n) => isActive(pathname, n.href));
 
   // The override lives on <html>, not on this element: --sidebar-w has to
   // resolve for <main> too (see (app)/layout.tsx), and <main> is a sibling.
@@ -51,55 +55,32 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`hidden md:flex flex-col ${collapsed ? "px-sm" : "px-3"} bg-surface-container-low h-screen w-[var(--sidebar-w)] left-0 fixed border-r border-line z-50 transition-[width,padding] duration-300`}
+      className={`hidden md:flex flex-col ${collapsed ? "px-sm" : "px-3"} bg-sidebar h-screen w-[var(--sidebar-w)] left-0 fixed border-r border-line z-50 transition-[width,padding] duration-300`}
     >
-      {/* Logo — the wordmark cannot fit a 72px rail, so the rail wears
-          the square mark instead. Same alt text either way. */}
+      {/* Logo: one image at both widths. The rail shows its K and the open
+          sidebar uncovers the name beside it, so the mark never moves, swaps
+          or waits for a second file. The cut on the right also leaves out the
+          empty edge of the file, which has a faint line in it. */}
       <Link
         href="/dashboard"
-        className={`shrink-0 flex flex-col overflow-hidden rounded-lg pt-[17px] transition-[padding] duration-300 ${FOCUS_RING} ${
-          collapsed ? "px-3 pb-md" : "px-sm pb-lg"
+        className={`shrink-0 flex flex-col overflow-hidden rounded-lg pt-[15px] transition-[padding] duration-300 ${FOCUS_RING} ${
+          collapsed ? "px-[11px] pb-md" : "px-1.5 pb-md"
         }`}
       >
-        {/* Both marks stay mounted and cross-fade. Swapping one <Image>'s
-            src meant fetching the other file mid-animation — a blank flash —
-            and its intrinsic size changed instantly, jerking the row. The box
-            is a fixed height so neither state reflows the column; the
-            wordmark keeps the alt text, the square mark is decorative. */}
-        <span className={`relative shrink-0 h-[30px] ${collapsed ? "w-8" : "w-[136px]"} transition-[width] duration-300`}>
-          <Image
-            src="/brand/logo-wordmark.png"
-            alt="KripaX"
-            width={136}
-            height={30}
-            priority
-            className={`absolute left-0 top-0 max-w-none transition-opacity duration-300 ${
-              collapsed ? "opacity-0" : "opacity-100"
-            }`}
-          />
-          <Image
-            src="/brand/logo-mark-light.png"
-            alt=""
-            aria-hidden
-            width={30}
-            height={30}
-            priority
-            className={`absolute left-px top-0 transition-opacity duration-300 ${
-              collapsed ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        </span>
+        <Image
+          src="/brand/logo-wordmark.png"
+          alt="KripaX"
+          width={136}
+          height={30}
+          priority
+          className={`h-[30px] w-[136px] max-w-none transition-[clip-path] duration-300 ${
+            collapsed ? "[clip-path:inset(0_75.5%_0_0)]" : "[clip-path:inset(0_11%_0_0)]"
+          }`}
+        />
         <span
           className={`transition-[max-height,opacity,margin] duration-300 ${collapsed ? "max-h-0 opacity-0" : "mt-1.5 max-h-4 opacity-100"}`}
         >
           <ByCompany className="text-[10px]" />
-        </span>
-        <span
-          className={`text-caption text-on-surface-variant whitespace-nowrap transition-[max-height,opacity,margin] duration-300 ${
-            collapsed ? "max-h-0 opacity-0" : "mt-2.5 max-h-8 opacity-100"
-          }`}
-        >
-          Build | Tailor | Score | Prepare
         </span>
       </Link>
 
@@ -120,7 +101,7 @@ export function Sidebar() {
         onClick={() => toggle(collapsed)}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className={`absolute top-sm right-0 translate-x-full z-10 flex items-center justify-center w-5 h-10 rounded-r-lg border border-l-0 border-line bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200 ${FOCUS_RING}`}
+        className={`absolute top-sm right-0 translate-x-full z-10 flex items-center justify-center w-5 h-10 rounded-r-lg border border-l-0 border-line bg-sidebar text-on-surface-variant hover:text-primary transition-colors duration-200 ${FOCUS_RING}`}
       >
         <CaretDoubleLeft
           size={12}
@@ -129,10 +110,23 @@ export function Sidebar() {
         />
       </button>
 
-      {/* Nav Items */}
-      <nav aria-label="Main" inert={locked} className={`flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col gap-0.5 py-0.5 ${locked ? "opacity-40" : ""}`}>
-        {APP_NAV.map(({ href, icon: Icon, label }) => {
-            const active = isActive(pathname, href);
+      {/* The sections. One highlight sits behind the rows and slides to the
+          page you are on; that page's icon is set in its section's colour. */}
+      <nav
+        aria-label="Main"
+        inert={locked}
+        className={`flex-1 min-h-0 overflow-y-auto scrollbar-none ${locked ? "opacity-40" : ""}`}
+      >
+        <div className="relative flex flex-col gap-0.5 p-px">
+          <span
+            aria-hidden
+            style={{ transform: `translateY(${Math.max(at, 0) * ROW_STEP}px)` }}
+            className={`absolute inset-x-px top-px h-11 rounded-xl border border-line bg-surface-container-lowest shadow-sm transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              at < 0 ? "opacity-0" : ""
+            }`}
+          />
+          {APP_NAV.map(({ href, icon: Icon, label, color }, i) => {
+            const active = i === at;
             return (
               <Link
                 key={label}
@@ -144,15 +138,22 @@ export function Sidebar() {
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? label : undefined}
-                className={`flex h-10 shrink-0 items-center rounded-lg text-label-md overflow-hidden whitespace-nowrap transition-[padding,gap,background-color,color] duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
-                  collapsed ? "gap-0 px-[18px]" : "gap-3 px-sm"
+                className={`group relative flex h-11 shrink-0 items-center rounded-xl text-[15px] tracking-[-0.01em] overflow-hidden whitespace-nowrap transition-[padding,gap,background-color,color] duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
+                  collapsed ? "gap-0 px-[11px]" : "gap-2.5 px-1.5"
                 } ${
                   active
-                    ? "bg-secondary-container text-on-secondary-container font-semibold"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+                    ? "font-semibold text-on-surface"
+                    : "font-medium text-on-surface-variant hover:bg-on-primary-fixed/5 hover:text-on-surface"
                 }`}
               >
-                <Icon size={20} weight={active ? "fill" : "regular"} className={`shrink-0 ${active ? "text-primary" : ""}`} />
+                <span
+                  style={{ "--nav-accent": active ? "#fff" : color, backgroundColor: active ? color : undefined } as CSSProperties}
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] transition-[background-color,color] duration-300 ${
+                    active ? "text-white shadow-sm" : "text-on-primary-fixed/75"
+                  }`}
+                >
+                  <Icon size={20} weight={active ? "fill" : "regular"} />
+                </span>
                 {/* Mounted in both states: unmounting made the text vanish
                     instantly while the sidebar took 300ms to narrow. */}
                 <span
@@ -164,7 +165,8 @@ export function Sidebar() {
                 </span>
               </Link>
             );
-        })}
+          })}
+        </div>
       </nav>
 
       {/* Bottom — the balance, then the account it belongs to, then who owns
@@ -174,7 +176,7 @@ export function Sidebar() {
         <AvatarMenu variant={collapsed ? "rail" : "sidebar"} />
         <AppOwnership
           variant={collapsed ? "rail" : "sidebar"}
-          className={collapsed ? "" : "mt-xs border-t border-line px-sm pt-3"}
+          className={collapsed ? "" : "mt-xs border-t border-line pt-3"}
         />
       </div>
     </aside>

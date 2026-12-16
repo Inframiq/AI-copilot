@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next/navigation", () => ({
@@ -80,8 +80,7 @@ describe("Sidebar", () => {
 
   it("marks the current route active", () => {
     renderSidebar();
-    const dashboardLink = screen.getByText("Dashboard").closest("a");
-    expect(dashboardLink?.className).toContain("bg-secondary-container");
+    expect(screen.getByRole("link", { current: "page" })).toHaveAttribute("aria-label", "Dashboard");
   });
 
   it("does not render dead Settings/Support links", () => {
@@ -158,27 +157,28 @@ describe("Sidebar collapse", () => {
     expect(screen.getByLabelText("JD Analyzer")).toBeTruthy();
   });
 
-  // The logo used to swap one <Image>'s src and intrinsic size. That meant a
-  // network fetch for the new file mid-animation (a blank flash) plus an
-  // instant 154x34 -> 32x32 reflow. Both marks are mounted now and cross-fade.
-  it("mounts both logo marks so neither has to be fetched mid-animation", () => {
+  // Swapping the logo's src, or cross-fading two files, meant a fetch
+  // mid-animation and a mark that jumped. One image serves both widths: the
+  // rail covers the name and leaves the K where it was.
+  it("keeps one logo image in both states, covering the name on the rail", () => {
     useSidebarStore.setState({ override: "collapsed" });
     const { container } = renderSidebar();
-    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
-    expect(srcs.some((src) => src.includes("logo-wordmark"))).toBe(true);
-    expect(srcs.some((src) => src.includes("logo-mark"))).toBe(true);
+    const logo = screen.getByAltText("KripaX");
+    expect(container.querySelectorAll('img[src*="logo-"]')).toHaveLength(1);
+    const covered = logo.className;
+    expect(covered).toMatch(/clip-path:inset\(0_75\.5%/);
+    act(() => useSidebarStore.setState({ override: "expanded" }));
+    expect(screen.getByAltText("KripaX")).toBe(logo);
+    expect(logo.className).not.toBe(covered);
+    expect(logo.className).toMatch(/transition-\[clip-path\]/);
   });
 
-  it("fades the wordmark out when collapsed", () => {
-    useSidebarStore.setState({ override: "collapsed" });
-    renderSidebar();
-    expect(screen.getByAltText("KripaX").className).toMatch(/opacity-0/);
-  });
-
-  it("fades the wordmark in when expanded", () => {
+  it("sets the current page's icon on its section's colour, and no other", () => {
     useSidebarStore.setState({ override: "expanded" });
     renderSidebar();
-    expect(screen.getByAltText("KripaX").className).toMatch(/opacity-100/);
+    const tile = (name: string) => screen.getByLabelText(name).querySelector<HTMLElement>("span")!;
+    expect(tile("Dashboard").style.backgroundColor).not.toBe("");
+    expect(tile("ATS Checker").style.backgroundColor).toBe("");
   });
 
   it("animates the aside's padding alongside its width", () => {

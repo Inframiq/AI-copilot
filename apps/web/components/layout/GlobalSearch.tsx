@@ -5,16 +5,12 @@ import { useRouter, usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   MagnifyingGlass,
-  FileText,
-  FileDashed,
-  EnvelopeSimple,
-  MicrophoneStage,
   ArrowRight,
   X,
-  type Icon,
 } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
-import { ACCOUNT_NAV, APP_NAV } from "@/lib/nav";
+import { ACCOUNT_NAV, APP_NAV, type NavItem } from "@/lib/nav";
+import { InterviewIcon, JdIcon, LetterIcon, ResumeIcon } from "@/components/ui/nav-icons";
 import type { CoverLetter, JobDescription, PrepQuestionWithJdOut, Resume } from "@career-copilot/types";
 
 interface Hit {
@@ -26,7 +22,7 @@ interface Hit {
   body?: string;
   hint?: string;
   href: string;
-  icon: Icon;
+  icon: NavItem["icon"];
 }
 
 const PER_GROUP = 5;
@@ -71,23 +67,23 @@ function useSearchHits(query: string, enabled: boolean) {
     }));
     const recentJds = [...(jds.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const jdHits: Hit[] = recentJds.map((j) => ({
-      key: `jd-${j.id}`, group: "Job descriptions", label: j.title, href: `/jd/${j.id}`, icon: FileDashed,
+      key: `jd-${j.id}`, group: "Job descriptions", label: j.title, href: `/jd/${j.id}`, icon: JdIcon,
       hint: j.ats_score != null ? `ATS ${Math.round(j.ats_score)}` : undefined,
       body: j.raw_text,
     }));
     const resumeHits: Hit[] = (resumes.data ?? []).map((r) => ({
-      key: `resume-${r.id}`, group: "Résumés", label: r.title, href: `/studio/${r.id}`, icon: FileText,
+      key: `resume-${r.id}`, group: "Résumés", label: r.title, href: `/studio/${r.id}`, icon: ResumeIcon,
     }));
     const letterHits: Hit[] = (letters.data ?? [])
       .filter((l) => l.status === "completed")
       .map((l) => ({
         key: `letter-${l.id}`, group: "Cover letters", label: `Cover letter - ${jdTitle.get(l.jd_id) ?? "a job"}`,
-        href: `/cover-letters/${l.id}`, icon: EnvelopeSimple,
+        href: `/cover-letters/${l.id}`, icon: LetterIcon,
       }));
     const interviewHits: Hit[] = [...new Map((questions.data ?? []).map((q) => [q.jd_id, q.jd_title])).entries()].map(
       ([id, title]) => ({
         key: `iq-${id}`, group: "Interview questions", label: `Interview questions - ${title}`,
-        href: `/interview?jd=${encodeURIComponent(id)}`, icon: MicrophoneStage,
+        href: `/interview?jd=${encodeURIComponent(id)}`, icon: InterviewIcon,
       }),
     );
 

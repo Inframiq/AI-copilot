@@ -1,22 +1,28 @@
+import type { ComponentType } from "react";
+import { CreditCard, IdentificationCard } from "@phosphor-icons/react";
 import {
-  ChartLineUp,
-  CreditCard,
-  EnvelopeSimple,
-  FileDashed,
-  FileText,
-  Gauge,
-  IdentificationCard,
-  MicrophoneStage,
-  SquaresFour,
-  type Icon,
-} from "@phosphor-icons/react";
+  AnalyticsIcon,
+  AtsIcon,
+  DashboardIcon,
+  InterviewIcon,
+  JdIcon,
+  LetterIcon,
+  ResumeIcon,
+  type NavIconProps,
+} from "@/components/ui/nav-icons";
 
 export interface NavItem {
   href: string;
-  icon: Icon;
+  icon: ComponentType<NavIconProps>;
   label: string;
   /** The phone tab bar's shorter name, where the full one won't fit. */
   short?: string;
+}
+
+/** A tool also has its own colour, the one its page and its Dashboard card
+ * are drawn in. White reads on every one of them. */
+export interface ToolItem extends NavItem {
+  color: string;
 }
 
 // The tools the app's navigation offers — the laptop sidebar lists them all,
@@ -29,14 +35,14 @@ export interface NavItem {
 //
 // Career Path was removed on 2026-10-14 and Networking on 2026-10-15; both
 // may return as separate releases.
-export const APP_NAV: NavItem[] = [
-  { href: "/dashboard", icon: SquaresFour, label: "Dashboard" },
-  { href: "/jd", icon: FileDashed, label: "JD Analyzer", short: "JD" },
-  { href: "/studio", icon: FileText, label: "Resume Builder", short: "Resume" },
-  { href: "/ats-check", icon: Gauge, label: "ATS Checker" },
-  { href: "/cover-letters", icon: EnvelopeSimple, label: "Cover Letter" },
-  { href: "/interview", icon: MicrophoneStage, label: "Interview Center", short: "Interview" },
-  { href: "/analytics", icon: ChartLineUp, label: "Analytics" },
+export const APP_NAV: ToolItem[] = [
+  { href: "/dashboard", icon: DashboardIcon, label: "Dashboard", color: "#0b1f5c" },
+  { href: "/jd", icon: JdIcon, label: "JD Analyzer", short: "JD", color: "#2952ff" },
+  { href: "/studio", icon: ResumeIcon, label: "Resume Builder", short: "Resume", color: "#6a4df5" },
+  { href: "/ats-check", icon: AtsIcon, label: "ATS Checker", color: "#0b7fca" },
+  { href: "/cover-letters", icon: LetterIcon, label: "Cover Letter", color: "#d13b78" },
+  { href: "/interview", icon: InterviewIcon, label: "Interview Center", short: "Interview", color: "#d4661a" },
+  { href: "/analytics", icon: AnalyticsIcon, label: "Analytics", color: "#1b8a4c" },
 ];
 
 /** The avatar menu's pages, above its Sign out. Search finds these too. */

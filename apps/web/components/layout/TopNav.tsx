@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChatCircleDots, DotsThreeOutline, X } from "@phosphor-icons/react";
@@ -80,15 +80,16 @@ export function TopNav() {
         inert={locked}
         className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))] ${locked ? "*:opacity-40" : ""}`}
       >
-        {TABS.map(({ href, icon: Icon, label, short }) => {
+        {TABS.map(({ href, icon: Icon, label, short, color }) => {
           const active = isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
+              style={{ "--nav-accent": color, color: active ? color : undefined } as CSSProperties}
               className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors ${
-                active ? "text-primary" : "text-on-surface-variant active:text-on-surface"
+                active ? "" : "text-on-surface-variant active:text-on-surface"
               }`}
             >
               <Icon size={22} weight={active ? "fill" : "regular"} />
@@ -137,7 +138,7 @@ export function TopNav() {
               </button>
             </div>
             <ul className="grid grid-cols-4 gap-sm">
-              {MORE.map(({ href, icon: Icon, label, short }) => {
+              {MORE.map(({ href, icon: Icon, label, short, color }) => {
                 const active = isActive(pathname, href);
                 return (
                   <li key={href}>
@@ -145,13 +146,16 @@ export function TopNav() {
                       href={href}
                       onClick={() => setMoreOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-center transition-colors ${
-                        active
-                          ? "bg-secondary-container text-on-secondary-container"
-                          : "border border-line text-on-surface active:bg-surface-container"
+                      className={`flex flex-col items-center gap-sm rounded-2xl px-1 py-3 text-center text-on-surface transition-colors ${
+                        active ? "bg-sidebar ring-1 ring-line" : "active:bg-surface-container"
                       }`}
                     >
-                      <Icon size={24} weight={active ? "fill" : "regular"} />
+                      <span
+                        style={{ "--nav-accent": "#fff", backgroundColor: color } as CSSProperties}
+                        className="grid h-12 w-12 place-items-center rounded-2xl text-white shadow-sm"
+                      >
+                        <Icon size={26} weight="fill" />
+                      </span>
                       <span className="text-[11px] font-semibold leading-tight">{short ?? label}</span>
                     </Link>
                   </li>
@@ -166,9 +170,11 @@ export function TopNav() {
                     setMoreOpen(false);
                     openFeedback();
                   }}
-                  className="w-full flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-center transition-colors border border-line text-on-surface active:bg-surface-container"
+                  className="w-full flex flex-col items-center gap-sm rounded-2xl px-1 py-3 text-center transition-colors text-on-surface active:bg-surface-container"
                 >
-                  <ChatCircleDots size={24} />
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-surface-container-lowest text-on-surface-variant">
+                    <ChatCircleDots size={24} />
+                  </span>
                   <span className="text-[11px] font-semibold leading-tight">Feedback</span>
                 </button>
               </li>
