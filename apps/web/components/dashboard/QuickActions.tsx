@@ -1,14 +1,12 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "@phosphor-icons/react";
-import { FOCUS_RING } from "@/lib/focus";
-import { AnalyzeGlyph, CreateGlyph, PracticeGlyph, ScoreGlyph } from "./glyphs";
+import { CARD_LINK } from "@/components/ui/controls";
+import { AnalyzeGlyph, CreateGlyph, GlyphTile, PracticeGlyph, ScoreGlyph } from "@/components/ui/glyphs";
 import { SectionTitle } from "./SectionTitle";
+import { Opens } from "./StatusCard";
 
-const TILE =
-  "group flex h-full w-full min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface-container-low p-3 text-left sm:gap-md sm:p-lg " +
-  "transition-[background-color,border-color,box-shadow] duration-150 hover:border-outline-variant hover:bg-surface-container-lowest hover:shadow-md active:bg-surface-container " +
-  FOCUS_RING;
+// The one tinted surface on the page: these are the cards that start work.
+const TILE = `group flex h-full w-full min-w-0 flex-col gap-3 rounded-2xl border border-tint-line bg-tint p-3 text-left sm:gap-lg sm:p-lg ${CARD_LINK}`;
 
 /**
  * The four ways in: what each does, why, and the section it opens. Three are
@@ -54,26 +52,23 @@ export function QuickActions({ onCreateResume, error }: { onCreateResume: () => 
   return (
     <section aria-labelledby="quick-actions-title" className="flex min-w-0 flex-col">
       <SectionTitle id="quick-actions-title">Quick actions</SectionTitle>
-      <ul className="grid grid-cols-2 gap-sm sm:gap-3">
+      <ul className="grid auto-rows-fr grid-cols-2 gap-sm sm:gap-3">
         {actions.map(({ title, short, why, opens, glyph, href, onClick }) => {
           const body = (
             <>
               <span className="flex items-start justify-between gap-sm">
-                {glyph}
-                <span className="flex items-center gap-xs whitespace-nowrap text-caption font-normal text-on-surface-variant transition-colors group-hover:text-primary">
-                  <span className="hidden sm:inline">{opens}</span>
-                  <ArrowRight
-                    size={14}
-                    className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                  />
-                </span>
+                <GlyphTile>{glyph}</GlyphTile>
+                <Opens>
+                  <span className="max-sm:hidden">{opens}</span>
+                </Opens>
               </span>
               <span className="min-w-0">
                 <span className="block text-label-md font-semibold text-on-surface sm:text-body-lg sm:font-semibold">
                   <span className="sm:hidden">{short}</span>
-                  <span className="hidden sm:inline">{title}</span>
+                  <span className="max-sm:hidden">{title}</span>
                 </span>
-                <span className="mt-1 hidden text-pretty text-label-sm font-normal text-on-surface-variant sm:block">
+                {/* Held to two even lines, so the four read as one set. */}
+                <span className="mt-1 block max-w-[18rem] text-balance text-label-sm font-normal text-on-surface-variant max-sm:hidden">
                   {why}
                 </span>
               </span>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { InfoTooltip } from "./InfoTooltip";
+import { GlyphTile } from "./glyphs";
 import { PANEL } from "./controls";
 import { FOCUS_RING } from "@/lib/focus";
 
@@ -110,7 +111,7 @@ export function Panel({
 }
 
 /** What a section says before it has anything in it: the fact, then the step
- * that fills it. */
+ * that fills it. `icon` is the section's own drawing (components/ui/glyphs). */
 export function EmptyState({
   icon,
   title,
@@ -124,7 +125,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-xs px-md py-xl text-center">
-      {icon && <span className="mb-xs grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface-container-low text-on-surface-variant">{icon}</span>}
+      {icon && <GlyphTile className="mb-sm text-on-surface-variant">{icon}</GlyphTile>}
       <p className="text-label-md font-semibold text-on-surface">{title}</p>
       {children && <p className="max-w-[26rem] text-body-sm text-on-surface-variant">{children}</p>}
       {action && <div className="mt-sm">{action}</div>}

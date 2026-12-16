@@ -1123,9 +1123,7 @@ export default function ProfilePage() {
                         <div onClick={() => setCollapsedProj(p => ({ ...p, [proj.id]: false }))}
                           className="p-md sm:p-lg flex flex-col h-full cursor-pointer group">
                           <div className="flex items-start justify-between mb-sm sm:mb-md">
-                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${
-                              "bg-surface-container text-on-surface-variant"
-                            }`}>
+                            <div className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface-container-lowest text-on-surface-variant shadow-sm sm:h-12 sm:w-12">
                               <Code size={22} />
                             </div>
                             <div className="flex items-center gap-xs [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
@@ -1319,9 +1317,7 @@ export default function ProfilePage() {
                         <div onClick={() => setCollapsedCert(p => ({ ...p, [cert.id]: false }))}
                           className="p-md sm:p-lg flex flex-col h-full cursor-pointer group">
                           <div className="flex items-start justify-between mb-sm sm:mb-md">
-                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${
-                              "bg-surface-container text-on-surface-variant"
-                            }`}>
+                            <div className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface-container-lowest text-on-surface-variant shadow-sm sm:h-12 sm:w-12">
                               <Certificate size={22} />
                             </div>
                             <div className="flex items-center gap-xs [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">

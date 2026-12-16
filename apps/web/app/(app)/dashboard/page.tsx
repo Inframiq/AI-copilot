@@ -15,7 +15,7 @@ import { LearningPath } from "@/components/dashboard/LearningPath";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { RecentResumes } from "@/components/dashboard/RecentResumes";
 import { StageBar } from "@/components/dashboard/StageBar";
-import { Figure, Ring, StatusCard, Steps } from "@/components/dashboard/StatusCard";
+import { Completion, Count, Made, Readiness, StatusCard } from "@/components/dashboard/StatusCard";
 import { WorthReading } from "@/components/dashboard/WorthReading";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { createBrowserClient } from "@/lib/supabase";
@@ -223,7 +223,7 @@ export default function DashboardPage() {
 
       {/* A wide column to work in and a narrow one for how things stand.
           Below lg both dissolve into one, in the order they are needed. */}
-      <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_304px] lg:gap-x-xl xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-[48px] 3xl:grid-cols-[minmax(0,1fr)_380px] 3xl:gap-x-[64px]">
+      <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-xl xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-[48px] 3xl:grid-cols-[minmax(0,1fr)_380px] 3xl:gap-x-[64px]">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-xl">
           {hello ? (
             <PageHeader live title={hello.title} description={hello.subtitle} />
@@ -254,45 +254,49 @@ export default function DashboardPage() {
             <StatusCard
               label="Profile Health"
               tooltip="How complete My Profile is: contact details, headline, summary, jobs with dates and points, education and skills. Résumés don't change it; the Profile's Save does. A fuller profile means better tailored resumes."
-              detail={hasProfile ? profileLabel : "Complete profile"}
-              cta="Open My Profile"
-              visual={<Ring value={hasProfile ? profileScore : 0} text={hasProfile ? `${profileScore}%` : "-"} />}
+              opens="My Profile"
               ready={ready}
               onOpen={() => router.push("/profile")}
-            />
+            >
+              <Completion value={hasProfile ? profileScore : null} detail={hasProfile ? profileLabel : "Complete profile"} />
+            </StatusCard>
             <StatusCard
               label="Interview Readiness"
               tooltip="Based on the milestones in Interview Center: a JD analyzed, questions generated, a prep session started, and questions practiced."
-              detail={interviewDetail}
-              cta="Open Interview Center"
-              visual={<Steps value={interviewReadiness} text={`${interviewReadiness}%`} />}
+              opens="Interview Center"
               ready={ready}
               onOpen={() => router.push("/interview")}
-            />
+            >
+              <Readiness value={interviewReadiness} detail={interviewDetail} />
+            </StatusCard>
             <StatusCard
               label="Active Applications"
               tooltip="The number of job descriptions you've analyzed in JD Analyzer."
-              detail={jdsThisWeek > 0 ? `+${jdsThisWeek} this week` : "Track your JDs"}
-              cta="Open JD Analyzer"
-              visual={<Figure>{jds.length}</Figure>}
-              below={<StageBar jds={jds} />}
+              opens="JD Analyzer"
               wide
               ready={ready}
               onOpen={() => router.push("/jd")}
-            />
+            >
+              <Count value={jds.length} detail={jdsThisWeek > 0 ? `+${jdsThisWeek} this week` : "Track your JDs"}>
+                <StageBar jds={jds} />
+              </Count>
+            </StatusCard>
             {/* Every résumé made, deleted ones included (GET /resumes/made; the
                 user, 2026-12-08): the five-résumé limit makes people delete, and
                 a count of what's there now dropped with each one. */}
             <StatusCard
               label="Resumes Made"
               tooltip="Every resume you've built in Resume Builder or tailored to a job, including ones you've since deleted. Uploads aren't counted, and resumes deleted before 8 Dec 2026 aren't on record."
-              detail={made?.total ? `${made.built} built · ${made.tailored} tailored` : "Build or tailor one"}
-              cta={made?.total ? "Open Resume Builder" : "Open JD Analyzer"}
-              visual={<Figure>{made?.total ? made.total : "-"}</Figure>}
+              opens={made?.total ? "Resume Builder" : "JD Analyzer"}
               wide
               ready={ready}
               onOpen={() => router.push(made?.total ? "/studio" : "/jd")}
-            />
+            >
+              <Made
+                total={made?.total ?? 0}
+                detail={made?.total ? `${made.built} built · ${made.tailored} tailored` : "Build or tailor one"}
+              />
+            </StatusCard>
           </section>
 
           {/* Premium in one click: Free, or the last days of a paid period. */}

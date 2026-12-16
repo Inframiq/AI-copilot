@@ -9,6 +9,7 @@ import type { PrepQuestionOut, PrepQuestionWithJdOut } from "@career-copilot/typ
 import Link from "next/link";
 import { CaretLeft, CaretRight, Check, Flag } from "@phosphor-icons/react";
 import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { PracticeGlyph } from "@/components/ui/glyphs";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, usePageReady } from "@/lib/reveal";
@@ -135,7 +136,7 @@ export default function InterviewPage({
       ) : questions.length === 0 ? (
         <Panel>
           <EmptyState
-            icon={<CaretRight size={20} />}
+            icon={<PracticeGlyph />}
             title="No questions here"
             action={
               <button onClick={() => router.push(centerHref)} className={`${BTN_PRIMARY} ${BTN_MD}`}>

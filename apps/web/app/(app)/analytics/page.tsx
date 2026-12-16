@@ -1,12 +1,12 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { Briefcase, ChartLineUp } from "@phosphor-icons/react";
 import { settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { apiClient } from "@/lib/api-client";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { AnalyzeGlyph, TrendGlyph } from "@/components/ui/glyphs";
 import { PANEL, ROW } from "@/components/ui/controls";
 import { ScoreMeter } from "@/components/ui/ScoreMeter";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
@@ -172,7 +172,7 @@ export default function AnalyticsPage() {
               )}
             </>
           ) : (
-            <EmptyState icon={<ChartLineUp size={20} />} title="No score data yet">
+            <EmptyState icon={<TrendGlyph />} title="No score data yet">
               Tailor a resume to see trends
             </EmptyState>
           )}
@@ -199,7 +199,7 @@ export default function AnalyticsPage() {
               }))}
             />
           ) : (
-            <EmptyState icon={<Briefcase size={20} />} title="No applications tracked yet">
+            <EmptyState icon={<AnalyzeGlyph />} title="No applications tracked yet">
               Analyze your first JD to start tracking
             </EmptyState>
           )}
@@ -229,7 +229,7 @@ export default function AnalyticsPage() {
             })}
           </ul>
         ) : (
-          <EmptyState icon={<Briefcase size={20} />} title="No funnel data yet">
+          <EmptyState icon={<AnalyzeGlyph />} title="No funnel data yet">
             Start tracking applications by analyzing JDs
           </EmptyState>
         )}

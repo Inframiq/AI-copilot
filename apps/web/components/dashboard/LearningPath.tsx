@@ -9,7 +9,7 @@ import { SectionTitle } from "./SectionTitle";
 const STATUS: Record<LearningItem["status"], { label: string; icon: typeof Circle; tone: string }> = {
   not_started: { label: "Not started", icon: Circle, tone: "text-on-surface-variant" },
   learning: { label: "Learning", icon: CircleHalf, tone: "text-primary" },
-  done: { label: "Done", icon: CheckCircle, tone: "text-success" },
+  done: { label: "Done", icon: CheckCircle, tone: "text-on-surface-variant" },
 };
 
 /** Rows shown before "Show all". */
@@ -61,7 +61,12 @@ export function LearningPath({
                   title="Change status"
                   className={`tap inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-sm text-caption font-medium transition-colors hover:bg-surface-container ${FOCUS_RING} ${tone}`}
                 >
-                  <Icon size={16} weight={item.status === "not_started" ? "regular" : "fill"} aria-hidden />
+                  <Icon
+                    size={16}
+                    weight={item.status === "not_started" ? "regular" : "fill"}
+                    aria-hidden
+                    className={item.status === "done" ? "text-primary" : ""}
+                  />
                   {label}
                 </button>
                 <button

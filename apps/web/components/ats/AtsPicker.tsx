@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { ArrowRight, FileText, UploadSimple } from "@phosphor-icons/react";
+import { ArrowRight, UploadSimple } from "@phosphor-icons/react";
 import type { Resume } from "@career-copilot/types";
 import { BTN_MD, BTN_PRIMARY, ROW } from "@/components/ui/controls";
 import { Panel } from "@/components/ui/Page";
+import { PageThumb } from "@/components/ui/PageThumb";
+import { GlyphTile } from "@/components/ui/glyphs";
 import { formatDate } from "@/lib/format-date";
 
 /** Same checks as the server's upload: a PDF, at most 10 MB. */
@@ -60,10 +62,10 @@ export function AtsPicker({
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}
         className={`flex flex-col items-center gap-xs rounded-2xl border border-dashed px-md py-xl text-center transition-colors sm:py-xxl ${
-          over ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low"
+          over ? "border-primary bg-primary-fixed/50" : "border-primary-fixed-dim bg-tint"
         }`}
       >
-        <UploadSimple size={26} className={over ? "text-primary" : "text-on-surface-variant"} />
+        <GlyphTile className="mb-xs text-primary"><UploadSimple size={24} /></GlyphTile>
         <p className="mt-xs text-headline-md text-on-surface">
           <span className="sm:hidden">Upload your resume</span>
           <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
@@ -84,17 +86,16 @@ export function AtsPicker({
                 <button
                   type="button"
                   onClick={() => { setRefused(null); onResume(r); }}
-                  className={`flex min-h-[64px] w-full items-center gap-3 px-md py-sm text-left sm:px-lg ${ROW}`}
+                  className={`group flex min-h-[68px] w-full items-center gap-3 px-md py-sm text-left sm:px-lg ${ROW}`}
                 >
-                  <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
-                    <FileText size={18} />
-                  </span>
+                  <PageThumb accent={r.is_master} className="max-2xs:hidden" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-md text-on-surface">{r.title}</span>
+                    <span className="block truncate text-label-md font-semibold text-on-surface">{r.title}</span>
                     <span className="block truncate text-caption font-normal text-on-surface-variant">Edited {formatDate(r.updated_at)}</span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-xs text-label-sm text-on-surface-variant">
-                    Check <ArrowRight size={14} />
+                  <span className="flex shrink-0 items-center gap-xs text-label-sm text-on-surface-variant transition-colors duration-150 group-hover:text-primary">
+                    Check{" "}
+                    <ArrowRight size={14} className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
                   </span>
                 </button>
               </li>

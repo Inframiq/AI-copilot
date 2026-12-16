@@ -21,6 +21,8 @@
   --color-primary-container: #1f43e6;      /* hover/pressed fill */
   --color-primary-fixed: #e9eeff;          /* wash: selected rows, notices */
   --color-primary-fixed-dim: #b8c6ff;
+  --color-tint: #f7f9ff;                   /* a card that starts work */
+  --color-tint-line: #dde4fb;              /* its edge */
   --color-inverse-primary: #b8c6ff;
   --color-surface-tint: #2952ff;
   --color-on-primary: #ffffff;
@@ -313,6 +315,21 @@
     --spacing-gutter: 16px;
     --spacing-section: 16px;
   }
+}
+
+/* The working part of a KripaX drawing (components/ui/glyphs) answers when
+   its card is hovered or focused: one small move, then still. */
+[data-act] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-act="rise"] { transform-origin: 0% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .group:is(:hover, :focus-visible) [data-act="scan"] { transform: translate(-1.5px, -2px); }
+  .group:is(:hover, :focus-visible) [data-act="turn"] { transform: rotate(90deg); }
+  .group:is(:hover, :focus-visible) [data-act="rise"] { transform: rotate(24deg); }
+  .group:is(:hover, :focus-visible) [data-act="reply"] { transform: translate(0.5px, -1.5px); }
 }
 
 /* Page titles in the app wear the landing's headline face. Read where it is

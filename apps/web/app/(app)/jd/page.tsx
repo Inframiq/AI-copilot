@@ -7,8 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ClipboardText,
   MagnifyingGlass,
-  Target,
-  CheckCircle,
+    CheckCircle,
   WarningCircle,
   PlusCircle,
   Briefcase,
@@ -37,6 +36,7 @@ import { fileUnplacedPoints, type CareerProfile } from "@/lib/career-profile-cli
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { AnalyzeGlyph, ScoreGlyph } from "@/components/ui/glyphs";
 import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
@@ -694,7 +694,7 @@ export default function JDIndexPage() {
           info="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill."
         >
           {!hasResults ? (
-            <EmptyState icon={<Target size={20} />} title="No analysis yet">
+            <EmptyState icon={<ScoreGlyph />} title="No analysis yet">
               Analyze a job description to see your match score and keyword breakdown.
             </EmptyState>
           ) : (
@@ -971,7 +971,7 @@ export default function JDIndexPage() {
 
       {jds.length === 0 && !hasResults && (
         <Panel>
-          <EmptyState icon={<ClipboardText size={20} />} title="No analyses yet">
+          <EmptyState icon={<AnalyzeGlyph />} title="No analyses yet">
             Paste a job description above to get started.
           </EmptyState>
         </Panel>

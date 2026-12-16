@@ -3,11 +3,12 @@ import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, UploadSimple, FilePdf, FileText, Plus, Spinner, Trash, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { CheckCircle, UploadSimple, FilePdf, Plus, Spinner, Trash, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { PageThumb } from "@/components/ui/PageThumb";
 import { ScoreMeter } from "@/components/ui/ScoreMeter";
 import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL, ROW, SEGMENTS, segment } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
@@ -251,13 +252,11 @@ export default function StudioIndexPage() {
               <li key={r.id} className="flex items-center">
                 <Link
                   href={`/studio/${r.id}`}
-                  className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
+                  className={`group flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
                 >
-                  <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
-                    <FileText size={18} />
-                  </span>
+                  <PageThumb accent={r.is_master} className="max-2xs:hidden" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-md text-on-surface">{r.title}</span>
+                    <span className="block truncate text-label-md font-semibold text-on-surface">{r.title}</span>
                     <span className="block truncate text-caption font-normal text-on-surface-variant">
                       Last edited {formatDate(r.updated_at)}
                     </span>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { PageThumb } from "@/components/ui/PageThumb";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
@@ -317,11 +318,9 @@ export default function JDPage({
             ) : (
               <>
                 <div className="flex items-center gap-3">
-                  <span aria-hidden className={TILE}>
-                    <FileText size={18} />
-                  </span>
+                  <PageThumb accent={masterResume.is_master} />
                   <div className="min-w-0">
-                    <p className="truncate text-label-md text-on-surface">{masterResume.title}</p>
+                    <p className="truncate text-label-md font-semibold text-on-surface">{masterResume.title}</p>
                     <p className="text-caption font-normal text-on-surface-variant">
                       Updated {formatDate(masterResume.updated_at)}
                     </p>
@@ -473,7 +472,7 @@ export default function JDPage({
   );
 }
 
-const TILE = "grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant";
+const TILE = "grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-surface-container-lowest text-on-surface-variant shadow-sm";
 
 /** One thing made for this job, with the button that opens or makes it.
  * `wide`: the button says more than a word, so it takes its own line. */

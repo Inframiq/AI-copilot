@@ -36,6 +36,13 @@ export const FIELD =
 /** The white, hairline-edged surface a section of a page sits on. */
 export const PANEL = "rounded-2xl border border-line bg-surface-container-lowest";
 
+/** A card that is itself the link: it lifts a little and its edge turns
+ *  cobalt, and settles back when pressed. */
+export const CARD_LINK =
+  "transition-[translate,border-color,box-shadow,background-color] duration-200 ease-out " +
+  "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:shadow-sm motion-reduce:hover:translate-y-0 " +
+  FOCUS_RING;
+
 /** A segmented switch: the track, and each choice in it. */
 export const SEGMENTS = "flex gap-0.5 rounded-lg bg-surface-container p-0.5";
 export const segment = (active: boolean) =>

@@ -3,7 +3,7 @@ import type { JDStatus, JobDescription } from "@career-copilot/types";
 /** An application's statuses, grouped the way the Dashboard reads them,
  *  furthest along first. */
 const STAGES: { label: string; of: JDStatus[]; color: string }[] = [
-  { label: "offer", of: ["offer", "accepted"], color: "bg-success" },
+  { label: "offer", of: ["offer", "accepted"], color: "bg-on-primary-fixed" },
   { label: "interviewing", of: ["interview", "final_round"], color: "bg-primary" },
   { label: "applied", of: ["applied"], color: "bg-primary-fixed-dim" },
   { label: "to apply", of: ["not_applied"], color: "bg-outline-variant" },
@@ -24,11 +24,11 @@ export function StageBar({ jds }: { jds: JobDescription[] }) {
           <span key={s.label} className={s.color} style={{ flexGrow: s.count, flexBasis: 0 }} />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-caption font-normal text-on-surface-variant">
+      <ul className="flex flex-wrap gap-x-md gap-y-0.5 lg:grid lg:grid-cols-2 text-caption font-normal text-on-surface-variant">
         {stages.map((s) => (
           <li key={s.label} className="flex items-center gap-1.5 whitespace-nowrap">
             <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${s.color}`} />
-            <span className="tabular text-on-surface">{s.count}</span> {s.label}
+            <span className="tabular font-medium text-on-surface">{s.count}</span> {s.label}
           </li>
         ))}
       </ul>

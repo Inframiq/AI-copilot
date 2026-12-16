@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { EnvelopeSimple, FileText, Sparkle, WarningCircle } from "@phosphor-icons/react";
+import { FileText, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { PageThumb } from "@/components/ui/PageThumb";
+import { LetterGlyph } from "@/components/ui/glyphs";
 import { BTN_MD, BTN_PRIMARY, FIELD, ROW } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
@@ -196,7 +198,7 @@ export default function CoverLettersPage() {
 
       <Panel flush={letters.length > 0} title="Your letters" aside={letters.length > 0 && <span className="tabular">{letters.length}</span>}>
         {letters.length === 0 ? (
-          <EmptyState icon={<EnvelopeSimple size={20} />} title="No cover letters yet">
+          <EmptyState icon={<LetterGlyph />} title="No cover letters yet">
             Pick a job description above to generate your first one.
           </EmptyState>
         ) : (
@@ -209,13 +211,11 @@ export default function CoverLettersPage() {
                 <li key={letter.id} className="flex flex-wrap items-center">
                   <Link
                     href={`/cover-letters/${letter.id}`}
-                    className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
+                    className={`group flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
                   >
-                    <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
-                      <EnvelopeSimple size={18} />
-                    </span>
+                    <PageThumb kind="letter" className="max-2xs:hidden" />
                     <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-label-md ${letter.status === "failed" ? "text-error" : "text-on-surface"}`}>
+                      <span className={`block truncate text-label-md font-semibold ${letter.status === "failed" ? "text-error" : "text-on-surface"}`}>
                         {letter.status === "pending" ? "Generating…" : letter.status === "failed" ? "Generation failed" : letter.title || "Cover Letter"}
                       </span>
                       <span className="block truncate text-caption font-normal text-on-surface-variant">
