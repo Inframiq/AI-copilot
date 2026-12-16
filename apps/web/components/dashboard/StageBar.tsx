@@ -3,7 +3,8 @@ import type { JDStatus, JobDescription } from "@career-copilot/types";
 /** An application's statuses, grouped the way the Dashboard reads them,
  *  furthest along first. */
 const STAGES: { label: string; of: JDStatus[]; color: string }[] = [
-  { label: "offer", of: ["offer", "accepted"], color: "bg-on-primary-fixed" },
+  { label: "accepted", of: ["accepted"], color: "bg-on-primary-fixed" },
+  { label: "offer", of: ["offer"], color: "bg-on-primary-fixed-variant" },
   { label: "interviewing", of: ["interview", "final_round"], color: "bg-primary" },
   { label: "applied", of: ["applied"], color: "bg-primary-fixed-dim" },
   { label: "to apply", of: ["not_applied"], color: "bg-outline-variant" },

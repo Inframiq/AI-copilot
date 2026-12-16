@@ -83,7 +83,7 @@ describe("Dashboard page", () => {
       expect(card).toHaveTextContent("Add points to 1 job");
     });
 
-    it("says Complete when every part is filled in", async () => {
+    it("is gone once every part is filled in", async () => {
       vi.mocked(getCareerProfile).mockResolvedValueOnce({
         role_status: "working",
         contact: { name: "Jane Doe", email: "jane@example.com", phone: "+91 90000 00000", location: "Pune",
@@ -96,8 +96,8 @@ describe("Dashboard page", () => {
         skills: ["a", "b", "c", "d", "e", "f"],
       } as unknown as CareerProfile);
       renderPage();
-      const card = await screen.findByRole("button", { name: /Profile Health.*100%/ });
-      expect(card).toHaveTextContent("Complete");
+      await waitFor(() => expect(screen.queryByRole("button", { name: /Profile Health/ })).toBeNull());
+      expect(screen.getByRole("button", { name: /Interview Readiness/ })).toBeInTheDocument();
     });
   });
 
@@ -146,14 +146,22 @@ describe("Dashboard page", () => {
     });
   });
 
+  it("says the next thing to do under the greeting", async () => {
+    vi.mocked(apiClient.getJds).mockResolvedValueOnce([
+      { id: "j1", title: "Data Analyst", status: "not_applied", created_at: "2026-10-01T00:00:00Z" },
+    ] as never);
+    renderPage();
+    expect(await screen.findByRole("link", { name: "tailor a résumé for Data Analyst" })).toHaveAttribute("href", "/jd/j1");
+  });
+
   // Each tile says what it does and opens the section it names.
   it("links each quick action to its section", async () => {
     renderPage();
-    expect(screen.getByRole("link", { name: /Analyze a job description/ })).toHaveAttribute("href", "/jd");
-    expect(screen.getByRole("link", { name: /Check your ATS score/ })).toHaveAttribute("href", "/ats-check");
-    expect(screen.getByRole("link", { name: /Practice for an interview/ })).toHaveAttribute("href", "/interview");
+    expect(screen.getByRole("link", { name: /Analyze a job/ })).toHaveAttribute("href", "/jd");
+    expect(screen.getByRole("link", { name: /Check ATS score/ })).toHaveAttribute("href", "/ats-check");
+    expect(screen.getByRole("link", { name: /Practice interviews/ })).toHaveAttribute("href", "/interview");
     // Made on the click, then opened: a button, not a link.
-    expect(screen.getByRole("button", { name: /Create a new resume/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create a resume/ })).toBeInTheDocument();
   });
 
   it("splits Active Applications by the stage each one is at", async () => {
@@ -165,6 +173,8 @@ describe("Dashboard page", () => {
     renderPage();
     const card = screen.getByRole("button", { name: /Active Applications/ });
     await waitFor(() => expect(card).toHaveTextContent("2 interviewing"));
+    // Counted: applied for and undecided. The rejected one is only listed.
+    expect(card).toHaveTextContent("3of 4 saved jobs");
     expect(card).toHaveTextContent("1 applied");
     expect(card).toHaveTextContent("1 rejected");
     // A stage nothing is at isn't listed.

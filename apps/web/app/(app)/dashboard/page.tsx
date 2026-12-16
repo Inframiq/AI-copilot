@@ -3,12 +3,15 @@ import { PremiumCard } from "@/components/plans/PremiumCard";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTourStore } from "@/stores/tour-store";
 import { apiClient } from "@/lib/api-client";
 import type { CareerProfile } from "@/lib/career-profile-client";
 import { careerProfileQuery, useHoldShell, useShellDataReady } from "@/lib/reveal";
 import { computeProfileHealth } from "@/lib/profile-health";
+import { isActive, nextStep } from "@/lib/next-step";
+import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { LearningPath } from "@/components/dashboard/LearningPath";
@@ -189,9 +192,12 @@ export default function DashboardPage() {
   const hasProfile = !!careerProfile?.contact?.name?.trim();
   const { score: profileScore, label: profileLabel } = computeProfileHealth(careerProfile);
 
-  const oneWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const jdsThisWeek = jds.filter((jd) => new Date(jd.created_at).getTime() >= oneWeekAgo).length;
+  // Known as soon as the profile is, so a complete one never shows a card
+  // that then goes away.
+  const showHealth = profileQuery.isPending || !hasProfile || profileScore < 100;
 
+  // A first session with nothing in it keeps its welcome line.
+  const step = isNew && jds.length === 0 ? null : nextStep(jds, myQuestions);
 
   // Same formula as Interview Center's Overall Readiness gauge — each
   // milestone is worth 20 pts, practiced-question ratio fills the last 40.
@@ -226,7 +232,29 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-xl xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-[48px] 3xl:grid-cols-[minmax(0,1fr)_380px] 3xl:gap-x-[64px]">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-xl">
           {hello ? (
-            <PageHeader live title={hello.title} description={hello.subtitle} />
+            <PageHeader
+              live
+              title={hello.title}
+              description={
+                // Two lines kept on a phone, where a step usually needs them,
+                // so nothing below moves when it arrives.
+                <span className="block max-sm:min-h-[2lh]">
+                  {step ? (
+                    <>
+                      Next up:{" "}
+                      <Link
+                        href={step.href}
+                        className={`rounded-sm font-medium text-primary underline-offset-4 hover:underline ${FOCUS_RING}`}
+                      >
+                        {step.text}
+                      </Link>
+                    </>
+                  ) : (
+                    hello.subtitle
+                  )}
+                </span>
+              }
+            />
           ) : (
             // The real lines' type, so the placeholder is exactly as tall as
             // the greeting and nothing below moves when it arrives.
@@ -234,7 +262,7 @@ export default function DashboardPage() {
               <p className="font-display text-headline-xl flex items-center">
                 &#8203;<span className="skeleton h-[0.75em] w-72 max-w-full rounded-full" />
               </p>
-              <p className="mt-1 text-body-sm sm:text-body-md flex items-center">
+              <p className="mt-1 flex items-center text-body-sm max-sm:min-h-[2lh] sm:text-body-md">
                 &#8203;<span className="skeleton h-[0.8em] w-96 max-w-full rounded-full" />
               </p>
             </div>
@@ -251,19 +279,24 @@ export default function DashboardPage() {
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
           <section aria-label="Your progress" className="grid grid-cols-2 gap-sm sm:gap-3 lg:grid-cols-1">
-            <StatusCard
-              label="Profile Health"
-              tooltip="How complete My Profile is: contact details, headline, summary, jobs with dates and points, education and skills. Résumés don't change it; the Profile's Save does. A fuller profile means better tailored resumes."
-              opens="My Profile"
-              ready={ready}
-              onOpen={() => router.push("/profile")}
-            >
-              <Completion value={hasProfile ? profileScore : null} detail={hasProfile ? profileLabel : "Complete profile"} />
-            </StatusCard>
+            {/* Gone once the profile is complete, back when it isn't (the
+                user, 2026-12-16): at 100% it had nothing left to say. */}
+            {showHealth && (
+              <StatusCard
+                label="Profile Health"
+                tooltip="How complete My Profile is: contact details, headline, summary, jobs with dates and points, education and skills. Résumés don't change it; the Profile's Save does. A fuller profile means better tailored resumes."
+                opens="My Profile"
+                ready={ready}
+                onOpen={() => router.push("/profile")}
+              >
+                <Completion value={hasProfile ? profileScore : null} detail={hasProfile ? profileLabel : "Complete profile"} />
+              </StatusCard>
+            )}
             <StatusCard
               label="Interview Readiness"
               tooltip="Based on the milestones in Interview Center: a JD analyzed, questions generated, a prep session started, and questions practiced."
               opens="Interview Center"
+              wide={!showHealth}
               ready={ready}
               onOpen={() => router.push("/interview")}
             >
@@ -271,13 +304,16 @@ export default function DashboardPage() {
             </StatusCard>
             <StatusCard
               label="Active Applications"
-              tooltip="The number of job descriptions you've analyzed in JD Analyzer."
+              tooltip="Jobs applied for and not yet decided: Applied, Interview, Final Round and Offer. Set a job's status in JD Analyzer."
               opens="JD Analyzer"
               wide
               ready={ready}
               onOpen={() => router.push("/jd")}
             >
-              <Count value={jds.length} detail={jdsThisWeek > 0 ? `+${jdsThisWeek} this week` : "Track your JDs"}>
+              <Count
+                value={jds.filter(isActive).length}
+                detail={jds.length > 0 ? `of ${jds.length} saved ${jds.length === 1 ? "job" : "jobs"}` : "Track your JDs"}
+              >
                 <StageBar jds={jds} />
               </Count>
             </StatusCard>

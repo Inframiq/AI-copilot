@@ -1,77 +1,44 @@
 "use client";
 import Link from "next/link";
+import { ArrowRight } from "@phosphor-icons/react";
 import { CARD_LINK } from "@/components/ui/controls";
 import { AnalyzeGlyph, CreateGlyph, GlyphTile, PracticeGlyph, ScoreGlyph } from "@/components/ui/glyphs";
 import { SectionTitle } from "./SectionTitle";
-import { Opens } from "./StatusCard";
 
 // The one tinted surface on the page: these are the cards that start work.
-const TILE = `group flex h-full w-full min-w-0 flex-col gap-3 rounded-2xl border border-tint-line bg-tint p-3 text-left sm:gap-lg sm:p-lg ${CARD_LINK}`;
+const TILE = `group relative flex h-full w-full min-w-0 flex-col gap-3 rounded-2xl border border-tint-line bg-tint p-3 text-left sm:flex-row sm:items-center sm:p-md xl:gap-md ${CARD_LINK}`;
 
 /**
- * The four ways in: what each does, why, and the section it opens. Three are
- * links; a new résumé is a button, because the résumé is made on the click
- * and then opened.
+ * The four ways in: a drawing, what it does, and the section it opens. No
+ * description (the user, 2026-12-16): the name says it. Three are links; a
+ * new résumé is a button, because it is made on the click and then opened.
  */
 export function QuickActions({ onCreateResume, error }: { onCreateResume: () => void; error: string | null }) {
   const actions = [
-    {
-      title: "Analyze a job description",
-      short: "Analyze a job",
-      why: "See which of its skills your resume shows, and which are missing.",
-      opens: "JD Analyzer",
-      glyph: <AnalyzeGlyph />,
-      href: "/jd",
-    },
-    {
-      title: "Create a new resume",
-      short: "Create a resume",
-      why: "Build it one section at a time, on a template an ATS can read.",
-      opens: "Resume Builder",
-      glyph: <CreateGlyph />,
-      onClick: onCreateResume,
-    },
-    {
-      title: "Check your ATS score",
-      short: "Check ATS score",
-      why: "Find what an ATS would lose or misread before you apply.",
-      opens: "ATS Checker",
-      glyph: <ScoreGlyph />,
-      href: "/ats-check",
-    },
-    {
-      title: "Practice for an interview",
-      short: "Practice interviews",
-      why: "Rehearse questions made from the jobs you saved.",
-      opens: "Interview Center",
-      glyph: <PracticeGlyph />,
-      href: "/interview",
-    },
+    { title: "Analyze a job", opens: "JD Analyzer", glyph: <AnalyzeGlyph />, href: "/jd" },
+    { title: "Create a resume", opens: "Resume Builder", glyph: <CreateGlyph />, onClick: onCreateResume },
+    { title: "Check ATS score", opens: "ATS Checker", glyph: <ScoreGlyph />, href: "/ats-check" },
+    { title: "Practice interviews", opens: "Interview Center", glyph: <PracticeGlyph />, href: "/interview" },
   ];
 
   return (
     <section aria-labelledby="quick-actions-title" className="flex min-w-0 flex-col">
       <SectionTitle id="quick-actions-title">Quick actions</SectionTitle>
       <ul className="grid auto-rows-fr grid-cols-2 gap-sm sm:gap-3">
-        {actions.map(({ title, short, why, opens, glyph, href, onClick }) => {
+        {actions.map(({ title, opens, glyph, href, onClick }) => {
           const body = (
             <>
-              <span className="flex items-start justify-between gap-sm">
-                <GlyphTile>{glyph}</GlyphTile>
-                <Opens>
-                  <span className="max-sm:hidden">{opens}</span>
-                </Opens>
-              </span>
-              <span className="min-w-0">
-                <span className="block text-label-md font-semibold text-on-surface sm:text-body-lg sm:font-semibold">
-                  <span className="sm:hidden">{short}</span>
-                  <span className="max-sm:hidden">{title}</span>
+              <GlyphTile>{glyph}</GlyphTile>
+              <span className="min-w-0 flex-1">
+                <span className="block text-label-md font-semibold text-on-surface xl:text-body-lg xl:font-semibold">
+                  {title}
                 </span>
-                {/* Held to two even lines, so the four read as one set. */}
-                <span className="mt-1 block max-w-[18rem] text-balance text-label-sm font-normal text-on-surface-variant max-sm:hidden">
-                  {why}
-                </span>
+                <span className="mt-0.5 block text-label-sm font-normal text-on-surface-variant">{opens}</span>
               </span>
+              <ArrowRight
+                size={16}
+                className="shrink-0 text-on-surface-variant transition-[color,translate] duration-150 group-hover:translate-x-0.5 group-hover:text-primary max-sm:absolute max-sm:right-3 max-sm:top-3 motion-reduce:translate-x-0"
+              />
             </>
           );
           return (
