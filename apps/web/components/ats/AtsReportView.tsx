@@ -1,5 +1,5 @@
 "use client";
-import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
+import { BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 import { Check, CircleNotch, Info, LockSimple, WarningCircle } from "@phosphor-icons/react";
 import type { AtsFinding, AtsReport, AtsScoreOut, Subscription } from "@career-copilot/types";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
@@ -8,6 +8,9 @@ import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, toFix, type
 import { ScoreRing } from "./ScoreRing";
 
 export const CARD = `${PANEL} p-md sm:p-lg`;
+/** The report's two columns: the verdict and its areas, then what to fix
+ *  beside what passed. */
+export const COLUMNS = "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]";
 
 /**
  * The ATS checker's report: the score and its five areas, what to fix with
@@ -47,55 +50,72 @@ export function AtsReportView({
   const { report, text, page_count } = result;
   const { first, next, passed } = fixes(report);
   const unreadable = isUnreadable(report);
+  const b = band(report);
+  // On Free the report is the offer alone, and takes the width.
+  const aside = !!report.tips?.length || passed.length > 0 || !!text;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-section lg:gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
-      <section aria-label="ATS score" className={`${CARD} flex flex-col gap-md lg:sticky lg:top-md`}>
-        <div className="flex items-start justify-between gap-sm">
-          <div className="min-w-0">
-            <p className="truncate text-label-md text-on-surface" title={name}>{name}</p>
-            <p className="text-caption text-on-surface-variant">
+    <div className="flex min-w-0 flex-col gap-section">
+      <section aria-label="ATS score" className={COLUMNS}>
+        {/* The verdict, and the two ways on. */}
+        <div className="ats-stage flex min-w-0 flex-col gap-lg rounded-2xl p-md text-white sm:p-xl">
+          <div className="flex items-start justify-between gap-md">
+            <p className="min-w-0 text-label-md font-medium text-white/80">
+              <span className="block truncate font-semibold text-white" title={name}>{name}</span>
               {page_count} {page_count === 1 ? "page" : "pages"}
             </p>
+            <button
+              type="button"
+              onClick={onAnother}
+              className={`-mr-sm -mt-xs h-9 shrink-0 rounded-lg px-3 text-label-sm font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white ${FOCUS_RING}`}
+            >
+              Check another
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onAnother}
-            className={`${BTN_QUIET} ${BTN_SM} -mr-sm -mt-xs`}
-          >
-            Check another
-          </button>
+          <div className="my-auto flex items-center gap-md sm:gap-xl">
+            <span className="shrink-0 rounded-full bg-white p-2.5 shadow-xl sm:p-3">
+              <ScoreRing score={report.score} tone={b.tone} className="h-24 w-24 sm:h-36 sm:w-36" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-[30px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[44px]">{b.label}</p>
+              <p className="mt-sm text-body-md text-white/85">{b.line}</p>
+            </div>
+          </div>
+          {!unreadable && (
+            <div className="flex flex-wrap gap-sm">
+              <button
+                type="button"
+                onClick={onTailor}
+                className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-white px-lg text-label-md font-semibold text-on-primary-fixed transition-colors hover:bg-primary-fixed max-sm:flex-1 max-sm:px-sm ${FOCUS_RING}`}
+              >
+                Tailor to a job
+              </button>
+              <button
+                type="button"
+                onClick={onEdit}
+                disabled={editing}
+                className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-white/15 px-lg text-label-md font-semibold text-white transition-colors hover:bg-white/25 disabled:opacity-60 max-sm:flex-1 max-sm:px-sm ${FOCUS_RING}`}
+              >
+                {editing ? "Opening…" : "Fix in Builder"}
+              </button>
+            </div>
+          )}
+          {!unreadable && editCost && (
+            <p className="text-label-sm font-normal text-white/80">Fixing it in the Builder reads the file into sections. {editCost}</p>
+          )}
+          {editError && (
+            <p role="alert" className="rounded-lg bg-white px-3 py-sm text-label-md text-error">{editError}</p>
+          )}
         </div>
-
-        <ScoreSummary report={report} />
-
-        {!unreadable && (
-          <div className="flex gap-sm">
-            <button
-              type="button"
-              onClick={onTailor}
-              className={`${BTN_PRIMARY} ${BTN_MD} min-w-0 flex-[1.3] px-sm`}
-            >
-              Tailor to a job
-            </button>
-            <button
-              type="button"
-              onClick={onEdit}
-              disabled={editing}
-              className={`${BTN_SECONDARY} ${BTN_MD} min-w-0 flex-1 px-sm`}
-            >
-              {editing ? "Opening…" : "Fix in Builder"}
-            </button>
-          </div>
-        )}
-        {editError && <p role="alert" className="text-body-sm text-error">{editError}</p>}
-        {!unreadable && editCost && (
-          <p className="text-caption text-on-surface-variant">Fixing it in the Builder reads the file into sections. {editCost}</p>
-        )}
-        <p className="text-caption text-on-surface-variant">{SCORE_NOTE}</p>
+        {/* Where the marks went. */}
+        <div className={`${PANEL} flex flex-col justify-between gap-lg p-md sm:p-xl`}>
+          {!unreadable && <Areas report={report} />}
+          <p className="text-caption font-normal text-on-surface-variant">{SCORE_NOTE}</p>
+        </div>
       </section>
 
-      <div className="flex min-w-0 flex-col gap-section lg:gap-3">
+      <div className={aside ? `${COLUMNS} items-start` : "grid grid-cols-1"}>
+      <div className="flex min-w-0 flex-col gap-3">
         {result.locked && (opening || openError || report.counts.first + report.counts.next > 0) && (
           <LockedReport
             summary={toFix(report)}
@@ -118,6 +138,9 @@ export function AtsReportView({
           </section>
         )}
 
+      </div>
+      {aside && (
+      <div className="flex min-w-0 flex-col gap-3">
         {!!report.tips?.length && (
           <FixList id="tips" title="Worth a look" lead="Not part of the score." items={report.tips} />
         )}
@@ -138,11 +161,34 @@ export function AtsReportView({
 
         {text && <AtsText text={text} />}
       </div>
+      )}
+      </div>
     </div>
   );
 }
 
-/** The score, its areas and what it means. Ring and areas side by side at
+/** The five areas, each as far as it got. */
+function Areas({ report }: { report: AtsReport }) {
+  return (
+    <ul aria-label="Score by area" className="flex flex-col gap-md">
+      {report.areas.map((a) => (
+        <li key={a.key}>
+          <div className="flex items-baseline justify-between gap-sm text-label-md">
+            <span className="min-w-0 truncate font-medium text-on-surface">{a.label}</span>
+            <span className="shrink-0 tabular-nums font-normal text-on-surface-variant">
+              <span className="font-semibold text-on-surface">{a.points}</span>/{a.max}
+            </span>
+          </div>
+          <div aria-hidden className={`mt-1.5 h-2 overflow-hidden rounded-full bg-surface-container ${TONE_TEXT[areaTone(report, a.key)]}`}>
+            <div className="h-full rounded-full bg-current" style={{ width: `${a.score}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The Studio's ATS tab: the score, its areas and what it means. Ring and areas side by side at
  * every width. */
 export function ScoreSummary({ report }: { report: AtsReport }) {
   const b = band(report);

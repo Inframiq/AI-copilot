@@ -166,7 +166,7 @@ export default function InterviewPage({
                   }`}
                 >
                   <span className="whitespace-nowrap">{name}</span>
-                  <Segments questions={own} activeId={active?.id} />
+                  <Segments questions={own} activeId={active?.id} className="text-primary" />
                 </button>
               );
             })}

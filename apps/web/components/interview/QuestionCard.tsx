@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CaretDown, CheckCircle, CircleNotch } from "@phosphor-icons/react";
 import type { PrepFollowupOut, PrepQuestionOut, PrepQuestionWithJdOut, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
-import { Asks, Stage } from "./Interviewer";
+import { Room } from "./Interviewer";
 import { Sheet } from "@/components/ui/Sheet";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 
@@ -139,26 +139,25 @@ export function QuestionCard({
 
   return (
     <article className={`${PANEL} overflow-hidden`}>
-      <Stage className="gap-md px-md pb-xl pt-md sm:px-xl sm:pb-[52px] sm:pt-lg">
-        <p className="tabular text-label-md font-medium text-white/85">{position}</p>
-        <Asks
-          from={
-            <>
-              {questionSource(question.source).label}
-              {question.basis && `: ${question.basis}`}
-            </>
-          }
-          status={
-            practiced && (
-              <span className="inline-flex shrink-0 items-center gap-xs whitespace-nowrap text-label-sm font-semibold text-primary">
+      <Room>
+        <div className="flex flex-col gap-sm p-md pt-36 md:min-h-[300px] md:max-w-[54%] md:justify-center md:p-xl">
+          <p className="tabular flex flex-wrap items-center gap-x-md gap-y-xs text-label-md font-medium text-white/75">
+            {position}
+            {practiced && (
+              <span className="inline-flex items-center gap-xs font-semibold text-white">
                 <CheckCircle size={16} weight="fill" /> Practiced
               </span>
-            )
-          }
-        >
-          {question.question}
-        </Asks>
-      </Stage>
+            )}
+          </p>
+          <p className="cl-address text-balance font-display text-[25px] font-semibold leading-[1.18] tracking-[-0.025em] sm:text-[32px]">
+            {question.question}
+          </p>
+          <p className="text-label-md font-medium text-white/75">
+            {questionSource(question.source).label}
+            {question.basis && `: ${question.basis}`}
+          </p>
+        </div>
+      </Room>
       {(hasGuide || question.interviewer_intent?.trim()) && (
       <div className="p-md sm:p-xl">
       <div className="flex max-w-[820px] flex-col gap-md">

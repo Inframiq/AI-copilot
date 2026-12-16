@@ -8,7 +8,7 @@ import { CARD_LINK } from "@/components/ui/controls";
  *  app's one warm colour. */
 const tone = (ground: string, accent: string, wash: string) =>
   ({ "--ground": ground, "--accent": accent, "--wash": wash }) as CSSProperties;
-const TONES = {
+export const TONES = {
   cobalt: tone("#e5ebff", "#2952ff", "#d5dfff"),
   violet: tone("#ece7ff", "#6a4df5", "#e0d8ff"),
   sky: tone("#dcf1fc", "#0b87d6", "#cde9f9"),

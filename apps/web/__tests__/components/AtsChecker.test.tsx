@@ -69,7 +69,10 @@ async function tailorFromPopup() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getResumes.mockResolvedValue([{ id: "r1", title: "My master", updated_at: "2026-12-01T00:00:00Z" }]);
+  api.getResumes.mockResolvedValue([{
+    id: "r1", title: "My master", updated_at: "2026-12-01T00:00:00Z",
+    content: { contact: { name: "Asha Rao", email: "asha@example.com" }, summary: "", experience: [], education: [], skills: ["SQL"] },
+  }]);
   api.getJds.mockResolvedValue([{ id: "old", title: "Data Analyst", raw_text: "An older post" }]);
   api.getSubscription.mockResolvedValue(sub("premium"));
   api.getPlans.mockResolvedValue({ plans: [] });

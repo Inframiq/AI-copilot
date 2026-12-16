@@ -1,4 +1,5 @@
-import { CARD } from "./AtsReportView";
+import { PANEL } from "@/components/ui/controls";
+import { CARD, COLUMNS } from "./AtsReportView";
 
 /** A résumé's page as bars: [width %, height px, space above px]. */
 const LINES: [number, number, number][] = [
@@ -36,31 +37,30 @@ export function ReadingPage({ className = "" }: { className?: string }) {
 /** The report before there is one: its own layout, all of it loading. */
 export function ReportLoading({ name }: { name: string }) {
   return (
-    <div aria-busy className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
-      <div className={`${CARD} flex flex-col gap-md`}>
-        <div>
-          <p className="truncate text-label-md text-on-surface" title={name}>{name}</p>
-          <div className="skeleton mt-xs h-3 w-12 rounded-full" />
-        </div>
-        <div className="flex items-center gap-md sm:gap-lg">
-          <div className="h-28 w-28 shrink-0 rounded-full border-[9px] border-surface-container-high sm:h-32 sm:w-32" />
-          <div className="flex min-w-0 flex-1 flex-col gap-sm">
-            {[70, 45, 45, 45, 80].map((w, i) => (
-              <div key={i}>
-                <div className="skeleton h-3 rounded-full" style={{ width: `${w}%` }} />
-                <div className="skeleton mt-1.5 h-1.5 w-full rounded-full" />
-              </div>
-            ))}
+    <div aria-busy className="flex min-w-0 flex-col gap-section">
+      <div className={COLUMNS}>
+        <div className="ats-stage flex min-h-[300px] min-w-0 flex-col gap-lg rounded-2xl p-md text-white sm:p-xl">
+          <p className="truncate text-label-md font-semibold" title={name}>{name}</p>
+          <div className="my-auto flex items-center gap-md sm:gap-xl">
+            <span className="shrink-0 rounded-full bg-white p-2.5 sm:p-3">
+              <span className="block h-24 w-24 rounded-full border-[8px] border-surface-container-high sm:h-36 sm:w-36 sm:border-[12px]" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-sm">
+              <div className="h-9 w-32 rounded-full bg-white/20" />
+              <div className="h-4 w-4/5 rounded-full bg-white/15" />
+            </div>
           </div>
         </div>
-        <div className="skeleton h-6 w-32 rounded-full" />
-        <div className="skeleton h-4 w-4/5 rounded-full" />
-        <div className="flex gap-sm">
-          <div className="skeleton h-10 flex-[1.3] rounded-xl" />
-          <div className="skeleton h-10 flex-1 rounded-xl" />
+        <div className={`${PANEL} flex flex-col gap-md p-md sm:p-xl`}>
+          {[70, 45, 45, 45, 80].map((w, i) => (
+            <div key={i}>
+              <div className="skeleton h-4 rounded-full" style={{ width: `${w}%` }} />
+              <div className="skeleton mt-1.5 h-2 w-full rounded-full" />
+            </div>
+          ))}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-gutter">
+      <div className={`${COLUMNS} items-start`}>
         {[2, 3].map((rows) => (
           <div key={rows} className={CARD}>
             <div className="skeleton h-5 w-28 rounded-full" />

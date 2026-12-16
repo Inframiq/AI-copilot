@@ -2,11 +2,12 @@
 import { useRef, useState } from "react";
 import { ArrowRight, UploadSimple } from "@phosphor-icons/react";
 import type { Resume } from "@career-copilot/types";
-import { BTN_MD, BTN_PRIMARY, ROW } from "@/components/ui/controls";
-import { Panel } from "@/components/ui/Page";
-import { PageThumb } from "@/components/ui/PageThumb";
-import { GlyphTile } from "@/components/ui/glyphs";
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
+import { ResumeTop } from "@/components/resume/ResumeTop";
+import { CARD_LINK } from "@/components/ui/controls";
+import { FOCUS_RING } from "@/lib/focus";
 import { formatDate } from "@/lib/format-date";
+import { ScanScene } from "./ScanScene";
 
 /** Same checks as the server's upload: a PDF, at most 10 MB. */
 export function pdfProblem(f: File): string | null {
@@ -57,51 +58,72 @@ export function AtsPicker({
           e.target.value = "";
         }}
       />
-      <div
+      <section
+        aria-label="Check a resume"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}
-        className={`flex flex-col items-center gap-xs rounded-2xl border border-dashed px-md py-xl text-center transition-colors sm:py-xxl ${
-          over ? "border-primary bg-primary-fixed/50" : "border-primary-fixed-dim bg-tint"
+        className={`ats-stage relative isolate flex min-h-[400px] flex-col overflow-hidden rounded-2xl p-md text-white transition-shadow sm:min-h-[340px] sm:justify-center sm:p-xl ${
+          over ? "ring-4 ring-primary/50" : ""
         }`}
       >
-        <GlyphTile className="mb-xs text-primary"><UploadSimple size={24} /></GlyphTile>
-        <p className="mt-xs text-headline-md text-on-surface">
-          <span className="sm:hidden">Upload your resume</span>
-          <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
-        </p>
-        <p className="text-body-sm text-on-surface-variant">PDF up to 10 MB, {cost} credits. The file isn&apos;t stored.</p>
-        <button type="button" onClick={() => input.current?.click()} className={`${BTN_PRIMARY} ${BTN_MD} mt-md`}>
-          <span className="sm:hidden">Browse</span>
-          <span className="hidden sm:inline">Choose a PDF</span>
-        </button>
-      </div>
+        <div className="sm:max-w-[46%]">
+          <h2 className="font-display text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[34px] lg:text-[42px]">
+            <span className="sm:hidden">Upload your resume</span>
+            <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
+          </h2>
+          <p className="mt-sm text-body-md text-white/80">PDF up to 10 MB, {cost} credits. The file isn&apos;t stored.</p>
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className={`mt-lg inline-flex h-11 items-center gap-sm whitespace-nowrap rounded-xl bg-white px-md text-label-md font-semibold text-on-primary-fixed transition-colors hover:bg-primary-fixed ${FOCUS_RING}`}
+          >
+            <UploadSimple size={18} weight="bold" />
+            <span className="sm:hidden">Browse</span>
+            <span className="hidden sm:inline">Choose a PDF</span>
+          </button>
+        </div>
+        <ScanScene
+          over={over}
+          className="pointer-events-none absolute -bottom-8 right-0 -z-10 w-[280px] sm:bottom-auto sm:right-[2%] sm:top-9 sm:w-[48%] lg:right-[4%] lg:w-[470px]"
+        />
+      </section>
       {problem && <p role="alert" className="text-body-sm text-error">{problem}</p>}
 
       {resumes.length > 0 && (
-        <Panel flush title="Or check a saved resume" aside={`${cost} credits`} className="mt-sm">
-          <ul className="divide-y divide-line">
+        <section aria-labelledby="saved-resumes" className="mt-sm flex min-w-0 flex-col">
+          <SectionTitle id="saved-resumes" aside={<span className="text-label-md text-on-surface-variant">{cost} credits</span>}>
+            Or check a saved resume
+          </SectionTitle>
+          <ul className="grid grid-cols-2 gap-sm sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
             {resumes.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => { setRefused(null); onResume(r); }}
-                  className={`group flex min-h-[68px] w-full items-center gap-3 px-md py-sm text-left sm:px-lg ${ROW}`}
+                  className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-container-lowest text-left ${CARD_LINK}`}
                 >
-                  <PageThumb accent={r.is_master} className="max-2xs:hidden" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-md font-semibold text-on-surface">{r.title}</span>
-                    <span className="block truncate text-caption font-normal text-on-surface-variant">Edited {formatDate(r.updated_at)}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-xs text-label-sm text-on-surface-variant transition-colors duration-150 group-hover:text-primary">
-                    Check{" "}
-                    <ArrowRight size={14} className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                  <ResumeTop resume={r} />
+                  <span className="flex w-full flex-1 flex-col p-3 sm:p-md">
+                    <span
+                      title={r.title}
+                      className="line-clamp-3 text-label-md font-semibold text-on-surface [overflow-wrap:anywhere] sm:line-clamp-2"
+                    >
+                      {r.title}
+                    </span>
+                    <span className="mt-auto flex items-center justify-between gap-xs pt-sm text-caption font-normal text-on-surface-variant">
+                      <span className="whitespace-nowrap">{formatDate(r.updated_at)}</span>
+                      <span className="inline-flex items-center gap-xs text-label-sm font-semibold text-primary">
+                        Check
+                        <ArrowRight size={14} weight="bold" className="max-2xs:hidden transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                      </span>
+                    </span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-        </Panel>
+        </section>
       )}
     </div>
   );

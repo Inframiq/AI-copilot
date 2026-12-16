@@ -9,6 +9,7 @@ import { FOCUS_RING } from "@/lib/focus";
 import { formatDate } from "@/lib/format-date";
 import type { Resume } from "@career-copilot/types";
 import { ResumeSheet } from "./ResumeSheet";
+import { ResumeTop } from "./ResumeTop";
 
 interface Deleting {
   onDelete: (id: string) => void;
@@ -130,11 +131,7 @@ function ResumeCard({ resume: r, onDelete, confirming, onCancelDelete }: { resum
     <li
       className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface-container-lowest ${CARD_LINK}`}
     >
-      <div aria-hidden className="relative h-32 overflow-hidden border-b border-line bg-[#f3f5fb] sm:h-44">
-        <div className="absolute inset-x-[11%] top-4 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 motion-reduce:transition-none sm:top-6">
-          <ResumeSheet resume={r} className="rounded-md! shadow-md" />
-        </div>
-      </div>
+      <ResumeTop resume={r} />
       <div className="flex flex-1 flex-col p-3 sm:p-md">
         <Link
           href={`/studio/${r.id}`}

@@ -386,10 +386,19 @@
   .jd-mark, .jd-fill, .jd-scene-stroke, .jd-scene-read, .jd-scene-pen, .cl-address { animation: none; }
 }
 
-/* The last résumé worked on (Resume Builder) and the interviewer's side
-   (Interview Center): navy, lit from one corner by the section's colour. */
+/* The last résumé worked on (Resume Builder) and the check
+   (ATS Checker): navy, lit from one corner by the section's colour. */
 .rb-latest { background: radial-gradient(95% 130% at 88% 8%, #6a4df5 0%, #3b2fb4 34%, transparent 72%), #0b1f5c; }
-.ic-stage { background: radial-gradient(80% 130% at 100% 0%, #2952ff 0%, #1c3cc0 30%, transparent 70%), #0b1f5c; }
+.ats-stage { background: radial-gradient(85% 135% at 92% 4%, #0b87d6 0%, #1257b5 32%, transparent 72%), #0b1f5c; }
+/* The scanner's light goes down the page and back; the dial leans with it. */
+@keyframes ats-sweep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(268px); } }
+@keyframes ats-needle { 0%, 100% { transform: rotate(-58deg); } 50% { transform: rotate(0deg); } }
+.ats-sweep { animation: ats-sweep 5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.ats-needle { animation: ats-needle 5s cubic-bezier(0.45, 0, 0.55, 1) infinite; transform-origin: 320px 196px; }
+@media (prefers-reduced-motion: reduce) {
+  .ats-sweep { animation: none; transform: translateY(110px); }
+  .ats-needle { animation: none; }
+}
 @keyframes rb-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--run, 150px)); } }
 .rb-scan { animation: rb-scan 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rb-scan { animation: none; } }
