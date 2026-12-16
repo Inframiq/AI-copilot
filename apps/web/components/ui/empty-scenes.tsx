@@ -238,21 +238,3 @@ export function CalendarScene() {
     </Wide>
   );
 }
-
-/** Analytics: the applications narrowing to an offer. */
-export function FunnelScene() {
-  return (
-    <Wide>
-      {[300, 224, 146, 76].map((w, i) => (
-        <g key={w} style={{ filter: LIFT }}>
-          <rect x={320 - w / 2} y={26 + i * 50} width={w} height="38" rx="19" fill={i === 3 ? ACCENT : PAPER} />
-          {i < 3 ? (
-            <Bar x={320 - w / 2 + 18} y={42 + i * 50} w={w * 0.36} h={6} fill={WASH} />
-          ) : (
-            <path d="m311 195 6 6 12-13" stroke={PAPER} strokeWidth="4" />
-          )}
-        </g>
-      ))}
-    </Wide>
-  );
-}

@@ -45,29 +45,9 @@ import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD,
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
-
-const STATUS_LABEL: Record<JDStatus, string> = {
-  not_applied: "Not Applied",
-  applied: "Applied",
-  interview: "Interview",
-  final_round: "Final Round",
-  offer: "Offer",
-  accepted: "Accepted",
-  rejected: "Rejected",
-};
+import { STATUS_DOT, STATUS_LABEL } from "@/lib/jd-status";
 
 const STATUS_ORDER: JDStatus[] = ["not_applied", "applied", "interview", "final_round", "offer", "accepted", "rejected"];
-
-/** The colour beside an application's status. */
-const STATUS_DOT: Record<JDStatus, string> = {
-  not_applied: "bg-outline-variant",
-  applied: "bg-primary/50",
-  interview: "bg-primary",
-  final_round: "bg-primary",
-  offer: "bg-success",
-  accepted: "bg-success",
-  rejected: "bg-error",
-};
 
 function extractInsights(text: string) {
   const lower = text.toLowerCase();

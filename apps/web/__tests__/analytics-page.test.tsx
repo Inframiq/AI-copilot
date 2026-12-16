@@ -2,7 +2,7 @@
 // The user, 2026-12-08: Analytics' résumé card is the same lifetime count
 // as the Dashboard's (GET /resumes/made), deleted ones included.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next/navigation", () => ({
@@ -18,6 +18,27 @@ vi.mock("@/lib/api-client", () => ({
 }));
 
 import AnalyticsPage from "../app/(app)/analytics/page";
+import { apiClient } from "@/lib/api-client";
+import { lastWeeks } from "@/components/analytics/WeekChart";
+import type { JobDescription } from "@career-copilot/types";
+
+const job = (id: number, x: Partial<JobDescription> = {}): JobDescription => ({
+  id: `j${id}`,
+  user_id: "u1",
+  title: `Job ${id}`,
+  raw_text: "",
+  parsed_skills: [],
+  status: "not_applied",
+  created_at: new Date(Date.now() - id * 86_400_000).toISOString(),
+  ats_score: null,
+  ...x,
+});
+
+function open(jds: JobDescription[]) {
+  vi.mocked(apiClient.getJds).mockResolvedValueOnce(jds);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AnalyticsPage /></QueryClientProvider>);
+}
 
 describe("Analytics page", () => {
   it("shows the lifetime count of résumés made", async () => {
@@ -27,5 +48,29 @@ describe("Analytics page", () => {
     const card = label.closest("dt")!.parentElement as HTMLElement;
     await waitFor(() => expect(card.textContent).toContain("11"));
     expect(screen.queryByText("Resumes Created")).toBeNull();
+  });
+
+  it("counts how far each job got, a later stage including the ones before it", async () => {
+    open([job(1, { status: "offer", ats_score: 82 }), job(2, { status: "interview", ats_score: 60 }), job(3, { status: "rejected" }), job(4)]);
+    const title = await screen.findByRole("heading", { name: "1 offer from 4 jobs" }, { timeout: 5000 });
+    const stages = within(title.closest("section")!).getAllByRole("listitem").map((li) => li.textContent);
+    expect(stages).toEqual(["4Analyzed", "1Strong match25%", "2Interview50%", "1Final round25%", "1Offer25%"]);
+  });
+
+  it("lists the best score first, unscored jobs last, the rest behind Show all", async () => {
+    open([job(1), ...[50, 90, 70, 60, 80, 40].map((ats_score, i) => job(i + 2, { ats_score }))]);
+    const list = (await screen.findByRole("heading", { name: /ATS score by job/ }, { timeout: 5000 })).closest("section")!;
+    const rows = () => within(list).getAllByRole("link").map((a) => a.textContent!);
+    expect(rows()).toHaveLength(6);
+    expect(rows()[0]).toContain("90%");
+    fireEvent.click(within(list).getByRole("button", { name: "Show all 7" }));
+    expect(rows()).toHaveLength(7);
+    expect(rows()[6]).toContain("Not scored");
+  });
+
+  it("puts a job stamped slightly ahead of this computer's clock in this week", () => {
+    const now = Date.now();
+    const weeks = lastWeeks([job(0, { created_at: new Date(now + 60_000).toISOString() }), job(8), job(60)], now);
+    expect(weeks.map((w) => w.jobs.length)).toEqual([0, 0, 0, 0, 1, 1]);
   });
 });
