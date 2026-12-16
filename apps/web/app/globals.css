@@ -386,6 +386,28 @@
   .jd-mark, .jd-fill, .jd-scene-stroke, .jd-scene-read, .jd-scene-pen, .cl-address { animation: none; }
 }
 
+/* Printers' crop marks round a page (Resume Builder): eight short lines in
+   the margin, clear of the paper. */
+.rb-crop {
+  --m: 14px;
+  --l: 9px;
+  --c: color-mix(in srgb, #6a4df5 55%, transparent);
+  padding: var(--m);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 var(--m) / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) 100% var(--m) / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) 0 calc(100% - var(--m)) / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) 100% calc(100% - var(--m)) / var(--l) 1px,
+    linear-gradient(var(--c), var(--c)) var(--m) 0 / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) var(--m) 100% / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) calc(100% - var(--m)) 0 / 1px var(--l),
+    linear-gradient(var(--c), var(--c)) calc(100% - var(--m)) 100% / 1px var(--l);
+  background-repeat: no-repeat;
+}
+@keyframes rb-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--run, 150px)); } }
+.rb-scan { animation: rb-scan 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rb-scan { animation: none; } }
+
 /* Page titles in the app wear the landing's headline face. Read where it is
    used: the variable is set on the layouts, below :root. */
 @utility font-display {

@@ -19,11 +19,13 @@ import { QuestionCardsScene } from "@/components/ui/empty-scenes";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
-import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL, SEGMENTS, segment } from "@/components/ui/controls";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { usePrepQuestionsStore, startPrepQuestions, offerPrepQuestions } from "@/stores/prep-questions-store";
+import { CardBox } from "@/components/interview/CardBox";
+import { VoiceTrack } from "@/components/interview/VoiceTrack";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { practiceSaveError, questionSource } from "@/components/interview/QuestionCard";
 import type { PrepQuestionWithJdOut, JobDescription, Subscription } from "@career-copilot/types";
@@ -386,77 +388,65 @@ export default function InterviewIndexPage() {
               <FocusChips strengths={strengths} focus={focus} compact />
             </div>
 
-            <section aria-label="Questions" className={`${PANEL} flex flex-col`}>
-              <div className="border-b border-line p-sm sm:px-lg sm:py-3">
-                <div role="tablist" aria-label="Question topics" className={`${SEGMENTS} sm:w-fit`}>
-                  {TABS.map((tab) => {
-                    const active = shownTab === tab;
-                    return (
-                      <button
-                        key={tab}
-                        role="tab"
-                        aria-selected={active}
-                        aria-label={`${tab} (${tabCounts[tab]})`}
-                        disabled={tabCounts[tab] === 0}
-                        onClick={() => setActiveTab(tab)}
-                        className={`${segment(active)} px-sm disabled:opacity-40 sm:px-3`}
-                      >
-                        {tab}
-                        <span className="font-normal tabular text-on-surface-variant">{tabCounts[tab]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {tabQuestions.length > 0 ? (
-                <ol className="divide-y divide-line">
-                  {tabQuestions.map((q) => {
-                    const isPracticed = answeredSet.has(q.id);
-                    const src = questionSource(q.source);
-                    return (
-                      <li key={q.id} className="flex flex-col gap-sm px-md py-md sm:px-lg">
-                        <div className="flex flex-col gap-xs">
-                          <p className="flex min-w-0 items-baseline gap-xs text-label-sm">
-                            <span className={`shrink-0 font-medium ${src.tone}`}>{src.label}</span>
-                            {q.basis && (
-                              <span className="min-w-0 truncate font-normal text-on-surface-variant" title={q.basis}>
-                                · {q.basis}
+            <section aria-label="Questions">
+              <CardBox
+                label="Question topics"
+                topics={TABS.map((name) => ({ name, count: tabCounts[name] }))}
+                active={shownTab}
+                onPick={(name) => setActiveTab(name as Tab)}
+              >
+                {tabQuestions.length > 0 ? (
+                  <ol className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                    {tabQuestions.map((q) => {
+                      const isPracticed = answeredSet.has(q.id);
+                      const src = questionSource(q.source);
+                      return (
+                        <li key={q.id} className="flex min-w-0 flex-col rounded-xl bg-white px-md pb-3 pt-3 shadow-sm sm:pt-md">
+                          <div className="flex min-h-6 items-center justify-between gap-sm border-b-2 border-[#f0a868] pb-sm">
+                            <p className="flex min-w-0 items-baseline gap-xs text-label-sm">
+                              <span className={`shrink-0 font-medium ${src.tone}`}>{src.label}</span>
+                              {q.basis && (
+                                <span className="min-w-0 truncate font-normal text-on-surface-variant" title={q.basis}>
+                                  · {q.basis}
+                                </span>
+                              )}
+                            </p>
+                            {isPracticed && (
+                              <span className="inline-flex shrink-0 items-center gap-xs text-label-sm font-medium text-success">
+                                <CheckCircle size={16} weight="fill" /> Practiced
                               </span>
                             )}
+                          </div>
+                          <p className="pb-md pt-3 font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-on-surface sm:text-[18px]">
+                            {q.question}
                           </p>
-                          <p className="text-body-md font-medium text-on-surface sm:text-body-lg">{q.question}</p>
-                        </div>
-                        <div className="flex items-center gap-xs">
-                          <button
-                            onClick={() => router.push(practiceHref(q.session_id, q.id))}
-                            className={`${BTN_SECONDARY} ${BTN_SM}`}
-                          >
-                            <Play size={12} weight="fill" /> Practice
-                          </button>
-                          {isPracticed ? (
-                            <span className="inline-flex items-center gap-xs px-sm text-label-sm font-medium text-success">
-                              <CheckCircle size={16} weight="fill" /> Practiced
-                            </span>
-                          ) : (
-                            <button onClick={() => handleMarkAnswered(q.id)} className={`${BTN_QUIET} ${BTN_SM}`}>
-                              <Check size={14} /> Mark as practiced
+                          <div className="mt-auto flex items-center gap-xs">
+                            <button
+                              onClick={() => router.push(practiceHref(q.session_id, q.id))}
+                              className={`${BTN_SECONDARY} ${BTN_SM}`}
+                            >
+                              <Play size={12} weight="fill" /> Practice
                             </button>
+                            {!isPracticed && (
+                              <button onClick={() => handleMarkAnswered(q.id)} className={`${BTN_QUIET} ${BTN_SM}`}>
+                                <Check size={14} /> Mark as practiced
+                              </button>
+                            )}
+                          </div>
+                          {markError?.id === q.id && (
+                            <p role="alert" className="mt-xs text-caption text-error">{markError.message}</p>
                           )}
-                        </div>
-                        {markError?.id === q.id && (
-                          <p role="alert" className="text-caption text-error">{markError.message}</p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              ) : (
-                <div className="px-md py-xl text-center">
-                  <p className="text-label-md font-semibold text-on-surface">No {shownTab} questions for this job</p>
-                  <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
-                </div>
-              )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : (
+                  <div className="px-md py-xl text-center">
+                    <p className="text-label-md font-semibold text-on-surface">No {shownTab} questions for this job</p>
+                    <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
+                  </div>
+                )}
+              </CardBox>
             </section>
           </div>
 
@@ -528,10 +518,10 @@ function FocusChips({ strengths, focus, compact = false }: { strengths: string[]
       <div className="flex flex-wrap items-center gap-xs">
         <span className="text-caption text-on-surface-variant">{focus.length > 0 ? "Prepare:" : "Strengths:"}</span>
         {focus.map((t) => (
-          <span key={`f-${t}`} className={`${chip} bg-tertiary-container text-on-tertiary-container`}>{t}</span>
+          <span key={`f-${t}`} className={`${chip} jd-chip-need`}>{t}</span>
         ))}
         {strengths.map((t) => (
-          <span key={`s-${t}`} className={`${chip} bg-surface-container text-on-surface`}>{t}</span>
+          <span key={`s-${t}`} className={`${chip} jd-chip-have`}>{t}</span>
         ))}
       </div>
     );
@@ -546,7 +536,7 @@ function FocusChips({ strengths, focus, compact = false }: { strengths: string[]
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {focus.map((t) => (
-              <span key={t} className={`${chip} bg-tertiary-container text-on-tertiary-container`}>{t}</span>
+              <span key={t} className={`${chip} jd-chip-need`}>{t}</span>
             ))}
           </div>
         </div>
@@ -559,7 +549,7 @@ function FocusChips({ strengths, focus, compact = false }: { strengths: string[]
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {strengths.map((t) => (
-              <span key={t} className={`${chip} bg-surface-container text-on-surface`}>{t}</span>
+              <span key={t} className={`${chip} jd-chip-have`}>{t}</span>
             ))}
           </div>
         </div>
@@ -637,8 +627,7 @@ type JdOption = { jd_id: string; jd_title: string; total: number; practiced: num
 
 /**
  * The job in view: which one (the switcher), how far its practice has got
- * (the track — one mark per question, filled once practised, grouped by
- * topic), and what to do next. Regenerate asks first, inline: it replaces
+ * (VoiceTrack), and what to do next. Regenerate asks first, inline: it replaces
  * the set (and its practice) and costs credits.
  */
 function JobPanel({
@@ -671,7 +660,6 @@ function JobPanel({
   const many = options.length > 1;
   const allDone = selected.total > 0 && selected.practiced === selected.total;
   const stepBtn = `${BTN_SECONDARY} h-10 w-10`;
-  const groups = TABS.map((t) => questions.filter((q) => classifyTopic(q.topic) === t)).filter((g) => g.length > 0);
 
   return (
     <section className={`${PANEL} flex flex-col gap-3 p-md sm:p-lg`}>
@@ -782,42 +770,25 @@ function JobPanel({
         </p>
       ) : (
         <>
-          {/* The track: one mark per question, filled once practised, in
-              topic groups — the whole set's progress at a glance. */}
-          <div className="flex flex-col gap-xs">
-            <div className="flex items-center gap-sm" aria-hidden>
-              {groups.map((group, gi) => (
-                <div key={gi} className="flex flex-1 gap-0.5" style={{ flexGrow: group.length }}>
-                  {group.map((q) => (
-                    <span
-                      key={q.id}
-                      className={`h-1.5 flex-1 rounded-full ${q.practiced_at ? "bg-primary" : "bg-surface-container-highest"}`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between gap-sm text-caption text-on-surface-variant">
-              <span className="tabular-nums">
-                {selected.practiced} of {selected.total} practiced
-              </span>
-              <Link
-                href={`/jd/${selected.jd_id}`}
-                className="inline-flex items-center gap-xs text-label-sm text-primary hover:underline"
-              >
-                View JD <ArrowRight size={12} />
+          {/* The whole set's progress at a glance, in the order practised. */}
+          <VoiceTrack questions={questions} className="my-xs h-14 sm:h-[72px]" />
+          <div className="flex flex-wrap items-center gap-x-md gap-y-sm">
+            {practiceHref && (
+              <Link href={practiceHref} className={`${BTN_PRIMARY} ${BTN_MD} max-sm:w-full`}>
+                <Play size={14} weight="fill" />
+                {allDone ? "Practice again" : selected.practiced > 0 ? "Continue practice" : "Start practice"}
               </Link>
-            </div>
-          </div>
-          {practiceHref && (
+            )}
+            <span className="tabular text-body-sm text-on-surface-variant">
+              {selected.practiced} of {selected.total} practiced
+            </span>
             <Link
-              href={practiceHref}
-              className={`${BTN_PRIMARY} ${BTN_MD} mt-xs sm:self-start`}
+              href={`/jd/${selected.jd_id}`}
+              className="ml-auto inline-flex items-center gap-xs rounded-sm text-label-sm text-primary hover:underline"
             >
-              <Play size={14} weight="fill" />
-              {allDone ? "Practice again" : selected.practiced > 0 ? "Continue practice" : "Start practice"}
+              View JD <ArrowRight size={12} />
             </Link>
-          )}
+          </div>
         </>
       )}
       {resumeChanged && !confirming && !regenerating && (

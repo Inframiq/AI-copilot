@@ -3,14 +3,12 @@ import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, UploadSimple, FilePdf, Plus, Spinner, Trash, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { CheckCircle, Spinner, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import Image from "next/image";
-import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
-import { PageThumb } from "@/components/ui/PageThumb";
-import { ScoreMeter } from "@/components/ui/ScoreMeter";
-import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL, ROW, SEGMENTS, segment } from "@/components/ui/controls";
+import { ProofWall, ProofWallLoading } from "@/components/resume/ProofWall";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, SEGMENTS, segment } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
@@ -20,7 +18,6 @@ import { TemplatePreviewSheet } from "@/components/studio/TemplatePreviewSheet";
 import { fileUnplacedPoints, getCareerProfile, profileToResumeContent } from "@/lib/career-profile-client";
 import { usePageReady } from "@/lib/reveal";
 import type { Resume } from "@career-copilot/types";
-import { formatDate } from "@/lib/format-date";
 
 const SETS: TemplateSet[] = ["student", "professional"];
 
@@ -204,14 +201,6 @@ export default function StudioIndexPage() {
           : "Start from scratch or upload your existing resume - all templates are ATS-optimised."
       }
       back={!listing && existingResumes.length > 0 ? { label: "Your resumes", onClick: () => setShowPrompt(true) } : undefined}
-      actions={
-        listing && (
-          <button onClick={() => setShowPrompt(false)} className={`${BTN_PRIMARY} ${BTN_MD}`}>
-            <Plus size={16} weight="bold" />
-            Create a new resume
-          </button>
-        )
-      }
     />
   );
 
@@ -219,14 +208,7 @@ export default function StudioIndexPage() {
     return (
       <Page>
         {header}
-        <div aria-hidden className={`${PANEL} divide-y divide-line`}>
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-3 px-md py-3.5 sm:px-lg">
-              <div className="skeleton h-9 w-9 rounded-lg" />
-              <div className="skeleton h-4 w-56 max-w-full rounded-full" />
-            </div>
-          ))}
-        </div>
+        <ProofWallLoading />
       </Page>
     );
   }
@@ -246,47 +228,13 @@ export default function StudioIndexPage() {
         {banner}
         {header}
         {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
-        <Panel flush title="Your resumes" aside={<span className="tabular">{existingResumes.length}</span>}>
-          <ul className="divide-y divide-line">
-            {existingResumes.map((r) => (
-              <li key={r.id} className="flex items-center">
-                <Link
-                  href={`/studio/${r.id}`}
-                  className={`group flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
-                >
-                  <PageThumb accent={r.is_master} className="max-2xs:hidden" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-md font-semibold text-on-surface">{r.title}</span>
-                    <span className="block truncate text-caption font-normal text-on-surface-variant">
-                      Last edited {formatDate(r.updated_at)}
-                    </span>
-                    {/* The profile's master résumé is deleted from Profile only. */}
-                    {r.is_master && (
-                      <span className="block text-caption font-normal text-on-surface-variant">
-                        Master résumé · delete it from Profile
-                      </span>
-                    )}
-                  </span>
-                  {r.ats_score != null && <ScoreMeter score={r.ats_score} />}
-                </Link>
-                {/* Keeps the scores in one column when a row has no bin. */}
-                <span className={`flex shrink-0 justify-end pl-xs pr-sm sm:pr-md ${deleteConfirm === r.id ? "" : "w-12 sm:w-14"}`}>
-                  {!r.is_master && (
-                    <button
-                      onClick={() => handleDeleteResume(r.id)}
-                      onBlur={() => setDeleteConfirm(null)}
-                      aria-label="Delete resume"
-                      title={deleteConfirm === r.id ? undefined : "Delete resume"}
-                      className={deleteConfirm === r.id ? `${BTN_DANGER} ${BTN_SM}` : `${BTN_ICON} hover:text-error`}
-                    >
-                      {deleteConfirm === r.id ? "Click again to confirm" : <Trash size={16} />}
-                    </button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <ProofWall
+          resumes={existingResumes}
+          onCreate={() => setShowPrompt(false)}
+          onDelete={handleDeleteResume}
+          confirming={deleteConfirm}
+          onCancelDelete={() => setDeleteConfirm(null)}
+        />
       </Page>
     );
   }
@@ -309,9 +257,26 @@ export default function StudioIndexPage() {
           </div>
 
           {mode === "blank" && (
-            <p className="text-body-sm text-on-surface-variant">
-              Anything saved in your profile is filled in. Every section can be edited.
-            </p>
+            <>
+              {/* The picked template at a size that can be judged. */}
+              <div className="rounded-xl bg-[#efebff] px-lg py-sm max-lg:h-52 max-lg:overflow-hidden max-lg:pt-lg">
+                <div className="rb-crop mx-auto max-w-[250px]">
+                  <div key={selected} className="cl-address relative aspect-[834/1179] overflow-hidden rounded-[3px] bg-white shadow-lg">
+                    <Image
+                      src={`/resume-templates/${selected}.png`}
+                      alt=""
+                      fill
+                      priority
+                      sizes="250px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                </div>
+              </div>
+              <p className="text-body-sm text-on-surface-variant">
+                Anything saved in your profile is filled in. Every section can be edited.
+              </p>
+            </>
           )}
 
           {mode === "upload" && (
@@ -325,26 +290,28 @@ export default function StudioIndexPage() {
               />
 
               {file ? (
-                <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-container-low p-3">
-                  <FilePdf size={28} className="shrink-0 text-error" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-label-md text-on-surface">{file.name}</p>
+                <div className="flex flex-col items-center gap-sm rounded-xl bg-[#efebff] p-md text-center">
+                  <PdfPage scanning={isWorking} />
+                  <div className="w-full min-w-0">
+                    <p className="truncate text-label-md font-semibold text-on-surface">{file.name}</p>
                     <p className="text-caption font-normal text-on-surface-variant">{(file.size / 1024).toFixed(0)} KB</p>
                   </div>
-                  <button type="button" onClick={() => setFile(null)} className={`${BTN_QUIET} ${BTN_SM} -mr-xs`}>
-                    Remove
-                  </button>
+                  {!isWorking && (
+                    <button type="button" onClick={() => setFile(null)} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                      Remove
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex flex-col items-center gap-xs rounded-xl border border-dashed p-lg text-center transition-colors ${
-                    isDragging ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low"
+                  className={`flex flex-col items-center gap-xs rounded-xl border-2 border-dashed p-lg text-center transition-colors ${
+                    isDragging ? "border-[#6a4df5] bg-[#e2dbff]" : "border-[#c9bffa] bg-[#f6f4ff]"
                   }`}
                 >
-                  <UploadSimple size={24} className={isDragging ? "text-primary" : "text-on-surface-variant"} />
+                  <PdfPage lifted={isDragging} />
                   <p className="text-label-md font-semibold text-on-surface">
                     {isDragging ? "Release to upload" : "Drop your resume here"}
                   </p>
@@ -418,16 +385,17 @@ export default function StudioIndexPage() {
               return (
                 // The Preview button sits beside the card's own button, not
                 // inside it — a button can't hold another button.
-                <div key={t.id} className="relative">
+                <div key={t.id} className="group/card relative">
                   <button
                     type="button"
                     onClick={() => setSelected(t.id)}
                     aria-pressed={isSelected}
-                    className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-surface-container-lowest text-left transition-[border-color,box-shadow] ${FOCUS_RING} ${
-                      isSelected ? "border-primary ring-1 ring-primary" : "border-line hover:border-outline"
+                    title={t.description}
+                    className={`group flex h-full w-full flex-col rounded-2xl p-2.5 text-left transition-[background-color,box-shadow] sm:p-3 ${FOCUS_RING} ${
+                      isSelected ? "bg-[#e2dbff] ring-2 ring-[#6a4df5]" : "bg-[#f4f2fb] hover:bg-[#ebe6ff]"
                     }`}
                   >
-                    <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-line bg-surface-container">
+                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[3px] bg-white shadow-sm transition-shadow duration-200 group-hover:shadow-md">
                       <Image
                         src={`/resume-templates/${t.id}.png`}
                         alt={`${t.label} template preview`}
@@ -435,18 +403,13 @@ export default function StudioIndexPage() {
                         className="object-cover object-top"
                         sizes="(max-width: 768px) 50vw, 25vw"
                       />
-                      {isSelected && (
-                        <span className="absolute right-sm top-sm rounded-full bg-surface-container-lowest">
-                          <CheckCircle size={24} weight="fill" className="text-primary" />
-                        </span>
-                      )}
                     </div>
-                    <div className="p-3">
-                      <p className="text-label-md font-semibold text-on-surface">{t.label}</p>
-                      <p className="mt-0.5 line-clamp-3 text-caption font-normal text-on-surface-variant">{t.description}</p>
-                    </div>
+                    <span className="flex w-full items-center justify-between gap-xs pt-2.5">
+                      <span className="min-w-0 truncate text-label-md font-semibold text-on-primary-fixed">{t.label}</span>
+                      {isSelected && <CheckCircle size={20} weight="fill" className="shrink-0 text-[#6a4df5]" />}
+                    </span>
                   </button>
-                  <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[3/4] items-end justify-center p-sm">
+                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 sm:inset-x-3 sm:top-3 flex aspect-[3/4] items-end justify-center p-sm opacity-100 transition-opacity duration-200 focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover/card:opacity-100">
                     <button
                       type="button"
                       onClick={() => setPreviewIndex(i)}
@@ -478,5 +441,33 @@ export default function StudioIndexPage() {
         />
       )}
     </Page>
+  );
+}
+
+/** The PDF being handed over: it lifts when a file is held above it, and is
+ *  read from top to bottom while the upload is being parsed. */
+function PdfPage({ lifted = false, scanning = false }: { lifted?: boolean; scanning?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`relative mb-xs block h-[124px] w-24 overflow-hidden rounded-md bg-white shadow-md transition-transform duration-300 ${lifted ? "-translate-y-1.5" : ""}`}
+    >
+      <svg viewBox="0 0 96 124" fill="none" strokeLinecap="round" className="h-full w-full">
+        <path d="M14 18h38" stroke="#0b1f5c" strokeWidth="6" />
+        <path d="M14 30h24" stroke="#dfe3ee" strokeWidth="4" />
+        <path d="M14 46h20M14 78h26" stroke="#6a4df5" strokeWidth="4.5" />
+        <path d="M14 56h68M14 65h54M14 88h68M14 97h60" stroke="#dfe3ee" strokeWidth="4" />
+        <rect x="54" y="103" width="42" height="21" fill="#c62f1e" />
+        <text x="75" y="118" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700" fontFamily="inherit">
+          PDF
+        </text>
+      </svg>
+      {scanning && (
+        <span
+          style={{ "--run": "96px" } as React.CSSProperties}
+          className="rb-scan absolute inset-x-0 top-0 h-7 border-b-2 border-[#6a4df5] bg-linear-to-b from-transparent to-[#6a4df5]/25"
+        />
+      )}
+    </span>
   );
 }

@@ -4,19 +4,20 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
 import { QuestionCard, practiceSaveError } from "@/components/interview/QuestionCard";
-import { TopicList } from "@/components/interview/TopicList";
+import { CardBox } from "@/components/interview/CardBox";
+import { VoiceTrack } from "@/components/interview/VoiceTrack";
 import type { PrepQuestionOut, PrepQuestionWithJdOut } from "@career-copilot/types";
 import Link from "next/link";
 import { CaretLeft, CaretRight, Check, Flag } from "@phosphor-icons/react";
-import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
-import { PracticeGlyph } from "@/components/ui/glyphs";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { EmptyStage } from "@/components/ui/EmptyStage";
+import { QuestionCardsScene } from "@/components/ui/empty-scenes";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
-import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, usePageReady } from "@/lib/reveal";
 
 // Questions are walked topic by topic, in the Interview Center's tab order —
-// the sidebar groups them that way, and Next stepping across topics in
-// generation order made its highlight jump back and forth.
+// the dividers group them that way, and Next stepping across topics in
+// generation order made the open one jump back and forth.
 const TOPIC_ORDER = ["Technical", "Behavioral", "HR & Culture"];
 const topicRank = (t: string) => {
   const i = TOPIC_ORDER.indexOf(t);
@@ -76,6 +77,7 @@ export default function InterviewPage({
   );
 
   const active = questions[activeIndex];
+  const topics = [...new Set(questions.map((q) => q.topic))];
   const isLast = activeIndex === questions.length - 1;
   const practicedCount = questions.filter((q) => q.practiced_at).length;
 
@@ -126,17 +128,12 @@ export default function InterviewPage({
       />
 
       {!ready ? (
-        <div className="flex gap-lg" aria-hidden>
-          <div className="hidden sm:block w-48 lg:w-64 flex-shrink-0 space-y-sm">
-            <div className="skeleton h-12 rounded-xl" />
-            <div className="skeleton h-12 rounded-xl" />
-          </div>
-          <div className="skeleton flex-1 min-w-0 h-56 rounded-2xl" />
-        </div>
+        <div aria-hidden className="skeleton h-[26rem] rounded-2xl" />
       ) : questions.length === 0 ? (
         <Panel>
-          <EmptyState
-            icon={<PracticeGlyph />}
+          <EmptyStage
+            scene={<QuestionCardsScene />}
+            tone="amber"
             title="No questions here"
             action={
               <button onClick={() => router.push(centerHref)} className={`${BTN_PRIMARY} ${BTN_MD}`}>
@@ -146,49 +143,38 @@ export default function InterviewPage({
           >
             This set was replaced by a newer one, or removed. The job&apos;s current questions are in the
             Interview Center.
-          </EmptyState>
+          </EmptyStage>
         </Panel>
       ) : (
-        <div className="flex gap-lg">
-          {/* Topic sidebar — on phones, a chip strip above the question
-              instead (inside the question column below). */}
-          <aside className="hidden w-44 shrink-0 sm:block lg:w-56">
-            <p className="mb-sm flex h-5 items-center gap-xs px-3 text-label-sm font-medium text-on-surface-variant">
-              Topics
-              <InfoTooltip text="This job's questions, grouped by topic - pick one to jump straight to it." />
-            </p>
-            <TopicList
-              questions={questions}
-              activeIndex={activeIndex}
-              onSelect={setActiveIndex}
-            />
-          </aside>
-
-          {/* Question area */}
-          <div className="flex min-w-0 max-w-[820px] flex-1 flex-col gap-md">
-            <div className="sm:hidden">
-              <TopicList
-                layout="strip"
-                questions={questions}
-                activeIndex={activeIndex}
-                onSelect={setActiveIndex}
-              />
-            </div>
+        <CardBox
+          label="Topics"
+          topics={topics.map((name) => ({ name, count: questions.filter((q) => q.topic === name).length }))}
+          active={active?.topic ?? null}
+          onPick={(name) => setActiveIndex(questions.findIndex((q) => q.topic === name))}
+        >
+          <div className="mx-auto flex max-w-[780px] flex-col gap-md sm:gap-lg sm:py-sm">
             {active && (
               <>
+                {/* The whole set as one recording; the dark bars are this one. */}
                 <div className="flex items-center gap-md">
-                  <span className="shrink-0 text-label-sm tabular text-on-surface-variant">
+                  <span className="tabular shrink-0 text-label-sm text-on-surface">
                     Question {activeIndex + 1} of {questions.length}
                   </span>
-                  <div className="flex-1 h-1 bg-surface-container-highest rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary rounded-full transition-all duration-300"
-                      style={{ width: `${((activeIndex + 1) / questions.length) * 100}%` }}
-                    />
-                  </div>
+                  <VoiceTrack questions={questions} activeId={active.id} className="h-9 min-w-0 flex-1 sm:h-11" />
                 </div>
 
-                <QuestionCard key={active.id} question={active} practiced={!!active.practiced_at} />
+                {/* The cards still to come, under this one. */}
+                <div className="relative mb-2.5">
+                  {questions.length - activeIndex > 2 && (
+                    <span aria-hidden className="absolute inset-x-6 -bottom-4 h-12 rounded-2xl bg-white/50 shadow-sm" />
+                  )}
+                  {!isLast && (
+                    <span aria-hidden className="absolute inset-x-3 -bottom-2 h-12 rounded-2xl bg-white/80 shadow-sm" />
+                  )}
+                  <div key={active.id} className="cl-address relative">
+                    <QuestionCard question={active} practiced={!!active.practiced_at} />
+                  </div>
+                </div>
 
                 <div className="flex items-center gap-sm">
                   <button
@@ -233,7 +219,7 @@ export default function InterviewPage({
               </>
             )}
           </div>
-        </div>
+        </CardBox>
       )}
     </Page>
   );

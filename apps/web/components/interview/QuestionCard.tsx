@@ -129,27 +129,24 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
   }
 
   return (
-    <Card className="flex flex-col gap-md sm:p-xl">
-      <div className="flex items-center justify-between gap-sm">
-        <span className="px-sm py-0.5 rounded-md bg-surface-container text-on-surface-variant text-label-sm">
-          {question.topic}
-        </span>
-        {practiced && (
-          <span className="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-container text-on-success-container text-label-sm">
-            <Check size={12} weight="bold" /> Practiced
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-xs">
-        <p className="flex flex-wrap items-baseline gap-x-xs">
+    <Card className="flex flex-col gap-md border-transparent! shadow-md sm:p-xl">
+      <div className="flex min-h-7 items-center justify-between gap-sm border-b-2 border-[#f0a868] pb-sm">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-xs">
           <span className={`text-label-sm font-medium ${questionSource(question.source).tone}`}>
             {questionSource(question.source).label}
           </span>
           {question.basis && <span className="text-caption text-on-surface-variant">· {question.basis}</span>}
         </p>
-        <p className="text-headline-md leading-snug text-on-surface sm:text-[20px]">{question.question}</p>
+        {practiced && (
+          <span className="inline-flex shrink-0 items-center gap-xs rounded-full bg-success-container px-sm py-0.5 text-label-sm text-on-success-container">
+            <Check size={12} weight="bold" /> Practiced
+          </span>
+        )}
       </div>
+
+      <p className="text-balance py-xs font-display text-[21px] font-semibold leading-[1.25] tracking-[-0.02em] text-on-surface sm:py-sm sm:text-[28px]">
+        {question.question}
+      </p>
 
       {/* Shown before the answer: knowing what is being tested is part of
           answering well. Older sets have none. */}
