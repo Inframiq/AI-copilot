@@ -57,11 +57,15 @@ logger = logging.getLogger("app")
 # Agent 0 now researches live: the tool calls and reasoning need more room
 # than an answer from memory did (3000).
 _MAX_TOKENS_COMPANY_INTEL = 8000
-_MAX_TOKENS_JD_PARSE = 3000
+# Both grow with the posting: the parse lists every term and then rates each
+# one again, and the check returns a verdict per term. At 3000 a long posting
+# was cut off mid-list on every attempt (2026-12-16), so tailoring it could
+# never work. The check fails quietly, as a lower score, so it gets the same.
+_MAX_TOKENS_JD_PARSE = 12000
 _MAX_TOKENS_SEMANTIC_MAP = 16384
 _MAX_TOKENS_BULLET_WRITE = 16384
 _MAX_TOKENS_COVER_LETTER = 3000
-_MAX_TOKENS_SEMANTIC_VERIFY = 4000
+_MAX_TOKENS_SEMANTIC_VERIFY = 12000
 # Up to 15 questions, each with a likely answer and a follow-up.
 _MAX_TOKENS_PREP_INTERVIEW_QUESTIONS = 12000
 _MAX_TOKENS_FOLLOWUP_ANSWER = 3000

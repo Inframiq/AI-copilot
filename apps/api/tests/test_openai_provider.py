@@ -260,3 +260,54 @@ async def test_neither_call_asks_openai_to_keep_the_response():
 
     assert mock_client.responses.create.call_args.kwargs["store"] is False
     assert mock_client.responses.parse.call_args.kwargs["store"] is False
+
+
+# ── An answer cut off mid-JSON ───────────────────────────────────────────────
+# The SDK parses the text itself, so a truncated answer never comes back with
+# output_parsed=None as the tests above simulate: it raises pydantic's
+# ValidationError. Production, 2026-12-16: three tailoring runs of one long
+# posting failed this way.
+
+def _cut_off(text: str):
+    """responses.parse as the SDK behaves on *text*."""
+    async def parse(**kwargs):
+        return MagicMock(output_parsed=kwargs["text_format"].model_validate_json(text))
+    mc = MagicMock()
+    mc.responses.parse = parse
+    return mc
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ['{"text": "a private resume li', '{"text": "ok",\n', ""])
+async def test_json_cut_off_by_the_ceiling_raises_truncated(text):
+    provider = _make_provider(_cut_off(text))
+    with pytest.raises(AITruncatedError) as exc:
+        await provider.complete_structured("s", "u", _Schema, max_output_tokens=3000, call_name="agent1_parse_jd")
+    assert "agent1_parse_jd" in str(exc.value) and "3000" in str(exc.value)
+    # What the model wrote is the user's resume and job text: not for the logs.
+    import traceback
+    assert "private resume" not in "".join(traceback.format_exception(exc.value))
+
+
+@pytest.mark.asyncio
+async def test_a_cut_off_call_still_counts_as_spend(caplog):
+    provider = _make_provider(_cut_off('{"text": "a'))
+    with caplog.at_level("INFO"), pytest.raises(AITruncatedError):
+        await provider.complete_structured("s" * 400, "u" * 400, _Schema, max_output_tokens=3000, call_name="x")
+    assert any("input_tokens=200 output_tokens=3000" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_json_of_the_wrong_shape_is_not_called_truncated():
+    from pydantic import ValidationError
+    provider = _make_provider(_cut_off('{"other": 1}'))
+    with pytest.raises(ValidationError):
+        await provider.complete_structured("s", "u", _Schema)
+
+
+def test_reading_a_long_posting_has_room_to_finish():
+    """Every term is listed and then rated, so the answer is over twice the
+    posting's own terms: 3000 cut a real one off on every attempt."""
+    from app.services import tailoring
+    assert tailoring._MAX_TOKENS_JD_PARSE >= 12000
+    assert tailoring._MAX_TOKENS_SEMANTIC_VERIFY >= 12000

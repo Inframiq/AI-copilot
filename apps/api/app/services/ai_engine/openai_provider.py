@@ -1,6 +1,8 @@
 import logging
+from types import SimpleNamespace
+
 from openai import AsyncOpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from app.services.ai_engine.base import (
     AIEmptyResponseError,
     AIProvider,
@@ -119,6 +121,38 @@ class OpenAIProvider(AIProvider):
             f"status={getattr(response, 'status', None)!r}, reason={reason!r})"
         )
 
+    async def _parse(self, *, call_name: str, model_tier: str, model: str, budget: int, system: str, user: str, **kwargs):
+        """responses.parse with its usage logged, and a cut-off answer raised
+        as AITruncatedError.
+
+        The SDK reads the JSON before it hands the response back, so an answer
+        that hit the ceiling mid-JSON surfaces as pydantic's "EOF while
+        parsing", never as the empty output _raise_for_empty looks for.
+        Callers that split the work on AITruncatedError (_agent3_write) never
+        saw one, and the call went unbilled against the daily limit."""
+        try:
+            response = await self._client.responses.parse(
+                model=model, instructions=system, input=user,
+                max_output_tokens=budget, store=False, **kwargs,
+            )
+        except ValidationError as exc:
+            if not any(e["type"] == "json_invalid" and "EOF" in e["msg"] for e in exc.errors()):
+                raise
+            # The response went with the exception: it used the whole ceiling,
+            # and its input is about four characters a token.
+            tokens_in = (len(system) + len(user)) // 4
+            self._log_usage(call_name, model_tier, model, SimpleNamespace(
+                input_tokens=tokens_in, output_tokens=budget, total_tokens=tokens_in + budget,
+            ))
+            # "from None": pydantic's message quotes the answer, which is
+            # resume and job text and has no place in the logs.
+            raise AITruncatedError(
+                f"model ran out of output budget mid-response (call={call_name} model={model} "
+                f"max_output_tokens={budget}); the structured output never closed"
+            ) from None
+        self._log_usage(call_name, model_tier, model, getattr(response, "usage", None))
+        return response
+
     async def complete(
         self,
         system: str,
@@ -162,22 +196,18 @@ class OpenAIProvider(AIProvider):
         check_input_size(system, user)
         await ensure_ai_budget()
         model = self._research_model
-        response = await self._client.responses.parse(
-            model=model,
-            instructions=system,
-            input=user,
+        budget = max_output_tokens or self._max_output_tokens
+        response = await self._parse(
+            call_name=call_name, model_tier="research", model=model, budget=budget,
+            system=system, user=user,
             tools=[{"type": "web_search"}],
             tool_choice="required",
             include=["web_search_call.action.sources"],
             text_format=schema,
-            max_output_tokens=max_output_tokens or self._max_output_tokens,
-            store=False,
         )
-        self._log_usage(call_name, "research", model, getattr(response, "usage", None))
         searches = [i for i in (getattr(response, "output", None) or []) if getattr(i, "type", "") == "web_search_call"]
         if searches:
             self._log_search_calls(call_name, len(searches))
-        budget = max_output_tokens or self._max_output_tokens
         if response.output_parsed is None:
             self._raise_for_empty(response, call_name, model, budget)
         # Every structured answer reaches the app as keyboard text: no
@@ -230,16 +260,11 @@ class OpenAIProvider(AIProvider):
         check_input_size(system, user)
         await ensure_ai_budget()
         model = self._model_for(model_tier)
-        response = await self._client.responses.parse(
-            model=model,
-            instructions=system,
-            input=user,
-            text_format=schema,
-            max_output_tokens=max_output_tokens or self._max_output_tokens,
-            store=False,
-        )
-        self._log_usage(call_name, model_tier, model, getattr(response, "usage", None))
         budget = max_output_tokens or self._max_output_tokens
+        response = await self._parse(
+            call_name=call_name, model_tier=model_tier, model=model, budget=budget,
+            system=system, user=user, text_format=schema,
+        )
         if response.output_parsed is None:
             self._raise_for_empty(response, call_name, model, budget)
         return plain_model(response.output_parsed)

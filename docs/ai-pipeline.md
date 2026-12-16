@@ -341,12 +341,12 @@ forces or fabricates a weak metric to fit the `[Action Verb] + [Method] +
 | # | Agent | Trigger | `model_tier` requested | System prompt size | `max_output_tokens` (`call_name`) |
 |---|-------|---------|------------------------|---------------------|-------------------------------------|
 | 0 | Company Intel (`_agent0_company_intel`) | Optional, only when a company name is given to Analyze/Tailor; cached per company | research model, with web search | 1,866 chars (~466 tokens) | 3000 (`agent0_company_intel`) |
-| 1 | JD Deconstructor (`_agent1_parse_jd`) | Every "Analyze Description" and every "Tailor Resume" (cached on the JD) | `"premium"` | 1,284 chars (~321 tokens) | 3000 (`agent1_parse_jd`) |
+| 1 | JD Deconstructor (`_agent1_parse_jd`) | Every "Analyze Description" and every "Tailor Resume" (cached on the JD) | `"premium"` | 1,284 chars (~321 tokens) | 12000 (`agent1_parse_jd`) |
 | 2 | Semantic Mapper / planner (`_agent2_semantic_map`) | Every "Tailor Resume" only; parallel parts on résumés over 10 points | `"premium"` | 3,288 chars (~822 tokens) | 16384 (`agent2_semantic_map`), scales with bullet count |
 | 3 | Precision Writer (`_agent3_write`) | Every "Tailor Resume" only; parallel parts as above | `"premium"` | 2,302 chars (~575 tokens, varies slightly with humanize tone) | 16384 (`agent3_write`), scales with bullet count |
 | — | Summary (`summary_writer.py`) | Tailor Resume and the Builder's "Write summary" | `"premium"` | — | see `summary_writer._MAX_TOKENS` |
 | — | Number questions (`_agent_quantify_questions`) | Every "Tailor Resume" | `"premium"` | — | `_MAX_TOKENS_QUANTIFY` (`quantify_questions`) |
-| — | Semantic presence verify (`_verify_semantic_presence`) | Twice per "Tailor Resume" (pre + post re-score); once per "Analyze" | `"premium"` | ~1,250 chars (~314 tokens) | 4000 (`verify_semantic_presence`) |
+| — | Semantic presence verify (`_verify_semantic_presence`) | Twice per "Tailor Resume" (pre + post re-score); once per "Analyze" | `"premium"` | ~1,250 chars (~314 tokens) | 12000 (`verify_semantic_presence`) |
 | — | Gap filler (`_agent_gap_filler`) | Every "Tailor Resume" only | `"premium"` | ~1,200 chars (~308 tokens) | 4000 (`agent_gap_filler`) |
 | — | Rewrite/Humanize bullet (`/ai/rewrite-bullet`, `apps/api/app/routers/ai.py`) | Per-click "Rewrite"/"Humanize" in the tailoring review | `"premium"` | 250–350 chars (~70–90 tokens) | 1200 (`rewrite_bullet`) |
 | — | Prep Questions (`_agent4_generate_interview_questions`) | Save to JD (`POST /jd/{id}/prep-questions`), NOT the tailoring pipeline | `"premium"` | ~6,400 chars (~1,600 tokens) | 12000 (`prep_questions_interview`) |
