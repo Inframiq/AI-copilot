@@ -1,8 +1,9 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { hasBody } from "@/lib/resume-minimum";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, skipToken } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleNotch, FileDashed, WarningCircle } from "@phosphor-icons/react";
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -327,7 +328,7 @@ export default function StudioPreviewPage({
   // Kept in the query cache, not the page: Save to JD moves to the saved
   // copy's page, and the score paid for goes along.
   const { data: scored } = useQuery<{ resumeId: string; of: string; report: AtsReport }>({
-    queryKey: ["studioAtsScore"], enabled: false, gcTime: Infinity,
+    queryKey: ["studioAtsScore"], queryFn: skipToken, gcTime: Infinity,
   });
   const onScreenNow = mode === "ats" && scored ? JSON.stringify(onScreen) : null;
   const score = scored && (scored.resumeId === resumeId || scored.of === onScreenNow) ? scored : null;
@@ -524,7 +525,7 @@ export default function StudioPreviewPage({
             <button
               type="button"
               onClick={() => router.push(`/studio/${resumeId}`)}
-              className={`mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD} mt-xs`}
             >
               Back to the Builder
             </button>
@@ -556,7 +557,7 @@ export default function StudioPreviewPage({
             <button
               type="button"
               onClick={() => refetch()}
-              className="mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className={`${BTN_PRIMARY} ${BTN_MD} mt-xs`}
             >
               Try again
             </button>

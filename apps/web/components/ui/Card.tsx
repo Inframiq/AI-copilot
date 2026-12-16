@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { PANEL } from "./controls";
 
 interface CardProps {
   children: React.ReactNode;
@@ -6,15 +7,10 @@ interface CardProps {
   onClick?: () => void;
 }
 
+/** A plain panel with padding. Titled sections use Panel (ui/Page.tsx). */
 export function Card({ children, className, onClick }: CardProps) {
   return (
-    <div
-      className={cn(
-        "bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow",
-        className
-      )}
-      onClick={onClick}
-    >
+    <div className={cn(PANEL, "p-md sm:p-lg", className)} onClick={onClick}>
       {children}
     </div>
   );

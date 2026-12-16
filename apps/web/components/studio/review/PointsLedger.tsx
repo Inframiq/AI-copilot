@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_QUIET, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
@@ -298,7 +299,7 @@ export function PointsLedger({
   if (total === 0) {
     return (
       <div className="flex flex-col gap-md">
-        <div className="rounded-3xl border border-dashed border-outline-variant/50 p-xl text-center">
+        <div className="rounded-3xl border border-dashed border-outline-variant p-xl text-center">
           <p className="text-body-md text-on-surface-variant">
             No bullets were rewritten. That is not a verdict on fit - the score says how
             well you match; the skills below are how to raise it.
@@ -373,7 +374,7 @@ export function PointsLedger({
 
   return (
     <section aria-label="Tailored points" className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface-container-low p-xs md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-sm rounded-2xl border border-line bg-surface-container-low p-xs md:flex-row md:items-center md:justify-between">
         <div role="group" aria-label="Show" className="-mx-xs flex gap-1 overflow-x-auto px-xs [scrollbar-width:none] sm:flex-wrap">
           {tabs.map((t) => (
             <button
@@ -410,14 +411,14 @@ export function PointsLedger({
                   )
             }
             title={AUTO_SELECT_TITLE}
-            className={`flex items-center gap-1 rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_SM}`}
           >
             <Checks size={14} weight="bold" /> Auto-select
           </button>
           <button
             type="button"
             onClick={() => onBulk(clearDecisions(changes, aiFixes, miscIds))}
-            className={`flex items-center gap-1 rounded-xl px-md py-xs text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+            className={`${BTN_QUIET} ${BTN_SM}`}
           >
             <X size={14} /> Clear all
           </button>
@@ -432,7 +433,7 @@ export function PointsLedger({
             setFilter("ai");
             requestAnimationFrame(() => aiGroupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
           }}
-          className={`flex items-center gap-xs self-start rounded-xl px-sm py-xs text-label-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${PRESS} ${FOCUS_RING}`}
+          className={`${BTN_QUIET} ${BTN_SM} self-start`}
         >
           <WarningCircle size={14} className="text-tertiary" />
           {confirmLine(waiting)}
@@ -671,14 +672,14 @@ export function Card({
   return (
     <li
       data-on={on}
-      className={`relative overflow-hidden rounded-3xl transition-all duration-200 motion-reduce:transition-none ${
+      className={`relative overflow-hidden rounded-2xl transition-all duration-200 motion-reduce:transition-none ${
         flashing ? "point-flash" : ""
       } ${
         draft
           ? "border border-dashed border-outline-variant bg-transparent"
           : on
-            ? "border border-primary/30 bg-surface-container-lowest shadow-[0_10px_30px_-14px_rgba(27,58,143,0.45)] ring-1 ring-primary/20"
-            : "border border-outline-variant/40 bg-surface-container-low/60 shadow-none"
+            ? "border border-primary/30 bg-surface-container-lowest"
+            : "border border-outline-variant bg-surface-container-low/60"
       }`}
     >
       {bar && <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${bar} ${on ? "" : "opacity-40"}`} />}
@@ -849,7 +850,7 @@ function ChangeCard({
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur();
           }}
           rows={3}
-          className="w-full resize-none rounded-2xl border border-primary/50 bg-surface px-md py-sm text-body-md leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-none rounded-2xl border border-primary bg-surface-container-lowest px-md py-sm text-body-md leading-relaxed focus:outline-none focus:ring-3 focus:ring-primary/15"
         />
       ) : (
         <p className={`text-body-md leading-relaxed text-on-surface transition-opacity ${busy ? "opacity-50" : ""}`}>
@@ -898,7 +899,7 @@ function ChangeCard({
         </p>
       )}
 
-      <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-outline-variant/20 pt-xs">
+      <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-line pt-xs">
         <CardAction onClick={() => setShowWas((v) => !v)} pressed={showWas}>
           <CaretRight size={12} className={`transition-transform ${showWas ? "rotate-90" : ""}`} />
           {showWas ? "Hide original" : "Show original"}
@@ -1009,7 +1010,7 @@ function HeadlineRenameCard({
       )}
       {was && !on && <KeptOriginalNote text={was} />}
       {was && (
-        <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-outline-variant/20 pt-xs">
+        <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-line pt-xs">
           <CardAction onClick={() => setShowWas((v) => !v)} pressed={showWas}>
             <CaretRight size={12} className={`transition-transform ${showWas ? "rotate-90" : ""}`} />
             {showWas ? "Hide original" : "Show original"}
@@ -1107,7 +1108,7 @@ function AiCard({
           <WarningCircle size={14} weight="fill" /> {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-sm border-t border-outline-variant/20 pt-xs">
+      <div className="flex flex-wrap items-center justify-between gap-sm border-t border-line pt-xs">
         <label
           className={`flex cursor-pointer items-center gap-xs rounded-xl px-sm py-xs text-label-sm ${PRESS} ${
             vouched ? "bg-primary/10 text-primary" : "text-on-surface hover:bg-surface-container"
@@ -1126,7 +1127,7 @@ function AiCard({
             aria-label="Add to role"
             value={role}
             onChange={(e) => onRole(Number(e.target.value))}
-            className={`max-w-[16rem] truncate rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-caption text-on-surface ${FOCUS_RING}`}
+            className={`${FIELD} select-field h-10 cursor-pointer pl-3 max-w-[16rem]`}
           >
             {roles.map((r, i) => (
               <option key={i} value={i}>
@@ -1173,12 +1174,12 @@ function UnchangedCard({ bullet, onEdit }: { bullet: BulletChange; onEdit: (text
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.blur();
           }}
           rows={3}
-          className="w-full resize-none rounded-2xl border border-primary/50 bg-surface px-md py-sm text-body-md leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-none rounded-2xl border border-primary bg-surface-container-lowest px-md py-sm text-body-md leading-relaxed focus:outline-none focus:ring-3 focus:ring-primary/15"
         />
       ) : (
         <p className="text-body-md leading-relaxed text-on-surface">{bullet.tailored}</p>
       )}
-      <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-outline-variant/20 pt-xs">
+      <div className="-ml-xs flex flex-wrap items-center gap-1 border-t border-line pt-xs">
         <CardAction
           onClick={() => {
             setDraft(bullet.tailored);
@@ -1260,13 +1261,13 @@ function NumberAsk({
           maxLength={120}
           autoComplete="off"
           placeholder="Your real figure"
-          className={`min-w-0 flex-1 rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface placeholder:text-on-surface-variant/70 ${FOCUS_RING}`}
+          className={`${FIELD} h-10 px-3 min-w-0 flex-1`}
         />
         <button
           type="submit"
           disabled={!ready}
           title="Fits your figure into this point. Uses a credit."
-          className={`shrink-0 rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-40 ${PRESS} ${FOCUS_RING}`}
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           {busy ? "Adding…" : "Add to point"}
         </button>

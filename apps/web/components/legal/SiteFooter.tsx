@@ -18,7 +18,7 @@ const LINKS = [
  */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-outline-variant/40 px-gutter py-lg">
+    <footer className="border-t border-outline-variant px-gutter py-lg">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-sm text-caption text-on-surface-variant lg:flex-row lg:items-center lg:justify-between">
         <p>{ownershipLine()}</p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-lg lg:justify-end">

@@ -167,7 +167,7 @@ describe("ATS Checker", () => {
     await screen.findByLabelText("Resume PDF");
     await waitFor(() => expect(document.body.textContent).toContain("3 credits a check."));
     expect(document.body.textContent).toContain("PDF up to 10 MB, 3 credits.");
-    expect(document.body.textContent).toContain("Or check a resume saved in KripaX, 3 credits");
+    expect(document.body.textContent).toContain("Or check a saved resume3 credits");
   });
 
   it("pays once for a double click", async () => {

@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CouponAdmin, CouponDiscountType, CouponInput, CouponUseAdmin } from "@career-copilot/types";
@@ -73,7 +74,7 @@ export function CouponsTab({ denied }: { denied: React.ReactNode }) {
         {editing === null && (
           <button
             onClick={() => setEditing("new")}
-            className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-primary bg-primary hover:opacity-90"
+            className={`${BTN_PRIMARY} ${BTN_SM}`}
           >
             New coupon
           </button>
@@ -155,7 +156,7 @@ function CouponForm({ initial, onDone }: { initial?: CouponAdmin; onDone: () => 
         e.preventDefault();
         if (!problem) save.mutate();
       }}
-      className="rounded-2xl border border-primary/40 bg-surface-container-lowest p-md flex flex-col gap-sm"
+      className="rounded-2xl border border-line bg-surface-container-lowest p-md flex flex-col gap-sm"
       aria-label={initial ? `Edit coupon ${initial.code}` : "New coupon"}
     >
       <h2 className="text-body-md font-semibold text-on-surface">{initial ? `Edit ${initial.code}` : "New coupon"}</h2>
@@ -177,7 +178,7 @@ function CouponForm({ initial, onDone }: { initial?: CouponAdmin; onDone: () => 
             placeholder="LAUNCH20"
             spellCheck={false}
             autoComplete="off"
-            className={`${inputCls} uppercase font-mono`}
+            className={`${inputCls} uppercase`}
           />
         </Field>
         <Field label="Discount">
@@ -247,7 +248,7 @@ function CouponForm({ initial, onDone }: { initial?: CouponAdmin; onDone: () => 
         <button
           type="submit"
           disabled={problem !== null || save.isPending}
-          className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-primary bg-primary hover:opacity-90 disabled:opacity-40"
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           {initial ? "Save changes" : "Create coupon"}
         </button>
@@ -273,13 +274,13 @@ function CouponCard({ coupon: c, onEdit, editingOther }: { coupon: CouponAdmin; 
     <article
       aria-label={`Coupon ${c.code}`}
       className={`rounded-2xl border bg-surface-container-lowest p-md flex flex-col gap-xs ${
-        s.tone === "on" ? "border-outline-variant/30" : "border-outline-variant/20 opacity-80"
+        s.tone === "on" ? "border-line" : "border-line opacity-80"
       }`}
     >
       <div className="flex items-start justify-between gap-sm">
         <div className="min-w-0">
           <div className="text-body-md font-semibold text-on-surface break-words">{c.name}</div>
-          <div className="font-mono text-body-sm text-on-surface break-all">{c.code}</div>
+          <div className="text-body-sm text-on-surface break-all">{c.code}</div>
         </div>
         <span
           className={`shrink-0 rounded-full px-sm py-0.5 text-label-sm font-semibold ${
@@ -318,7 +319,7 @@ function CouponCard({ coupon: c, onEdit, editingOther }: { coupon: CouponAdmin; 
         <button
           onClick={confirmDelete}
           disabled={remove.isPending}
-          className="px-md py-xs rounded-lg text-label-sm font-semibold text-error border border-error/40 hover:bg-error/5 disabled:opacity-50"
+          className={`${BTN_SECONDARY} ${BTN_SM} enabled:hover:text-error`}
         >
           Delete
         </button>
@@ -340,9 +341,9 @@ function CouponUses({ couponId }: { couponId: string }) {
   // Rows, not a table: on a phone a table squeezed the email into broken
   // pieces. Customer on the left, money on the right, at every width.
   return (
-    <ul className="flex flex-col border-t border-outline-variant/20" aria-label="Payments made with this coupon">
+    <ul className="flex flex-col border-t border-line" aria-label="Payments made with this coupon">
       {data.map((u) => (
-        <li key={u.payment_id} className="flex items-start justify-between gap-sm py-xs border-b border-outline-variant/10 last:border-b-0">
+        <li key={u.payment_id} className="flex items-start justify-between gap-sm py-xs border-b border-line last:border-b-0">
           <div className="min-w-0">
             <div className="text-body-sm text-on-surface truncate" title={u.email ?? u.user_id}>
               {u.email ?? u.user_id}
@@ -375,8 +376,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const inputCls =
-  "w-full rounded-lg border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40";
+const inputCls = `${FIELD} h-10 w-full px-3`;
 
-const quietBtn =
-  "px-md py-xs rounded-lg text-label-sm font-semibold text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container disabled:opacity-50";
+const quietBtn = `${BTN_SECONDARY} ${BTN_SM}`;

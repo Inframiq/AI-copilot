@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -69,7 +70,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
   const changed = reply.trim() !== "" && reply.trim() !== (item.reply ?? "");
 
   return (
-    <article className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md flex flex-col gap-sm">
+    <article className="rounded-2xl border border-line bg-surface-container-lowest p-md flex flex-col gap-sm">
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <div className="flex items-center gap-sm">
           <span className="text-label-md font-semibold text-on-surface">{categoryLabel(item.category)}</span>
@@ -97,7 +98,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
         </p>
       )}
       {item.payments.length > 0 && (
-        <ul className="rounded-xl border border-outline-variant/20 divide-y divide-outline-variant/20">
+        <ul className="rounded-xl border border-line divide-y divide-line">
           {item.payments.map((p) => (
             <li key={p.order_id} className="px-sm py-xs flex flex-col gap-0.5 text-label-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-sm">
@@ -113,8 +114,8 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
                 </span>
                 <span className="text-on-surface-variant">{when(p.created_at)}</span>
               </div>
-              <span className="font-mono text-on-surface-variant break-all">{p.order_id}</span>
-              {p.payment_id && <span className="font-mono text-on-surface-variant break-all">{p.payment_id}</span>}
+              <span className="tabular-nums text-on-surface-variant break-all">{p.order_id}</span>
+              {p.payment_id && <span className="tabular-nums text-on-surface-variant break-all">{p.payment_id}</span>}
             </li>
           ))}
         </ul>
@@ -130,7 +131,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
           rows={3}
           maxLength={4000}
           placeholder="The customer reads this in the app."
-          className="w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary resize-y"
+          className={`${FIELD} px-3 py-sm w-full resize-y`}
         />
       </label>
       {update.isError && (
@@ -143,7 +144,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
           <button
             onClick={() => update.mutate({ status: "closed", text: changed ? reply : null })}
             disabled={update.isPending}
-            className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container disabled:opacity-50"
+            className={`${BTN_SECONDARY} ${BTN_SM}`}
           >
             {changed ? "Send reply and close" : "Close"}
           </button>
@@ -151,7 +152,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
           <button
             onClick={() => update.mutate({ status: "open", text: null })}
             disabled={update.isPending}
-            className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container disabled:opacity-50"
+            className={`${BTN_SECONDARY} ${BTN_SM}`}
           >
             Reopen
           </button>
@@ -159,7 +160,7 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
         <button
           onClick={() => update.mutate({ status: "answered", text: reply })}
           disabled={update.isPending || !changed}
-          className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-primary bg-primary hover:opacity-90 disabled:opacity-40"
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           Send reply
         </button>
@@ -202,13 +203,13 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
         <article
           key={d.id}
           className={`rounded-2xl border bg-surface-container-lowest p-md flex flex-col gap-xs ${
-            d.resolved_at ? "border-outline-variant/20" : "border-error/40"
+            d.resolved_at ? "border-line" : "border-error/40"
           }`}
         >
           <div className="flex items-start justify-between gap-sm">
             <div className="min-w-0">
               <span className="text-label-sm text-on-surface-variant">Payment to refund</span>
-              <div className="font-mono text-body-sm font-semibold text-on-surface break-all">{d.payment_id}</div>
+              <div className="tabular-nums text-body-sm font-semibold text-on-surface break-all">{d.payment_id}</div>
             </div>
             <span className={`shrink-0 text-label-sm font-semibold ${d.resolved_at ? "text-on-surface-variant" : "text-error"}`}>
               {d.resolved_at ? "Settled" : "To refund"}
@@ -221,7 +222,7 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
           </div>
           <div className="text-label-sm text-on-surface-variant break-all">{d.email ?? d.user_id}</div>
           <div className="text-label-sm text-on-surface-variant">
-            Order <span className="font-mono break-all">{d.order_id}</span>
+            Order <span className="tabular-nums break-all">{d.order_id}</span>
           </div>
           <div className="text-label-sm text-on-surface-variant">
             Found {when(d.detected_at)}
@@ -235,7 +236,7 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
               <button
                 onClick={() => update.mutate({ id: d.id, resolved: false, note: d.resolution_note })}
                 disabled={update.isPending}
-                className="px-md py-xs rounded-lg text-label-sm font-semibold text-on-surface-variant border border-outline-variant/40 hover:bg-surface-container disabled:opacity-50"
+                className={`${BTN_SECONDARY} ${BTN_SM}`}
               >
                 Reopen
               </button>
@@ -243,7 +244,7 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
               <button
                 onClick={() => resolve(d)}
                 disabled={update.isPending}
-                className="px-md py-xs rounded-lg text-label-sm font-semibold text-primary border border-primary/40 hover:bg-primary/5 disabled:opacity-50"
+                className={`${BTN_SECONDARY} ${BTN_SM}`}
               >
                 Mark settled
               </button>

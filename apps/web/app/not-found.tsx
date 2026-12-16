@@ -1,3 +1,4 @@
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 
 export default function NotFound() {
@@ -12,7 +13,7 @@ export default function NotFound() {
         </p>
         <a
           href="/dashboard"
-          className="inline-block px-lg py-md rounded-lg text-label-md text-on-primary bg-primary shadow-md hover:bg-primary-container transition-colors"
+          className={`${BTN_PRIMARY} ${BTN_MD}`}
         >
           Go to dashboard
         </a>

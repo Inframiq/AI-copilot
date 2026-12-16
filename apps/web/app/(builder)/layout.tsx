@@ -6,6 +6,7 @@ import { SessionGuard } from "@/components/auth/SessionGuard";
 import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
 import { UpgradeHost } from "@/components/plans/UpgradeHost";
 import { Suspense } from "react";
+import { display } from "@/components/marketing/display-font";
 
 /**
  * The Builder and Studio own the full viewport — no app sidebar, no top nav.
@@ -17,7 +18,7 @@ import { Suspense } from "react";
  */
 export default function BuilderLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-app-shell className="flex h-dvh flex-col overflow-hidden bg-background text-on-background">
+    <div data-app-shell data-app-ui className={`${display.variable} flex h-dvh flex-col overflow-hidden bg-background text-on-background`}>
       {/* The page under this one-screen layout never scrolls — see ViewportLock. */}
       <ViewportLock />
       <BasicsGate>{children}</BasicsGate>

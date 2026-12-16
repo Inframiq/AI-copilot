@@ -9,6 +9,8 @@ import { openUpgrade, upgradeOffer } from "@/stores/upgrade-store";
 /**
  * The top bar's one-click way to Premium: "Upgrade" on Free, "Renew" in the
  * last days of a paid period, nothing otherwise. Opens checkout directly.
+ * A cobalt wash rather than the solid fill, which is kept for the step the
+ * page itself is for.
  */
 export function UpgradeButton() {
   const { data: sub } = useQuery<Subscription>(subscriptionQuery);
@@ -20,7 +22,7 @@ export function UpgradeButton() {
       type="button"
       onClick={openUpgrade}
       aria-label={offer === "upgrade" ? "Upgrade to Premium" : "Renew Premium"}
-      className={`shrink-0 inline-flex items-center gap-xs rounded-full bg-primary px-sm lg:px-md py-xs text-label-sm font-semibold text-on-primary shadow-sm shadow-primary/20 hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+      className={`shrink-0 inline-flex items-center gap-xs rounded-lg bg-primary-fixed px-3 h-9 text-label-sm font-semibold text-on-primary-fixed-variant hover:bg-primary-fixed-dim/70 transition-colors ${FOCUS_RING}`}
     >
       <Crown size={16} weight="fill" />
       {offer === "upgrade" ? "Upgrade" : "Renew"}

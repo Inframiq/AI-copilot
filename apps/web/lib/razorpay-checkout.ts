@@ -83,7 +83,7 @@ export function checkoutOptions(o: OpenCheckout): Record<string, unknown> {
     name: o.name,
     description: o.description,
     prefill: { name: o.prefill.name, email: o.prefill.email, contact: o.prefill.contact },
-    theme: { color: "#1b3a8f" },
+    theme: { color: "#2952ff" },
     remember_customer: false,
     // The handler, not callback_url: a standard web integration (the docs).
     handler: o.onSuccess,

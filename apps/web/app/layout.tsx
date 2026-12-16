@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -11,12 +11,6 @@ const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-inter",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-jetbrains-mono",
 });
 
 const SITE_URL = "https://kripax.inframiq.com";
@@ -84,11 +78,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // before React hydrates, so the attribute is there in the browser but
     // was never in the server's HTML. It covers <html>'s own attributes
     // only, not anything inside it.
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
         {/* Applies the user's saved sidebar choice before first paint.
             localStorage can't be read during SSR, so without this a user who
-            pinned the sidebar collapsed would watch it jump 280px -> 72px on
+            pinned the sidebar collapsed would watch it jump to 72px on
             every load. Same technique a dark-mode flash guard uses.
 
             The markup is a compile-time constant with no interpolation, so

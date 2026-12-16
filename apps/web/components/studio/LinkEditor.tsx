@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_QUIET, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useId, useRef, useState } from "react";
 import { FOCUS_RING } from "@/lib/focus";
 import type { LinkTarget } from "./ResumeCanvas";
@@ -73,7 +74,7 @@ export function LinkEditor({
         onSave(tidyUrl);
       }}
       style={{ top: link.rect.bottom + 8, left, width: `min(${WIDTH}px, calc(100vw - ${GUTTER * 2}px))` }}
-      className="fixed z-50 flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-md shadow-xl"
+      className="fixed z-50 flex flex-col gap-sm rounded-2xl border border-line bg-surface-container-lowest p-md shadow-xl"
     >
       <label htmlFor={urlId} className="text-label-sm font-semibold text-on-surface">
         Link URL
@@ -89,7 +90,7 @@ export function LinkEditor({
         aria-invalid={(social && trimmedUrl && !tidyUrl) || undefined}
         aria-describedby={social && trimmedUrl && !tidyUrl ? urlHintId : undefined}
         className={`rounded-lg border bg-surface px-sm py-xs text-body-sm text-on-surface ${
-          social && trimmedUrl && !tidyUrl ? "border-error" : "border-outline-variant/50"
+          social && trimmedUrl && !tidyUrl ? "border-error" : "border-outline-variant"
         } ${FOCUS_RING}`}
       />
       {social && trimmedUrl && !tidyUrl && (
@@ -111,14 +112,14 @@ export function LinkEditor({
         <button
           type="button"
           onClick={onClose}
-          className={`rounded-xl px-md py-xs text-label-md text-on-surface-variant hover:bg-surface-container ${FOCUS_RING}`}
+          className={`${BTN_QUIET} ${BTN_SM}`}
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={!trimmedUrl || !tidyUrl}
-          className={`rounded-xl bg-primary px-md py-xs text-label-md text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           {adding ? "Add" : "Save"}
         </button>

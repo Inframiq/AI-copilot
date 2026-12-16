@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { useState } from "react";
 import { Checks, WarningCircle } from "@phosphor-icons/react";
 import type { AtsFix } from "@/lib/api-client";
@@ -90,7 +91,7 @@ export function AutoSelectDialog({
             const why = skipped[f.id];
             return (
               <li key={f.id}>
-                <label className="flex cursor-pointer items-start gap-sm rounded-xl border border-outline-variant/40 px-sm py-xs hover:bg-surface-container">
+                <label className="flex cursor-pointer items-start gap-sm rounded-xl border border-outline-variant px-sm py-xs hover:bg-surface-container">
                   <input
                     type="checkbox"
                     checked={!!ticked[f.id]}
@@ -118,7 +119,7 @@ export function AutoSelectDialog({
             <ul className="flex flex-col gap-xs">
               {skills.map((c) => (
                 <li key={c.key}>
-                  <label className="flex cursor-pointer items-center gap-sm rounded-xl border border-outline-variant/40 px-sm py-xs hover:bg-surface-container">
+                  <label className="flex cursor-pointer items-center gap-sm rounded-xl border border-outline-variant px-sm py-xs hover:bg-surface-container">
                     <input
                       type="checkbox"
                       checked={!!ticked[c.key]}
@@ -167,7 +168,7 @@ export function AutoSelectDialog({
           <button
             type="button"
             onClick={() => onSelect([], [])}
-            className={`flex-1 rounded-lg border border-outline-variant/50 py-sm text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+            className={`${BTN_SECONDARY} ${BTN_MD} sm:flex-1`}
           >
             Only mine
           </button>
@@ -175,7 +176,7 @@ export function AutoSelectDialog({
             type="button"
             onClick={() => onSelect(chosen, chosenSkills)}
             disabled={!confirmed || extra === 0}
-            className={`flex flex-[1.4] items-center justify-center gap-xs rounded-lg bg-primary py-sm text-label-md font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD} sm:flex-[1.4]`}
           >
             <Checks size={16} weight="bold" />
             {asSuggested ? "Select best" : `Select mine + ${extra} suggested`}

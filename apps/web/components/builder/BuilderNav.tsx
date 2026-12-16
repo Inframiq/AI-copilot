@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { ArrowLeft, ArrowRight, Eye } from "@phosphor-icons/react";
 import { SECTION_ORDER, sectionStates, type SectionId } from "@/lib/section-completeness";
 import { FOCUS_RING } from "@/lib/focus";
@@ -30,7 +31,7 @@ export function BuilderNav({
   const next = i < SECTION_ORDER.length - 1 ? SECTION_ORDER[i + 1] : null;
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-md border-t border-outline-variant/30 bg-surface px-md sm:px-lg pt-sm sm:pt-md pb-[max(8px,env(safe-area-inset-bottom))] sm:pb-md">
+    <div className="flex shrink-0 items-center justify-between gap-md border-t border-line bg-surface px-md sm:px-lg pt-sm sm:pt-md pb-[max(8px,env(safe-area-inset-bottom))] sm:pb-md">
       <button
         type="button"
         onClick={onPrevious}
@@ -48,17 +49,16 @@ export function BuilderNav({
         <button
           type="button"
           onClick={onNext}
-          className={`flex items-center gap-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+          className={`${BTN_PRIMARY} ${BTN_MD}`}
         >
-          Continue
-          <span className="hidden sm:inline">{" "}to {LABEL[next]}</span>
+          <span>Continue<span className="hidden sm:inline"> to {LABEL[next]}</span></span>
           <ArrowRight size={16} />
         </button>
       ) : (
         <button
           type="button"
           onClick={onPreview}
-          className={`flex items-center gap-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+          className={`${BTN_PRIMARY} ${BTN_MD}`}
         >
           <Eye size={16} />
           Preview Resume

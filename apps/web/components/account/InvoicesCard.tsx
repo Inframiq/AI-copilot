@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleNotch, DownloadSimple, Receipt } from "@phosphor-icons/react";
+import { CircleNotch, DownloadSimple } from "@phosphor-icons/react";
 import { apiClient, type BillingDocument } from "@/lib/api-client";
 import { formatDate } from "@/lib/format-date";
-import { FOCUS_RING } from "@/lib/focus";
+import { Panel } from "@/components/ui/Page";
+import { BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { money } from "@/lib/pricing";
 
 /**
@@ -31,41 +32,36 @@ export function InvoicesCard() {
   }
 
   return (
-    <div
-      data-testid="invoices"
-      className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5"
-    >
-      <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-sm">
-        <Receipt size={22} className="text-primary" />
-        Invoices
-      </h2>
-      <ul className="flex flex-col divide-y divide-outline-variant/20 mt-sm">
-        {data.map((doc) => (
-          <li key={doc.id} className="flex items-center justify-between gap-sm py-sm">
-            <div className="min-w-0">
-              <p className="text-body-md text-on-surface font-medium truncate">
-                {doc.kind === "invoice" ? "Tax invoice" : "Credit note"} {doc.number}
-              </p>
-              <p className="text-body-sm text-on-surface-variant">
-                {formatDate(doc.issued_at)} · {doc.kind === "credit_note" ? "Refund of " : ""}₹{money(doc.total)}
-              </p>
-              {failed === doc.id && (
-                <p role="alert" className="text-caption text-error">Could not download. Try again.</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => download(doc)}
-              disabled={busy !== null}
-              aria-label={`Download ${doc.kind === "invoice" ? "tax invoice" : "credit note"} ${doc.number}`}
-              className={`shrink-0 inline-flex items-center gap-xs px-sm py-xs rounded-lg text-label-md font-semibold text-primary border border-outline-variant/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 ${FOCUS_RING}`}
-            >
-              {busy === doc.id ? <CircleNotch size={16} className="animate-spin" /> : <DownloadSimple size={16} />}
-              <span className="hidden sm:inline">PDF</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div data-testid="invoices">
+      <Panel flush title="Invoices">
+        <ul className="divide-y divide-line">
+          {data.map((doc) => (
+            <li key={doc.id} className="flex items-center justify-between gap-sm px-md py-3 sm:px-lg">
+              <div className="min-w-0">
+                <p className="truncate text-label-md text-on-surface">
+                  {doc.kind === "invoice" ? "Tax invoice" : "Credit note"} {doc.number}
+                </p>
+                <p className="text-caption font-normal tabular text-on-surface-variant">
+                  {formatDate(doc.issued_at)} · {doc.kind === "credit_note" ? "Refund of " : ""}₹{money(doc.total)}
+                </p>
+                {failed === doc.id && (
+                  <p role="alert" className="text-caption text-error">Could not download. Try again.</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => download(doc)}
+                disabled={busy !== null}
+                aria-label={`Download ${doc.kind === "invoice" ? "tax invoice" : "credit note"} ${doc.number}`}
+                className={`${BTN_SECONDARY} ${BTN_SM}`}
+              >
+                {busy === doc.id ? <CircleNotch size={16} className="animate-spin" /> : <DownloadSimple size={16} />}
+                PDF
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Panel>
     </div>
   );
 }

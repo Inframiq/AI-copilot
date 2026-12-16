@@ -29,7 +29,7 @@ export function TopicList({
       className={
         strip
           ? "-mx-gutter flex gap-xs overflow-x-auto px-gutter pb-xs [scrollbar-width:none]"
-          : "flex flex-col gap-sm"
+          : "flex flex-col gap-0.5"
       }
     >
       {topics.map((topic) => {
@@ -46,15 +46,15 @@ export function TopicList({
             onClick={() => onSelect(questions.indexOf(topicQs[0]))}
             className={
               strip
-                ? `flex shrink-0 items-center gap-xs rounded-full border px-md py-xs text-label-sm transition-colors ${
+                ? `flex shrink-0 items-center gap-xs h-8 rounded-lg border px-3 text-label-sm transition-colors ${
                     isActive
-                      ? "border-primary/30 bg-secondary-container text-primary"
-                      : "border-outline-variant/40 text-on-surface-variant active:bg-surface-container-low"
+                      ? "border-primary bg-primary-fixed text-on-primary-fixed-variant"
+                      : "border-outline-variant text-on-surface-variant active:bg-surface-container-low"
                   }`
-                : `text-left px-md py-md rounded-xl text-label-md font-label-md transition-colors ${
+                : `rounded-lg px-3 py-2.5 text-left text-label-md transition-colors ${
                     isActive
-                      ? "bg-secondary-container text-primary"
-                      : "text-on-surface-variant hover:bg-surface-container-low"
+                      ? "bg-surface-container text-on-surface"
+                      : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                   }`
             }
           >
@@ -65,9 +65,8 @@ export function TopicList({
               </>
             ) : (
               <span className="flex items-center gap-sm">
-                <span className="w-2 h-2 rounded-full bg-current" />
                 {topic}
-                <span className="ml-auto text-caption">{topicQs.length}Q</span>
+                <span className="ml-auto text-label-sm font-normal tabular text-on-surface-variant">{topicQs.length}</span>
               </span>
             )}
           </button>

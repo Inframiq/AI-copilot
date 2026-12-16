@@ -37,7 +37,7 @@ export function TopNav() {
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="md:hidden shrink-0 flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-12 bg-surface/85 backdrop-blur-md sticky top-0 z-40 border-b border-outline-variant/30 shadow-sm">
+      <header className="md:hidden shrink-0 flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-12 bg-surface/90 backdrop-blur-md sticky top-0 z-40 border-b border-line">
         <Link href="/dashboard" className="shrink-0 flex items-center gap-xs max-[359px]:[zoom:0.9]">
           <WordmarkLockup width={100} height={22} priority />
         </Link>
@@ -57,18 +57,18 @@ export function TopNav() {
         </div>
       </header>
 
-      {/* Desktop Top Bar — search + actions */}
-      <header className="hidden md:flex justify-between items-center w-full px-lg h-14 bg-surface/80 backdrop-blur-md sticky top-0 z-30 border-b border-outline-variant/20 shrink-0">
+      {/* Desktop Top Bar — search + actions. No credit balance: the sidebar
+          beside it shows that at every one of these widths. */}
+      <header className="hidden md:flex justify-between items-center w-full pl-lg pr-gutter lg:pr-xl h-14 bg-surface/90 backdrop-blur-md sticky top-0 z-30 border-b border-line shrink-0">
         <GlobalSearch />
         {/* With the sidebar open, 1024px leaves this bar about 744px: the
-            search box gives way first, and Help and the balance use their
-            short words until 1280px. */}
-        <div className="shrink-0 flex items-center gap-xs lg:gap-md ml-sm lg:ml-md">
-          <BetaBadge />
-          <UpgradeButton />
+            search box gives way first, and Help uses its short word until
+            1280px. */}
+        <div className="shrink-0 flex items-center gap-xs ml-sm lg:ml-md">
+          <BetaBadge className="mr-xs" />
           <HelpButton />
           <FeedbackWidget variant="pill" />
-          <CreditMeter variant="compact" />
+          <UpgradeButton />
         </div>
       </header>
 
@@ -78,7 +78,7 @@ export function TopNav() {
       <nav
         aria-label="Main"
         inert={locked}
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/30 grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))] ${locked ? "*:opacity-40" : ""}`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))] ${locked ? "*:opacity-40" : ""}`}
       >
         {TABS.map(({ href, icon: Icon, label, short }) => {
           const active = isActive(pathname, href);
@@ -87,7 +87,7 @@ export function TopNav() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+              className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors ${
                 active ? "text-primary" : "text-on-surface-variant active:text-on-surface"
               }`}
             >
@@ -116,13 +116,13 @@ export function TopNav() {
             type="button"
             aria-label="Close menu"
             onClick={() => setMoreOpen(false)}
-            className="absolute inset-0 bg-on-surface/30 backdrop-blur-[2px] animate-[page-fade_0.15s_ease_both]"
+            className="absolute inset-0 bg-on-surface/40 animate-[page-fade_0.15s_ease_both]"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="More pages"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-outline-variant/30 bg-surface-container-lowest px-md pt-sm pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl animate-[card-enter_0.25s_cubic-bezier(0.22,1,0.36,1)_both]"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface-container-lowest px-md pt-sm pb-[max(16px,env(safe-area-inset-bottom))] shadow-2xl animate-[card-enter_0.25s_cubic-bezier(0.22,1,0.36,1)_both]"
           >
             <div className="mx-auto mb-sm h-1 w-10 rounded-full bg-outline-variant/60" aria-hidden />
             <div className="mb-sm flex items-center justify-between">
@@ -145,10 +145,10 @@ export function TopNav() {
                       href={href}
                       onClick={() => setMoreOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-sm text-center transition-colors ${
+                      className={`flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-center transition-colors ${
                         active
                           ? "bg-secondary-container text-on-secondary-container"
-                          : "bg-surface-container-low text-on-surface active:bg-surface-container"
+                          : "border border-line text-on-surface active:bg-surface-container"
                       }`}
                     >
                       <Icon size={24} weight={active ? "fill" : "regular"} />
@@ -166,14 +166,14 @@ export function TopNav() {
                     setMoreOpen(false);
                     openFeedback();
                   }}
-                  className="w-full flex flex-col items-center gap-1 rounded-2xl px-1 py-sm text-center transition-colors bg-surface-container-low text-on-surface active:bg-surface-container"
+                  className="w-full flex flex-col items-center gap-1.5 rounded-2xl px-1 py-3 text-center transition-colors border border-line text-on-surface active:bg-surface-container"
                 >
                   <ChatCircleDots size={24} />
                   <span className="text-[11px] font-semibold leading-tight">Feedback</span>
                 </button>
               </li>
             </ul>
-            <AppOwnership variant="sheet" className="mt-md border-t border-outline-variant/30 pt-sm" />
+            <AppOwnership variant="sheet" className="mt-md border-t border-line pt-sm" />
           </div>
         </div>
       )}

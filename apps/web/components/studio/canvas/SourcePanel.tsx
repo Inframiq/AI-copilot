@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle, Sparkle } from "@phosphor-icons/react";
@@ -96,7 +97,7 @@ export function SourcePanel() {
         type="button"
         onClick={handleTailor}
         disabled={isLoading || !resumeId || (!hasJdContext && !draft.trim())}
-        className="flex w-full items-center justify-center gap-sm rounded-xl bg-primary py-md text-label-md text-on-primary shadow-md transition-all hover:shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${BTN_PRIMARY} ${BTN_MD} w-full`}
       >
         <Sparkle size={18} />
         {isLoading ? "Tailoring your resume…" : "Tailor Resume"}
@@ -123,7 +124,7 @@ export function SourcePanel() {
   );
 
   return (
-    <section className="flex flex-col gap-lg rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-xl shadow-sm">
+    <section className="flex flex-col gap-lg rounded-xl border border-line bg-surface-container-lowest p-xl">
       <div className="flex flex-col gap-xs">
         <h2 className="text-label-caps text-on-surface-variant">
           {hasJdContext ? "Tailor to this job description" : "Tailor to a job description"}
@@ -139,7 +140,7 @@ export function SourcePanel() {
         <>
           {/* ATS context — only once the JD Analyzer has actually scored a match. */}
           {atsScore !== null && (
-            <div className="flex items-center gap-lg rounded-xl border border-outline-variant/30 bg-surface-container-low p-lg">
+            <div className="flex items-center gap-lg rounded-xl border border-line bg-surface-container-low p-lg">
               <div className="shrink-0 text-center">
                 <div
                   className={`tabular text-headline-md font-bold ${
@@ -194,7 +195,7 @@ export function SourcePanel() {
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Paste the job description here - AI will rewrite your bullets to match it…"
               rows={10}
-              className="w-full resize-none rounded-xl border border-outline-variant/50 bg-surface px-md py-md text-body-md leading-relaxed text-on-surface transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+              className={`${FIELD} px-3 py-sm w-full resize-none leading-relaxed`}
             />
           </div>
 

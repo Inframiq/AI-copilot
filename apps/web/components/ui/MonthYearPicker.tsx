@@ -59,7 +59,7 @@ export function MonthYearSheet({ title, value, start, allowPresent = false, onPi
             aria-label="Year"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className={`flex-1 max-w-[10rem] rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-md py-sm text-center text-headline-md text-on-surface tabular-nums ${FOCUS_RING}`}
+            className={`flex-1 max-w-[10rem] rounded-xl border border-outline-variant bg-surface-container-lowest px-md py-sm text-center text-headline-md text-on-surface tabular-nums ${FOCUS_RING}`}
           >
             {YEARS.map((y) => (
               <option key={y} value={y} disabled={monthBefore(start, y, 11)}>{y}</option>
@@ -89,7 +89,7 @@ export function MonthYearSheet({ title, value, start, allowPresent = false, onPi
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-xs border-t border-outline-variant/30 pt-sm">
+        <div className="flex flex-wrap items-center gap-xs border-t border-line pt-sm">
           <button type="button" onClick={() => choose(String(year))} disabled={monthBefore(start, year, null)}
             className={`${btn} text-primary hover:bg-primary/5`}>
             {year} only

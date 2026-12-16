@@ -50,7 +50,7 @@ function SizeGroup({
               className={`rounded-xl border py-xs text-label-sm transition-colors ${PRESS} ${FOCUS_RING} ${
                 selected
                   ? "border-primary bg-primary/10 text-primary"
-                  : "border-outline-variant/40 text-on-surface-variant hover:border-primary/40"
+                  : "border-outline-variant text-on-surface-variant hover:border-primary/40"
               }`}
             >
               {step.label}

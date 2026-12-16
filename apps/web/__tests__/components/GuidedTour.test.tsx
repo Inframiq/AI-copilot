@@ -181,10 +181,10 @@ describe("GuidedTour bubble offset", () => {
   });
 
   it("clears a full-width sidebar", () => {
-    document.documentElement.style.setProperty("--sidebar-w", "280px");
+    document.documentElement.style.setProperty("--sidebar-w", "248px");
     render(<GuidedTour />);
     act(() => useTourStore.getState().start());
-    expect(bubbleLeft()).toBe(296);
+    expect(bubbleLeft()).toBe(264);
   });
 
   it("tucks in against a collapsed rail", () => {
@@ -197,6 +197,6 @@ describe("GuidedTour bubble offset", () => {
   it("falls back to the expanded width when the variable is unreadable", () => {
     render(<GuidedTour />);
     act(() => useTourStore.getState().start());
-    expect(bubbleLeft()).toBe(296);
+    expect(bubbleLeft()).toBe(264);
   });
 });

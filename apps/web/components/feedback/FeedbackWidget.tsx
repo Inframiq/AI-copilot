@@ -1,4 +1,6 @@
 "use client";
+import { FOCUS_RING } from "@/lib/focus";
+import { BTN_PRIMARY, BTN_QUIET, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -69,9 +71,9 @@ export function FeedbackWidget({ variant = "icon", dialog = true }: { variant?: 
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Send feedback"
-          className="shrink-0 inline-flex items-center gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-sm lg:px-md py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 h-9 text-label-sm font-medium text-on-surface hover:bg-surface-container-low hover:border-outline transition-colors ${FOCUS_RING}`}
         >
-          <ChatCircleDots size={16} weight="bold" className="text-primary shrink-0" />
+          <ChatCircleDots size={16} className="text-on-surface-variant shrink-0" />
           Feedback
         </button>
       ) : (
@@ -81,7 +83,7 @@ export function FeedbackWidget({ variant = "icon", dialog = true }: { variant?: 
           aria-label="Send feedback"
           title="Send feedback"
           // Narrower below 380px, where the phone top bar is full.
-          className="p-1 min-[380px]:p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
+          className="tap p-1 min-[380px]:p-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors shrink-0"
         >
           <ChatCircleDots size={20} />
         </button>
@@ -90,16 +92,16 @@ export function FeedbackWidget({ variant = "icon", dialog = true }: { variant?: 
       {open &&
         createPortal(
           <>
-          <div className="fixed inset-0 z-40 bg-on-surface/30 backdrop-blur-sm" onClick={close} />
+          <div className="fixed inset-0 z-40 bg-on-surface/40" onClick={close} />
           <div className="fixed inset-0 z-50 flex items-center justify-center p-lg pointer-events-none">
-            <div className="pointer-events-auto w-full max-w-[26rem] bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-2xl overflow-hidden">
+            <div role="dialog" aria-modal="true" aria-label="Feedback" className="pointer-events-auto w-full max-w-[26rem] bg-surface-container-lowest rounded-2xl border border-line shadow-2xl overflow-hidden">
               {isSuccess ? (
                 <div className="p-lg flex flex-col items-center gap-md text-center">
                   <CheckCircle size={40} weight="fill" className="text-primary" />
                   <p className="text-label-md text-on-surface font-semibold">Thanks for the feedback!</p>
                   <button
                     onClick={close}
-                    className="px-lg py-sm rounded-lg text-label-sm text-on-surface-variant hover:bg-surface-container transition-colors"
+                    className={`${BTN_QUIET} ${BTN_SM}`}
                   >
                     Close
                   </button>
@@ -141,20 +143,20 @@ export function FeedbackWidget({ variant = "icon", dialog = true }: { variant?: 
                     placeholder="Anything you'd like us to know? (optional)"
                     rows={3}
                     maxLength={4000}
-                    className="w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none"
+                    className={`${FIELD} px-3 py-sm w-full resize-none`}
                   />
 
                   <div className="flex items-center justify-end gap-sm">
                     <button
                       onClick={close}
-                      className="px-lg py-sm rounded-lg text-label-sm text-on-surface-variant hover:bg-surface-container transition-colors"
+                      className={`${BTN_QUIET} ${BTN_SM}`}
                     >
                       Cancel
                     </button>
                     <button
                       onClick={() => mutate()}
                       disabled={rating === 0 || isPending}
-                      className="px-lg py-sm rounded-lg text-label-sm text-on-primary bg-primary hover:opacity-90 transition-opacity disabled:opacity-40"
+                      className={`${BTN_PRIMARY} ${BTN_SM}`}
                     >
                       {isPending ? "Sending..." : "Send feedback"}
                     </button>

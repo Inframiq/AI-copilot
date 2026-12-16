@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useEffect, useRef } from "react";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { MonthYearField } from "@/components/ui/MonthYearPicker";
@@ -71,9 +72,9 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
               </button>
             </div>
           )}
-          <div className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-lg flex flex-col gap-md hover:shadow-md transition-shadow">
+          <div className="bg-surface-container-lowest border border-line rounded-xl p-lg flex flex-col gap-md">
             <div className="flex items-center justify-between mb-xs">
-              <span className="text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">
+              <span className="text-label-sm text-on-surface-variant font-bold">
                 Position {i + 1}
               </span>
               <button
@@ -100,7 +101,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                     updateContent({ experience: updated });
                   }}
                   placeholder="Company name"
-                  className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                  className={`${FIELD} h-10 px-3 w-full`}
                 />
               </div>
               <div className="flex flex-col gap-xs">
@@ -115,7 +116,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                     updateContent({ experience: updated });
                   }}
                   placeholder="Job title"
-                  className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                  className={`${FIELD} h-10 w-full px-3`}
                 />
                 <RoleNote
                   title={job.title}
@@ -135,7 +136,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                     updateContent({ experience: updated });
                   }}
                   placeholder="e.g. Jan 2021"
-                  className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                  className={`${FIELD} h-10 w-full px-3`}
                 />
               </div>
               <div className="flex flex-col gap-xs">
@@ -153,7 +154,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                     updateContent({ experience: updated });
                   }}
                   placeholder="e.g. Present"
-                  className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                  className={`${FIELD} h-10 w-full px-3`}
                 />
               </div>
             </div>
@@ -183,7 +184,7 @@ export function ExperienceSection({ focusIndex }: { focusIndex?: number }) {
                 }}
                 rows={4}
                 placeholder="• Led team of 5 engineers…&#10;• Improved performance by 40%…"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} w-full resize-none px-3 py-sm leading-relaxed`}
               />
             </div>
 

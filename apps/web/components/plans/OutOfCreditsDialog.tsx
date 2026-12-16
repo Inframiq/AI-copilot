@@ -37,7 +37,7 @@ export function OutOfCreditsDialog() {
     <Sheet labelledBy="out-of-credits-title" describedBy="out-of-credits-help" onClose={clearCreditRefusal}>
       <div className="px-md sm:px-lg pt-md sm:pt-lg pb-md sm:pb-lg flex flex-col gap-md">
         <div className="pr-xl">
-          <p className="font-label-caps text-label-caps uppercase text-error">
+          <p className="text-label-caps text-error">
             {paused ? "Account paused" : ended ? "Plan not active" : "Out of credits"}
           </p>
           <h2 id="out-of-credits-title" className="mt-sm text-headline-md text-on-surface">
@@ -57,7 +57,7 @@ export function OutOfCreditsDialog() {
         </div>
 
         {refusal.kind === "credits" && (
-          <div className="flex items-center justify-between gap-md border-y border-outline-variant/40 py-sm">
+          <div className="flex items-center justify-between gap-md border-y border-outline-variant py-sm">
             <span className="min-w-0 text-body-sm text-on-surface">{refusal.action}</span>
             <span className="shrink-0 text-right tabular-nums">
               {refusal.cost !== null && <span className="block text-label-md text-on-surface">{refusal.cost} credits</span>}

@@ -71,7 +71,7 @@ export function PolicyUpdatePrompt() {
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="policy-update-title"
-          className="w-full max-w-[28rem] bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-2xl p-lg"
+          className="w-full max-w-[28rem] bg-surface-container-lowest rounded-2xl border border-line shadow-2xl p-lg"
         >
           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
             <Scales size={20} weight="fill" className="text-primary" />

@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdminUser } from "@career-copilot/types";
@@ -65,7 +66,7 @@ export function ExtendPremiumSheet({ user, onClose }: { user: AdminUser; onClose
               maxLength={2}
               aria-describedby="extend-hint"
               aria-invalid={!valid}
-              className="w-24 rounded-lg border border-outline-variant bg-surface-container-lowest px-sm py-sm text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+              className={`${FIELD} h-10 w-24 px-3`}
             />
           </label>
           <p id="extend-hint" className={`text-body-sm ${valid ? "text-on-surface-variant" : "text-error"}`}>
@@ -95,14 +96,14 @@ export function ExtendPremiumSheet({ user, onClose }: { user: AdminUser; onClose
               type="button"
               onClick={onClose}
               disabled={extend.isPending}
-              className="flex-1 rounded-xl border border-outline-variant py-sm text-label-md text-on-surface-variant hover:bg-surface-container-low disabled:opacity-50"
+              className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!valid || extend.isPending}
-              className="flex-1 rounded-xl bg-primary py-sm text-label-md font-semibold text-on-primary hover:opacity-90 disabled:opacity-50"
+              className={`${BTN_PRIMARY} ${BTN_MD} flex-1`}
             >
               {extend.isPending ? "Saving..." : count === 1 ? "Add 1 day" : valid ? `Add ${count} days` : "Add days"}
             </button>

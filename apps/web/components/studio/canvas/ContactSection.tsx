@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useResumeStore } from "@/stores/resume-store";
 import { templateRequiresPhoto } from "@/lib/resume-templates";
 import { useAvatarSrc } from "@/lib/avatar-url";
@@ -39,7 +40,7 @@ export function ContactSection() {
     <section className="flex flex-col gap-md">
       <h2 className="text-label-caps text-on-surface-variant">Contact</h2>
       <ProfileDifference field="headline" />
-      <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/20 flex flex-col gap-md">
+      <div className="bg-surface-container-lowest p-lg rounded-xl border border-line flex flex-col gap-md">
         {templateRequiresPhoto(templateId) && (
           <div className="flex flex-col gap-xs">
             <label className="text-label-sm text-on-surface-variant">
@@ -51,12 +52,12 @@ export function ContactSection() {
                 <img
                   src={photoSrc ?? undefined}
                   alt="Profile"
-                  className="w-16 h-16 rounded-lg object-cover border border-outline-variant/30"
+                  className="w-16 h-16 rounded-lg object-cover border border-line"
                 />
                 <button
                   type="button"
                   onClick={() => setPhotoModal(true)}
-                  className="px-md py-sm rounded-lg border border-outline-variant text-label-sm text-primary hover:bg-surface-container-low transition-colors"
+                  className={`${BTN_SECONDARY} ${BTN_SM}`}
                 >
                   Change photo
                 </button>
@@ -78,7 +79,7 @@ export function ContactSection() {
                 <button
                   type="button"
                   onClick={() => setPhotoModal(true)}
-                  className="px-md py-sm rounded-lg bg-primary text-on-primary text-label-sm hover:opacity-90 transition-opacity shrink-0"
+                  className={`${BTN_PRIMARY} ${BTN_SM}`}
                 >
                   Choose photo
                 </button>
@@ -105,7 +106,7 @@ export function ContactSection() {
                   value={fixed}
                   readOnly
                   aria-describedby={`${id}-note`}
-                  className="w-full px-md py-sm rounded-lg border border-outline-variant/50 bg-surface-container-high text-on-surface-variant text-body-md cursor-default focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className={`${FIELD} h-10 w-full cursor-default bg-surface-container! px-3 text-on-surface-variant!`}
                 />
                 <p id={`${id}-note`} className="text-caption text-on-surface-variant">
                   {key === "phone"
@@ -124,7 +125,7 @@ export function ContactSection() {
                   kind="city"
                   value={content.contact.location ?? ""}
                   onValueChange={(location) => updateContent({ contact: { ...content.contact, location } })}
-                  className="w-full px-md py-sm rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                  className={`${FIELD} h-10 w-full px-3`}
                 />
               ) : (
                 <input
@@ -155,9 +156,7 @@ export function ContactSection() {
                   placeholder={social ? `${social}.com/${social === "linkedin" ? "in/your-name" : "your-username"}` : undefined}
                   aria-invalid={bad || undefined}
                   aria-describedby={bad ? `${id}-hint` : undefined}
-                  className={`w-full px-md py-sm rounded-lg border bg-surface-container-lowest text-on-surface text-body-md focus:outline-none focus:ring-2 transition-all ${
-                    bad ? "border-error focus:ring-error/20" : "border-outline-variant/50 focus:ring-primary/30 focus:border-primary"
-                  }`}
+                  className={`${FIELD} h-10 w-full px-3 ${bad ? "border-error! focus:ring-error/20!" : ""}`}
                 />
               )}
               {bad && (

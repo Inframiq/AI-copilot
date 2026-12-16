@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import type { WorkProject } from "@career-copilot/types";
 import { SuggestInput } from "@/components/ui/SuggestInput";
@@ -6,8 +7,7 @@ import { MonthYearField } from "@/components/ui/MonthYearPicker";
 import { LinesTextarea } from "./LinesTextarea";
 import { projectLine } from "@/lib/work-projects";
 
-const inputCls =
-  "w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all";
+const inputCls = `${FIELD} h-10 w-full px-3`;
 const iconBtn =
   "w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 
@@ -42,7 +42,7 @@ export function JobProjects({ entryIndex, projects, onChange }: {
         const id = `builder-exp-${entryIndex}-project-${i}`;
         const line = projectLine(p);
         return (
-          <div key={i} className="rounded-xl border border-outline-variant/30 bg-surface-container-low/40 p-md flex flex-col gap-sm">
+          <div key={i} className="rounded-xl border border-line bg-surface-container-low/40 p-md flex flex-col gap-sm">
             <div className="flex items-center gap-xs">
               <span className="text-label-sm font-semibold text-on-surface truncate flex-1">
                 {line || `Project ${i + 1}`}

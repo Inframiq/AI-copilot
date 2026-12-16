@@ -1,4 +1,5 @@
 "use client";
+import { BTN_ICON, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, CaretDown, Plus, Trash } from "@phosphor-icons/react";
 import { SuggestInput } from "@/components/ui/SuggestInput";
@@ -8,9 +9,8 @@ import { allRolePoints, projectLine } from "@/lib/work-projects";
 import { inputCls } from "./ProfileFormParts";
 import { PointsTextarea } from "./PointsTextarea";
 
-const iconBtn =
-  "w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
-const labelCls = "text-caption text-on-surface-variant";
+const iconBtn = `${BTN_ICON} disabled:pointer-events-none disabled:opacity-30`;
+const labelCls = "text-label-sm text-on-surface";
 
 const workProjectsId = (entryId: string) => `exp-projects-${entryId}`;
 
@@ -50,7 +50,7 @@ export function ProjectsInJobs({ experiences, onShow }: {
       <span className="text-caption text-on-surface-variant">Listed under Experience:</span>
       {jobs.map((j) => (
         <button key={j.id} type="button" onClick={() => go(j.id)} aria-label={`${name(j)} · ${counted(j.count)}`}
-          className="max-w-full flex items-center px-sm py-xs rounded-full text-caption font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-colors">
+          className="max-w-full flex items-center px-sm py-xs rounded-md bg-surface-container text-label-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high">
           {/* A long name gives way; the count always shows. */}
           <span className="min-w-0 truncate">{name(j)}</span>
           <span className="shrink-0 whitespace-pre"> · {counted(j.count)}</span>
@@ -107,7 +107,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
         // project's own name a few letters wide.
         const dates = p.start && p.start === p.end ? p.start : `${p.start}${p.start ? " – " : ""}${p.end || (p.start ? "Present" : "")}`;
         return (
-          <div key={p.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-low/40">
+          <div key={p.id} className="rounded-xl border border-line bg-surface-container-low/40">
             <div className="flex items-center gap-xs px-sm py-xs">
               <button type="button" onClick={() => setOpen((o) => ({ ...o, [p.id]: !expanded }))}
                 aria-expanded={expanded} aria-controls={`${id}-body`}
@@ -129,7 +129,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
                 <ArrowDown size={14} />
               </button>
               <button type="button" onClick={() => onChange(projects.filter((x) => x.id !== p.id))}
-                aria-label={`Remove project ${i + 1}`} className={`${iconBtn} hover:bg-error/10 hover:text-error`}>
+                aria-label={`Remove project ${i + 1}`} className={`${iconBtn} hover:text-error`}>
                 <Trash size={14} />
               </button>
             </div>
@@ -191,7 +191,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
         );
       })}
       <button type="button" onClick={add}
-        className="self-start flex items-center gap-xs px-md py-xs rounded-full text-label-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-colors">
+        className={`${BTN_SECONDARY} ${BTN_SM} self-start`}>
         <Plus size={14} weight="bold" /> Add project
       </button>
     </div>

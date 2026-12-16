@@ -3,13 +3,13 @@ import { useEffect, useRef } from "react";
 import { ArrowRight, ListChecks, LockSimple } from "@phosphor-icons/react";
 import type { AtsReport } from "@career-copilot/types";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { SCORE_NOTE, TONE_TEXT, band, isUnreadable, toFix } from "@/lib/ats-score";
 import { ReadingPage } from "./Reading";
 import { ScoreRing } from "./ScoreRing";
 
-const PRIMARY = `inline-flex flex-1 items-center justify-center gap-xs rounded-lg bg-primary py-sm text-label-md font-semibold text-on-primary transition-colors hover:bg-primary-container ${FOCUS_RING}`;
-const SECONDARY = `inline-flex flex-1 items-center justify-center gap-xs rounded-lg border border-outline-variant/50 py-sm text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`;
+const PRIMARY = `${BTN_PRIMARY} ${BTN_MD} min-w-0 flex-1 px-sm`;
+const SECONDARY = `${BTN_SECONDARY} ${BTN_MD} min-w-0 flex-1 px-sm`;
 
 const RING = "h-28 w-28 sm:h-32 sm:w-32";
 
@@ -37,7 +37,7 @@ export function ScoreSheet({ name, report, onCancel, onFixes, ...rest }: {
     >
       <SheetBody>
         <div className="pr-xl">
-          <p className="font-label-caps text-label-caps uppercase text-primary">{checking ? "ATS check" : "ATS score"}</p>
+          <p className="text-label-caps text-primary">{checking ? "ATS check" : "ATS score"}</p>
           <p className="mt-xs truncate text-body-sm text-on-surface-variant">{name}</p>
         </div>
         {checking ? <Checking /> : <Answer report={report} onFixes={onFixes} {...rest} />}

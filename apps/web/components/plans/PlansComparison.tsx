@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
 import { INR_ADDED, USD_ADDED } from "@/lib/pricing";
 
@@ -35,9 +36,9 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
 
   if (!data) {
     return (
-      <div className="grid grid-cols-2 gap-gutter">
-        <div className="h-72 rounded-2xl border border-outline-variant/20 bg-surface-container-lowest animate-pulse" />
-        <div className="h-72 rounded-2xl border border-outline-variant/20 bg-surface-container-lowest animate-pulse" />
+      <div className="grid grid-cols-2 gap-sm sm:gap-3">
+        <div className="h-72 rounded-2xl border border-line bg-surface-container-lowest animate-pulse" />
+        <div className="h-72 rounded-2xl border border-line bg-surface-container-lowest animate-pulse" />
       </div>
     );
   }
@@ -47,7 +48,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
   return (
     <div className="flex flex-col gap-md">
     <RegionToggle value={region} onChange={setRegion} />
-    <div className="grid grid-cols-2 gap-gutter">
+    <div className="grid grid-cols-2 gap-sm sm:gap-3">
       {data.plans.map((plan) => {
         const isCurrent = currentPlan === plan.id;
         const isSelected = selected === plan.id && !isCurrent;
@@ -84,20 +85,20 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
             key={plan.id}
             className={`min-w-0 rounded-2xl border p-md sm:p-lg flex flex-col ${
               isPremium
-                ? "border-primary/40 bg-primary/[0.03] shadow-lg shadow-primary/5"
-                : "border-outline-variant/20 bg-surface-container-lowest"
+                ? "border-primary bg-surface-container-lowest"
+                : "border-line bg-surface-container-lowest"
             } ${isSelected ? "ring-2 ring-primary" : ""}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-x-sm gap-y-1">
               <h3 className="text-headline-md text-on-surface font-semibold">{plan.name}</h3>
               {isSelected && (
-                <span className="shrink-0 inline-flex items-center gap-1 text-caption font-semibold px-sm py-[2px] rounded-full bg-primary text-on-primary">
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary px-sm py-0.5 text-label-sm font-medium text-on-primary">
                   <Check size={12} weight="bold" />
                   Selected
                 </span>
               )}
               {isCurrent && (
-                <span className="shrink-0 text-caption font-semibold px-sm py-[2px] pill rounded-full bg-secondary-container text-on-secondary-container">
+                <span className="shrink-0 rounded-full bg-primary-fixed px-sm py-0.5 text-label-sm font-medium text-on-primary-fixed-variant">
                   <span className="sm:hidden">Current</span>
                   <span className="hidden sm:inline">Current plan</span>
                 </span>
@@ -109,7 +110,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
             )}
 
             <div className="mt-xs sm:mt-sm flex flex-wrap items-baseline gap-x-xs">
-              <span className="text-headline-xl text-on-surface font-bold">
+              <span className="font-display text-headline-xl text-on-surface">
                 {plan.price_usd === 0 ? "Free" : india ? `₹${amount(plan.price_inr)}` : `$${amount(plan.price_usd)}`}
               </span>
               {plan.period && (
@@ -145,12 +146,10 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
             <button
               onClick={() => (renewable || !isCurrent) && onChoosePlan(plan.id)}
               disabled={isCurrent && !renewable}
-              className={`mt-md sm:mt-lg py-sm sm:py-md rounded-xl text-label-md font-semibold transition-colors ${
+              className={`mt-md sm:mt-lg ${BTN_MD} max-sm:whitespace-normal max-sm:px-sm ${
                 isCurrent && !renewable
-                  ? "bg-surface-container text-on-surface-variant cursor-default"
-                  : isPremium
-                  ? "bg-primary text-on-primary hover:opacity-90"
-                  : "border border-outline-variant/40 text-on-surface hover:bg-surface-container-high/50"
+                  ? "flex cursor-default items-center justify-center rounded-lg bg-surface-container font-semibold text-on-surface-variant"
+                  : isPremium ? BTN_PRIMARY : BTN_SECONDARY
               }`}
             >
               {label}

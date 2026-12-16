@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "motion/react";
@@ -84,7 +85,7 @@ export function SkillsSection() {
         }}
         onBlur={() => add()}
         placeholder="Add a skill and press Enter…"
-        className="w-full px-md py-sm rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+        className={`${FIELD} h-10 w-full px-3`}
       />
       <p id="builder-skill-note" role="status" className="text-caption text-on-surface-variant empty:hidden">{note}</p>
       <SkillOverlapNotes

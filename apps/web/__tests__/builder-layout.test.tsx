@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
+vi.mock("@/components/marketing/display-font", () => ({ display: { variable: "font-display-var" } }));
 vi.mock("@/components/analytics/PlanTracker", () => ({ PlanTracker: () => <div /> }));
 vi.mock("@/components/legal/PolicyUpdatePrompt", () => ({ PolicyUpdatePrompt: () => <div /> }));
 vi.mock("@/components/auth/BasicsGate", () => ({ BasicsGate: ({ children }: { children: React.ReactNode }) => children }));

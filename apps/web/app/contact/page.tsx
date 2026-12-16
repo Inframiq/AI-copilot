@@ -42,7 +42,7 @@ export default function ContactPage() {
           </p>
 
           <div className="grid grid-cols-2 gap-sm max-[359px]:grid-cols-1 sm:gap-lg">
-            <section aria-labelledby="contact-product" className="flex flex-col gap-md rounded-lg border border-outline-variant/60 bg-white/60 p-md sm:p-lg">
+            <section aria-labelledby="contact-product" className="flex flex-col gap-md rounded-lg border border-outline-variant bg-white/60 p-md sm:p-lg">
               <h2 id="contact-product" className="text-body-md text-on-surface font-semibold">{COMPANY.product}</h2>
               <dl className="flex flex-col gap-md">
                 <Row label="Website">
@@ -54,7 +54,7 @@ export default function ContactPage() {
               </dl>
             </section>
 
-            <section aria-labelledby="contact-company" className="flex flex-col gap-md rounded-lg border border-outline-variant/60 bg-white/60 p-md sm:p-lg">
+            <section aria-labelledby="contact-company" className="flex flex-col gap-md rounded-lg border border-outline-variant bg-white/60 p-md sm:p-lg">
               <h2 id="contact-company" className="text-body-md text-on-surface font-semibold">{COMPANY.legalName}</h2>
               <dl className="flex flex-col gap-md">
                 {COMPANY.address.length > 0 ? (

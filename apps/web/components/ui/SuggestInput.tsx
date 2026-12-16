@@ -204,7 +204,7 @@ export const SuggestInput = forwardRef<HTMLInputElement, InputProps & {
       />
       {shown && box && createPortal(
         <div
-          className="fixed z-[80] rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl shadow-on-surface/10 overflow-hidden"
+          className="fixed z-[80] rounded-xl border border-line bg-surface-container-lowest shadow-xl shadow-on-surface/10 overflow-hidden"
           style={{ left: box.left, width: box.width, top: box.top, bottom: box.bottom }}
         >
           <ul id={listId} role="listbox" aria-label="Suggestions" className="max-h-64 overflow-y-auto overscroll-contain p-xs">
@@ -226,7 +226,7 @@ export const SuggestInput = forwardRef<HTMLInputElement, InputProps & {
             ))}
           </ul>
           {SUGGEST_CREDIT[kind] && (
-            <p className="border-t border-outline-variant/20 px-sm py-xs text-[11px] text-on-surface-variant">
+            <p className="border-t border-line px-sm py-xs text-[11px] text-on-surface-variant">
               {SUGGEST_CREDIT[kind]}
             </p>
           )}

@@ -48,7 +48,7 @@ export function CoverLetterWriting({ slow, onCheck }: { slow?: boolean; onCheck?
       {/* The page: lines draw in one after another, then start over. */}
       <div
         aria-hidden
-        className="relative w-full max-w-[26rem] rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-lg py-xl shadow-lg shadow-on-surface/5"
+        className="relative w-full max-w-[26rem] rounded-2xl border border-line bg-surface-container-lowest px-lg py-xl"
       >
         <div className="flex flex-col">
           {LINES.map((line, i) => (

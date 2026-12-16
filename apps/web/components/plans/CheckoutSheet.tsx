@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -228,7 +229,7 @@ export function CheckoutSheet({
               <span className="grid h-16 w-16 place-items-center rounded-full bg-primary-fixed" aria-hidden>
                 <CheckCircle size={40} weight="fill" className="text-success-accent" />
               </span>
-              <p className="font-label-caps text-label-caps uppercase text-primary mt-xs">Payment confirmed</p>
+              <p className="text-label-caps text-primary mt-xs">Payment confirmed</p>
               <h2 id="checkout-title" className="text-headline-md text-on-surface">
                 Premium is active
               </h2>
@@ -236,7 +237,7 @@ export function CheckoutSheet({
                 {PRICING.premiumCredits} credits added to your balance. Premium does not renew automatically.
               </p>
             </div>
-            <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
+            <dl className="rounded-xl border border-line divide-y divide-line text-body-sm">
               <Row label="Credits now" value={step.balance.toLocaleString("en-IN")} strong />
               {step.until && <Row label="Premium until" value={step.until} />}
             </dl>
@@ -284,7 +285,7 @@ export function CheckoutSheet({
               no automatic renewal.
             </SheetHeader>
 
-            <dl className="rounded-xl border border-outline-variant/30 divide-y divide-outline-variant/20 text-body-sm">
+            <dl className="rounded-xl border border-line divide-y divide-line text-body-sm">
               <Row label="Premium, 30 days" value={`₹${money(price.list)}`} />
               {quote && <Row label={`Coupon ${quote.code}`} value={`-₹${money(price.discount)}`} accent />}
               <Row label={`Payment processing (${PRICING.inrFeePercent}%)`} value={`₹${money(price.fee)}`} />
@@ -292,7 +293,7 @@ export function CheckoutSheet({
               <Row label="Total" value={totalText} strong />
             </dl>
 
-            <div className="rounded-xl border border-outline-variant/30">
+            <div className="rounded-xl border border-line">
               <button
                 type="button"
                 aria-expanded={coupon.open}
@@ -343,7 +344,7 @@ export function CheckoutSheet({
                       <button
                         type="submit"
                         disabled={busy || coupon.checking || !coupon.code.trim()}
-                        className={`shrink-0 px-md py-xs rounded-lg text-label-md font-semibold text-primary border border-outline-variant/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 ${FOCUS_RING}`}
+                        className={`${BTN_SECONDARY} ${BTN_SM}`}
                       >
                         {coupon.checking ? <CircleNotch size={16} className="animate-spin" aria-label="Checking" /> : "Apply"}
                       </button>
@@ -368,7 +369,7 @@ export function CheckoutSheet({
               <Link href="/plans" onClick={onClose} className="text-primary hover:underline">Compare plans</Link>
             </p>
 
-            <div className="rounded-xl border border-outline-variant/30">
+            <div className="rounded-xl border border-line">
               <button
                 type="button"
                 aria-expanded={business.open}
@@ -448,11 +449,11 @@ export function CheckoutSheet({
   );
 }
 
-const primaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-60 ${FOCUS_RING}`;
+const primaryBtn = `${BTN_PRIMARY} ${BTN_MD} w-full`;
 
-const secondaryBtn = `w-full py-sm rounded-lg text-label-md font-semibold text-primary border border-outline-variant/40 hover:bg-surface-container-low transition-colors disabled:opacity-60 ${FOCUS_RING}`;
+const secondaryBtn = `${BTN_SECONDARY} ${BTN_MD} w-full`;
 
-const inputCls = `w-full rounded-lg border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface ${FOCUS_RING}`;
+const inputCls = `${FIELD} h-10 w-full px-3`;
 
 function Row({ label, value, strong = false, accent = false }: { label: string; value: string; strong?: boolean; accent?: boolean }) {
   return (

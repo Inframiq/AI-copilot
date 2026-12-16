@@ -87,7 +87,7 @@ export function SpacingPanel() {
               settleSpacing();
             }}
             className={`flex flex-col items-center gap-xs rounded-xl border p-sm transition-colors ${
-              selected ? "border-primary bg-primary/10" : "border-outline-variant/40 hover:border-primary/40"
+              selected ? "border-primary bg-primary/10" : "border-outline-variant hover:border-primary/40"
             }`}
           >
             <DensityGlyph lineSpacing={p.lineSpacing} />
@@ -165,7 +165,7 @@ export function SpacingPanel() {
               aria-checked={selected}
               onClick={() => setPageSize(p.value)}
               className={`flex flex-col items-center rounded-xl border px-sm py-xs transition-colors ${
-                selected ? "border-primary bg-primary/10" : "border-outline-variant/40 hover:border-primary/40"
+                selected ? "border-primary bg-primary/10" : "border-outline-variant hover:border-primary/40"
               }`}
             >
               <span className={`text-label-sm ${selected ? "text-primary" : "text-on-surface"}`}>{p.label}</span>

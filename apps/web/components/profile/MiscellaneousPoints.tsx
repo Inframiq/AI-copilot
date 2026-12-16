@@ -1,4 +1,5 @@
 "use client";
+import { BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileArrowUp, Trash, WarningCircle } from "@phosphor-icons/react";
@@ -55,7 +56,7 @@ export function MiscellaneousPoints({ replacing }: {
       {previous.length > 0 && (
         <button type="button"
           onClick={() => replacing!.onKeep(previous.map((p) => p.id), !allKept)}
-          className={`self-start rounded-lg border border-outline-variant/50 px-sm py-xs text-label-sm font-semibold text-on-surface hover:bg-on-surface/5 ${PRESS} ${FOCUS_RING}`}>
+          className={`${BTN_SECONDARY} ${BTN_SM} self-start`}>
           {allKept ? "Remove all from the previous résumé on save" : "Keep all from the previous résumé"}
         </button>
       )}
@@ -136,7 +137,7 @@ export function MiscellaneousPoints({ replacing }: {
               const dropping = fromPrevious && !replacing!.keeping.includes(point.id);
               return (
               <li key={point.id} className={`flex flex-col gap-xs rounded-xl border p-sm ${
-                dropping ? "border-error/30 bg-error/[0.03]" : "border-outline-variant/30"}`}>
+                dropping ? "border-error/30 bg-error/[0.03]" : "border-line"}`}>
                 {/* Above the point at every width: beside it, the mark's
                     changing label moved and squeezed the text box. */}
                 {fromPrevious && (
@@ -147,7 +148,7 @@ export function MiscellaneousPoints({ replacing }: {
                     <button type="button"
                       aria-label={dropping ? `Keep: ${point.text}` : `Remove on save: ${point.text}`}
                       onClick={() => replacing!.onKeep([point.id], dropping)}
-                      className={`rounded-lg border border-outline-variant/50 px-sm py-xs text-label-sm font-semibold text-on-surface hover:bg-on-surface/5 ${PRESS} ${FOCUS_RING}`}>
+                      className={`${BTN_SECONDARY} ${BTN_SM}`}>
                       {dropping ? "Keep" : "Remove on save"}
                     </button>
                   </div>
@@ -160,7 +161,7 @@ export function MiscellaneousPoints({ replacing }: {
                   onBlur={() => commitText(point)}
                   disabled={saving}
                   rows={2}
-                  className={`flex-1 resize-y rounded-lg border ${dropping ? "line-through opacity-60" : ""} border-outline-variant/40 bg-surface-container-lowest/80 px-sm py-xs text-body-sm text-on-surface ${FOCUS_RING}`}
+                  className={`flex-1 resize-y rounded-lg border ${dropping ? "line-through opacity-60" : ""} border-outline-variant bg-surface-container-lowest/80 px-sm py-xs text-body-sm text-on-surface ${FOCUS_RING}`}
                 />
                 <div className="flex items-center gap-xs">
                   <select
@@ -175,7 +176,7 @@ export function MiscellaneousPoints({ replacing }: {
                         return { ...rest, section: e.target.value as MiscSection };
                       }))
                     }
-                    className={`rounded-lg border border-outline-variant/50 bg-surface px-sm py-xs text-caption text-on-surface ${FOCUS_RING}`}
+                    className={`${FIELD} select-field h-10 cursor-pointer pl-3`}
                   >
                     {MISC_SECTIONS.map((s) => (
                       <option key={s} value={s}>

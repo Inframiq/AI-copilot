@@ -10,12 +10,14 @@ import {
   CaretLeft,
   CaretRight,
   Check,
+  CheckCircle,
   CircleNotch,
   Play,
 } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
+import { Page, PageHeader } from "@/components/ui/Page";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL, SEGMENTS, segment } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { useTailoringStore } from "@/stores/tailoring-store";
@@ -271,21 +273,19 @@ export default function InterviewIndexPage() {
 
   if (!ready) {
     return (
-      <div aria-hidden className="p-gutter md:p-xl max-w-[1440px] mx-auto w-full min-w-0 flex flex-col gap-md sm:gap-lg">
-        <header className="pt-xs sm:pt-0">
-          <h2 className="text-headline-md sm:text-headline-lg text-on-surface font-semibold">Interview Center</h2>
-          <p className="mt-xs text-body-sm flex items-center">
-            &#8203;<span className="skeleton h-[0.9em] w-80 max-w-full rounded-full" />
-          </p>
-        </header>
-        <div className="skeleton h-36 rounded-2xl" />
-        <div className="skeleton h-64 rounded-2xl" />
-      </div>
+      <Page>
+        <PageHeader
+          title="Interview Center"
+          description={<span aria-hidden className="skeleton inline-block h-[0.8em] w-80 max-w-full rounded-md" />}
+        />
+        <div aria-hidden className="skeleton h-40 rounded-2xl" />
+        <div aria-hidden className="skeleton h-72 rounded-2xl" />
+      </Page>
     );
   }
 
   return (
-    <div className="p-gutter md:p-xl max-w-[1440px] mx-auto w-full min-w-0 flex flex-col gap-md sm:gap-lg">
+    <Page>
       <ConnectionErrorBanner
         show={connectionError}
         onRetry={retryAll}
@@ -293,10 +293,7 @@ export default function InterviewIndexPage() {
         message="Can't reach the server - your generated interview questions aren't loading. Your data is safe."
       />
 
-      <header className="pt-xs sm:pt-0">
-        <h2 className="text-headline-md sm:text-headline-lg text-on-surface font-semibold">Interview Center</h2>
-        <p className="mt-xs text-body-sm text-on-surface-variant">{summary}</p>
-      </header>
+      <PageHeader title="Interview Center" description={summary} />
 
       {/* A Save to JD just started making questions; the list refreshes the
           moment they exist, so say so rather than show an empty page. */}
@@ -338,7 +335,7 @@ export default function InterviewIndexPage() {
           <button
             type="button"
             onClick={() => askToGenerate(linkedReady)}
-            className={`shrink-0 inline-flex items-center justify-center gap-xs rounded-lg bg-primary px-md py-xs text-label-md text-on-primary hover:bg-primary-container ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_SM}`}
           >
             Make questions · {cost} credits
           </button>
@@ -359,8 +356,8 @@ export default function InterviewIndexPage() {
       )}
 
       {selectedJd && (
-        <div className="flex flex-col lg:flex-row lg:items-start gap-md sm:gap-lg">
-          <div className="flex-1 min-w-0 flex flex-col gap-md">
+        <div className="flex flex-col gap-section lg:flex-row lg:items-start lg:gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-section lg:gap-3">
             <JobPanel
               key={selectedJd.jd_id}
               options={jdOptions}
@@ -387,96 +384,87 @@ export default function InterviewIndexPage() {
               <FocusChips strengths={strengths} focus={focus} compact />
             </div>
 
-            <div role="tablist" aria-label="Question topics" className="flex gap-xs p-xs rounded-xl bg-surface-container w-full sm:w-fit">
-              {TABS.map((tab) => {
-                const active = shownTab === tab;
-                const empty = tabCounts[tab] === 0;
-                return (
-                  <button
-                    key={tab}
-                    role="tab"
-                    aria-selected={active}
-                    aria-label={`${tab} (${tabCounts[tab]})`}
-                    disabled={empty}
-                    onClick={() => setActiveTab(tab)}
-                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-xs px-sm sm:px-md py-xs rounded-lg text-label-md whitespace-nowrap transition-colors ${FOCUS_RING} ${
-                      active
-                        ? "bg-surface-container-lowest text-on-surface shadow-sm"
-                        : "text-on-surface-variant hover:text-on-surface disabled:opacity-40 disabled:hover:text-on-surface-variant"
-                    }`}
-                  >
-                    {tab}
-                    <span
-                      className={`font-label-caps text-label-caps tabular-nums ${active ? "text-primary" : "text-on-surface-variant/80"}`}
-                    >
-                      {tabCounts[tab]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {tabQuestions.length > 0 ? (
-              <ol className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 divide-y divide-outline-variant/25">
-                {tabQuestions.map((q) => {
-                  const isPracticed = answeredSet.has(q.id);
-                  const src = questionSource(q.source);
-                  return (
-                    <li key={q.id} className="p-md sm:p-lg flex flex-col gap-sm">
-                      <div className="flex items-start justify-between gap-sm">
-                        <p className="min-w-0 flex items-baseline gap-xs">
-                          <span className={`shrink-0 font-label-caps text-label-caps uppercase ${src.tone}`}>{src.label}</span>
-                          {q.basis && (
-                            <span className="min-w-0 truncate text-caption text-on-surface-variant" title={q.basis}>
-                              · {q.basis}
-                            </span>
-                          )}
-                        </p>
-                        {isPracticed && (
-                          <span className="shrink-0 inline-flex items-center gap-xs rounded-full bg-success-container px-sm py-0.5 text-label-sm text-on-success-container">
-                            <Check size={12} weight="bold" /> Practiced
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-body-md sm:text-body-lg text-on-surface font-medium">{q.question}</p>
-                      <div className="flex items-center gap-sm pt-xs">
-                        <button
-                          onClick={() => router.push(practiceHref(q.session_id, q.id))}
-                          className={`inline-flex items-center gap-xs rounded-lg border border-primary/30 px-md py-xs text-label-md text-primary hover:bg-primary/5 transition-colors ${FOCUS_RING}`}
-                        >
-                          <Play size={14} weight="fill" /> Practice
-                        </button>
-                        {!isPracticed && (
-                          <button
-                            onClick={() => handleMarkAnswered(q.id)}
-                            className={`inline-flex items-center gap-xs rounded-lg px-sm py-xs text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors ${FOCUS_RING}`}
-                          >
-                            <Check size={14} /> Mark as practiced
-                          </button>
-                        )}
-                      </div>
-                      {markError?.id === q.id && (
-                        <p role="alert" className="text-caption text-error">{markError.message}</p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-outline-variant/60 px-md py-xl text-center">
-                <p className="text-body-md text-on-surface font-medium">No {shownTab} questions for this job</p>
-                <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
+            <section aria-label="Questions" className={`${PANEL} flex flex-col`}>
+              <div className="border-b border-line p-sm sm:px-lg sm:py-3">
+                <div role="tablist" aria-label="Question topics" className={`${SEGMENTS} sm:w-fit`}>
+                  {TABS.map((tab) => {
+                    const active = shownTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        role="tab"
+                        aria-selected={active}
+                        aria-label={`${tab} (${tabCounts[tab]})`}
+                        disabled={tabCounts[tab] === 0}
+                        onClick={() => setActiveTab(tab)}
+                        className={`${segment(active)} px-sm disabled:opacity-40 sm:px-3`}
+                      >
+                        {tab}
+                        <span className="font-normal tabular text-on-surface-variant">{tabCounts[tab]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            )}
+
+              {tabQuestions.length > 0 ? (
+                <ol className="divide-y divide-line">
+                  {tabQuestions.map((q) => {
+                    const isPracticed = answeredSet.has(q.id);
+                    const src = questionSource(q.source);
+                    return (
+                      <li key={q.id} className="flex flex-col gap-sm px-md py-md sm:px-lg">
+                        <div className="flex flex-col gap-xs">
+                          <p className="flex min-w-0 items-baseline gap-xs text-label-sm">
+                            <span className={`shrink-0 font-medium ${src.tone}`}>{src.label}</span>
+                            {q.basis && (
+                              <span className="min-w-0 truncate font-normal text-on-surface-variant" title={q.basis}>
+                                · {q.basis}
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-body-md font-medium text-on-surface sm:text-body-lg">{q.question}</p>
+                        </div>
+                        <div className="flex items-center gap-xs">
+                          <button
+                            onClick={() => router.push(practiceHref(q.session_id, q.id))}
+                            className={`${BTN_SECONDARY} ${BTN_SM}`}
+                          >
+                            <Play size={12} weight="fill" /> Practice
+                          </button>
+                          {isPracticed ? (
+                            <span className="inline-flex items-center gap-xs px-sm text-label-sm font-medium text-success">
+                              <CheckCircle size={16} weight="fill" /> Practiced
+                            </span>
+                          ) : (
+                            <button onClick={() => handleMarkAnswered(q.id)} className={`${BTN_QUIET} ${BTN_SM}`}>
+                              <Check size={14} /> Mark as practiced
+                            </button>
+                          )}
+                        </div>
+                        {markError?.id === q.id && (
+                          <p role="alert" className="text-caption text-error">{markError.message}</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div className="px-md py-xl text-center">
+                  <p className="text-label-md font-semibold text-on-surface">No {shownTab} questions for this job</p>
+                  <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
+                </div>
+              )}
+            </section>
           </div>
 
-          <aside className="hidden lg:flex w-80 shrink-0 flex-col gap-md">
+          <aside className="hidden w-80 shrink-0 flex-col gap-3 lg:flex">
             {readyJds.length > 0 && <ReadyForQuestions jds={readyJds} cost={cost} onGenerate={askToGenerate} />}
             <FocusChips strengths={strengths} focus={focus} />
           </aside>
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 
@@ -502,12 +490,12 @@ function EmptyState({ onStart }: { onStart: () => void }) {
     ["Make questions", "Choose Make questions. They're built from that résumé and role."],
   ];
   return (
-    <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-md sm:p-xl">
-      <p className="text-body-md text-on-surface font-semibold">No interview questions yet</p>
+    <section className={`${PANEL} p-md sm:p-lg`}>
+      <h2 className="text-headline-md text-on-surface">No interview questions yet</h2>
       <ol className="mt-md grid grid-cols-1 gap-sm sm:grid-cols-3">
         {steps.map(([title, detail], i) => (
           <li key={title} className="flex gap-sm rounded-xl bg-surface-container-low p-sm sm:p-md">
-            <span className="font-label-caps text-label-caps text-primary pt-0.5">{i + 1}</span>
+            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-fixed text-label-sm font-semibold text-on-primary-fixed-variant">{i + 1}</span>
             <span className="min-w-0">
               <span className="block text-label-md text-on-surface">{title}</span>
               <span className="block text-caption text-on-surface-variant mt-0.5">{detail}</span>
@@ -517,7 +505,7 @@ function EmptyState({ onStart }: { onStart: () => void }) {
       </ol>
       <button
         onClick={onStart}
-        className={`mt-md inline-flex items-center gap-xs rounded-lg bg-primary px-lg py-sm text-label-md text-on-primary hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+        className={`${BTN_PRIMARY} ${BTN_MD} mt-md`}
       >
         Go to JD Analyzer <ArrowRight size={14} />
       </button>
@@ -529,44 +517,44 @@ function EmptyState({ onStart }: { onStart: () => void }) {
  * cover — what to practise first. */
 function FocusChips({ strengths, focus, compact = false }: { strengths: string[]; focus: string[]; compact?: boolean }) {
   if (strengths.length === 0 && focus.length === 0) return null;
-  const chip = "inline-flex items-center rounded-md px-sm py-0.5 text-caption";
+  const chip = "inline-flex items-center rounded-md px-sm py-0.5 text-label-sm font-medium";
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-xs">
         <span className="text-caption text-on-surface-variant">{focus.length > 0 ? "Prepare:" : "Strengths:"}</span>
         {focus.map((t) => (
-          <span key={`f-${t}`} className={`${chip} bg-tertiary-fixed/60 text-on-tertiary-fixed-variant`}>{t}</span>
+          <span key={`f-${t}`} className={`${chip} bg-tertiary-container text-on-tertiary-container`}>{t}</span>
         ))}
         {strengths.map((t) => (
-          <span key={`s-${t}`} className={`${chip} bg-surface-container-high text-on-surface-variant`}>{t}</span>
+          <span key={`s-${t}`} className={`${chip} bg-surface-container text-on-surface`}>{t}</span>
         ))}
       </div>
     );
   }
   return (
-    <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-md flex flex-col gap-md">
+    <section className={`${PANEL} flex flex-col gap-md p-lg`}>
       {focus.length > 0 && (
         <div>
-          <h3 className="flex items-center gap-xs font-label-caps text-label-caps uppercase text-tertiary">
+          <h3 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
             Gaps to prepare
             <InfoTooltip text="Skills this job wants that your résumé doesn't show yet - practice their questions first." />
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {focus.map((t) => (
-              <span key={t} className={`${chip} bg-tertiary-fixed/60 text-on-tertiary-fixed-variant`}>{t}</span>
+              <span key={t} className={`${chip} bg-tertiary-container text-on-tertiary-container`}>{t}</span>
             ))}
           </div>
         </div>
       )}
       {strengths.length > 0 && (
         <div>
-          <h3 className="flex items-center gap-xs font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <h3 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
             Strengths
             <InfoTooltip text="Skills your résumé already shows for this job - the ones its deep-dive questions build on." />
           </h3>
           <div className="mt-sm flex flex-wrap gap-xs">
             {strengths.map((t) => (
-              <span key={t} className={`${chip} bg-surface-container-high text-on-surface-variant`}>{t}</span>
+              <span key={t} className={`${chip} bg-surface-container text-on-surface`}>{t}</span>
             ))}
           </div>
         </div>
@@ -592,11 +580,11 @@ function ReadyForQuestions({
     <section
       aria-labelledby={compact ? undefined : "ready-for-questions"}
       aria-label={compact ? "Ready for interview questions" : undefined}
-      className={`rounded-2xl border border-outline-variant/30 bg-surface-container-lowest flex flex-col ${compact ? "p-sm" : "p-md gap-sm"}`}
+      className={`${PANEL} flex flex-col ${compact ? "px-md py-sm" : "gap-sm p-lg"}`}
     >
       {!compact && (
         <div>
-          <h3 id="ready-for-questions" className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <h3 id="ready-for-questions" className="text-label-md font-semibold text-on-surface">
             Ready for interview questions
           </h3>
           <p className="mt-xs text-caption text-on-surface-variant">
@@ -604,12 +592,12 @@ function ReadyForQuestions({
           </p>
         </div>
       )}
-      <ul className="flex flex-col divide-y divide-outline-variant/25">
+      <ul className="flex flex-col divide-y divide-line">
         {jds.map((j) => (
-          <li key={j.id} className="flex items-center gap-sm py-xs first:pt-0 last:pb-0">
+          <li key={j.id} className="flex items-center gap-sm py-sm first:pt-0 last:pb-0">
             <Link
               href={`/jd/${j.id}`}
-              className="min-w-0 flex-1 truncate text-body-sm text-on-surface hover:text-primary hover:underline"
+              className={`min-w-0 flex-1 text-body-sm text-on-surface hover:text-primary hover:underline ${compact ? "truncate" : ""}`}
             >
               {compact && <span className="text-on-surface-variant">Ready: </span>}
               {j.title}
@@ -618,7 +606,7 @@ function ReadyForQuestions({
               type="button"
               onClick={() => onGenerate(j)}
               aria-label={`Generate interview questions for ${j.title}`}
-              className={`shrink-0 inline-flex items-center gap-xs px-sm py-xs rounded-lg border border-primary/30 text-label-sm text-primary hover:bg-primary/5 transition-colors ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_SM}`}
             >
               Generate · {cost} credits
             </button>
@@ -677,13 +665,13 @@ function JobPanel({
   const index = options.findIndex((o) => o.jd_id === selected.jd_id);
   const many = options.length > 1;
   const allDone = selected.total > 0 && selected.practiced === selected.total;
-  const stepBtn = `w-10 h-10 shrink-0 rounded-lg border border-outline-variant/50 text-on-surface-variant flex items-center justify-center hover:bg-surface-container hover:text-on-surface disabled:opacity-40 disabled:pointer-events-none transition-colors ${FOCUS_RING}`;
+  const stepBtn = `${BTN_SECONDARY} h-10 w-10`;
   const groups = TABS.map((t) => questions.filter((q) => classifyTopic(q.topic) === t)).filter((g) => g.length > 0);
 
   return (
-    <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-md sm:p-lg flex flex-col gap-md shadow-sm">
+    <section className={`${PANEL} flex flex-col gap-3 p-md sm:p-lg`}>
       <div className="flex items-center justify-between gap-sm">
-        <label htmlFor="jd-switcher" className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+        <label htmlFor="jd-switcher" className="text-label-caps text-on-surface">
           Questions for
         </label>
         <div className="flex items-center gap-sm sm:gap-md">
@@ -696,7 +684,7 @@ function JobPanel({
             type="button"
             onClick={() => setConfirming(true)}
             disabled={regenerating || confirming}
-            className={`inline-flex items-center gap-xs rounded-md py-xs text-label-sm text-primary hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-default ${FOCUS_RING}`}
+            className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}
           >
             {regenerating ? (
               <CircleNotch size={14} className="animate-spin motion-reduce:animate-none" />
@@ -726,7 +714,7 @@ function JobPanel({
             value={selected.jd_id}
             onChange={(e) => onSelect(e.target.value)}
             disabled={!many}
-            className="w-full h-10 appearance-none truncate pl-sm sm:pl-md pr-xl rounded-lg border border-outline-variant/50 bg-surface text-body-md sm:text-body-lg text-on-surface font-semibold disabled:opacity-100 disabled:border-transparent disabled:bg-transparent disabled:pl-0 focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className={`${FIELD} h-10 w-full appearance-none truncate pl-3 pr-xl text-body-md font-semibold disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:pl-0 disabled:text-on-surface disabled:opacity-100`}
           >
             {options.map((o) => (
               <option key={o.jd_id} value={o.jd_id}>
@@ -767,7 +755,7 @@ function JobPanel({
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={`flex-1 sm:flex-none px-md py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-label-sm text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_SM} flex-1 sm:flex-none`}
             >
               Cancel
             </button>
@@ -777,7 +765,7 @@ function JobPanel({
                 setConfirming(false);
                 onRegenerate();
               }}
-              className={`flex-1 sm:flex-none px-md py-xs rounded-lg bg-primary text-on-primary text-label-sm hover:bg-primary-container ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_SM} flex-1 sm:flex-none`}
             >
               Regenerate
             </button>
@@ -798,7 +786,7 @@ function JobPanel({
                   {group.map((q) => (
                     <span
                       key={q.id}
-                      className={`h-1.5 flex-1 rounded-full ${q.practiced_at ? "bg-primary" : "bg-primary/15"}`}
+                      className={`h-1.5 flex-1 rounded-full ${q.practiced_at ? "bg-primary" : "bg-surface-container-highest"}`}
                     />
                   ))}
                 </div>
@@ -819,7 +807,7 @@ function JobPanel({
           {practiceHref && (
             <Link
               href={practiceHref}
-              className={`self-stretch sm:self-start inline-flex items-center justify-center gap-sm rounded-lg bg-primary px-lg py-sm text-label-md text-on-primary hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD} mt-xs sm:self-start`}
             >
               <Play size={14} weight="fill" />
               {allDone ? "Practice again" : selected.practiced > 0 ? "Continue practice" : "Start practice"}

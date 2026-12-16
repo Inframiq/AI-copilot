@@ -1,4 +1,5 @@
 "use client";
+import { BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useResumeStore } from "@/stores/resume-store";
@@ -111,7 +112,7 @@ export function ProfileDifference({ field }: { field: DifferenceField }) {
         <button
           type="button"
           onClick={() => { writeKept(resumeId, field, key(theirs)); setKept(key(theirs)); }}
-          className="rounded-lg border border-outline-variant/60 px-md py-xs text-label-md text-on-surface hover:bg-surface-container"
+          className={`${BTN_SECONDARY} ${BTN_SM}`}
         >
           Keep this one
         </button>

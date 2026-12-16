@@ -1,9 +1,10 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { repeatedAt, withoutRepeats } from "@/lib/duplicates";
 
 const textareaCls =
-  "w-full px-md py-sm rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface text-body-md resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all";
+  `${FIELD} w-full resize-none px-3 py-sm leading-relaxed`;
 
 const toLines = (text: string) => text.split("\n").filter((line) => line.trim());
 

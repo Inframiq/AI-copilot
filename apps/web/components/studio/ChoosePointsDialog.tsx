@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET } from "@/components/ui/controls";
 import { useMemo, useState } from "react";
 import { ArrowsLeftRight, Check, CircleNotch, Plus, Sparkle, X } from "@phosphor-icons/react";
 import { FOCUS_RING } from "@/lib/focus";
@@ -124,10 +125,10 @@ export function ChoosePointsDialog({
   return (
     <Sheet labelledBy="choose-points-title" describedBy="choose-points-help" onClose={onCancel} workspace>
       {/* ── Head ─────────────────────────────────────────────── */}
-      <header className="shrink-0 border-b border-outline-variant/30 px-md pb-md pt-md sm:px-lg sm:pt-lg">
+      <header className="shrink-0 border-b border-line px-md pb-md pt-md sm:px-lg sm:pt-lg">
         <div className="flex flex-wrap items-end justify-between gap-x-lg gap-y-sm pr-xl">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-label-caps uppercase text-primary">
+            <p className="flex items-center gap-1.5 text-label-caps text-primary">
               {replacing ? <ArrowsLeftRight size={13} weight="bold" /> : null}
               {replacing ? "Replace point" : "Choose points"}
             </p>
@@ -147,11 +148,11 @@ export function ChoosePointsDialog({
         {/* The section as it will print. */}
         <section
           aria-labelledby="choose-on"
-          className="relative flex flex-col bg-surface-container-low md:min-h-0 md:border-r md:border-outline-variant/30"
+          className="relative flex flex-col bg-surface-container-low md:min-h-0 md:border-r md:border-line"
         >
           <h3
             id="choose-on"
-            className="shrink-0 px-md pb-xs pt-md text-label-caps uppercase text-on-surface-variant sm:px-lg"
+            className="shrink-0 px-md pb-xs pt-md text-label-caps text-on-surface-variant sm:px-lg"
           >
             On this résumé
           </h3>
@@ -201,7 +202,7 @@ export function ChoosePointsDialog({
               return (
                 <li
                   key={`pt-${s.point.text}`}
-                  className="group flex items-start gap-sm rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-sm py-sm shadow-[0_1px_2px_rgba(23,24,29,0.04)]"
+                  className="group flex items-start gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest px-sm py-sm"
                 >
                   <span
                     aria-hidden
@@ -233,7 +234,7 @@ export function ChoosePointsDialog({
         {/* What could go in it. */}
         <section aria-labelledby="choose-add" className="relative flex flex-col md:min-h-0">
           <div className="shrink-0 px-md pb-xs pt-md sm:px-lg">
-            <h3 id="choose-add" className="text-label-caps uppercase text-on-surface-variant">
+            <h3 id="choose-add" className="text-label-caps text-on-surface-variant">
               Add a point
             </h3>
             {!canAdd && (
@@ -280,7 +281,7 @@ export function ChoosePointsDialog({
       </div>
 
       {/* ── Foot ─────────────────────────────────────────────── */}
-      <footer className="shrink-0 border-t border-outline-variant/30 bg-surface-container-lowest px-md pb-md pt-sm sm:px-lg">
+      <footer className="shrink-0 border-t border-line bg-surface-container-lowest px-md pb-md pt-sm sm:px-lg">
         {aiPlaced.length > 0 && (
           <label
             className={`mb-sm flex cursor-pointer items-start gap-sm rounded-xl border px-sm py-sm text-body-sm transition-colors ${
@@ -305,7 +306,7 @@ export function ChoosePointsDialog({
           <button
             type="button"
             onClick={onCancel}
-            className={`rounded-xl px-md py-sm text-label-md text-on-surface-variant hover:bg-surface-container ${FOCUS_RING}`}
+            className={`${BTN_QUIET} ${BTN_MD}`}
           >
             Cancel
           </button>
@@ -313,7 +314,7 @@ export function ChoosePointsDialog({
             type="button"
             onClick={() => onApply(result)}
             disabled={!changed || blocked}
-            className={`flex items-center gap-xs rounded-xl bg-primary px-lg py-sm text-label-md font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD}`}
           >
             <Check size={16} weight="bold" />
             Apply changes
@@ -384,7 +385,7 @@ function PickList({
               onClick={() => onPick(c)}
               disabled={disabled}
               aria-label={`Add: ${c.text}`}
-              className={`group flex w-full items-start gap-sm rounded-xl border border-outline-variant/40 bg-surface-container-lowest px-sm py-sm text-left transition-all enabled:hover:-translate-y-px enabled:hover:border-primary/40 enabled:hover:shadow-[0_4px_14px_rgba(27,58,143,0.10)] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+              className={`group flex w-full items-start gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest px-sm py-sm text-left transition-all enabled:hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-body-sm leading-relaxed text-on-surface">{c.text}</span>

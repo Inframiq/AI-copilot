@@ -118,7 +118,7 @@ export function PhotoRequirementModal({
   }
 
   if (!open) return null;
-  const secondary = `py-sm px-md rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`;
+  const secondary = `py-sm px-md rounded-lg border border-outline-variant text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`;
   const primary = `py-sm px-md rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container ${FOCUS_RING}`;
 
   // Cancel, the X, Escape or a click outside go back to the previous
@@ -139,7 +139,7 @@ export function PhotoRequirementModal({
           <img
             src={profilePhotoSrc ?? undefined}
             alt="Your profile photo"
-            className="w-20 h-20 rounded-full object-cover border border-outline-variant/30"
+            className="w-20 h-20 rounded-full object-cover border border-line"
           />
         )}
 

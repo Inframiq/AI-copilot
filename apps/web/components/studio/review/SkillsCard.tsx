@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SM } from "@/components/ui/controls";
 import { ArrowCounterClockwise, Check, ListNumbers, Plus } from "@phosphor-icons/react";
 import type { AtsFix } from "@/lib/api-client";
 import { MAX_MERGED_SKILLS, defaultSkillKeepDecision } from "@/stores/tailoring-store";
@@ -123,7 +124,7 @@ export function SkillsCard({
   }
 
   return (
-    <article aria-label="Skills" className="flex flex-col gap-lg rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+    <article aria-label="Skills" className="flex flex-col gap-lg rounded-2xl border border-line bg-surface-container-lowest p-lg">
       <header className="flex flex-col gap-sm">
         <div className="flex flex-wrap items-start justify-between gap-sm">
           <div>
@@ -137,7 +138,7 @@ export function SkillsCard({
               type="button"
               onClick={addInAtsOrder}
               title={`Keeps the skills you have that the job asks for, then adds the biggest gains first, up to ${MAX_MERGED_SKILLS}`}
-              className={`flex shrink-0 items-center gap-xs rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_SM}`}
             >
               <ListNumbers size={14} weight="bold" /> Add strongest first
             </button>
@@ -203,9 +204,9 @@ export function SkillsCard({
                       kept
                         ? matches
                           ? "border-success/40 bg-success-container/40 text-on-surface"
-                          : "border-outline-variant/60 bg-surface-container-lowest text-on-surface"
+                          : "border-outline-variant bg-surface-container-lowest text-on-surface"
                         : blocked
-                          ? "cursor-not-allowed border-dashed border-outline-variant/40 text-on-surface-variant/50"
+                          ? "cursor-not-allowed border-dashed border-outline-variant text-on-surface-variant/50"
                           : "border-dashed border-outline-variant text-on-surface-variant line-through"
                     }`}
                   >
@@ -266,7 +267,7 @@ export function SkillsCard({
                       on
                         ? "border-primary/50 bg-primary/10 text-on-surface"
                         : blocked
-                          ? "cursor-not-allowed border-dashed border-outline-variant/40 text-on-surface-variant/50"
+                          ? "cursor-not-allowed border-dashed border-outline-variant text-on-surface-variant/50"
                           : "border-dashed border-outline-variant text-on-surface-variant"
                     }`}
                   >

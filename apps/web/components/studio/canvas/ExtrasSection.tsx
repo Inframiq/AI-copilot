@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useResumeStore } from "@/stores/resume-store";
 import { Trash } from "@phosphor-icons/react";
 import { LINE_SECTIONS, SECTION_INFO, cardFields, cardsFor, type LineSection } from "@/lib/profile-sections";
@@ -28,7 +29,7 @@ export function ExtrasSection() {
         {(content.languages ?? []).map((lang, i) => (
           <div
             key={i}
-            className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-md flex items-end gap-sm"
+            className="bg-surface-container-lowest border border-line rounded-xl p-md flex items-end gap-sm"
           >
             <div className="flex-1 flex flex-col gap-xs">
               <label className="text-label-sm text-on-surface-variant">Language</label>
@@ -44,8 +45,8 @@ export function ExtrasSection() {
                 exclude={(content.languages ?? []).filter((_, idx) => idx !== i).map((l) => l.name)}
                 aria-invalid={repeatedLanguages.has(i) || undefined}
                 placeholder="e.g. Spanish"
-                className={`w-full px-sm py-xs rounded-lg border bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all ${
-                  repeatedLanguages.has(i) ? "border-error" : "border-outline-variant/50"
+                className={`${FIELD} h-10 w-full px-3 ${
+                  repeatedLanguages.has(i) ? "border-error!" : ""
                 }`}
               />
               {repeatedLanguages.has(i) && <p className="text-caption text-error">Already listed.</p>}
@@ -61,7 +62,7 @@ export function ExtrasSection() {
                   updateContent({ languages: updated });
                 }}
                 placeholder="e.g. Native, B2, Proficient"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} h-10 px-3 w-full`}
               />
             </div>
             <button
@@ -104,8 +105,8 @@ export function ExtrasSection() {
               exclude={(content.certifications ?? []).filter((_, idx) => idx !== i)}
               aria-invalid={repeatedCerts.has(i) || undefined}
               placeholder="e.g. AWS Certified Solutions Architect – Associate"
-              className={`flex-1 min-w-0 px-sm py-xs rounded-lg border bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all ${
-                repeatedCerts.has(i) ? "border-error" : "border-outline-variant/50"
+              className={`${FIELD} h-10 min-w-0 flex-1 px-3 ${
+                repeatedCerts.has(i) ? "border-error!" : ""
               }`}
             />
             <button
@@ -137,7 +138,7 @@ export function ExtrasSection() {
         <div key={card} className="flex flex-col gap-md">
           <h3 className="text-label-caps text-on-surface-variant">{OPTIONAL_INFO[card].label}</h3>
           {(cardFields(card) as readonly LineSection[]).map((key) => <ProfileDifference key={key} field={key} />)}
-          <div className="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant/20 flex flex-col gap-md">
+          <div className="bg-surface-container-lowest p-lg rounded-xl border border-line flex flex-col gap-md">
             {(cardFields(card) as readonly LineSection[]).map((key) => (
               <div key={key} className="flex flex-col gap-xs">
                 <label htmlFor={`extras-${key}`} className="text-label-sm text-on-surface-variant">

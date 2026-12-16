@@ -1,4 +1,5 @@
 "use client";
+import { BTN_DANGER, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { SkillOverlapNotes } from "@/components/resume/SkillOverlapNotes";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -94,6 +95,8 @@ import { uploadProfilePhoto } from "@/lib/photo-upload";
 import { PHONE_CHANGE_DAYS, contactDifferences, lockedEmail, lockedName, mergeParsedContact, phoneChangeableFrom, type ContactDifference } from "@/lib/contact-lock";
 import { ContactOffers } from "@/components/profile/ContactOffers";
 import { authUserQuery, careerProfileQuery, usePageReady } from "@/lib/reveal";
+import { Page, PageHeader } from "@/components/ui/Page";
+import { SectionIndex } from "@/components/profile/SectionIndex";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { useLeaveWarning } from "@/lib/use-leave-warning";
 import { SuggestInput } from "@/components/ui/SuggestInput";
@@ -128,6 +131,9 @@ const emptyProject = (): ProjectEntry => ({
 });
 
 // ── Main page ─────────────────────────────────────────────────────────────────
+/** The section index beside the sections, once there is room for both. */
+const COLUMNS = "grid grid-cols-1 gap-xl xl:grid-cols-[192px_minmax(0,1fr)]";
+
 export default function ProfilePage() {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -801,19 +807,17 @@ export default function ProfilePage() {
 
   if (!ready) {
     return (
-      <div className="w-full min-w-0 max-w-4xl mx-auto p-gutter pb-xxl flex flex-col gap-section">
-        <div className="pt-xs sm:pt-lg flex flex-col gap-xs">
-          <h1 className="text-headline-xl text-on-surface font-extrabold" style={{ letterSpacing: "-0.02em" }}>
-            My Profile
-          </h1>
-          <p className="hidden sm:block text-body-md text-on-surface-variant max-w-2xl leading-relaxed">
-            Source of truth for your career - used by JD Analyzer and Resume Builder.
-          </p>
+      <Page>
+        <PageHeader title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
+        <div className={COLUMNS}>
+          <div aria-hidden className="hidden xl:block" />
+          <div className="flex min-w-0 flex-col gap-section">
+            <SkeletonCard lines={2} />
+            <SkeletonCard lines={2} />
+            <SkeletonCard lines={5} />
+          </div>
         </div>
-        <SkeletonCard lines={2} />
-        <SkeletonCard lines={2} />
-        <SkeletonCard lines={5} />
-      </div>
+      </Page>
     );
   }
 
@@ -849,7 +853,7 @@ export default function ProfilePage() {
             <div className="flex flex-col gap-sm">
               <div className="flex gap-xs">
                 <div className="relative flex-1">
-                  <MagnifyingGlass size={18} className="absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant/60" />
+                  <MagnifyingGlass size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
                   <SuggestInput kind="skill" value={skillDraft} onValueChange={v => { setSkillDraft(v); setSkillNote(null); }} onPick={addSkill}
                     exclude={skills}
                     aria-label="Add a skill" aria-describedby={skillNote ? "profile-skill-note" : undefined}
@@ -858,19 +862,19 @@ export default function ProfilePage() {
                     className={iconInputCls} />
                 </div>
                 <button type="button" onClick={() => addSkill()} disabled={!skillDraft.trim()}
-                  className="shrink-0 w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
+                  aria-label="Add skill"
+                  className={`${BTN_PRIMARY} h-10 w-10`}>
                   <Plus size={16} weight="bold" />
                 </button>
               </div>
               <p id="profile-skill-note" role="status" className="text-caption text-on-surface-variant empty:hidden">{skillNote}</p>
               {skills.length > 0 && (
-                <div className="flex flex-wrap gap-sm">
+                <div className="flex flex-wrap gap-1.5">
                   {skills.map(s => (
-                    <span key={s} className="flex items-center gap-xs pl-sm pr-xs py-xs bg-surface-container-lowest border border-outline-variant/40 shadow-sm text-on-surface text-caption rounded-full font-semibold hover:border-primary/50 hover:shadow-md transition-all">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary/70" />
+                    <span key={s} className="flex items-center gap-xs rounded-md bg-surface-container py-1 pl-sm pr-1 text-label-sm font-medium text-on-surface">
                       {s}
                       <button type="button" onClick={() => removeSkill(s)} aria-label={`Remove ${s}`}
-                        className="relative rounded-full p-0.5 before:absolute before:-inset-1.5 before:content-[''] hover:bg-primary/15 hover:text-error transition-colors">
+                        className="relative rounded-full p-0.5 before:absolute before:-inset-1.5 before:content-[''] text-on-surface-variant hover:bg-surface-container-highest hover:text-error transition-colors">
                         <X size={11} weight="bold" />
                       </button>
                     </span>
@@ -894,8 +898,8 @@ export default function ProfilePage() {
             />
             {experiences.length === 0 ? (
               <button type="button" onClick={addExp}
-                className="w-full py-xl flex flex-col items-center gap-sm rounded-xl border-2 border-dashed border-outline-variant/40 hover:border-primary/40 hover:bg-surface-container/30 transition-all text-on-surface-variant/60 hover:text-primary">
-                <Plus size={24} weight="bold" />
+                className="flex w-full flex-col items-center gap-sm rounded-xl border border-dashed border-outline-variant bg-surface-container-low py-lg text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface">
+                <Plus size={20} />
                 <span className="text-label-sm">{layout.firstExperienceLabel}</span>
               </button>
             ) : (
@@ -933,12 +937,12 @@ export default function ProfilePage() {
                       {idx < experiences.length - 1 && (
                         <div
                           aria-hidden
-                          className="absolute left-[calc(var(--rail)_/_-2_-_1px)] top-7 h-[calc(100%_+_var(--spacing-md))] w-0.5 bg-outline-variant/30"
+                          className="absolute left-[calc(var(--rail)_/_-2_-_1px)] top-7 h-[calc(100%_+_var(--spacing-md))] w-0.5 bg-line"
                         />
                       )}
                       <div
                         aria-hidden
-                        className={`absolute left-[calc(var(--rail)_/_-2_-_8px)] top-5 w-4 h-4 rounded-full ring-4 ring-surface-container-low ${collapsed ? "bg-outline-variant" : "bg-primary"}`}
+                        className={`absolute left-[calc(var(--rail)_/_-2_-_8px)] top-5 h-4 w-4 rounded-full border-4 border-surface-container-lowest ${collapsed ? "bg-outline" : "bg-primary"}`}
                       />
                       {isStartOfMultiRoleGroup && (
                         <p className="text-caption text-primary/80 font-medium mb-xs flex items-center gap-xs">
@@ -946,27 +950,28 @@ export default function ProfilePage() {
                           Multiple roles at {exp.company}{companyTotalDuration ? ` · ${companyTotalDuration} total` : ""}
                         </p>
                       )}
-                      <div className="rounded-2xl border border-outline-variant/30 overflow-hidden bg-surface-container-lowest/60 hover:border-primary/30 transition-all">
+                      <div className="rounded-2xl border border-line overflow-hidden bg-surface-container-lowest transition-colors">
                       {/* Header */}
-                      <div className="flex items-center gap-xs sm:gap-sm px-sm sm:px-lg py-sm sm:py-md bg-surface-container/60">
-                        <div className="flex flex-col sm:flex-row rounded-lg overflow-hidden border border-outline-variant/30 shrink-0 text-caption">
+                      <div className="flex flex-wrap items-center gap-xs sm:flex-nowrap sm:gap-sm px-sm sm:px-lg py-sm sm:py-md border-b border-line bg-surface-container-low">
+                        <div className="flex rounded-lg overflow-hidden border border-line shrink-0 text-caption">
                           {(["full-time", "internship"] as const).map(t => (
                             <button key={t} type="button" onClick={() => updateExp(exp.id, "type", t)}
                               className={`px-xs sm:px-sm py-xs font-medium transition-colors ${
                                 exp.type === t
-                                  ? t === "internship" ? "bg-secondary-container text-on-secondary-container" : "bg-primary text-on-primary"
+                                  ? "bg-on-surface text-surface-container-lowest"
                                   : "bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high"
                               }`}>
                               {t === "full-time" ? "Full-time" : <><span className="sm:hidden">Intern</span><span className="hidden sm:inline">Internship</span></>}
                             </button>
                           ))}
                         </div>
-                        <div className="flex-1 min-w-0">
+                        {/* Its own row on a phone, above the controls. */}
+                        <div className="min-w-0 flex-1 max-sm:order-first max-sm:basis-full">
                           {exp.company || exp.title ? (
                             <>
-                              <p className="text-label-md text-on-surface font-bold truncate">{exp.title || "Untitled Role"}</p>
+                              <p className="text-label-md font-semibold text-on-surface truncate">{exp.title || "Untitled Role"}</p>
                               <p className="text-caption text-on-surface-variant mt-0.5 truncate">
-                                <Buildings size={12} className="inline -mt-0.5 mr-xs text-primary/60" />
+                                <Buildings size={12} className="inline -mt-0.5 mr-xs text-on-surface-variant" />
                                 {exp.company}{(exp.start || exp.end) ? ` · ${exp.start}${exp.current ? " - Present" : exp.end && exp.end !== exp.start ? ` - ${exp.end}` : ""}` : ""}
                                 {roleDuration ? ` · ${roleDuration}` : ""}
                               </p>
@@ -977,21 +982,23 @@ export default function ProfilePage() {
                         </div>
                         <div className="flex items-center gap-0.5 sm:gap-xs ml-auto shrink-0">
                           <button type="button" onClick={() => moveExp(idx, "up")} disabled={idx === 0}
-                            title="Move up"
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant">
+                            title="Move up" aria-label="Move up"
+                            className={`${BTN_ICON} disabled:pointer-events-none disabled:opacity-30`}>
                             <ArrowUp size={13} />
                           </button>
                           <button type="button" onClick={() => moveExp(idx, "down")} disabled={idx === experiences.length - 1}
-                            title="Move down"
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant">
+                            title="Move down" aria-label="Move down"
+                            className={`${BTN_ICON} disabled:pointer-events-none disabled:opacity-30`}>
                             <ArrowDown size={13} />
                           </button>
                           <button type="button" onClick={() => setCollapsedExp(p => ({ ...p, [exp.id]: !collapsed }))}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                            aria-label={collapsed ? "Expand" : "Collapse"} aria-expanded={!collapsed}
+                            className={BTN_ICON}>
                             <CaretDown size={14} className={`transition-transform duration-200 ${collapsed ? "" : "rotate-180"}`} />
                           </button>
                           <button type="button" onClick={() => removeExp(exp.id)}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete experience"
+                            className={`${BTN_ICON} hover:text-error`}>
                             <X size={14} />
                           </button>
                         </div>
@@ -1029,7 +1036,7 @@ export default function ProfilePage() {
                               <label htmlFor={`exp-end-${exp.id}`} className="text-caption text-on-surface-variant">End</label>
                               {exp.current ? (
                                 <input id={`exp-end-${exp.id}`} value="Present" readOnly tabIndex={-1}
-                                  className={`${inputCls} bg-surface-container-high! focus:bg-surface-container-high! hover:border-outline-variant/40 text-on-surface-variant cursor-default`} />
+                                  className={`${inputCls} bg-surface-container! focus:bg-surface-container! hover:border-outline-variant text-on-surface-variant cursor-default`} />
                               ) : (
                                 <MonthYearField id={`exp-end-${exp.id}`} label="End" value={exp.end === "Present" ? "" : exp.end ?? ""}
                                   start={exp.start} onChange={v => updateExp(exp.id, "end", v)}
@@ -1071,7 +1078,7 @@ export default function ProfilePage() {
                       </div>
                       {exp.company.trim() && (
                         <button type="button" onClick={() => addRoleAtCompany(idx)}
-                          className="-mt-xs -mb-sm py-sm ml-md flex items-center gap-xs text-caption text-primary/80 hover:text-primary transition-colors">
+                          className="-mt-xs -mb-sm py-sm ml-md flex items-center gap-xs text-left text-label-sm font-medium text-primary hover:underline">
                           <Plus size={11} weight="bold" />
                           Add another role at {exp.company.trim()}
                         </button>
@@ -1100,8 +1107,8 @@ export default function ProfilePage() {
             />
             {projects.length === 0 ? (
               <button type="button" onClick={addProj}
-                className="w-full py-xl flex flex-col items-center gap-sm rounded-xl border-2 border-dashed border-outline-variant/40 hover:border-primary/40 hover:bg-surface-container/30 transition-all text-on-surface-variant/60 hover:text-primary">
-                <Plus size={24} weight="bold" />
+                className="flex w-full flex-col items-center gap-sm rounded-xl border border-dashed border-outline-variant bg-surface-container-low py-lg text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface">
+                <Plus size={20} />
                 <span className="text-label-sm">
                   {experiences.some(e => e.workProjects?.length) ? "Add a project outside your jobs" : "Add your first project"}
                 </span>
@@ -1110,37 +1117,38 @@ export default function ProfilePage() {
               <div className="grid grid-cols-2 gap-sm sm:gap-md">
                 {projects.map((proj, idx) => {
                   const collapsed = collapsedProj[proj.id] ?? false;
-                  const tint = idx % 2 === 0 ? "primary" : "secondary";
                   return (
-                    <div key={proj.id} className={`rounded-2xl border border-outline-variant/30 overflow-hidden bg-surface-container-lowest/60 hover:border-primary/30 transition-all ${collapsed ? "min-w-0" : "col-span-2"}`}>
+                    <div key={proj.id} className={`rounded-2xl border border-line overflow-hidden bg-surface-container-lowest transition-colors ${collapsed ? "min-w-0" : "col-span-2"}`}>
                       {collapsed ? (
                         <div onClick={() => setCollapsedProj(p => ({ ...p, [proj.id]: false }))}
                           className="p-md sm:p-lg flex flex-col h-full cursor-pointer group">
                           <div className="flex items-start justify-between mb-sm sm:mb-md">
-                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform ${
-                              tint === "primary" ? "bg-primary/10 text-primary" : "bg-secondary/10 text-secondary"
+                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${
+                              "bg-surface-container text-on-surface-variant"
                             }`}>
                               <Code size={22} />
                             </div>
                             <div className="flex items-center gap-xs [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                               <button type="button" onClick={e => { e.stopPropagation(); setCollapsedProj(p => ({ ...p, [proj.id]: false })); }}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                                aria-label="Edit project"
+                                className={BTN_ICON}>
                                 <PencilSimple size={14} />
                               </button>
                               <button type="button" onClick={e => { e.stopPropagation(); removeProj(proj.id); }}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete project"
+                                className={`${BTN_ICON} hover:text-error`}>
                                 <Trash size={14} />
                               </button>
                             </div>
                           </div>
-                          <h3 className="text-label-md text-on-surface font-bold mb-xs truncate">{proj.name || `Untitled Project #${idx + 1}`}</h3>
+                          <h3 className="text-label-md font-semibold text-on-surface mb-xs truncate">{proj.name || `Untitled Project #${idx + 1}`}</h3>
                           <p className="text-caption text-on-surface-variant line-clamp-2 flex-1">
                             {resumePoints(proj.description).join(" · ") || proj.techStack || "No description yet - click to edit"}
                           </p>
                           {safeHref(proj.liveLink || proj.link) && (
                             <a href={safeHref(proj.liveLink || proj.link)!} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
                               className={`mt-md w-fit flex items-center gap-xs text-label-sm font-semibold rounded-lg px-md py-xs transition-all ${
-                                tint === "primary" ? "text-primary bg-primary/5 hover:bg-primary/10" : "text-secondary bg-secondary/5 hover:bg-secondary/10"
+                                "bg-surface-container text-on-surface hover:bg-surface-container-high"
                               }`}>
                               View Project <ArrowSquareOut size={12} />
                             </a>
@@ -1149,16 +1157,18 @@ export default function ProfilePage() {
                       ) : (
                         <>
                           {/* Header */}
-                          <div className="flex items-center gap-sm px-sm sm:px-lg py-sm sm:py-md bg-surface-container/60">
+                          <div className="flex items-center gap-sm px-sm sm:px-lg py-sm sm:py-md border-b border-line bg-surface-container-low">
                             <span className="text-caption text-on-surface-variant shrink-0">#{idx + 1}</span>
                             {proj.name && <span className="text-label-sm text-on-surface font-semibold truncate flex-1">{proj.name}{proj.techStack ? ` · ${proj.techStack}` : ""}</span>}
                             <div className="flex items-center gap-xs ml-auto shrink-0">
                               <button type="button" onClick={() => setCollapsedProj(p => ({ ...p, [proj.id]: !collapsed }))}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                            aria-label={collapsed ? "Expand" : "Collapse"} aria-expanded={!collapsed}
+                                className={BTN_ICON}>
                                 <CaretDown size={14} className={`transition-transform duration-200 ${collapsed ? "" : "rotate-180"}`} />
                               </button>
                               <button type="button" onClick={() => removeProj(proj.id)}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete project"
+                                className={`${BTN_ICON} hover:text-error`}>
                                 <X size={14} />
                               </button>
                             </div>
@@ -1220,8 +1230,8 @@ export default function ProfilePage() {
             <SectionHeader title="Education" onAdd={addEdu} addLabel="Add Education" />
             {education.length === 0 ? (
               <button type="button" onClick={addEdu}
-                className="w-full py-xl flex flex-col items-center gap-sm rounded-xl border-2 border-dashed border-outline-variant/40 hover:border-primary/40 hover:bg-surface-container/30 transition-all text-on-surface-variant/60 hover:text-primary">
-                <Plus size={24} weight="bold" />
+                className="flex w-full flex-col items-center gap-sm rounded-xl border border-dashed border-outline-variant bg-surface-container-low py-lg text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface">
+                <Plus size={20} />
                 <span className="text-label-sm">Add education history</span>
               </button>
             ) : (
@@ -1229,8 +1239,8 @@ export default function ProfilePage() {
                 {education.map((edu, idx) => {
                   const collapsed = collapsedEdu[edu.id] ?? false;
                   return (
-                    <div key={edu.id} className="rounded-2xl border border-outline-variant/30 overflow-hidden bg-surface-container-lowest/60 hover:border-primary/30 transition-all">
-                      <div className="flex items-center gap-sm px-md py-sm bg-surface-container/60">
+                    <div key={edu.id} className="rounded-2xl border border-line overflow-hidden bg-surface-container-lowest transition-colors">
+                      <div className="flex items-center gap-sm px-md py-sm border-b border-line bg-surface-container-low">
                         <span className="text-caption text-on-surface-variant shrink-0">#{idx + 1}</span>
                         {edu.institution && (
                           <span className="text-label-sm text-on-surface font-semibold truncate flex-1">
@@ -1239,11 +1249,13 @@ export default function ProfilePage() {
                         )}
                         <div className="flex items-center gap-xs ml-auto shrink-0">
                           <button type="button" onClick={() => setCollapsedEdu(p => ({ ...p, [edu.id]: !collapsed }))}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                            aria-label={collapsed ? "Expand" : "Collapse"} aria-expanded={!collapsed}
+                            className={BTN_ICON}>
                             <CaretDown size={14} className={`transition-transform duration-200 ${collapsed ? "" : "rotate-180"}`} />
                           </button>
                           <button type="button" onClick={() => removeEdu(edu.id)}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete education"
+                            className={`${BTN_ICON} hover:text-error`}>
                             <X size={14} />
                           </button>
                         </div>
@@ -1293,40 +1305,41 @@ export default function ProfilePage() {
             <SectionHeader title="Certifications" onAdd={addCert} addLabel="Add Certification" />
             {certifications.length === 0 ? (
               <button type="button" onClick={addCert}
-                className="w-full py-xl flex flex-col items-center gap-sm rounded-xl border-2 border-dashed border-outline-variant/40 hover:border-primary/40 hover:bg-surface-container/30 transition-all text-on-surface-variant/60 hover:text-primary">
-                <Plus size={24} weight="bold" />
+                className="flex w-full flex-col items-center gap-sm rounded-xl border border-dashed border-outline-variant bg-surface-container-low py-lg text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface">
+                <Plus size={20} />
                 <span className="text-label-sm">Add a certification</span>
               </button>
             ) : (
               <div className="grid grid-cols-2 gap-sm sm:gap-md">
                 {certifications.map((cert, idx) => {
                   const collapsed = collapsedCert[cert.id] ?? false;
-                  const tint = idx % 2 === 0 ? "primary" : "secondary";
                   return (
-                    <div key={cert.id} className={`rounded-2xl border border-outline-variant/30 overflow-hidden bg-surface-container-lowest/60 hover:border-primary/30 transition-all ${collapsed ? "min-w-0" : "col-span-2"}`}>
+                    <div key={cert.id} className={`rounded-2xl border border-line overflow-hidden bg-surface-container-lowest transition-colors ${collapsed ? "min-w-0" : "col-span-2"}`}>
                       {collapsed ? (
                         <div onClick={() => setCollapsedCert(p => ({ ...p, [cert.id]: false }))}
                           className="p-md sm:p-lg flex flex-col h-full cursor-pointer group">
                           <div className="flex items-start justify-between mb-sm sm:mb-md">
-                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform ${
-                              tint === "primary" ? "bg-primary/10 text-primary" : "bg-secondary/10 text-secondary"
+                            <div className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center ${
+                              "bg-surface-container text-on-surface-variant"
                             }`}>
                               <Certificate size={22} />
                             </div>
                             <div className="flex items-center gap-xs [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                               <button type="button" onClick={e => { e.stopPropagation(); setCollapsedCert(p => ({ ...p, [cert.id]: false })); }}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                                aria-label="Edit certification"
+                                className={BTN_ICON}>
                                 <PencilSimple size={14} />
                               </button>
                               <button type="button" onClick={e => { e.stopPropagation(); removeCert(cert.id); }}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete certification"
+                                className={`${BTN_ICON} hover:text-error`}>
                                 <Trash size={14} />
                               </button>
                             </div>
                           </div>
-                          <h3 className="text-label-md text-on-surface font-bold mb-xs truncate">{cert.name || `Untitled Certification #${idx + 1}`}</h3>
+                          <h3 className="text-label-md font-semibold text-on-surface mb-xs truncate">{cert.name || `Untitled Certification #${idx + 1}`}</h3>
                           {cert.issuer && (
-                            <p className={`text-caption font-semibold flex items-center gap-xs mb-xs ${tint === "primary" ? "text-primary" : "text-secondary"}`}>
+                            <p className="mb-xs flex items-center gap-xs text-caption font-semibold text-on-surface-variant">
                               <Buildings size={12} /> {cert.issuer}
                             </p>
                           )}
@@ -1334,16 +1347,18 @@ export default function ProfilePage() {
                         </div>
                       ) : (
                         <>
-                          <div className="flex items-center gap-sm px-sm sm:px-lg py-sm sm:py-md bg-surface-container/60">
+                          <div className="flex items-center gap-sm px-sm sm:px-lg py-sm sm:py-md border-b border-line bg-surface-container-low">
                             <span className="text-caption text-on-surface-variant shrink-0">#{idx + 1}</span>
                             {cert.name && <span className="text-label-sm text-on-surface font-semibold truncate flex-1">{cert.name}{cert.issuer ? ` · ${cert.issuer}` : ""}</span>}
                             <div className="flex items-center gap-xs ml-auto shrink-0">
                               <button type="button" onClick={() => setCollapsedCert(p => ({ ...p, [cert.id]: !collapsed }))}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                            aria-label={collapsed ? "Expand" : "Collapse"} aria-expanded={!collapsed}
+                                className={BTN_ICON}>
                                 <CaretDown size={14} className={`transition-transform duration-200 ${collapsed ? "" : "rotate-180"}`} />
                               </button>
                               <button type="button" onClick={() => removeCert(cert.id)}
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+                            aria-label="Delete certification"
+                                className={`${BTN_ICON} hover:text-error`}>
                                 <X size={14} />
                               </button>
                             </div>
@@ -1384,23 +1399,18 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="w-full min-w-0 max-w-4xl mx-auto p-gutter pb-[calc(var(--spacing-xxl)+64px)] md:pb-xxl flex flex-col gap-section">
-      {/* Page header */}
-      <div className="pt-xs sm:pt-lg flex flex-col gap-xs">
-        <h1 className="text-headline-xl text-on-surface font-extrabold" style={{ letterSpacing: "-0.02em" }}>
-          My Profile
-        </h1>
-        <p className="hidden sm:block text-body-md text-on-surface-variant max-w-2xl leading-relaxed">
-          Source of truth for your career - used by JD Analyzer and Resume Builder.
-        </p>
-      </div>
+    <Page className="pb-[calc(var(--spacing-xxl)+64px)]">
+      <PageHeader title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
 
+      <div className={COLUMNS}>
+      <SectionIndex />
+      <div data-profile-sections className="flex min-w-0 flex-col gap-section">
       {error && (
-        <div ref={errorRef} role="alert" className="bg-error-container/30 border border-error/30 rounded-xl px-lg py-md text-body-sm text-error flex flex-col gap-sm">
+        <div ref={errorRef} role="alert" className="flex flex-col items-start gap-sm rounded-xl border border-error/30 bg-error-container px-md py-sm text-body-sm text-on-error-container sm:px-lg">
           <span>{error}</span>
           {summaryRefused && (
             <button type="button" onClick={() => saveOnce({ longSummary: true })} disabled={saving}
-              className="self-start rounded-full border border-error/40 px-md py-xs text-label-md font-semibold text-error hover:bg-error/10 transition-colors disabled:opacity-50">
+              className={`${BTN_SECONDARY} ${BTN_SM}`}>
               Save my version
             </button>
           )}
@@ -1417,7 +1427,7 @@ export default function ProfilePage() {
           onChange={e => { const f = e.target.files?.[0]; if (f) acceptFile(f); }} />
 
         {masterResumeDeleted && (
-          <div className="flex items-start gap-md p-md rounded-xl bg-tertiary-container/20 border border-tertiary/30 mb-md">
+          <div className="flex items-start gap-md p-md rounded-xl border border-tertiary/25 bg-tertiary-container mb-md">
             <FilePdf size={20} className="text-tertiary shrink-0 mt-xs" />
             <div>
               <p className="text-label-md text-on-surface font-semibold">Your uploaded resume was deleted</p>
@@ -1430,11 +1440,11 @@ export default function ProfilePage() {
         )}
 
         {pendingUpload || (masterResumeId && masterResumeTitle) ? (
-          <div className="flex flex-col gap-sm sm:gap-md p-sm sm:p-md rounded-xl bg-surface-container-lowest/60 border border-outline-variant/40 mb-md transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+          <div className="mb-md flex flex-col gap-md rounded-xl border border-line bg-surface-container-low p-3 sm:p-md">
             {/* The title on its own row, the six actions under it: beside
                 the title they squeezed it to a few letters at 1440. */}
             <div className="flex items-start gap-md min-w-0">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-error-container to-error-container/60 text-error flex items-center justify-center shrink-0 border border-error-container/50">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-surface-container-lowest text-error">
                 <FilePdf size={22} />
               </div>
               <div className="flex-1 min-w-0">
@@ -1448,30 +1458,30 @@ export default function ProfilePage() {
             </div>
             <div className={pendingUpload
               ? "flex justify-end"
-              : "grid grid-cols-3 gap-xs sm:flex sm:items-center sm:gap-sm sm:flex-wrap"}>
+              : "grid grid-cols-3 gap-sm sm:flex sm:flex-wrap sm:items-center"}>
               {/* The saved résumé's actions; an unsaved upload has only Replace. */}
               {!pendingUpload && <>
               <button
                 onClick={() => setShowPreview(true)}
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold text-on-surface bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-xs sm:px-md py-sm hover:border-primary/50 hover:text-primary transition-all">
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 <Eye size={14} /> View
               </button>
               <button
                 onClick={handleDownloadResume}
                 disabled={downloading}
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold text-on-surface bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-xs sm:px-md py-sm hover:border-primary/50 hover:text-primary transition-all disabled:opacity-50">
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 {downloading ? <Spinner size={14} className="animate-spin" /> : <DownloadSimple size={14} />}
                 {downloading ? "Saving…" : "Download"}
               </button>
               <button onClick={() => router.push(`/studio/${masterResumeId}`)}
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold text-on-surface bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-xs sm:px-md py-sm hover:border-primary/50 hover:text-primary transition-all">
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 <ArrowSquareOut size={14} /> Open
               </button>
               <button
                 onClick={handleReparse}
                 disabled={uploading || reparsing}
                 title="Re-run AI extraction on the stored file"
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold text-on-surface bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-xs sm:px-md py-sm hover:border-primary/50 hover:text-primary transition-all disabled:opacity-50">
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 <ArrowsClockwise size={14} className={reparsing ? "animate-spin" : ""} />
                 {reparsing ? "Parsing…" : "Re-parse"}
               </button>
@@ -1479,7 +1489,7 @@ export default function ProfilePage() {
               <button
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading || reparsing}
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold text-on-surface bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-xs sm:px-md py-sm hover:border-primary/50 hover:text-primary transition-all disabled:opacity-50">
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 {uploading && !reparsing && <Spinner size={14} className="animate-spin" />}
                 {uploading && !reparsing ? "Replacing…" : "Replace"}
               </button>
@@ -1489,11 +1499,7 @@ export default function ProfilePage() {
                   onBlur={() => setDeleteArmed(false)}
                   disabled={uploading || reparsing || deletingMaster}
                   title="Deletes the résumé file and its Builder copy. Profile details stay."
-                  className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-xs text-[11px] sm:text-label-sm font-semibold rounded-lg px-xs sm:px-md py-sm border transition-all disabled:opacity-50 ${
-                    deleteArmed
-                      ? "bg-error text-on-primary border-error"
-                      : "text-on-surface bg-surface-container-lowest border-outline-variant/40 hover:border-error/50 hover:text-error"
-                  }`}>
+                  className={`${deleteArmed ? BTN_DANGER : `${BTN_SECONDARY} enabled:hover:text-error`} ${BTN_SM}`}>
                   {deletingMaster ? <Spinner size={14} className="animate-spin" /> : <Trash size={14} />}
                   {deletingMaster ? "Deleting…" : deleteArmed ? "Confirm" : "Delete"}
                 </button>
@@ -1506,13 +1512,11 @@ export default function ProfilePage() {
             onDragLeave={() => setDragging(false)}
             onDrop={e => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) acceptFile(f); }}
             onClick={() => fileRef.current?.click()}
-            className={`group rounded-xl border-2 border-dashed p-xl flex flex-col items-center text-center gap-sm cursor-pointer transition-all ${
-              dragging ? "border-primary bg-primary/5" : "border-outline-variant/50 hover:border-primary/60 hover:bg-primary/5"
+            className={`flex cursor-pointer flex-col items-center gap-xs rounded-xl border border-dashed p-xl text-center transition-colors ${
+              dragging ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low hover:border-outline"
             }`}
           >
-            <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-xs shadow-sm transition-all ${
-              dragging ? "bg-primary text-white" : "bg-surface-variant/50 text-on-surface-variant group-hover:bg-primary group-hover:text-white"
-            }`}>
+            <div className={dragging || uploading ? "text-primary" : "text-on-surface-variant"}>
               {uploading ? <Spinner size={26} className="animate-spin" /> : <UploadSimple size={26} />}
             </div>
             <p className="text-label-md text-on-surface font-semibold">
@@ -1557,10 +1561,10 @@ export default function ProfilePage() {
         />
         <div className="grid grid-cols-2 gap-x-sm sm:gap-x-lg gap-y-sm sm:gap-y-md">
           <div className="flex flex-col gap-xs">
-            <label htmlFor="profile-name" className={fieldLabelCls}><User size={14} className="text-primary/70" /> Full Name</label>
+            <label htmlFor="profile-name" className={fieldLabelCls}><User size={14} className="text-on-surface-variant" /> Full Name</label>
             {savedName ? (
               <input id="profile-name" value={savedName} readOnly aria-describedby="profile-name-note"
-                className={`${inputCls} bg-surface-container-high! text-on-surface-variant cursor-default`} />
+                className={`${inputCls} cursor-default bg-surface-container! text-on-surface-variant!`} />
             ) : (
               <input id="profile-name" value={contact.name ?? ""} onChange={e => setContact(p => ({ ...p, name: e.target.value }))}
                 aria-describedby="profile-name-note" placeholder="Jane Smith" className={inputCls} />
@@ -1570,9 +1574,9 @@ export default function ProfilePage() {
             </p>
           </div>
           <div className="flex flex-col gap-xs">
-            <label htmlFor="profile-experience-level" className={fieldLabelCls}><Briefcase size={14} className="text-primary/70" /> Experience Level</label>
+            <label htmlFor="profile-experience-level" className={fieldLabelCls}><Briefcase size={14} className="text-on-surface-variant" /> Experience Level</label>
             <select id="profile-experience-level" value={roleStatus} onChange={e => setRoleStatus(e.target.value as RoleStatus | "")}
-              className={inputCls}>
+              className={`${inputCls} select-field min-h-10 cursor-pointer max-md:h-[46px]`}>
               <option value="">Select…</option>
               <option value="working">Working Professional</option>
               <option value="student">Student</option>
@@ -1584,19 +1588,19 @@ export default function ProfilePage() {
               placeholder="Senior Software Engineer · Open to Work" className={inputCls} />
           </div>
           <div className="flex flex-col gap-xs">
-            <label htmlFor="profile-email" className={fieldLabelCls}><EnvelopeSimple size={14} className="text-primary/70" /> Email Address</label>
+            <label htmlFor="profile-email" className={fieldLabelCls}><EnvelopeSimple size={14} className="text-on-surface-variant" /> Email Address</label>
             <input id="profile-email" type="email" value={lockedEmail(contact.email, accountEmail)} readOnly
               aria-describedby="profile-email-note"
-              className={`${inputCls} bg-surface-container-high! text-on-surface-variant cursor-default`} />
+              className={`${inputCls} cursor-default bg-surface-container! text-on-surface-variant!`} />
             <p id="profile-email-note" className="text-caption text-on-surface-variant">
               The sign-in email for this account. It cannot be changed.
             </p>
           </div>
           <div className="flex flex-col gap-xs">
-            <label className={fieldLabelCls}><Phone size={14} className="text-primary/70" /> Phone Number</label>
+            <label className={fieldLabelCls}><Phone size={14} className="text-on-surface-variant" /> Phone Number</label>
             {phoneFixedUntil ? (
               <input aria-label="Phone number" type="tel" value={contact.phone ?? ""} readOnly aria-describedby="profile-phone-note"
-                className={`${inputCls} bg-surface-container-high! text-on-surface-variant cursor-default`} />
+                className={`${inputCls} cursor-default bg-surface-container! text-on-surface-variant!`} />
             ) : (
               <input aria-label="Phone number" type="tel" value={contact.phone ?? ""} onChange={e => setContact(p => ({ ...p, phone: e.target.value }))}
                 // In the standard form on leaving the field (lib/phone).
@@ -1613,12 +1617,12 @@ export default function ProfilePage() {
             )}
           </div>
           <div className="flex flex-col gap-xs col-span-2">
-            <label className={fieldLabelCls}><MapPin size={14} className="text-primary/70" /> Location</label>
+            <label className={fieldLabelCls}><MapPin size={14} className="text-on-surface-variant" /> Location</label>
             <SuggestInput kind="city" value={contact.location ?? ""} onValueChange={v => setContact(p => ({ ...p, location: v }))}
               placeholder="San Francisco, CA" className={inputCls} />
           </div>
           <div className="flex flex-col gap-sm col-span-2 mt-xs">
-            <label className={fieldLabelCls}><LinkIcon size={14} className="text-primary/70" /> Social Links</label>
+            <label className={fieldLabelCls}><LinkIcon size={14} className="text-on-surface-variant" /> Social Links</label>
             <div className="grid grid-cols-2 gap-sm sm:gap-md items-start">
               {([
                 ["linkedin", LinkedinLogo, "LinkedIn", "linkedin.com/in/you"],
@@ -1628,7 +1632,7 @@ export default function ProfilePage() {
                 return (
                   <div key={field} className="flex flex-col gap-xs min-w-0">
                     <div className="relative">
-                      <Logo size={18} className="absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant/60" />
+                      <Logo size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
                       <input type="url" inputMode="url" aria-label={`${name} profile link`}
                         value={contact[field] ?? ""}
                         onChange={e => setContact(p => ({ ...p, [field]: e.target.value }))}
@@ -1654,7 +1658,7 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="flex flex-col gap-xs col-span-2">
-            <label className={fieldLabelCls}><Globe size={14} className="text-primary/70" /> Website / Portfolio</label>
+            <label className={fieldLabelCls}><Globe size={14} className="text-on-surface-variant" /> Website / Portfolio</label>
             <input type="url" value={contact.website ?? ""} onChange={e => setContact(p => ({ ...p, website: e.target.value }))}
               placeholder="https://yoursite.com" className={inputCls} />
           </div>
@@ -1674,7 +1678,7 @@ export default function ProfilePage() {
       />
 
       {summaryAdded && (
-        <p role="status" className="rounded-xl bg-primary/5 px-md py-sm text-body-sm text-on-surface">
+        <p role="status" className="rounded-xl border border-primary/20 bg-primary-fixed/50 px-md py-sm text-body-sm text-on-surface">
           KripaX wrote the missing professional summary ({WRITE_SUMMARY_CREDITS} credits). Edit it here if needed.
         </p>
       )}
@@ -1712,13 +1716,16 @@ export default function ProfilePage() {
         } : undefined} />
       </section>
 
+      </div>
+      </div>
+
       {/* Floating save — above the phone's bottom tab bar, which otherwise
           covered it and left the profile with no way to save. */}
       <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-xl right-gutter left-gutter z-50 pointer-events-none flex flex-col items-end gap-xs">
         {!saving && summaryWillBeWritten("profile", summarySource()) && (
           <SummaryCostNote
             action="Saving"
-            className="rounded-full border border-primary/20 bg-surface-container-lowest px-md py-xs shadow-md"
+            className="rounded-lg border border-line bg-surface-container-lowest px-md py-xs shadow-md"
           />
         )}
         {/* The button's own box never moves: the lift and press are drawn on
@@ -1728,9 +1735,9 @@ export default function ProfilePage() {
         <button
           onClick={() => saveOnce()}
           disabled={saving}
-          className="group pointer-events-auto block rounded-full disabled:cursor-not-allowed"
+          className="group pointer-events-auto block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed"
         >
-          <span className="flex items-center gap-sm px-xl py-md rounded-full text-label-md text-on-primary bg-primary shadow-xl shadow-primary/30 group-hover:-translate-y-0.5 group-hover:shadow-2xl group-active:scale-95 group-active:translate-y-0 transition-all duration-200 group-disabled:opacity-50 group-disabled:translate-y-0">
+          <span className="flex h-12 items-center gap-sm rounded-xl bg-primary px-lg text-label-md font-semibold text-on-primary shadow-lg transition-[background-color,transform] duration-150 group-enabled:group-hover:bg-primary-container group-active:scale-[0.98] group-disabled:opacity-60">
             {saving ? <Spinner size={18} className="animate-spin" /> : saveOk ? <CheckCircle size={18} weight="fill" /> : <FloppyDisk size={18} />}
             {saving ? "Saving…" : saveOk ? "Saved!" : "Save Profile"}
           </span>
@@ -1745,6 +1752,6 @@ export default function ProfilePage() {
           onClose={() => setShowPreview(false)}
         />
       )}
-    </div>
+    </Page>
   );
 }

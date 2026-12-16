@@ -41,7 +41,7 @@ export function SectionStepper({
     <nav
       ref={navRef}
       aria-label="Resume sections"
-      className="flex shrink-0 items-center gap-1 sm:gap-xs overflow-x-auto border-b border-outline-variant/20 px-sm sm:px-lg py-sm [scrollbar-width:none]"
+      className="flex shrink-0 items-center gap-1 sm:gap-xs overflow-x-auto border-b border-line px-sm sm:px-lg py-sm [scrollbar-width:none]"
     >
       {states.map((state, i) => {
         const status =
@@ -72,7 +72,7 @@ export function SectionStepper({
                     ? "border-success bg-success text-on-success"
                     : status === "current"
                       ? "border-primary text-primary"
-                      : "border-outline-variant/60"
+                      : "border-outline-variant"
                 }`}
               >
                 {status === "complete" ? <Check size={12} weight="bold" /> : i + 1}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, FloppyDisk } from "@phosphor-icons/react";
+import { BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 
 /**
  * The optional "target company" for a tailoring run. With one set, the
@@ -52,13 +53,13 @@ export function TargetCompanyField({
 
   return (
     <div className={`flex min-w-0 flex-col gap-xs ${className}`}>
-      <label htmlFor={id} className="flex items-center gap-xs text-label-caps text-on-surface-variant">
+      <label htmlFor={id} className="flex items-center gap-xs text-label-caps text-on-surface">
         Target Company
-        <span className="rounded-full bg-secondary-container px-xs py-xs text-caption font-semibold text-on-secondary-container">
+        <span className="text-caption font-normal text-on-surface-variant">
           optional
         </span>
       </label>
-      <div className="flex min-w-0 items-stretch gap-xs">
+      <div className="flex min-w-0 items-stretch gap-sm">
         <input
           id={id}
           type="text"
@@ -70,7 +71,7 @@ export function TargetCompanyField({
           placeholder="e.g. Google, Stripe…"
           maxLength={200}
           autoComplete="organization"
-          className="w-full min-w-0 rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:px-md sm:py-sm sm:text-body-md"
+          className={`${FIELD} h-10 w-full min-w-0 px-3`}
         />
         {(onSave || unsavedNote) && (
           // A square icon on phones, where the JD card is too narrow for a
@@ -81,10 +82,10 @@ export function TargetCompanyField({
             disabled={!onSave || unchanged || saving}
             aria-label={saved ? "Company saved" : saving ? "Saving company" : "Save company"}
             title={!onSave ? unsavedNote : saved ? "Saved to this job" : "Save the company to this job"}
-            className={`flex w-9 shrink-0 items-center justify-center gap-xs rounded-xl text-label-sm transition-colors sm:w-auto sm:min-w-[5.5rem] sm:px-md ${
+            className={`h-10 px-3 text-label-md sm:min-w-[5rem] ${
               saved
-                ? "text-success cursor-default"
-                : "border border-primary/40 text-primary hover:bg-primary/10 disabled:opacity-50 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                ? "flex shrink-0 cursor-default items-center justify-center gap-xs font-medium text-success"
+                : BTN_SECONDARY
             }`}
           >
             {saved ? <Check size={16} weight="bold" /> : <FloppyDisk size={16} className="sm:hidden" />}

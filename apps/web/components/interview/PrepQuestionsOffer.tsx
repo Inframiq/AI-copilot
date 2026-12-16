@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { JDDetails, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { Sheet } from "@/components/ui/Sheet";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
 import {
@@ -69,7 +69,7 @@ export function PrepQuestionsOffer() {
     <Sheet labelledBy="prep-offer-title" describedBy="prep-offer-help" onClose={clearPrepQuestionsOffer}>
       <div className="px-md sm:px-lg pt-md sm:pt-lg pb-md sm:pb-lg flex flex-col gap-md">
         <div className="pr-xl">
-          <p className="font-label-caps text-label-caps uppercase text-primary">Interview prep</p>
+          <p className="text-label-caps text-primary">Interview prep</p>
           <h2 id="prep-offer-title" className="mt-sm text-headline-md text-on-surface">
             Make interview questions?
           </h2>
@@ -90,7 +90,7 @@ export function PrepQuestionsOffer() {
               </span>
             </li>
           ))}
-          <li className="pt-xs border-t border-outline-variant/40 text-caption text-on-surface-variant">
+          <li className="pt-xs border-t border-line text-caption text-on-surface-variant">
             Up to 15 questions, each with a likely answer and the interviewer&apos;s follow-up.
           </li>
         </ul>
@@ -104,7 +104,7 @@ export function PrepQuestionsOffer() {
         )}
 
         {/* The cost, and what it leaves. */}
-        <div className="flex items-center justify-between gap-md border-y border-outline-variant/40 py-sm">
+        <div className="flex items-center justify-between gap-md border-y border-line py-sm">
           <span className="text-body-sm text-on-surface">Costs</span>
           <span className="text-right tabular-nums">
             <span className="block text-label-md text-on-surface">{cost} credits</span>
@@ -122,7 +122,7 @@ export function PrepQuestionsOffer() {
             <button
               type="button"
               onClick={clearPrepQuestionsOffer}
-              className={`self-center px-md py-xs rounded-lg text-label-md text-on-surface-variant hover:text-on-surface ${FOCUS_RING}`}
+              className={`${BTN_QUIET} ${BTN_SM} self-center`}
             >
               Not now
             </button>
@@ -132,7 +132,7 @@ export function PrepQuestionsOffer() {
             <button
               type="button"
               onClick={clearPrepQuestionsOffer}
-              className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
             >
               Not now
             </button>
@@ -140,7 +140,7 @@ export function PrepQuestionsOffer() {
               type="button"
               onClick={accept}
               data-autofocus
-              className={`flex-[1.4] py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
             >
               Make questions · {cost} credits
             </button>

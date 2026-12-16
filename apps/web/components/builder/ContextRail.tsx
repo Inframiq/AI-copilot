@@ -1,8 +1,8 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { Sparkle, Target } from "@phosphor-icons/react";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { ImportanceBadge } from "@/components/resume/ImportanceBadge";
-import { FOCUS_RING } from "@/lib/focus";
 
 /** Keeps the rail from growing without bound on a keyword-heavy JD. */
 const MAX_KEYWORDS = 8;
@@ -29,7 +29,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
     if (!onTailor) return null;
     return (
       <aside className="flex w-full flex-col gap-md lg:w-80 lg:shrink-0">
-        <section className="flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface p-md">
+        <section className="flex flex-col gap-sm rounded-2xl border border-line bg-surface p-md">
           <h2 className="text-label-md font-semibold text-on-surface">
             Targeting a specific job?
           </h2>
@@ -40,7 +40,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
           <button
             type="button"
             onClick={onTailor}
-            className={`flex items-center justify-center gap-xs rounded-xl bg-primary px-md py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD}`}
           >
             <Sparkle size={16} />
             Tailor to a job description
@@ -52,7 +52,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
 
   return (
     <aside className="flex w-full flex-col gap-md lg:w-80 lg:shrink-0">
-      <section className="flex flex-col gap-sm rounded-2xl border border-outline-variant/30 bg-surface p-md">
+      <section className="flex flex-col gap-sm rounded-2xl border border-line bg-surface p-md">
         <h2 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
           <Target size={18} className="text-primary" />
           Target JD match
@@ -76,7 +76,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
                 return (
                   <li
                     key={skill}
-                    className="flex items-center gap-xs rounded-full border border-outline-variant/40 px-sm py-0.5 text-caption text-on-surface-variant"
+                    className="flex items-center gap-xs rounded-full border border-outline-variant px-sm py-0.5 text-caption text-on-surface-variant"
                   >
                     {skill}
                     {level && <ImportanceBadge level={level} />}

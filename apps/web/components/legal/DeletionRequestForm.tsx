@@ -13,7 +13,7 @@ const EMPTY: DeletionRequestInput = {
 };
 
 const inputCls =
-  "w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-md py-sm text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30";
+  "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-body-md text-on-surface outline-none transition-[border-color,box-shadow] hover:border-outline focus:border-primary focus:ring-3 focus:ring-primary/15";
 
 export function DeletionRequestForm() {
   const [form, setForm] = useState(EMPTY);
@@ -42,7 +42,7 @@ export function DeletionRequestForm() {
 
   if (state === "sent") {
     return (
-      <div role="status" className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-lg">
+      <div role="status" className="rounded-2xl border border-line bg-surface-container-lowest p-lg">
         <p className="text-body-md text-on-surface font-semibold">Request received.</p>
         <p className="text-body-md text-on-surface-variant mt-xs">
           We&apos;ll email <strong className="text-on-surface">{form.email}</strong> from {CONTACT_EMAIL} within
@@ -55,7 +55,7 @@ export function DeletionRequestForm() {
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-md rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-lg"
+      className="flex flex-col gap-md rounded-2xl border border-line bg-surface-container-lowest p-lg"
     >
       <div className="flex flex-col gap-xs">
         <label htmlFor="dr-email" className="text-label-md text-on-surface font-semibold">

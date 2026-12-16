@@ -1,4 +1,5 @@
 "use client";
+import { BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Star, LockSimple, ArrowsClockwise, MagnifyingGlass, SignOut } from "@phosphor-icons/react";
@@ -79,15 +80,15 @@ function AdminDashboard() {
   }
 
   return (
-    <div className="p-xl max-w-5xl mx-auto flex flex-col gap-lg">
+    <div className="mx-auto flex max-w-6xl flex-col gap-lg p-md sm:p-xl">
       <div className="flex items-center justify-between gap-md">
         <div className="flex items-center gap-sm">
-          <h1 className="text-title-lg text-on-surface font-semibold">Admin</h1>
+          <h1 className="font-display text-headline-xl text-on-surface">Admin</h1>
           <BetaBadge />
         </div>
         <button
           onClick={handleSignOut}
-          className="flex items-center gap-xs px-md py-sm rounded-lg text-label-sm font-semibold text-error border border-error/40 bg-error/5 hover:bg-error/10 transition-colors"
+          className={`${BTN_SECONDARY} ${BTN_SM}`}
         >
           <SignOut size={16} weight="bold" />
           Sign out
@@ -95,7 +96,7 @@ function AdminDashboard() {
       </div>
 
       {(waiting["charged-twice"] ?? 0) > 0 && tab !== "charged-twice" && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-sm rounded-xl border border-error/40 bg-error/5 px-md py-sm">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-sm rounded-xl border border-error/30 bg-error-container px-md py-sm">
           <span className="text-body-sm text-on-surface">
             {waiting["charged-twice"] === 1
               ? "1 customer was charged twice for one order."
@@ -114,7 +115,7 @@ function AdminDashboard() {
       {/* The line is the wrapper's; the row sits 1px over it so the open tab's
           underline covers it, with nothing hanging out of the row: no
           scrollbar on a laptop, and phones swipe the tabs sideways. */}
-      <div className="border-b border-outline-variant/20">
+      <div className="border-b border-line">
       <div className="-mb-px flex items-center gap-sm overflow-x-auto overflow-y-hidden scrollbar-none">
         {TABS.map((t) => (
           <button
@@ -231,7 +232,7 @@ function UsersTab() {
               placeholder="Search by name or email"
               autoComplete="off"
               spellCheck={false}
-              className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-sm pl-9 pr-sm text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary"
+              className={`${FIELD} h-10 w-full pl-9 pr-3`}
             />
           </label>
         )}
@@ -242,16 +243,16 @@ function UsersTab() {
       )}
 
       {shown && shown.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface-container-lowest">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-surface-container text-label-sm text-on-surface-variant">
-                <th className="px-md py-sm font-semibold">Name</th>
-                <th className="px-md py-sm font-semibold">Email</th>
-                <th className="px-md py-sm font-semibold">Plan</th>
-                <th className="px-md py-sm font-semibold">Status</th>
-                <th className="px-md py-sm font-semibold">Credits left</th>
-                <th className="px-md py-sm font-semibold"></th>
+              <tr className="bg-surface-container-low text-label-sm text-on-surface-variant">
+                <th className="px-md py-sm font-medium">Name</th>
+                <th className="px-md py-sm font-medium">Email</th>
+                <th className="px-md py-sm font-medium">Plan</th>
+                <th className="px-md py-sm font-medium">Status</th>
+                <th className="px-md py-sm font-medium">Credits left</th>
+                <th className="px-md py-sm font-medium"></th>
               </tr>
             </thead>
             <tbody>
@@ -259,14 +260,14 @@ function UsersTab() {
                 const isPending = pendingId === u.id;
                 const isActive = u.status === "active";
                 return (
-                  <tr key={u.id} className="border-t border-outline-variant/20 bg-surface-container-lowest">
+                  <tr key={u.id} className="border-t border-line bg-surface-container-lowest">
                     <td className="px-md py-sm text-body-sm text-on-surface">{u.name ?? "-"}</td>
                     <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
                       {u.email ?? "-"}
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
-                        className={`px-sm py-[2px] rounded-full text-label-sm font-medium whitespace-nowrap ${
+                        className={`rounded-md px-sm py-0.5 text-label-sm font-medium whitespace-nowrap ${
                           u.plan === "premium"
                             ? "bg-primary-fixed text-on-primary-fixed"
                             : "bg-surface-container-high text-on-surface-variant"
@@ -282,7 +283,7 @@ function UsersTab() {
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
-                        className={`px-sm py-[2px] rounded-full text-label-sm font-medium ${
+                        className={`rounded-md px-sm py-0.5 text-label-sm font-medium ${
                           isActive
                             ? "bg-success-container text-on-success-container"
                             : "bg-error-container text-on-error-container"
@@ -300,7 +301,7 @@ function UsersTab() {
                           <button
                             onClick={() => setExtendingId(u.id)}
                             disabled={isPending}
-                            className="px-md py-xs rounded-lg text-label-sm text-primary border border-primary/40 hover:bg-primary/5 transition-colors disabled:opacity-40 whitespace-nowrap"
+                            className={`${BTN_SECONDARY} ${BTN_SM}`}
                           >
                             Extend
                           </button>
@@ -313,7 +314,7 @@ function UsersTab() {
                             })
                           }
                           disabled={isPending}
-                          className="px-md py-xs rounded-lg text-label-sm text-on-primary bg-primary hover:opacity-90 transition-opacity disabled:opacity-40 whitespace-nowrap"
+                          className={`${u.plan === "premium" ? BTN_SECONDARY : BTN_PRIMARY} ${BTN_SM}`}
                         >
                           {u.plan === "premium" ? "Downgrade to Free" : "Upgrade to Pro"}
                         </button>
@@ -321,7 +322,7 @@ function UsersTab() {
                           onClick={() => refreshMutation.mutate(u.id)}
                           disabled={isPending}
                           aria-label="Refresh credits"
-                          className="p-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-40"
+                          className={BTN_ICON}
                         >
                           <ArrowsClockwise size={16} />
                         </button>
@@ -373,20 +374,20 @@ function FeedbackTab() {
       )}
 
       {data && data.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface-container-lowest">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-surface-container text-label-sm text-on-surface-variant">
-                <th className="px-md py-sm font-semibold">Name</th>
-                <th className="px-md py-sm font-semibold">Email</th>
-                <th className="px-md py-sm font-semibold">Rating</th>
-                <th className="px-md py-sm font-semibold">Feedback</th>
-                <th className="px-md py-sm font-semibold">Date</th>
+              <tr className="bg-surface-container-low text-label-sm text-on-surface-variant">
+                <th className="px-md py-sm font-medium">Name</th>
+                <th className="px-md py-sm font-medium">Email</th>
+                <th className="px-md py-sm font-medium">Rating</th>
+                <th className="px-md py-sm font-medium">Feedback</th>
+                <th className="px-md py-sm font-medium">Date</th>
               </tr>
             </thead>
             <tbody>
               {data.map((f) => (
-                <tr key={f.id} className="border-t border-outline-variant/20 bg-surface-container-lowest align-top">
+                <tr key={f.id} className="border-t border-line bg-surface-container-lowest align-top">
                   <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">{f.name ?? "-"}</td>
                   <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
                     {f.email ?? "-"}
@@ -458,19 +459,19 @@ function DeletionRequestsTab() {
       )}
 
       {data && data.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface-container-lowest">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-surface-container text-label-sm text-on-surface-variant">
-                <th className="px-md py-sm font-semibold">Received</th>
-                <th className="px-md py-sm font-semibold">Requester</th>
-                <th className="px-md py-sm font-semibold">Request</th>
-                <th className="px-md py-sm font-semibold">Status</th>
+              <tr className="bg-surface-container-low text-label-sm text-on-surface-variant">
+                <th className="px-md py-sm font-medium">Received</th>
+                <th className="px-md py-sm font-medium">Requester</th>
+                <th className="px-md py-sm font-medium">Request</th>
+                <th className="px-md py-sm font-medium">Status</th>
               </tr>
             </thead>
             <tbody>
               {data.map((r) => (
-                <tr key={r.id} className="border-t border-outline-variant/20 bg-surface-container-lowest align-top">
+                <tr key={r.id} className="border-t border-line bg-surface-container-lowest align-top">
                   <td className="px-md py-sm text-label-sm text-on-surface-variant whitespace-nowrap">
                     {new Date(r.created_at).toLocaleString()}
                   </td>

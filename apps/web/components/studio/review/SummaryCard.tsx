@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { ArrowsClockwise, Sparkle, PaperPlaneRight, CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
 import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
@@ -40,7 +41,7 @@ export function SummaryCard({
   const shown = usingRewrite ? tailored : original;
 
   return (
-    <article aria-label="Professional summary" className="flex flex-col gap-md rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+    <article aria-label="Professional summary" className="flex flex-col gap-md rounded-2xl border border-line bg-surface-container-lowest p-lg">
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h3 className="text-body-lg font-semibold text-on-surface">Professional summary</h3>
         {changed && (
@@ -88,7 +89,7 @@ export function SummaryCard({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-xs border-t border-outline-variant/20 pt-sm">
+      <div className="flex flex-wrap items-center gap-xs border-t border-line pt-sm">
         <button
           type="button"
           disabled={!!busy}
@@ -126,7 +127,7 @@ export function SummaryCard({
           onChange={(e) => setPrompt(e.target.value)}
           aria-label="How should the AI rewrite your summary?"
           placeholder="Or tell the AI how to rewrite it…"
-          className="min-w-0 flex-1 rounded-xl border border-outline-variant/50 bg-surface px-md py-sm text-body-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className={`${FIELD} h-10 px-3 min-w-0 flex-1`}
         />
         <button
           type="submit"

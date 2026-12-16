@@ -24,7 +24,7 @@ describe("Analytics page", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={qc}><AnalyticsPage /></QueryClientProvider>);
     const label = await screen.findByText("Resumes Made", {}, { timeout: 5000 });
-    const card = label.closest("div.rounded-2xl") as HTMLElement;
+    const card = label.closest("dt")!.parentElement as HTMLElement;
     await waitFor(() => expect(card.textContent).toContain("11"));
     expect(screen.queryByText("Resumes Created")).toBeNull();
   });

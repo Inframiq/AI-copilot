@@ -1,4 +1,5 @@
 "use client";
+import { BTN_QUIET, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import { Info } from "@phosphor-icons/react";
 import { FOCUS_RING } from "@/lib/focus";
@@ -33,7 +34,7 @@ export function SkillOverlapNotes({
       {shown.map((o) => (
         <li
           key={`${o.part}|${o.whole}`}
-          className="flex flex-wrap items-center gap-x-sm gap-y-xs rounded-xl border border-outline-variant/30 bg-surface-container-low px-sm py-xs"
+          className="flex flex-wrap items-center gap-x-sm gap-y-xs rounded-xl border border-line bg-surface-container-low px-sm py-xs"
         >
           <Info size={16} className="shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 text-caption text-on-surface">
@@ -53,7 +54,7 @@ export function SkillOverlapNotes({
             <button
               type="button"
               onClick={() => keep(o)}
-              className={`rounded-lg px-xs sm:px-sm py-0.5 text-label-sm text-on-surface-variant hover:bg-surface-container ${FOCUS_RING}`}
+              className={`${BTN_QUIET} ${BTN_SM}`}
             >
               Keep both
             </button>

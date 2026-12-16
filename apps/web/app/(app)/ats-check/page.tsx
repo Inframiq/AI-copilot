@@ -9,6 +9,7 @@ import { ReportLoading } from "@/components/ats/Reading";
 import { ScoreSheet } from "@/components/ats/ScoreSheet";
 import { TailorSheet, type TailorJob } from "@/components/ats/TailorSheet";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
+import { Page, PageHeader } from "@/components/ui/Page";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { fileUnplacedPoints } from "@/lib/career-profile-client";
@@ -174,20 +175,13 @@ export default function AtsCheckPage() {
   const uploadCost = checked && !checked.resumeId ? UPLOAD_COST : null;
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-section p-gutter pb-xxl">
+    <Page>
       <ConnectionErrorBanner
         show={resumesQuery.isError}
         onRetry={() => void resumesQuery.refetch()}
         isRetrying={resumesQuery.isFetching}
       />
-      <header>
-        <h1 className="mb-xs text-headline-xl font-bold text-on-surface" style={{ letterSpacing: "-0.02em" }}>
-          ATS Checker
-        </h1>
-        <p className="text-body-sm text-on-surface-variant sm:text-body-lg">
-          See how an ATS reads a resume. {checkCost} credits a check.
-        </p>
-      </header>
+      <PageHeader title="ATS Checker" description={`See how an ATS reads a resume. ${checkCost} credits a check.`} />
 
       {!ready ? (
         <SkeletonCard lines={4} />
@@ -241,6 +235,6 @@ export default function AtsCheckPage() {
           onStart={tailor}
         />
       )}
-    </div>
+    </Page>
   );
 }

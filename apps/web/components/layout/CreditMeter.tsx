@@ -41,8 +41,8 @@ function MeterBox({ ghost, className, summary, children }: {
 }
 
 /**
- * The signed-in user's credit balance. `compact` sits in the top bar,
- * `full` is the card in the sidebar. Both link to /account. Until the balance
+ * The signed-in user's credit balance. `compact` sits in the phone's top bar,
+ * `full` is the card in the laptop sidebar. Both link to /account. Until the balance
  * — and the rest of the shell (lib/reveal) — has loaded it is a placeholder
  * of the same size, so nothing moves when it arrives.
  */
@@ -72,10 +72,10 @@ export function CreditMeter({
       <MeterBox
         ghost={ghost}
         summary={summary}
-        className={`flex flex-col items-center justify-center gap-0.5 px-0 py-xs rounded-lg border text-label-sm font-semibold transition-colors ${
+        className={`flex flex-col items-center justify-center gap-0.5 px-0 py-2 rounded-lg border tabular text-label-sm font-semibold transition-colors ${
           low
             ? "border-error/40 text-error bg-error/5 hover:bg-error/10"
-            : "border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-high/50"
+            : "border-outline-variant text-on-surface-variant hover:bg-surface-container-high/50"
         }`}
       >
         <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
@@ -89,10 +89,10 @@ export function CreditMeter({
       <MeterBox
         ghost={ghost}
         summary={summary}
-        className={`shrink-0 whitespace-nowrap flex items-center gap-0.5 min-[380px]:gap-xs px-1.5 min-[380px]:px-sm sm:px-md py-xs pill pill-interactive rounded-full border text-label-sm font-semibold transition-colors ${
+        className={`tap shrink-0 whitespace-nowrap flex items-center gap-0.5 min-[380px]:gap-xs h-7 px-1.5 min-[380px]:px-2 rounded-lg border text-label-sm font-semibold transition-colors ${
           low
             ? "border-error/40 text-error bg-error/5 hover:bg-error/10"
-            : "border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-high/50"
+            : "border-outline-variant text-on-surface-variant hover:bg-surface-container-high/50"
         }`}
       >
         <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
@@ -110,18 +110,18 @@ export function CreditMeter({
   return (
     <MeterBox
       ghost={ghost}
-      className="block rounded-xl border border-outline-variant/30 bg-surface-container-low/60 px-md py-sm hover:bg-surface-container-high/40 transition-colors"
+      className="block rounded-lg border border-line bg-surface-container-lowest px-sm py-2 hover:border-outline-variant transition-colors"
     >
-      <div className="flex items-center justify-between mb-xs">
-        <span className="text-label-sm text-on-surface-variant flex items-center gap-xs">
+      <div className="flex items-center justify-between">
+        <span className="text-label-sm text-on-surface flex items-center gap-1.5">
           <Lightning size={14} weight="fill" className={low ? "text-error" : "text-primary"} />
           Credits left
         </span>
-        <span className={`text-label-sm font-bold ${low ? "text-error" : "text-on-surface"}`}>
+        <span className={`text-label-md font-semibold tabular ${low ? "text-error" : "text-on-surface"}`}>
           {credits_remaining}
         </span>
       </div>
-      <span className="text-caption text-on-surface-variant/70 capitalize">{plan} plan</span>
+      <span className="block pl-5 text-caption text-on-surface-variant capitalize">{plan} plan</span>
     </MeterBox>
   );
 }

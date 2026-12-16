@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useState } from "react";
 import { Hash, Repeat } from "@phosphor-icons/react";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
@@ -36,7 +37,7 @@ export function WordingChecks({
       {gaps.length > 0 && (
         <article
           aria-label="Add numbers"
-          className="flex flex-col gap-md rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm"
+          className="flex flex-col gap-md rounded-2xl border border-line bg-surface-container-lowest p-lg"
         >
           <header className="flex flex-col gap-xs">
             <h3 className="flex items-center gap-sm text-body-lg font-semibold text-on-surface">
@@ -62,7 +63,7 @@ export function WordingChecks({
       {repeated && (
         <article
           aria-label="Repeated wording"
-          className="flex flex-col gap-sm rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm"
+          className="flex flex-col gap-sm rounded-2xl border border-line bg-surface-container-lowest p-lg"
         >
           <h3 className="flex items-center gap-sm text-body-lg font-semibold text-on-surface">
             <Repeat size={18} className="text-primary" />
@@ -107,7 +108,7 @@ function NumberRow({ gap, onSave }: { gap: NumberGap; onSave: (text: string) => 
   }
 
   return (
-    <li className="flex flex-col gap-xs rounded-2xl border border-outline-variant/20 p-md">
+    <li className="flex flex-col gap-xs rounded-2xl border border-line p-md">
       {gap.where && <p className="text-caption text-on-surface-variant">{gap.where}</p>}
       {editing ? (
         <textarea
@@ -120,7 +121,7 @@ function NumberRow({ gap, onSave }: { gap: NumberGap; onSave: (text: string) => 
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
           }}
           rows={2}
-          className="w-full resize-none rounded-xl border border-primary/50 bg-surface px-sm py-xs text-body-md leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full resize-none rounded-xl border border-primary bg-surface-container-lowest px-sm py-xs text-body-md leading-relaxed focus:outline-none focus:ring-3 focus:ring-primary/15"
         />
       ) : (
         <p className="text-body-md leading-relaxed text-on-surface">{gap.text}</p>
@@ -132,7 +133,7 @@ function NumberRow({ gap, onSave }: { gap: NumberGap; onSave: (text: string) => 
             <button
               type="button"
               onClick={save}
-              className={`rounded-xl bg-primary px-md py-xs text-label-sm text-on-primary ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_SM}`}
             >
               Save
             </button>
@@ -142,7 +143,7 @@ function NumberRow({ gap, onSave }: { gap: NumberGap; onSave: (text: string) => 
                 setDraft(gap.text);
                 setEditing(false);
               }}
-              className={`rounded-xl px-md py-xs text-label-sm text-on-surface-variant hover:bg-surface-container ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_QUIET} ${BTN_SM}`}
             >
               Cancel
             </button>
@@ -154,7 +155,7 @@ function NumberRow({ gap, onSave }: { gap: NumberGap; onSave: (text: string) => 
               setDraft(gap.text);
               setEditing(true);
             }}
-            className={`rounded-xl border border-primary/40 px-md py-xs text-label-sm text-primary hover:bg-primary/5 ${PRESS} ${FOCUS_RING}`}
+            className={`${BTN_SECONDARY} ${BTN_SM}`}
           >
             Add my number
           </button>

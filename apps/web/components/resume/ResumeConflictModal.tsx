@@ -55,7 +55,7 @@ function ConflictDialog() {
     >
       <SheetBody>
         <div>
-          <p className="font-label-caps text-label-caps uppercase text-primary">Two versions</p>
+          <p className="text-label-caps text-primary">Two versions</p>
           <h2
             id="resume-conflict-title"
             ref={titleRef}
@@ -76,7 +76,7 @@ function ConflictDialog() {
             type="button"
             onClick={() => choose("theirs")}
             disabled={busy !== null}
-            className={`flex-1 min-w-0 inline-flex flex-col items-center justify-center py-sm px-xs rounded-lg border border-outline-variant/50 text-on-surface hover:bg-surface-container disabled:opacity-50 ${FOCUS_RING}`}
+            className={`flex-1 min-w-0 inline-flex flex-col items-center justify-center py-sm px-xs rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container disabled:opacity-50 ${FOCUS_RING}`}
           >
             <span className="inline-flex items-center gap-xs text-label-md font-semibold">
               {busy === "theirs" && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" />}

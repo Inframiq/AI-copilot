@@ -1,4 +1,5 @@
 "use client";
+import { BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, ArrowSquareOut, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
@@ -52,13 +53,13 @@ export function ResumePreviewModal({ resumeId, templateId, title, onClose }: Pro
     <>
       <div className="fixed inset-0 z-40 bg-on-surface/30 backdrop-blur-sm" onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-lg pointer-events-none">
-        <div className="pointer-events-auto w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-2xl overflow-hidden">
-          <div className="flex items-center justify-between px-lg py-md border-b border-outline-variant/20 shrink-0">
+        <div className="pointer-events-auto w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface-container-lowest rounded-2xl border border-line shadow-2xl overflow-hidden">
+          <div className="flex items-center justify-between px-lg py-md border-b border-line shrink-0">
             <p className="text-label-md text-on-surface font-semibold truncate">{title}</p>
             <div className="flex items-center gap-sm shrink-0">
               <button
                 onClick={() => router.push(`/studio/${resumeId}`)}
-                className="flex items-center gap-xs px-md py-sm rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all"
+                className={`${BTN_SECONDARY} ${BTN_SM}`}
               >
                 <ArrowSquareOut size={14} /> Open in Builder
               </button>
@@ -80,14 +81,14 @@ export function ResumePreviewModal({ resumeId, templateId, title, onClose }: Pro
             ) : pdfUrl ? (
               <div className="relative w-full" style={{ aspectRatio: "1 / 1.414" }}>
                 {!iframeLoaded && (
-                  <div className="absolute inset-0 rounded-xl border border-outline-variant/20 bg-surface-container-lowest flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-xl border border-line bg-surface-container-lowest flex items-center justify-center">
                     <SpinnerGap size={28} className="text-primary animate-spin" />
                   </div>
                 )}
                 <iframe
                   src={withHiddenToolbar(pdfUrl)}
                   onLoad={() => setIframeLoaded(true)}
-                  className="absolute inset-0 w-full h-full rounded-xl border border-outline-variant/20 shadow-xl bg-white"
+                  className="absolute inset-0 w-full h-full rounded-xl border border-line shadow-xl bg-white"
                   title="Resume Preview"
                 />
               </div>

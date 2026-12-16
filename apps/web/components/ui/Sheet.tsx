@@ -84,7 +84,7 @@ export function Sheet({
           aria-describedby={describedBy}
           className={`sheet-enter pointer-events-auto relative w-full ${
             workspace ? "flex flex-col overflow-hidden sm:max-w-[62rem]" : `overflow-y-auto ${wide ? "sm:max-w-[40rem]" : "sm:max-w-[30rem]"}`
-          } max-h-[92dvh] bg-surface-container-lowest rounded-t-2xl sm:rounded-2xl border border-outline-variant/30 shadow-2xl pb-[env(safe-area-inset-bottom)]`}
+          } max-h-[92dvh] bg-surface-container-lowest rounded-t-2xl sm:rounded-2xl border border-line shadow-2xl pb-[env(safe-area-inset-bottom)]`}
         >
           <div className="sm:hidden mx-auto mt-sm h-1 w-10 rounded-full bg-outline-variant/70" aria-hidden />
           {dismissible && (
@@ -126,7 +126,7 @@ export function SheetHeader({
 }) {
   return (
     <div className="pr-xl">
-      <p className={`font-label-caps text-label-caps uppercase ${tone}`}>{eyebrow}</p>
+      <p className={`text-label-caps ${tone}`}>{eyebrow}</p>
       <h2 id={titleId} className="mt-sm text-headline-md text-on-surface">
         {title}
       </h2>

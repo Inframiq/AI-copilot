@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { CheckCircle, CircleNotch, Info, WarningCircle } from "@phosphor-icons/react";
 import type { AtsCheckOut, AtsFinding } from "@career-copilot/types";
 import { CanvasNotice } from "./CanvasNotice";
@@ -61,7 +62,7 @@ export function AtsView({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90"
+            className={`${BTN_PRIMARY} ${BTN_MD} mt-xs`}
           >
             Try again
           </button>
@@ -122,7 +123,7 @@ export function AtsView({
 
       <section aria-label="Text an ATS reads" className="flex min-w-0 flex-col gap-xs">
         <h2 className="px-xs text-label-sm text-on-surface-variant">Text an ATS reads</h2>
-        <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-words rounded-2xl border border-outline-variant/40 bg-surface p-sm font-mono text-caption leading-relaxed text-on-surface">
+        <pre className="min-w-0 overflow-x-auto whitespace-pre-wrap break-words rounded-2xl border border-outline-variant bg-surface p-sm font-mono text-caption leading-relaxed text-on-surface">
           {data.text.trim()}
         </pre>
       </section>

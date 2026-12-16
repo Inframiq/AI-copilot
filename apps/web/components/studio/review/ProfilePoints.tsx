@@ -1,10 +1,10 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import type { ResumeContent } from "@career-copilot/types";
 import {
   defaultDestination, destinationOptions, miscGroupLabel,
   type MiscDestination, type MiscPoint,
 } from "@/lib/misc-points";
-import { FOCUS_RING } from "@/lib/focus";
 import { Card, CardHeader, Group, Switch } from "./PointsLedger";
 
 /**
@@ -52,12 +52,12 @@ export function ProfilePoints({
               />
             </CardHeader>
             <p className="text-body-md leading-relaxed text-on-surface">{point.text}</p>
-            <div className="flex flex-wrap items-center justify-end gap-sm border-t border-outline-variant/20 pt-xs">
+            <div className="flex flex-wrap items-center justify-end gap-sm border-t border-line pt-xs">
               <select
                 aria-label={`Where it goes: ${point.text}`}
                 value={dest}
                 onChange={(e) => onDestination(point.id, e.target.value as MiscDestination)}
-                className={`max-w-[16rem] truncate rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-caption text-on-surface ${FOCUS_RING}`}
+                className={`${FIELD} select-field h-10 cursor-pointer pl-3 max-w-[16rem]`}
               >
                 {dest === "" && <option value="">Choose where it goes</option>}
                 {options.map((o) => (

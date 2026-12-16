@@ -160,7 +160,7 @@ function SearchResults({
         return (
           <div key={h.key}>
             {first && (
-              <p className="px-sm pt-sm pb-xs text-caption text-on-surface-variant uppercase tracking-wider">
+              <p className="px-sm pt-sm pb-xs text-caption text-on-surface-variant">
                 {query.trim() === "" && h.group === "Job descriptions" ? "Recent jobs" : h.group}
               </p>
             )}
@@ -264,9 +264,9 @@ export function GlobalSearch() {
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <div ref={boxRef} className="relative ml-sm min-w-0 flex-1 max-w-80">
-      <div className="flex items-center bg-surface-container-low rounded-full px-md h-10 border border-outline-variant/30 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/20">
-        <MagnifyingGlass size={20} className="text-on-surface-variant shrink-0" />
+    <div ref={boxRef} className="relative ml-sm min-w-0 flex-1 max-w-96">
+      <div className="flex items-center bg-surface-container-low rounded-lg px-3 h-9 border border-line hover:border-outline-variant focus-within:border-primary focus-within:bg-surface-container-lowest focus-within:ring-3 focus-within:ring-primary/15 transition-colors">
+        <MagnifyingGlass size={16} className="text-on-surface-variant shrink-0" />
         <input
           ref={inputRef}
           role="combobox"
@@ -285,13 +285,13 @@ export function GlobalSearch() {
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className="bg-transparent border-none focus:ring-0 text-body-sm text-on-surface w-full h-full ml-sm outline-none placeholder:text-on-surface-variant/60"
+          className="bg-transparent border-none focus:ring-0 text-body-sm text-on-surface w-full h-full ml-sm outline-none placeholder:text-on-surface-variant"
           placeholder="Search résumés, jobs, pages…"
           type="text"
           autoComplete="off"
           spellCheck={false}
         />
-        <kbd className="hidden lg:inline shrink-0 ml-xs px-xs rounded border border-outline-variant/40 text-caption text-on-surface-variant/70 font-sans">
+        <kbd className="hidden lg:inline shrink-0 ml-xs px-xs rounded border border-line bg-surface-container-lowest text-[11px] leading-5 text-on-surface-variant font-sans">
           {isMac ? "⌘K" : "Ctrl K"}
         </kbd>
       </div>
@@ -301,7 +301,7 @@ export function GlobalSearch() {
           id={listId}
           role="listbox"
           aria-label="Search results"
-          className="absolute left-0 top-full mt-xs w-[26rem] max-h-[70vh] overflow-y-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl shadow-on-surface/10 p-xs z-50"
+          className="absolute left-0 top-full mt-xs w-[26rem] max-h-[70vh] overflow-y-auto rounded-2xl border border-line bg-surface-container-lowest shadow-xl p-xs z-50"
         >
           <SearchResults
             id={listId}
@@ -395,10 +395,10 @@ export function MobileSearch() {
                 e.preventDefault();
                 go(hits[0]);
               }}
-              className="flex items-center gap-sm px-md pb-sm border-b border-outline-variant/30 shrink-0"
+              className="flex items-center gap-sm px-md pb-sm border-b border-line shrink-0"
               style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)" }}
             >
-              <div className="flex-1 min-w-0 flex items-center bg-surface-container-low rounded-full px-md h-10 border border-outline-variant/30 focus-within:border-primary/50">
+              <div className="flex-1 min-w-0 flex items-center bg-surface-container-low rounded-lg px-md h-10 border border-line focus-within:border-primary/50">
                 <MagnifyingGlass size={18} className="text-on-surface-variant shrink-0" />
                 <input
                   ref={inputRef}

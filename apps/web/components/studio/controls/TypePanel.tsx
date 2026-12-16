@@ -1,11 +1,11 @@
 "use client";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useCallback, useEffect } from "react";
 import { Check } from "@phosphor-icons/react";
 import { useResumeStore } from "@/stores/resume-store";
 import { RESUME_FONT_STACKS, ensureResumeFonts } from "@/lib/resume-fonts";
 import { accentReadsOnWhite, accentShowsOnWhite } from "@/lib/accent-contrast";
 import { useAtRest } from "@/lib/use-at-rest";
-import { FOCUS_RING } from "@/lib/focus";
 
 // Keys must match FONT_STACKS in apps/api/app/services/pdf.py; each draws
 // with the font bundled for the PDF (lib/resume-fonts). Named after the font
@@ -115,7 +115,7 @@ export function TypePanel() {
         value={accentColor ?? TEMPLATE_DEFAULT_ACCENT[templateId] ?? "#111111"}
         onChange={(e) => moveAccent(e.target.value)}
         onBlur={settleAccent}
-        className="h-8 w-8 cursor-pointer rounded-md border border-outline-variant/40 bg-transparent p-0"
+        className="h-8 w-8 cursor-pointer rounded-md border border-outline-variant bg-transparent p-0"
       />
     </label>
     {tooLight && (
@@ -132,7 +132,7 @@ export function TypePanel() {
               moveAccent(null);
               settleAccent();
             }}
-            className={`rounded-lg bg-primary px-xs py-xs text-label-sm text-on-primary hover:opacity-90 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_SM}`}
           >
             Use template colour
           </button>
@@ -143,7 +143,7 @@ export function TypePanel() {
                 settleAccent();
                 useResumeStore.getState().acceptAccent(choice);
               }}
-              className={`rounded-lg border border-outline-variant/60 px-xs py-xs text-label-sm text-on-surface hover:bg-surface-container-low ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_SM}`}
             >
               Use this colour
             </button>

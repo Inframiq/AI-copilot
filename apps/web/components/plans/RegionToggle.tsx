@@ -30,7 +30,7 @@ export function RegionToggle({
       className={
         site
           ? "inline-flex self-start rounded-full bg-[var(--mist)] p-[3px] ring-1 ring-inset ring-[var(--line)]"
-          : "inline-flex self-start rounded-full border border-outline-variant/60 bg-surface-container-low p-0.5"
+          : "inline-flex self-start rounded-full border border-outline-variant bg-surface-container-low p-0.5"
       }
     >
       {OPTIONS.map((option) => {

@@ -20,13 +20,13 @@ export function HumanizeSlider({
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex justify-between items-center">
-        <span className="text-label-md text-on-surface-variant flex items-center gap-xs">
+        <span className="text-label-md text-on-surface flex items-center gap-xs">
           Humanize Level
           <InfoTooltip text="Lower keeps your bullets close to their original wording. Higher leans harder into matching this JD's exact keywords, which can read a bit more mechanical." />
         </span>
-        <span className="text-label-md text-primary font-bold">{value}</span>
+        <span className="text-label-md font-semibold tabular text-on-surface">{value}</span>
       </div>
-      <div className="flex items-center justify-between text-caption text-on-surface-variant mb-xs">
+      <div className="flex items-center justify-between text-caption text-on-surface-variant">
         <span>Natural</span>
         <span>ATS Max</span>
       </div>
@@ -40,10 +40,10 @@ export function HumanizeSlider({
         disabled={disabled}
         className="relative flex items-center w-full h-5 data-[disabled]:opacity-50"
       >
-        <RadixSlider.Track className="bg-surface-variant relative grow rounded-full h-2">
+        <RadixSlider.Track className="relative h-1.5 grow rounded-full bg-surface-container-highest">
           <RadixSlider.Range className="absolute bg-primary rounded-full h-full" />
         </RadixSlider.Track>
-        <RadixSlider.Thumb className="block w-5 h-5 bg-primary rounded-full shadow-md focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer" />
+        <RadixSlider.Thumb aria-label="Humanize level" className="block h-5 w-5 cursor-pointer rounded-full border-2 border-primary bg-surface-container-lowest shadow-sm focus:outline-none focus-visible:ring-3 focus-visible:ring-primary/25" />
       </RadixSlider.Root>
     </div>
   );

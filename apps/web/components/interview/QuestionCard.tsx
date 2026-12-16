@@ -6,7 +6,7 @@ import type { PrepFollowupOut, PrepQuestionOut, PrepQuestionWithJdOut, Subscript
 import { apiClient } from "@/lib/api-client";
 import { Card } from "@/components/ui/Card";
 import { Sheet } from "@/components/ui/Sheet";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 
 /** Where a question came from: the small label above or beside it, in the
  * Interview Center, on this card and in "Make interview questions?". */
@@ -129,7 +129,7 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
   }
 
   return (
-    <Card className="flex flex-col gap-md">
+    <Card className="flex flex-col gap-md sm:p-xl">
       <div className="flex items-center justify-between gap-sm">
         <span className="px-sm py-0.5 rounded-md bg-surface-container text-on-surface-variant text-label-sm">
           {question.topic}
@@ -143,30 +143,30 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
 
       <div className="flex flex-col gap-xs">
         <p className="flex flex-wrap items-baseline gap-x-xs">
-          <span className={`font-label-caps text-label-caps uppercase ${questionSource(question.source).tone}`}>
+          <span className={`text-label-sm font-medium ${questionSource(question.source).tone}`}>
             {questionSource(question.source).label}
           </span>
           {question.basis && <span className="text-caption text-on-surface-variant">· {question.basis}</span>}
         </p>
-        <p className="text-body-lg sm:text-[20px] sm:leading-snug text-on-surface font-medium">{question.question}</p>
+        <p className="text-headline-md leading-snug text-on-surface sm:text-[20px]">{question.question}</p>
       </div>
 
       {/* Shown before the answer: knowing what is being tested is part of
           answering well. Older sets have none. */}
       {question.interviewer_intent?.trim() && (
-        <p className="text-body-sm sm:flex items-start gap-xs rounded-lg bg-surface-container-low px-sm py-xs">
+        <p className="text-body-sm sm:flex items-start gap-xs rounded-lg bg-surface-container-low px-3 py-sm">
           <span className="shrink-0 font-semibold text-on-surface">What they&apos;re testing:</span>{" "}
           <span className="text-on-surface-variant">{question.interviewer_intent.trim()}</span>
         </p>
       )}
 
       {hasGuide && (
-        <div className="border-t border-outline-variant/30 pt-sm">
+        <div className="border-t border-line pt-sm">
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex items-center gap-xs py-xs -my-xs text-label-md text-primary hover:underline"
+            className={`${BTN_QUIET} ${BTN_SM} -ml-3 text-label-md`}
           >
             <CaretDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
             {likely
@@ -184,8 +184,8 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
               {chain.length > 0 ? (
                 <ol className="flex flex-col gap-md" aria-label="Follow-up questions">
                   {chain.map((f) => (
-                    <li key={f.id} className="border-l-2 border-primary/30 pl-md flex flex-col gap-xs">
-                      <p className="text-label-sm text-on-surface-variant uppercase tracking-wider">
+                    <li key={f.id} className="border-l-2 border-outline-variant pl-md flex flex-col gap-xs">
+                      <p className="text-label-sm text-on-surface-variant">
                         Follow-up {f.position}
                       </p>
                       <p className="text-body-md text-on-surface font-medium">{f.question}</p>
@@ -203,7 +203,7 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
                           type="button"
                           onClick={() => requestAnswer(f.id)}
                           disabled={busy !== null}
-                          className="self-start inline-flex items-center gap-xs mt-xs px-md py-xs rounded-lg border border-primary/30 text-label-md text-primary hover:bg-primary/5 disabled:opacity-50"
+                          className={`${BTN_SECONDARY} ${BTN_SM} mt-xs self-start`}
                         >
                           Write a likely answer · {cost} credits
                         </button>
@@ -247,7 +247,7 @@ function FollowupCostDialog({
     <Sheet labelledBy="followup-cost-title" describedBy="followup-cost-help" onClose={onCancel}>
       <div className="px-md sm:px-lg pt-md sm:pt-lg pb-md sm:pb-lg flex flex-col gap-md">
         <div className="pr-xl">
-          <p className="font-label-caps text-label-caps uppercase text-primary">Follow-up answer</p>
+          <p className="text-label-caps text-primary">Follow-up answer</p>
           <h2 id="followup-cost-title" className="mt-sm text-headline-md text-on-surface">
             Follow-up answers use credits
           </h2>
@@ -256,7 +256,7 @@ function FollowupCostDialog({
             Asked only this once.
           </p>
         </div>
-        <div className="flex items-center justify-between gap-md border-y border-outline-variant/40 py-sm">
+        <div className="flex items-center justify-between gap-md border-y border-line py-sm">
           <span className="text-body-sm text-on-surface">Each answer</span>
           <span className="text-label-md text-on-surface tabular-nums">{cost} credits</span>
         </div>
@@ -264,7 +264,7 @@ function FollowupCostDialog({
           <button
             type="button"
             onClick={onCancel}
-            className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+            className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
           >
             Cancel
           </button>
@@ -272,7 +272,7 @@ function FollowupCostDialog({
             type="button"
             data-autofocus
             onClick={onConfirm}
-            className={`flex-[1.4] py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
           >
             Write answer · {cost} credits
           </button>

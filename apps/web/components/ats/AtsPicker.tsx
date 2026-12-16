@@ -1,8 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
-import { FileText, UploadSimple } from "@phosphor-icons/react";
+import { ArrowRight, FileText, UploadSimple } from "@phosphor-icons/react";
 import type { Resume } from "@career-copilot/types";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_MD, BTN_PRIMARY, ROW } from "@/components/ui/controls";
+import { Panel } from "@/components/ui/Page";
 import { formatDate } from "@/lib/format-date";
 
 /** Same checks as the server's upload: a PDF, at most 10 MB. */
@@ -58,54 +59,48 @@ export function AtsPicker({
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}
-        className={`rounded-2xl border-2 border-dashed p-lg sm:py-xl transition-colors ${
-          over ? "border-primary bg-primary/5" : "border-outline-variant/50 bg-surface-container-lowest"
+        className={`flex flex-col items-center gap-xs rounded-2xl border border-dashed px-md py-xl text-center transition-colors sm:py-xxl ${
+          over ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low"
         }`}
       >
-        <div className="flex items-center gap-md sm:justify-center sm:gap-lg">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:h-14 sm:w-14">
-            <UploadSimple size={26} />
-          </div>
-          <div className="min-w-0 flex-1 sm:flex-none">
-            <p className="text-label-lg font-semibold text-on-surface">
-              <span className="sm:hidden">Upload your resume</span>
-              <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
-            </p>
-            <p className="text-body-sm text-on-surface-variant">PDF up to 10 MB, {cost} credits. The file isn&apos;t stored.</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            className={`shrink-0 rounded-xl bg-primary px-md py-sm text-label-md text-on-primary shadow-md transition-all hover:shadow-lg active:scale-95 sm:px-lg ${FOCUS_RING}`}
-          >
-            <span className="sm:hidden">Browse</span>
-            <span className="hidden sm:inline">Choose a PDF</span>
-          </button>
-        </div>
+        <UploadSimple size={26} className={over ? "text-primary" : "text-on-surface-variant"} />
+        <p className="mt-xs text-headline-md text-on-surface">
+          <span className="sm:hidden">Upload your resume</span>
+          <span className="hidden sm:inline">{over ? "Release to check" : "Drop your resume here"}</span>
+        </p>
+        <p className="text-body-sm text-on-surface-variant">PDF up to 10 MB, {cost} credits. The file isn&apos;t stored.</p>
+        <button type="button" onClick={() => input.current?.click()} className={`${BTN_PRIMARY} ${BTN_MD} mt-md`}>
+          <span className="sm:hidden">Browse</span>
+          <span className="hidden sm:inline">Choose a PDF</span>
+        </button>
       </div>
       {problem && <p role="alert" className="text-body-sm text-error">{problem}</p>}
 
       {resumes.length > 0 && (
-        <section aria-labelledby="saved-to-check" className="flex flex-col gap-sm">
-          <h2 id="saved-to-check" className="text-label-md text-on-surface-variant">Or check a resume saved in KripaX, {cost} credits</h2>
-          <ul className="grid grid-cols-2 gap-sm lg:grid-cols-3">
+        <Panel flush title="Or check a saved resume" aside={`${cost} credits`} className="mt-sm">
+          <ul className="divide-y divide-line">
             {resumes.map((r) => (
               <li key={r.id}>
                 <button
                   type="button"
                   onClick={() => { setRefused(null); onResume(r); }}
-                  className={`flex h-full w-full items-center gap-sm rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-sm text-left transition-colors hover:border-primary/50 sm:p-md ${FOCUS_RING}`}
+                  className={`flex min-h-[64px] w-full items-center gap-3 px-md py-sm text-left sm:px-lg ${ROW}`}
                 >
-                  <FileText size={20} className="shrink-0 text-primary" />
-                  <span className="min-w-0">
+                  <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
+                    <FileText size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-label-md text-on-surface">{r.title}</span>
-                    <span className="block truncate text-caption text-on-surface-variant">Edited {formatDate(r.updated_at)}</span>
+                    <span className="block truncate text-caption font-normal text-on-surface-variant">Edited {formatDate(r.updated_at)}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-xs text-label-sm text-on-surface-variant">
+                    Check <ArrowRight size={14} />
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
     </div>
   );

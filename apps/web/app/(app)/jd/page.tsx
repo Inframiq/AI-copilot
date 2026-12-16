@@ -11,7 +11,6 @@ import {
   CheckCircle,
   WarningCircle,
   PlusCircle,
-  Lightbulb,
   Briefcase,
   MapPin,
   Money,
@@ -21,8 +20,6 @@ import {
   Sparkle,
   DotsThreeVertical,
   Trash,
-  PencilSimple,
-  ArrowCounterClockwise,
   Check,
   FileText,
 } from "@phosphor-icons/react";
@@ -39,7 +36,8 @@ import { useResumeStore } from "@/stores/resume-store";
 import { fileUnplacedPoints, type CareerProfile } from "@/lib/career-profile-client";
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { InfoTooltip } from "@/components/ui/InfoTooltip";
+import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
@@ -55,6 +53,17 @@ const STATUS_LABEL: Record<JDStatus, string> = {
 };
 
 const STATUS_ORDER: JDStatus[] = ["not_applied", "applied", "interview", "final_round", "offer", "accepted", "rejected"];
+
+/** The colour beside an application's status. */
+const STATUS_DOT: Record<JDStatus, string> = {
+  not_applied: "bg-outline-variant",
+  applied: "bg-primary/50",
+  interview: "bg-primary",
+  final_round: "bg-primary",
+  offer: "bg-success",
+  accepted: "bg-success",
+  rejected: "bg-error",
+};
 
 function extractInsights(text: string) {
   const lower = text.toLowerCase();
@@ -452,31 +461,28 @@ export default function JDIndexPage() {
   const insights = hasResults && storedJdText ? extractInsights(storedJdText) : null;
 
   const header = (
-    <section className="sm:pb-md flex flex-col md:flex-row md:items-end justify-between gap-md">
-      <div>
-        <h1 className="text-headline-xl text-on-surface mb-xs font-bold" style={{ letterSpacing: "-0.02em" }}>
-          JD Analyzer
-        </h1>
-        <p className="hidden sm:block text-body-lg text-on-surface-variant">
-          Paste a job description to instantly analyze fit, extract key skills, and identify gaps.
-        </p>
-      </div>
-    </section>
+    <PageHeader
+      title="JD Analyzer"
+      description="Paste a job description to see how well your resume fits it, which skills match and which are missing."
+    />
   );
 
   if (!ready) {
     return (
-      <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
+      <Page>
         {header}
-        <div aria-hidden className="skeleton h-14 rounded-2xl" />
-        <SkeletonCard lines={6} />
+        <div aria-hidden className="skeleton h-12 rounded-2xl" />
+        <div className="grid grid-cols-1 gap-section md:grid-cols-2 md:gap-3">
+          <SkeletonCard lines={8} />
+          <SkeletonCard lines={3} />
+        </div>
         <SkeletonCard lines={3} />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
+    <Page>
       <ConnectionErrorBanner
         show={jdsQuery.isError}
         onRetry={() => jdsQuery.refetch()}
@@ -489,15 +495,13 @@ export default function JDIndexPage() {
 
       {/* Profile status banner */}
       {!profileLoading && (
-        <div className={`rounded-2xl border px-md py-sm sm:p-md flex items-center gap-sm sm:gap-md flex-wrap ${
-          activeResumeId
-            ? "bg-primary/5 border-primary/20"
-            : "bg-surface-container border-outline-variant/20"
+        <div className={`flex min-h-12 flex-wrap items-center gap-x-md gap-y-xs rounded-2xl border px-md py-xs sm:px-lg ${
+          activeResumeId ? "border-line bg-surface-container-low" : "border-tertiary/25 bg-tertiary-container"
         }`}>
           {activeResumeId ? (
             <>
-              <CheckCircle size={20} weight="fill" className="text-primary shrink-0" />
-              <p className="text-label-md text-on-surface flex-1">
+              <CheckCircle size={18} weight="fill" className="-mr-xs text-success shrink-0" />
+              <p className="text-label-md text-on-surface flex-1 min-w-0">
                 {overrideResumeId
                   ? "Analyzing against uploaded resume"
                   : careerProfile?.master_resume_id
@@ -506,12 +510,13 @@ export default function JDIndexPage() {
               </p>
               {overrideResumeId ? (
                 <button onClick={() => { setOverrideResumeId(null); setOverrideMode("none"); }}
-                  className="text-label-sm text-primary hover:underline shrink-0">
+                  className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
                   Revert to profile
                 </button>
               ) : (
                 <button onClick={() => setOverrideMode(overrideMode === "none" ? "pick" : "none")}
-                  className="py-sm -my-sm text-label-sm text-primary hover:underline shrink-0">
+                  aria-expanded={overrideMode !== "none"}
+                  className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
                   <span className="sm:hidden">Change</span>
                   <span className="hidden sm:inline">Use a different resume</span>
                 </button>
@@ -519,16 +524,16 @@ export default function JDIndexPage() {
             </>
           ) : (
             <>
-              <WarningCircle size={20} className="text-on-surface-variant shrink-0" />
-              <p className="text-label-md text-on-surface-variant flex-1">
+              <WarningCircle size={18} weight="fill" className="-mr-xs text-tertiary shrink-0" />
+              <p className="text-label-md text-on-tertiary-container flex-1 min-w-[12rem]">
                 No profile set - match score won&apos;t be computed.
               </p>
               <Link href="/profile"
-                className="text-label-sm text-primary border border-primary/30 px-md py-xs rounded-lg hover:bg-primary/5 transition-all shrink-0">
-                Set up Profile →
+                className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                Set up Profile
               </Link>
               <button onClick={() => setOverrideMode("upload")}
-                className="text-label-sm text-on-surface-variant hover:text-primary transition-colors shrink-0">
+                className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
                 or upload a resume
               </button>
             </>
@@ -538,17 +543,17 @@ export default function JDIndexPage() {
 
       {/* Compact override panel */}
       {overrideMode !== "none" && !overrideResumeId && (
-        <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-lg flex flex-col gap-md shadow-md">
+        <div className={`${PANEL} flex flex-col gap-md p-md sm:p-lg`}>
           <div className="flex items-center justify-between">
             <p className="text-label-md text-on-surface font-semibold">
               {overrideMode === "upload" ? "Upload a resume" : "Pick a saved resume"}
             </p>
-            <div className="flex gap-md">
+            <div className="flex items-center gap-xs">
               <button onClick={() => setOverrideMode(overrideMode === "upload" ? "pick" : "upload")}
-                className="text-label-sm text-primary hover:underline">
+                className={`${BTN_QUIET} ${BTN_SM}`}>
                 {overrideMode === "upload" ? "Pick existing instead" : "Upload instead"}
               </button>
-              <button onClick={() => setOverrideMode("none")} className="text-on-surface-variant hover:text-error transition-colors">
+              <button onClick={() => setOverrideMode("none")} aria-label="Close" className={`${BTN_ICON} -mr-xs`}>
                 <X size={16} />
               </button>
             </div>
@@ -562,7 +567,7 @@ export default function JDIndexPage() {
                 <div className="flex items-center gap-md p-md rounded-xl border border-primary/30 bg-primary/5">
                   <UploadSimple size={20} className="text-primary shrink-0" />
                   <span className="flex-1 text-label-sm text-on-surface truncate">{overrideFile.name}</span>
-                  <button onClick={() => setOverrideFile(null)} className="text-on-surface-variant hover:text-error transition-colors"><X size={14} /></button>
+                  <button onClick={() => setOverrideFile(null)} aria-label="Remove file" className={BTN_ICON}><X size={14} /></button>
                 </div>
               ) : (
                 <div
@@ -570,33 +575,33 @@ export default function JDIndexPage() {
                   onDragLeave={() => setOverrideDragging(false)}
                   onDrop={e => { e.preventDefault(); setOverrideDragging(false); const f = e.dataTransfer.files[0]; if (f) pickOverrideFile(f); }}
                   onClick={() => overrideFileRef.current?.click()}
-                  className={`rounded-xl border-2 border-dashed p-lg flex items-center gap-lg cursor-pointer transition-all ${overrideDragging ? "border-primary bg-primary/5" : "border-outline-variant/40 hover:border-primary/40"}`}
+                  className={`flex cursor-pointer items-center gap-md rounded-xl border border-dashed p-md transition-colors sm:p-lg ${overrideDragging ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low hover:border-outline"}`}
                 >
                   <UploadSimple size={24} className="text-on-surface-variant/50" />
                   <div className="flex-1">
                     <p className="text-label-sm text-on-surface font-semibold">Drop resume here</p>
                     <p className="text-caption text-on-surface-variant">PDF · up to 10 MB</p>
                   </div>
-                  <span className="text-label-sm text-primary border border-primary/30 rounded-lg px-md py-sm">Browse</span>
+                  <span className={`${BTN_SECONDARY} ${BTN_SM}`}>Browse</span>
                 </div>
               )}
               {overrideError && <p className="text-caption text-error">{overrideError}</p>}
               <p className="text-caption text-on-surface-variant">{UPLOAD_COST}</p>
               <button onClick={handleOverrideUpload} disabled={!overrideFile || overrideUploading}
-                className="w-full py-sm rounded-xl text-label-sm text-on-primary bg-primary shadow-md hover:shadow-lg hover:scale-[0.98] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100">
+                className={`${BTN_PRIMARY} ${BTN_MD} w-full sm:w-fit sm:self-end`}>
                 {overrideUploading ? "Parsing…" : "Use this resume"}
               </button>
             </>
           )}
 
           {overrideMode === "pick" && (
-            <div className="flex flex-col gap-sm">
+            <div className="-mx-md -mb-md flex max-h-80 flex-col divide-y divide-line overflow-y-auto border-t border-line sm:-mx-lg sm:-mb-lg">
               {resumes.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant text-center py-md">No saved resumes. Upload one instead.</p>
               ) : resumes.map(r => (
                 <button key={r.id} onClick={() => { setOverrideResumeId(r.id); setOverrideMode("none"); }}
-                  className="flex items-center gap-md p-md rounded-xl border border-outline-variant/30 hover:border-primary/40 hover:bg-surface-container/50 transition-all text-left">
-                  <UploadSimple size={18} className="text-primary shrink-0" />
+                  className="flex items-center gap-3 px-md py-3 text-left transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-lg">
+                  <FileText size={18} className="text-on-surface-variant shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-label-sm text-on-surface font-semibold truncate">{r.title}</p>
                     <p className="text-caption text-on-surface-variant">{formatDate(r.updated_at)}</p>
@@ -608,29 +613,21 @@ export default function JDIndexPage() {
         </div>
       )}
 
-      {/* Bento Grid Layout */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter items-start">
-        {/* Input Area — 2 cols; on phones half the row, beside Match */}
-        <div className="min-w-0 lg:col-span-2 flex flex-col gap-sm sm:gap-md bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow relative overflow-hidden">
-          <div className="flex justify-between items-center gap-xs">
-            <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold min-w-0">
-              <ClipboardText size={20} className="text-primary shrink-0" />
-              <span className="sm:hidden">Paste JD</span>
-              <span className="hidden sm:inline">Job Description</span>
-              <InfoTooltip text="Paste the full posting text. Analyze compares it against your resume, and Tailor rewrites your resume's bullets to fit it." />
-            </h2>
-            {jdText.trim() && (
-              <button
-                type="button"
-                onClick={handleClearJd}
-                className="flex items-center gap-xs px-sm py-xs rounded-lg text-caption font-semibold text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-all duration-300"
-              >
-                <Trash size={14} />
-                <span className="hidden sm:inline">Clear</span>
+      {/* The job on the left, what it says about the résumé on the right. */}
+      <div className="grid grid-cols-1 gap-section md:grid-cols-2 md:gap-3 lg:grid-cols-4">
+        <Panel
+          className="lg:col-span-2"
+          bodyClassName="gap-md"
+          title="Job description"
+          info="Paste the full posting text. Analyze compares it against your resume, and Tailor rewrites your resume's bullets to fit it."
+          aside={
+            jdText.trim() && (
+              <button type="button" onClick={handleClearJd} className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
+                <Trash size={14} /> Clear
               </button>
-            )}
-          </div>
-
+            )
+          }
+        >
           {/* The company first: it is context for the posting below, and the
               Save beside it is always in sight. A JD not saved yet keeps the
               company when Analyze saves the JD. */}
@@ -638,45 +635,42 @@ export default function JDIndexPage() {
             savedValue={savedJd?.company_name} onSave={savedJd ? saveCompany : undefined}
             unsavedNote="Saved with this job when you analyze it." />
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-sm sm:gap-md flex-1">
-            <div className="relative flex flex-col gap-xs">
-              <label htmlFor="jd-text" className="text-label-caps text-on-surface-variant">Job posting</label>
-              <div className="relative">
+          <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-md">
+            <div className="flex flex-1 flex-col gap-xs">
+              <div className="flex items-baseline justify-between gap-sm">
+                <label htmlFor="jd-text" className="text-label-caps text-on-surface">Job posting</label>
+                {jdText.trim() && (
+                  <span className="tabular text-caption font-normal text-on-surface-variant">
+                    {jdText.trim().split(/\s+/).length} words
+                  </span>
+                )}
+              </div>
+              <div className="relative flex flex-1 flex-col">
                 <textarea
                   id="jd-text"
                   value={jdText}
                   onChange={(e) => handleJdTextChange(e.target.value)}
-                  className="block w-full min-h-[180px] sm:min-h-[240px] p-sm sm:p-md pb-lg sm:pb-xl bg-surface border border-outline-variant/50 rounded-xl focus:ring-2 focus:ring-primary/30 focus:border-primary resize-y text-caption sm:text-body-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant/60 outline-none transition-all"
+                  className={`${FIELD} block min-h-[200px] w-full flex-1 resize-y p-3 leading-relaxed sm:min-h-[260px]`}
                   placeholder="Paste the full job posting here…"
                 />
                 {!jdText && (
                   <button
                     type="button"
                     onClick={handlePasteFromClipboard}
-                    className="absolute left-1/2 top-1/2 max-[359px]:top-2/3 -translate-x-1/2 -translate-y-1/2 flex items-center gap-xs rounded-full border border-primary/30 bg-surface-container-lowest px-sm sm:px-md py-xs sm:py-sm text-caption sm:text-label-sm font-semibold text-primary shadow-sm hover:bg-primary/5 transition-colors whitespace-nowrap"
+                    className={`${BTN_SECONDARY} ${BTN_SM} absolute! left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`}
                   >
                     <ClipboardText size={16} />
-                    <span className="sm:hidden">Paste</span>
-                    <span className="hidden sm:inline">Paste from clipboard</span>
+                    Paste from clipboard
                   </button>
-                )}
-                {jdText.trim() && (
-                  <span className="pointer-events-none absolute bottom-xs right-sm hidden sm:block tabular text-caption text-on-surface-variant/70">
-                    {jdText.trim().split(/\s+/).length} words
-                  </span>
                 )}
               </div>
             </div>
-            {error && <p className="text-body-sm text-error">{error}</p>}
-            {tailorError && <p className="text-body-sm text-error">{tailorError}</p>}
+            {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+            {tailorError && <p role="alert" className="text-body-sm text-error">{tailorError}</p>}
 
             {/* Analyze is the quieter step (a score); Tailor is the main one. */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-xs sm:gap-sm mt-auto">
-              <button
-                type="submit"
-                disabled={isSubmitting || !jdText.trim()}
-                className="flex items-center justify-center gap-xs sm:gap-sm py-sm text-label-md text-primary rounded-xl border border-primary/40 bg-surface-container-lowest hover:bg-primary/5 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:active:scale-100"
-              >
+            <div className="grid grid-cols-2 gap-sm">
+              <button type="submit" disabled={isSubmitting || !jdText.trim()} className={`${BTN_SECONDARY} ${BTN_MD}`}>
                 <MagnifyingGlass size={18} />
                 {isSubmitting ? "Analyzing…" : "Analyze"}
               </button>
@@ -684,215 +678,160 @@ export default function JDIndexPage() {
                 type="button"
                 onClick={handleTailor}
                 disabled={!activeResumeId || !jdText.trim()}
-                className="flex items-center justify-center gap-xs sm:gap-sm py-sm text-label-md text-on-primary rounded-xl bg-primary shadow-md hover:shadow-lg active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100"
+                className={`${BTN_PRIMARY} ${BTN_MD}`}
               >
                 <Sparkle size={18} />
                 {sessionId ? "Re-tailor" : "Tailor"}
               </button>
             </div>
           </form>
-        </div>
+        </Panel>
 
-        {/* Profile Match + Keywords — 2 cols, beside the Input card in the same row */}
-        <div className="min-w-0 lg:col-span-2 bg-surface-container-lowest rounded-2xl p-md border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow flex flex-col gap-sm relative overflow-hidden">
-          <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
-            <Target size={20} className="text-primary shrink-0" />
-            <span className="sm:hidden">Match</span>
-            <span className="hidden sm:inline">Profile Match &amp; Keywords</span>
-            <InfoTooltip text="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill." />
-          </h2>
-
-          <div className="flex flex-col sm:flex-row gap-sm">
-            {/* Compact gauge */}
-            <div className="flex flex-col items-center gap-xs sm:gap-sm shrink-0 sm:w-24">
-              <div className="relative w-20 h-20 shrink-0">
-                <svg className="w-full h-full" style={{ transform: "rotate(-90deg)" }} viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" fill="none" r="45" stroke="#e8eaee" strokeWidth="10" />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    fill="none"
-                    r="45"
-                    stroke="#1b3a8f"
-                    strokeLinecap="round"
-                    strokeWidth="10"
-                    strokeDasharray="283"
-                    strokeDashoffset={gaugeOffset}
-                    style={{ transition: "stroke-dashoffset 1.5s ease-out" }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-label-md text-primary font-bold">
-                    {hasResults ? `${atsScore}%` : "-"}
+        <Panel
+          className="lg:col-span-2"
+          bodyClassName="gap-lg"
+          title={<>Profile match &amp; keywords</>}
+          info="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill."
+        >
+          {!hasResults ? (
+            <EmptyState icon={<Target size={20} />} title="No analysis yet">
+              Analyze a job description to see your match score and keyword breakdown.
+            </EmptyState>
+          ) : (
+            <>
+              <div className="flex items-center gap-md sm:gap-lg">
+                <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
+                  <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden>
+                    <circle cx="50" cy="50" fill="none" r="45" className="stroke-surface-container-high" strokeWidth="8" />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      fill="none"
+                      r="45"
+                      className="stroke-primary"
+                      strokeLinecap="round"
+                      strokeWidth="8"
+                      strokeDasharray="283"
+                      strokeDashoffset={gaugeOffset}
+                      style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1)" }}
+                    />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center font-display text-headline-lg tabular text-on-surface">
+                    {`${atsScore}%`}
                   </span>
                 </div>
-              </div>
-              {/* Says what the number measures (the résumé against this JD)
-                  and, below 60, what to do about it. A bare "Needs Work"
-                  read as the score or the JD needing work. */}
-              <div className="flex flex-col items-center gap-0.5 text-center leading-tight">
-                <span className="text-caption text-on-surface-variant uppercase tracking-wider">
-                  {hasResults ? "Résumé match" : "Paste JD"}
-                </span>
-                {hasResults && (
-                  <span className="text-label-sm font-semibold text-on-surface">
+                {/* Says what the number measures (the résumé against this JD)
+                    and, below 60, what to do about it. A bare "Needs Work"
+                    read as the score or the JD needing work. */}
+                <div className="min-w-0">
+                  <p className="text-label-sm font-normal text-on-surface-variant">Résumé match</p>
+                  <p className="text-headline-lg text-on-surface">
                     {atsScore >= 80 ? "Strong fit" : atsScore >= 60 ? "Good fit" : "Needs tailoring"}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {!hasResults ? (
-              <div className="flex-1 flex items-center justify-center">
-                <p className="text-body-sm text-on-surface-variant text-center sm:px-md">
-                  Analyze a job description to see your match score and keyword breakdown.
-                </p>
-              </div>
-            ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center">
-                <p className="text-body-sm text-on-surface-variant text-center">
-                  No keyword data returned from the analysis.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm flex-1 min-w-0">
-                {/* Matched — green, unmistakably positive */}
-                <div className="rounded-xl border border-success/25 bg-success-container/25 p-sm flex flex-col gap-xs min-w-0">
-                  <h3 className="text-label-sm font-bold text-on-success-container flex items-center gap-xs">
-                    <CheckCircle size={15} weight="fill" className="text-success shrink-0" />
-                    <span className="truncate">Matched</span>
-                    <span className="ml-auto shrink-0 text-caption font-bold px-xs rounded-full bg-success text-on-success">
-                      {matchedSkills.length}
-                    </span>
-                  </h3>
-                  {matchedSkills.length > 0 ? (
-                    <div className="flex flex-wrap gap-xs max-h-32 overflow-y-auto">
-                      {matchedSkills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="flex items-center gap-xs px-xs py-0.5 bg-success/10 text-on-success-container text-caption font-medium rounded-md border border-success/30"
-                        >
-                          <CheckCircle size={11} weight="fill" className="text-success shrink-0" />
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-caption text-on-surface-variant italic">None yet.</p>
-                  )}
+                  </p>
                 </div>
+              </div>
 
-                {/* Not Matched — red, unmistakably a gap. The + adds a skill
-                    to the learning path; which gaps tailoring closes is
-                    decided on the review screen, ranked by ATS impact. */}
-                <div className="rounded-xl border border-error/25 bg-error-container/20 p-sm flex flex-col gap-xs min-w-0">
-                  <h3 className="text-label-sm font-bold text-on-error-container flex items-center gap-xs">
-                    <WarningCircle size={15} weight="fill" className="text-error shrink-0" />
-                    <span className="truncate">Not Matched</span>
-                    <span className="ml-auto shrink-0 text-caption font-bold px-xs rounded-full bg-error text-on-error">
-                      {missingSkills.length}
-                    </span>
-                  </h3>
-                  {missingSkills.length > 0 ? (
-                    <div className="flex flex-wrap gap-xs max-h-32 overflow-y-auto">
-                      {missingSkills.map((skill) => {
-                        const alreadyAdded = learningItems.some(
-                          (li) => li.skill.toLowerCase() === skill.toLowerCase()
-                        );
-                        return (
-                          <span
-                            key={skill}
-                            className="px-xs py-0.5 text-caption font-medium rounded-md border flex items-center gap-xs bg-error-container/40 text-on-error-container border-error/30"
-                          >
-                            <WarningCircle size={11} weight="fill" className="text-error shrink-0" />
+              {matchedSkills.length === 0 && missingSkills.length === 0 ? (
+                <p className="text-body-sm text-on-surface-variant">No keyword data returned from the analysis.</p>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-sm">
+                    <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
+                      <CheckCircle size={16} weight="fill" className="text-success" />
+                      Matched
+                      <span className="font-normal tabular text-on-surface-variant">{matchedSkills.length}</span>
+                    </h3>
+                    {matchedSkills.length > 0 ? (
+                      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                        {matchedSkills.map((skill) => (
+                          <span key={skill} className="rounded-md bg-success-container px-sm py-0.5 text-label-sm font-medium text-on-success-container">
                             {skill}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!alreadyAdded) handleAddToLearningPath(skill);
-                              }}
-                              disabled={alreadyAdded}
-                              aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
-                              className="flex items-center"
-                            >
-                              {alreadyAdded ? (
-                                <CheckCircle size={12} className="text-success" />
-                              ) : (
-                                <PlusCircle size={12} className="cursor-pointer hover:text-error/70" />
-                              )}
-                            </button>
                           </span>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-caption text-on-surface-variant italic">None - full coverage.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-body-sm text-on-surface-variant">None yet.</p>
+                    )}
+                  </div>
+
+                  {/* The + adds a skill to the learning path; which gaps
+                      tailoring closes is decided on the review screen,
+                      ranked by ATS impact. */}
+                  <div className="flex flex-col gap-sm border-t border-line pt-md">
+                    <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
+                      <WarningCircle size={16} weight="fill" className="text-error" />
+                      Not matched
+                      <span className="font-normal tabular text-on-surface-variant">{missingSkills.length}</span>
+                    </h3>
+                    {missingSkills.length > 0 ? (
+                      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                        {missingSkills.map((skill) => {
+                          const alreadyAdded = learningItems.some(
+                            (li) => li.skill.toLowerCase() === skill.toLowerCase()
+                          );
+                          return (
+                            <span key={skill} className="flex items-center gap-xs rounded-md bg-error-container py-0.5 pl-sm pr-1 text-label-sm font-medium text-on-error-container">
+                              {skill}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!alreadyAdded) handleAddToLearningPath(skill);
+                                }}
+                                disabled={alreadyAdded}
+                                aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
+                                title={alreadyAdded ? "In your learning path" : "Add to your learning path"}
+                                className={`relative flex rounded-full before:absolute before:-inset-1.5 before:content-[''] ${FOCUS_RING}`}
+                              >
+                                {alreadyAdded ? (
+                                  <CheckCircle size={16} weight="fill" className="text-success" />
+                                ) : (
+                                  <PlusCircle size={16} className="transition-colors hover:text-error" />
+                                )}
+                              </button>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-body-sm text-on-surface-variant">None - full coverage.</p>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </Panel>
 
         {/* Quick Scan — full width, sharing its row with the notes canvas
             from xl. Plain keyword matching against the JD text, not an AI
             call — labeled accordingly so it doesn't read as equally
             authoritative as the ATS score above, which is. */}
         {hasResults && insights && (
-          <div className="col-span-2 lg:col-span-4 xl:col-span-2 2xl:col-span-3 bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow">
-            <div className="flex items-center justify-between mb-md">
-              <h2 className="text-headline-md text-on-surface flex items-center gap-sm font-semibold">
-                <Lightbulb size={24} className="text-primary" />
-                Quick Scan
-                <InfoTooltip text="Seniority, location, pay, and culture signals pulled straight from the JD text you pasted - pattern-matched, not an AI call, so treat it as a hint rather than a verified fact." />
-              </h2>
-              <span className="hidden sm:inline text-caption text-on-surface-variant uppercase tracking-wider">
-                Keyword-based, not AI-verified
-              </span>
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 gap-sm sm:gap-md">
-              <div className="min-w-0 bg-surface-container-lowest p-sm sm:p-md rounded-xl border border-outline-variant/30 flex items-start gap-md">
-                <div className="hidden sm:flex w-10 h-10 bg-surface-container rounded-lg text-primary items-center justify-center shrink-0">
-                  <Briefcase size={20} />
+          <Panel
+            className="md:col-span-2 lg:col-span-4 xl:col-span-2 2xl:col-span-3"
+            title="Quick scan"
+            info="Seniority, location, pay, and culture signals pulled straight from the JD text you pasted - pattern-matched, not an AI call, so treat it as a hint rather than a verified fact."
+            aside={<span className="hidden text-caption font-normal sm:inline">Keyword-based, not AI-verified</span>}
+          >
+            <dl className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
+              {[
+                { label: "Seniority", icon: Briefcase, value: insights.seniority, note: insights.yearsNote || "No year req. found" },
+                { label: "Location", icon: MapPin, value: insights.location, note: insights.locNote || "No region specified" },
+                { label: "Compensation", icon: Money, value: insights.comp, note: insights.compNote },
+                { label: "Key vibe", icon: Brain, value: insights.cultureVibe, note: insights.cultureNote },
+              ].map(({ label, icon: Icon, value, note }) => (
+                <div key={label} className="min-w-0 bg-surface-container-lowest p-3 sm:p-md">
+                  <dt className="flex items-center gap-1.5 text-label-sm font-normal text-on-surface-variant">
+                    <Icon size={16} className="shrink-0" /> {label}
+                  </dt>
+                  <dd className="mt-xs">
+                    <span className="block text-label-md font-semibold text-on-surface">{value}</span>
+                    <span className="block text-caption font-normal text-on-surface-variant">{note}</span>
+                  </dd>
                 </div>
-                <div>
-                  <h4 className="text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Seniority</h4>
-                  <p className="text-body-md text-on-surface font-medium">{insights.seniority}</p>
-                  <p className="text-caption text-on-surface-variant mt-1">{insights.yearsNote || "No year req. found"}</p>
-                </div>
-              </div>
-              <div className="min-w-0 bg-surface-container-lowest p-sm sm:p-md rounded-xl border border-outline-variant/30 flex items-start gap-md">
-                <div className="hidden sm:flex w-10 h-10 bg-surface-container rounded-lg text-primary items-center justify-center shrink-0">
-                  <MapPin size={20} />
-                </div>
-                <div>
-                  <h4 className="text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Location</h4>
-                  <p className="text-body-md text-on-surface font-medium">{insights.location}</p>
-                  <p className="text-caption text-on-surface-variant mt-1">{insights.locNote || "No region specified"}</p>
-                </div>
-              </div>
-              <div className="min-w-0 bg-surface-container-lowest p-sm sm:p-md rounded-xl border border-outline-variant/30 flex items-start gap-md">
-                <div className="hidden sm:flex w-10 h-10 bg-surface-container rounded-lg text-primary items-center justify-center shrink-0">
-                  <Money size={20} />
-                </div>
-                <div>
-                  <h4 className="text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Compensation</h4>
-                  <p className="text-body-md text-on-surface font-medium">{insights.comp}</p>
-                  <p className="text-caption text-on-surface-variant mt-1">{insights.compNote}</p>
-                </div>
-              </div>
-              <div className="min-w-0 bg-surface-container-lowest p-sm sm:p-md rounded-xl border border-outline-variant/30 flex items-start gap-md">
-                <div className="hidden sm:flex w-10 h-10 bg-surface-container rounded-lg text-primary items-center justify-center shrink-0">
-                  <Brain size={20} />
-                </div>
-                <div>
-                  <h4 className="text-label-sm text-on-surface-variant uppercase tracking-wider mb-xs">Key Vibe</h4>
-                  <p className="text-body-md text-on-surface font-medium">{insights.cultureVibe}</p>
-                  <p className="text-caption text-on-surface-variant mt-1">{insights.cultureNote}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+              ))}
+            </dl>
+          </Panel>
         )}
 
         {/* Notes canvas — something about yourself this analysis reminded
@@ -903,133 +842,139 @@ export default function JDIndexPage() {
           <MiscNotesCanvas
             className={
               insights
-                ? "col-span-2 lg:col-span-4 xl:col-span-2 2xl:col-span-1"
-                : "col-span-2 lg:col-span-4"
+                ? "md:col-span-2 lg:col-span-4 xl:col-span-2 2xl:col-span-1"
+                : "md:col-span-2 lg:col-span-4"
             }
           />
         )}
       </div>
 
-      {/* Previous Analyses — always shown below bento grid */}
+      {/* One row a job: what it is, the résumé saved for it, where it stands. */}
       {jds.length > 0 && (
-        <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 hover:shadow-xl hover:shadow-on-surface/10 transition-shadow">
-          <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm mb-sm sm:mb-md font-semibold">
-            <Lightbulb size={20} className="text-primary" />
-            Previous Analyses
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-sm sm:gap-md">
+        <Panel title="Previous analyses" flush aside={<span className="tabular">{jds.length}</span>}>
+          <ul className="divide-y divide-line">
             {jds.map((jd) => (
-              <div
+              <li
                 key={jd.id}
-                className="min-w-0 p-sm sm:p-md rounded-xl border border-outline-variant/20 hover:border-primary/40 hover:bg-surface-container transition-all flex flex-col gap-xs sm:gap-sm relative"
+                className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-sm gap-y-sm px-md py-3 sm:px-lg lg:grid-cols-[minmax(0,1fr)_auto_168px_148px_32px] lg:gap-x-3"
               >
-                {/* Delete menu */}
-                <button
-                  onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === jd.id ? null : jd.id); }}
-                  className="absolute top-sm right-sm p-xs rounded-lg text-on-surface-variant hover:text-error hover:bg-surface-container-high transition-all"
-                  aria-label="More options"
-                >
-                  <DotsThreeVertical size={16} weight="bold" />
-                </button>
-                {openMenuId === jd.id && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
-                    <div className="absolute top-8 right-sm z-20 bg-surface-container-lowest border border-outline-variant/30 rounded-xl shadow-lg overflow-hidden min-w-[110px]">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDeleteJd(jd.id); }}
-                        className="w-full flex items-center gap-sm px-md py-sm text-label-sm text-error hover:bg-error/10 transition-colors"
-                      >
-                        <Trash size={14} />
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
+                <div className="min-w-0">
+                  {/* Rename field — always visible */}
+                  <div className="-ml-sm flex items-center gap-xs">
+                    <input
+                      aria-label={`Name of ${jd.title}`}
+                      title="Rename"
+                      value={editingTitleId === jd.id ? editTitleValue : jd.title}
+                      onFocus={() => { setEditingTitleId(jd.id); setEditTitleValue(jd.title); }}
+                      onChange={(e) => setEditTitleValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveRenameJd(jd.id);
+                        if (e.key === "Escape") setEditingTitleId(null);
+                      }}
+                      className={`h-8 min-w-0 flex-1 truncate rounded-md border px-[7px] text-label-md font-semibold text-on-surface outline-none transition-colors ${
+                        editingTitleId === jd.id
+                          ? "border-primary bg-surface-container-lowest ring-3 ring-primary/15"
+                          : "border-transparent bg-transparent hover:border-outline-variant"
+                      }`}
+                    />
+                    {editingTitleId === jd.id && (
+                      <>
+                        <button
+                          onClick={() => saveRenameJd(jd.id)}
+                          disabled={!editTitleValue.trim()}
+                          className={`${BTN_PRIMARY} h-8 w-8`}
+                          aria-label="Save"
+                        >
+                          <Check size={14} weight="bold" />
+                        </button>
+                        <button onClick={() => setEditingTitleId(null)} className={BTN_ICON} aria-label="Cancel">
+                          <X size={14} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <p className="truncate text-caption font-normal text-on-surface-variant">
+                    {formatDate(jd.created_at)}
+                    {jd.company_name && ` · ${jd.company_name}`}
+                    {jd.ats_score != null && ` · ATS score ${jd.ats_score}%`}
+                  </p>
+                </div>
 
-                {/* Rename field — always visible */}
-                <div className="flex items-center gap-xs pr-lg">
-                  <input
-                    value={editingTitleId === jd.id ? editTitleValue : jd.title}
-                    onFocus={() => { setEditingTitleId(jd.id); setEditTitleValue(jd.title); }}
-                    onChange={(e) => setEditTitleValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") saveRenameJd(jd.id);
-                      if (e.key === "Escape") setEditingTitleId(null);
-                    }}
-                    className={`flex-1 truncate text-label-md text-on-surface bg-transparent border rounded-lg px-sm py-xs outline-none min-w-0 transition-all ${
-                      editingTitleId === jd.id
-                        ? "border-primary/50 bg-surface-container focus:ring-2 focus:ring-primary/30"
-                        : "border-transparent hover:border-outline-variant/40"
-                    }`}
-                  />
-                  {editingTitleId === jd.id && (
+                {/* Below lg these three share a line under the name; from lg
+                    they are the row's own columns. */}
+                <div className="flex min-w-0 items-center gap-sm max-lg:order-3 max-lg:col-span-2 lg:contents">
+                  <Link href={`/jd/${jd.id}`} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                    <span>View<span className="hidden sm:inline"> analysis</span></span>
+                  </Link>
+                  {/* The résumé saved for this JD from the Studio's "Save to JD". */}
+                  {jd.tailored_resume_id ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setJd(jd.id, jd.raw_text);
+                        router.push(`/studio/${jd.tailored_resume_id}/preview`);
+                      }}
+                      title="Tailored résumé saved - open it"
+                      className={`${BTN_SECONDARY} ${BTN_SM}`}
+                    >
+                      <FileText size={16} weight="fill" className="text-success" />
+                      <span className="hidden sm:inline">Tailored résumé</span>
+                      <span className="sm:hidden">Résumé</span>
+                    </button>
+                  ) : (
+                    <span className="hidden text-center text-label-sm font-normal text-on-surface-variant lg:block">No résumé saved</span>
+                  )}
+                  <span className="relative ml-auto flex items-center lg:ml-0">
+                    <span aria-hidden className={`pointer-events-none absolute left-3 h-1.5 w-1.5 rounded-full ${STATUS_DOT[jd.status]}`} />
+                    <select
+                      aria-label={`Status of ${jd.title}`}
+                      value={jd.status}
+                      onChange={(e) => handleJdStatusChange(jd.id, e.target.value as JDStatus)}
+                      className={`${FIELD} select-field h-8 w-full cursor-pointer pl-6 text-label-sm font-medium`}
+                    >
+                      {STATUS_ORDER.map((s) => (
+                        <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+                      ))}
+                    </select>
+                  </span>
+                </div>
+
+                <div className="relative max-lg:order-2">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === jd.id ? null : jd.id); }}
+                    className={BTN_ICON}
+                    aria-label="More options"
+                    aria-expanded={openMenuId === jd.id}
+                  >
+                    <DotsThreeVertical size={18} weight="bold" />
+                  </button>
+                  {openMenuId === jd.id && (
                     <>
-                      <button
-                        onClick={() => saveRenameJd(jd.id)}
-                        disabled={!editTitleValue.trim()}
-                        className="p-xs rounded-lg bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-40 shrink-0"
-                        aria-label="Save"
-                      >
-                        <Check size={13} weight="bold" />
-                      </button>
-                      <button
-                        onClick={() => setEditingTitleId(null)}
-                        className="p-xs rounded-lg text-on-surface-variant hover:text-error transition-colors shrink-0"
-                        aria-label="Cancel"
-                      >
-                        <X size={13} />
-                      </button>
+                      <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                      <div className="absolute right-0 top-full z-20 mt-xs min-w-[130px] rounded-xl border border-line bg-surface-container-lowest p-xs shadow-lg">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDeleteJd(jd.id); }}
+                          className="flex w-full items-center gap-sm rounded-md px-sm py-sm text-label-sm text-error transition-colors hover:bg-error-container"
+                        >
+                          <Trash size={16} />
+                          Delete
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
-
-                <p className="text-caption text-on-surface-variant -mt-xs px-xs">
-                  {formatDate(jd.created_at)} ·{" "}
-                  <button onClick={() => router.push(`/jd/${jd.id}`)} className="py-sm -my-sm hover:text-primary transition-colors">
-                    <span className="sm:hidden">View →</span>
-                    <span className="hidden sm:inline">View analysis →</span>
-                  </button>
-                </p>
-
-                {/* The résumé saved for this JD from the Studio's "Save to JD". */}
-                {jd.tailored_resume_id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setJd(jd.id, jd.raw_text);
-                      router.push(`/studio/${jd.tailored_resume_id}/preview`);
-                    }}
-                    className="flex items-center gap-xs rounded-lg border border-success/30 bg-success-container/25 px-sm py-xs text-caption font-semibold text-on-success-container hover:border-success/60 transition-colors"
-                  >
-                    <FileText size={14} weight="fill" className="text-success shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-left"><span className="sm:hidden">Tailored</span><span className="hidden sm:inline">Tailored résumé saved</span></span>
-                    <span className="shrink-0 whitespace-nowrap text-primary">Open<span className="max-[359px]:hidden"> →</span></span>
-                  </button>
-                )}
-
-                <select
-                  value={jd.status}
-                  onChange={(e) => handleJdStatusChange(jd.id, e.target.value as JDStatus)}
-                  className="w-full px-sm py-xs rounded-lg text-caption font-semibold bg-surface-container border border-outline-variant/30 text-on-surface-variant cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  {STATUS_ORDER.map((s) => (
-                    <option key={s} value={s}>{STATUS_LABEL[s]}</option>
-                  ))}
-                </select>
-
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Panel>
       )}
 
       {jds.length === 0 && !hasResults && (
-        <div className="bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex items-center justify-center py-xl text-center">
-          <div>
-            <p className="text-body-md text-on-surface font-medium mb-xs">No analyses yet</p>
-            <p className="text-body-sm text-on-surface-variant">Paste a job description above to get started.</p>
-          </div>
-        </div>
+        <Panel>
+          <EmptyState icon={<ClipboardText size={20} />} title="No analyses yet">
+            Paste a job description above to get started.
+          </EmptyState>
+        </Panel>
       )}
 
       {/* Prompted only on the transition into Interview status — not on every
@@ -1049,14 +994,14 @@ export default function JDIndexPage() {
             <div className="flex gap-sm">
               <button
                 onClick={() => setInterviewPrompt(null)}
-                className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+                className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
               >
                 Later
               </button>
               <button
                 onClick={() => router.push(`/interview?jd=${encodeURIComponent(interviewPrompt.jdId)}`)}
                 data-autofocus
-                className={`flex-[1.4] py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container ${FOCUS_RING}`}
+                className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
               >
                 Open interview prep
               </button>
@@ -1076,7 +1021,6 @@ export default function JDIndexPage() {
             : {})}
         />
       )}
-
-    </div>
+    </Page>
   );
 }

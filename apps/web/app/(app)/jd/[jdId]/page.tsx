@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError, apiClient } from "@/lib/api-client";
-import { Card } from "@/components/ui/Card";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import { useTailoringStore } from "@/stores/tailoring-store";
@@ -17,10 +18,7 @@ import type { AnalyzeOut, JobDescription, Resume, JDDetails, JDCoverLetter, Subs
 import {
   CheckCircle,
   WarningCircle,
-  ArrowLeft,
   Sparkle,
-  FolderOpen,
-  Target,
   FileText,
   Microphone,
   EnvelopeSimple,
@@ -209,23 +207,21 @@ export default function JDPage({
     setIsOpening(false);
   }
 
+  const back = { label: "Back", onClick: () => router.back() };
+
   if (!ready) {
     return (
-      <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
-        <section className="pt-xs sm:pt-lg sm:pb-md">
-          <h1 className="text-headline-xl text-on-surface mb-xs font-bold" style={{ letterSpacing: "-0.02em" }}>
-            JD Analysis
-          </h1>
-          <p aria-hidden className="text-body-md sm:text-body-lg flex items-center">
-            &#8203;<span className="skeleton h-[0.8em] w-72 max-w-full rounded-full" />
-          </p>
-        </section>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter">
-          <SkeletonCard lines={3} className="min-w-0 lg:col-span-2" />
-          <SkeletonCard lines={3} className="min-w-0 lg:col-span-2" />
+      <Page>
+        <PageHeader
+          back={back}
+          title={<span aria-hidden className="skeleton inline-block h-[0.8em] w-72 max-w-full rounded-md" />}
+          description={<span aria-hidden className="skeleton inline-block h-[0.7em] w-48 max-w-full rounded-md" />}
+        />
+        <div className="grid grid-cols-1 gap-section lg:grid-cols-3 lg:gap-3">
+          <SkeletonCard lines={6} className="min-w-0 lg:col-span-2" />
+          <SkeletonCard lines={6} className="min-w-0" />
         </div>
-        <SkeletonCard lines={4} />
-      </div>
+      </Page>
     );
   }
 
@@ -233,246 +229,172 @@ export default function JDPage({
   // "Loading…" for good.
   if (jdQuery.isError) {
     return (
-      <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl flex flex-col items-center justify-center gap-md py-xxl text-center">
-        <p className="text-body-md text-error font-medium">
-          {jdQuery.error instanceof ApiError && jdQuery.error.status === 404
-            ? "This job description no longer exists. It may have been deleted."
-            : "Couldn't load this job description. Check your connection and try again."}
-        </p>
-        <Link href="/jd" className="text-label-md text-primary hover:underline">
-          Back to JD Analyzer
-        </Link>
-      </div>
+      <Page width="read">
+        <div role="alert" className="flex flex-col items-center gap-md py-xxl text-center">
+          <p className="text-body-md font-medium text-on-surface">
+            {jdQuery.error instanceof ApiError && jdQuery.error.status === 404
+              ? "This job description no longer exists. It may have been deleted."
+              : "Couldn't load this job description. Check your connection and try again."}
+          </p>
+          <Link href="/jd" className={`${BTN_SECONDARY} ${BTN_MD}`}>
+            Back to JD Analyzer
+          </Link>
+        </div>
+      </Page>
     );
   }
 
+  const keywords = [
+    { label: "Matched", skills: matchedSkills, none: "None yet.", Icon: CheckCircle, icon: "text-success", chip: "bg-success-container text-on-success-container" },
+    { label: "Not matched", skills: missingSkills, none: "None - full coverage.", Icon: WarningCircle, icon: "text-error", chip: "bg-error-container text-on-error-container" },
+  ];
+
   return (
-    <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
-      {/* Page Header */}
-      <section className="pt-xs sm:pt-lg sm:pb-md flex flex-row items-end justify-between gap-md">
-        <div className="min-w-0">
-          <h1 className="text-headline-xl text-on-surface mb-xs font-bold" style={{ letterSpacing: "-0.02em" }}>
-            JD Analysis
-          </h1>
-          <p className="text-body-md sm:text-body-lg text-on-surface-variant truncate">
-            {jd?.title ?? "Loading…"}
-          </p>
-        </div>
-        <button
-          onClick={() => router.back()}
-          className="shrink-0 flex items-center gap-xs sm:gap-sm py-sm -my-sm text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
+    <Page>
+      <PageHeader
+        back={back}
+        title={jd?.title ?? "Loading…"}
+        description={["JD Analysis", jd?.company_name, jd && formatDate(jd.created_at)].filter(Boolean).join(" · ")}
+      />
+
+      {/* What the job asks for on the left; what to do about it on the right.
+          Stacked on a phone, the actions come straight after the keywords. */}
+      <div className="grid grid-cols-1 gap-section lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-3">
+        <Panel
+          className="lg:col-span-2"
+          bodyClassName="gap-md"
+          title="Keywords"
+          info="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score."
+          aside={analysis && <span className="tabular">{analysis.ats_score}% ATS match</span>}
         >
-          <ArrowLeft size={16} />
-          Back
-        </button>
-      </section>
-
-      {/* Bento Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter">
-        {/* Parsed Skills — spans 2 cols */}
-        <Card className="min-w-0 lg:col-span-2 flex flex-col gap-sm sm:gap-md">
-          <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
-            Skills from JD
-            <InfoTooltip text="Every skill our parser found in this job description's text." />
-          </h2>
-          {jd?.parsed_skills && jd.parsed_skills.length > 0 ? (
-            <div className="flex flex-wrap gap-xs">
-              {jd.parsed_skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="flex items-center gap-xs px-sm py-xs bg-secondary-container text-on-secondary-container text-label-sm rounded-md border border-outline-variant/30"
-                >
-                  <CheckCircle size={14} weight="fill" className="text-primary" />
-                  {skill}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-body-sm text-on-surface-variant">
-              {jd ? "No parsed skills available." : "Loading…"}
-            </p>
-          )}
-        </Card>
-
-        {/* Matched / Not Matched — same color convention as the JD Analyzer
-            index page (success = matched, error = not matched). */}
-        <Card className="min-w-0 lg:col-span-2 flex flex-col gap-sm sm:gap-md">
-          <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
-            <Target size={20} className="hidden sm:block text-primary" />
-            <span className="sm:hidden">Keywords</span>
-            <span className="hidden sm:inline">Keywords - Matched &amp; Not Matched</span>
-            <InfoTooltip text="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score." />
-          </h2>
-
           {!masterResume ? (
             <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
           ) : isAnalyzing ? (
-            <p className="text-body-sm text-on-surface-variant">Analyzing…</p>
+            <p role="status" className="text-body-sm text-on-surface-variant">Analyzing…</p>
           ) : isAnalysisError ? (
-            <div className="flex flex-col items-start gap-xs">
-              <p className="text-body-sm text-error">
+            <div className="flex flex-col items-start gap-sm">
+              <p role="alert" className="text-body-sm text-error">
                 {analysisError instanceof ApiError && analysisError.status === 402
                   ? analysisError.message
                   : "Failed to analyze this job description."}
               </p>
-              <button
-                type="button"
-                onClick={() => refetchAnalysis()}
-                className="py-sm -my-sm text-label-sm text-primary hover:underline"
-              >
+              <button type="button" onClick={() => refetchAnalysis()} className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 Retry
               </button>
             </div>
           ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
             <p className="text-body-sm text-on-surface-variant">No keyword data available.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
-              <div className="rounded-xl border border-success/25 bg-success-container/25 p-sm flex flex-col gap-xs min-w-0">
-                <h3 className="text-label-sm font-bold text-on-success-container flex items-center gap-xs">
-                  <CheckCircle size={15} weight="fill" className="text-success shrink-0" />
-                  <span>Matched</span>
-                  <span className="ml-auto shrink-0 text-caption font-bold px-xs rounded-full bg-success text-on-success">
-                    {matchedSkills.length}
-                  </span>
-                </h3>
-                {matchedSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-xs max-h-40 overflow-y-auto">
-                    {matchedSkills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="flex items-center gap-xs px-xs py-0.5 bg-success/10 text-on-success-container text-caption font-medium rounded-md border border-success/30"
-                      >
-                        <CheckCircle size={11} weight="fill" className="text-success shrink-0" />
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-caption text-on-surface-variant italic">None yet.</p>
-                )}
-              </div>
-
-              <div className="rounded-xl border border-error/25 bg-error-container/20 p-sm flex flex-col gap-xs min-w-0">
-                <h3 className="text-label-sm font-bold text-on-error-container flex items-center gap-xs">
-                  <WarningCircle size={15} weight="fill" className="text-error shrink-0" />
-                  <span>Not Matched</span>
-                  <span className="ml-auto shrink-0 text-caption font-bold px-xs rounded-full bg-error text-on-error">
-                    {missingSkills.length}
-                  </span>
-                </h3>
-                {missingSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-xs max-h-40 overflow-y-auto">
-                    {missingSkills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="flex items-center gap-xs px-xs py-0.5 text-caption font-medium rounded-md border bg-error-container/40 text-on-error-container border-error/30"
-                      >
-                        <WarningCircle size={11} weight="fill" className="text-error shrink-0" />
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-caption text-on-surface-variant italic">None - full coverage.</p>
-                )}
-              </div>
+            <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-line">
+              {keywords.map(({ label, skills, none, Icon, icon, chip }) => (
+                <div key={label} className="flex min-w-0 flex-col gap-sm sm:first:pr-lg sm:last:pl-lg">
+                  <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
+                    <Icon size={16} weight="fill" className={icon} />
+                    {label}
+                    <span className="font-normal tabular text-on-surface-variant">{skills.length}</span>
+                  </h3>
+                  {skills.length > 0 ? (
+                    <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                      {skills.map((skill) => (
+                        <span key={skill} className={`rounded-md px-sm py-0.5 text-label-sm font-medium ${chip}`}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-body-sm text-on-surface-variant">{none}</p>
+                  )}
+                </div>
+              ))}
             </div>
           )}
-        </Card>
+        </Panel>
 
-        {/* Re-run Resume Builder panel */}
-        <Card className="min-w-0 lg:col-span-2 flex flex-col gap-sm sm:gap-md">
-          <div>
-            <h2 className="text-headline-md text-on-surface font-semibold">Resume Builder</h2>
-            <p className="hidden sm:block text-caption text-on-surface-variant mt-xs">
-              Tailor your resume to this job description, or open it as-is in the studio.
-            </p>
-          </div>
-
-          {!masterResume ? (
-            <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
-          ) : (
-            <div className="flex flex-col gap-sm flex-1">
-              {/* Resume row */}
-              <div className="px-sm sm:px-md py-sm rounded-xl border border-outline-variant/20 bg-surface-container/40">
-                <p className="text-label-md text-on-surface font-semibold truncate">{masterResume.title}</p>
-                <p className="text-caption text-on-surface-variant mt-xs">
-                  Updated {formatDate(masterResume.updated_at)}
-                </p>
-              </div>
-
-              {/* Tailor is this card's single action. The "Open" that used to
-                  sit beside it called the same handleOpen as the one in
-                  "Generated for This JD" below — and that one sits next to the
-                  resume it opens, which this one did not. */}
-              <TargetCompanyField id="jd-detail-company" value={company} onChange={setCompany}
-                savedValue={jd?.company_name} onSave={saveCompany} />
-
-              <div className="flex mt-xs">
-                <button
-                  onClick={handleTailor}
-                  className="flex-1 flex items-center justify-center gap-xs py-sm rounded-xl text-label-sm text-on-primary bg-primary shadow-md hover:shadow-lg hover:scale-[0.98] active:scale-95 transition-all"
-                >
-                  <Sparkle size={14} />
+        <div className="flex min-w-0 flex-col gap-section lg:row-span-2 lg:gap-3">
+          <Panel title="Tailor for this job" bodyClassName="gap-md">
+            {!masterResume ? (
+              <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
+            ) : (
+              <>
+                <div className="flex items-center gap-3">
+                  <span aria-hidden className={TILE}>
+                    <FileText size={18} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-label-md text-on-surface">{masterResume.title}</p>
+                    <p className="text-caption font-normal text-on-surface-variant">
+                      Updated {formatDate(masterResume.updated_at)}
+                    </p>
+                  </div>
+                </div>
+                <TargetCompanyField id="jd-detail-company" value={company} onChange={setCompany}
+                  savedValue={jd?.company_name} onSave={saveCompany} />
+                {/* Tailor is this panel's single action. Opening a résumé
+                    belongs beside the résumé it opens, below. */}
+                <button onClick={handleTailor} className={`${BTN_PRIMARY} ${BTN_MD} w-full`}>
+                  <Sparkle size={18} />
                   Tailor
                 </button>
-              </div>
-            </div>
-          )}
+              </>
+            )}
+            {tailorError && <p role="alert" className="text-body-sm text-error">{tailorError}</p>}
+          </Panel>
 
-          {tailorError && <p className="text-caption text-error">{tailorError}</p>}
-        </Card>
-
-        {/* Generated for this JD — the tailored resume and interview prep
-            progress from the latest completed tailoring run, if any. Reads
-            from jd_id-linked TailoringSession/PrepQuestion rows so this
-            stays accurate even after navigating away and back. */}
-        <Card className="min-w-0 lg:col-span-2 flex flex-col gap-sm sm:gap-md">
-          <h2 className="text-headline-md text-on-surface flex items-center gap-xs sm:gap-sm font-semibold">
-            <span className="sm:hidden">For this JD</span>
-            <span className="hidden sm:inline">Generated for This JD</span>
-            <InfoTooltip text="Your latest tailored resume, interview prep progress, and cover letter for this specific job - from your most recent Tailor run." />
-          </h2>
-
-          {!jdDetails?.session_id ? (
-            <p className="text-body-sm text-on-surface-variant">
-              No tailored resume yet - click Tailor above to generate one.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-sm">
-              {/* Tailored resume */}
-              <div className="flex flex-col items-stretch gap-xs sm:flex-row sm:items-center sm:gap-md px-sm sm:px-md py-sm rounded-xl border border-outline-variant/20 bg-surface-container/40">
-                <div className="hidden sm:flex w-9 h-9 rounded-lg bg-primary/10 text-primary items-center justify-center shrink-0">
-                  <FileText size={18} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-label-md text-on-surface font-semibold truncate">
-                    {jdDetails.resume_title ?? "Tailored resume"}
-                  </p>
-                  <p className="text-caption text-on-surface-variant">
+          {/* The tailored resume and interview prep progress from the latest
+              completed tailoring run, if any. Reads from jd_id-linked
+              TailoringSession/PrepQuestion rows so this stays accurate even
+              after navigating away and back. */}
+          <Panel
+            flush
+            title="Made for this job"
+            info="Your latest tailored resume, interview prep progress, and cover letter for this specific job - from your most recent Tailor run."
+          >
+            <ul className="divide-y divide-line">
+              {!jdDetails?.session_id ? (
+                <MadeRow icon={<FileText size={18} />} title="Tailored resume">
+                  No tailored resume yet - click Tailor above to generate one.
+                </MadeRow>
+              ) : (
+                <>
+                  <MadeRow
+                    icon={<FileText size={18} />}
+                    title={jdDetails.resume_title ?? "Tailored resume"}
+                    action={
+                      <button onClick={handleOpen} disabled={isOpening} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                        Open
+                      </button>
+                    }
+                  >
                     {jdDetails.ats_score !== null ? `${jdDetails.ats_score}% ATS match` : "Tailored"}
-                    {jdDetails.session_created_at &&
-                      ` · ${formatDate(jdDetails.session_created_at)}`}
-                  </p>
-                </div>
-                <button
-                  onClick={handleOpen}
-                  disabled={isOpening}
-                  className="shrink-0 flex items-center justify-center gap-xs px-sm py-xs rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all disabled:opacity-50"
-                >
-                  <FolderOpen size={14} />
-                  Open
-                </button>
-              </div>
+                    {jdDetails.session_created_at && ` · ${formatDate(jdDetails.session_created_at)}`}
+                  </MadeRow>
 
-              {/* Interview prep progress */}
-              <div className="flex flex-col items-stretch gap-xs sm:flex-row sm:items-center sm:gap-md px-sm sm:px-md py-sm rounded-xl border border-outline-variant/20 bg-surface-container/40">
-                <div className="hidden sm:flex w-9 h-9 rounded-lg bg-primary/10 text-primary items-center justify-center shrink-0">
-                  <Microphone size={18} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-label-md text-on-surface font-semibold">Interview Practice</p>
-                  <p className="text-caption text-on-surface-variant">
+                  <MadeRow
+                    icon={<Microphone size={18} />}
+                    title="Interview Practice"
+                    error={prepError}
+                    wide={jdDetails.questions_total === 0}
+                    action={
+                      jdDetails.questions_total > 0 ? (
+                        <button
+                          onClick={() =>
+                            router.push(`/interview/${jdDetails.questions_session_id ?? jdDetails.session_id}`)
+                          }
+                          className={`${BTN_SECONDARY} ${BTN_SM}`}
+                        >
+                          Practice
+                        </button>
+                      ) : jdDetails.resume_saved || isGeneratingQuestions ? (
+                        <button
+                          onClick={handleGenerateQuestions}
+                          disabled={isGeneratingQuestions}
+                          className={`${BTN_SECONDARY} ${BTN_SM}`}
+                        >
+                          {isGeneratingQuestions ? "Generating…" : `Generate questions · ${questionsCost} credits`}
+                        </button>
+                      ) : null
+                    }
+                  >
                     {jdDetails.questions_total > 0
                       ? `${jdDetails.questions_practiced} of ${jdDetails.questions_total} questions practiced`
                       : isGeneratingQuestions
@@ -480,41 +402,36 @@ export default function JDPage({
                       : jdDetails.resume_saved
                       ? "Questions are made from the résumé you saved for this job"
                       : "Save your tailored résumé to this job to get interview questions"}
-                  </p>
-                  {prepError && <p className="text-caption text-error mt-xs">{prepError}</p>}
-                </div>
-                {jdDetails.questions_total > 0 ? (
-                  <button
-                    onClick={() =>
-                      router.push(`/interview/${jdDetails.questions_session_id ?? jdDetails.session_id}`)
-                    }
-                    className="shrink-0 flex items-center justify-center gap-xs px-sm py-xs rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all"
-                  >
-                    Practice
-                  </button>
-                ) : jdDetails.resume_saved || isGeneratingQuestions ? (
-                  <button
-                    onClick={handleGenerateQuestions}
-                    disabled={isGeneratingQuestions}
-                    className="shrink-0 flex items-center justify-center gap-xs px-sm py-xs rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all disabled:opacity-50"
-                  >
-                    {isGeneratingQuestions ? "Generating…" : `Generate questions · ${questionsCost} credits`}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          )}
+                  </MadeRow>
+                </>
+              )}
 
-          {/* Cover letter — unconditional, unlike the two rows above: a
-              letter can be generated standalone before any tailoring
-              session exists for this JD. */}
-          <div className="flex flex-col items-stretch gap-xs sm:flex-row sm:items-center sm:gap-md px-sm sm:px-md py-sm rounded-xl border border-outline-variant/20 bg-surface-container/40">
-            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-primary/10 text-primary items-center justify-center shrink-0">
-              <EnvelopeSimple size={18} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-label-md text-on-surface font-semibold">Cover Letter</p>
-              <p className="text-caption text-on-surface-variant">
+              {/* Unconditional, unlike the two rows above: a letter can be
+                  generated standalone before any tailoring session exists
+                  for this JD. */}
+              <MadeRow
+                icon={<EnvelopeSimple size={18} />}
+                title="Cover Letter"
+                error={letterError}
+                action={
+                  coverLetter?.status === "completed" && coverLetter.cover_letter_id ? (
+                    <button
+                      onClick={() => router.push(`/cover-letters/${coverLetter.cover_letter_id}`)}
+                      className={`${BTN_SECONDARY} ${BTN_SM}`}
+                    >
+                      Open Letter
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleGenerateCoverLetter}
+                      disabled={isGeneratingLetter || !masterResume || coverLetter?.status === "pending"}
+                      className={`${BTN_SECONDARY} ${BTN_SM}`}
+                    >
+                      {isGeneratingLetter || coverLetter?.status === "pending" ? "Generating…" : "Generate"}
+                    </button>
+                  )
+                }
+              >
                 {coverLetter?.status === "completed"
                   ? `Generated ${coverLetter.created_at ? formatDate(coverLetter.created_at) : ""}`
                   : coverLetter?.status === "pending"
@@ -522,43 +439,61 @@ export default function JDPage({
                   : coverLetter?.status === "failed"
                   ? "Generation failed - try again"
                   : "Not generated yet"}
-              </p>
-            </div>
-            {coverLetter?.status === "completed" && coverLetter.cover_letter_id ? (
-              <button
-                onClick={() => router.push(`/cover-letters/${coverLetter.cover_letter_id}`)}
-                className="shrink-0 flex items-center justify-center gap-xs px-sm py-xs rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all"
-              >
-                <FolderOpen size={14} />
-                <span className="sm:hidden">Open</span>
-                <span className="hidden sm:inline">Open Letter</span>
-              </button>
+              </MadeRow>
+            </ul>
+          </Panel>
+        </div>
+
+        <Panel className="lg:col-span-2" bodyClassName="gap-lg" title="Job Description">
+          <div className="flex flex-col gap-sm">
+            <h3 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
+              Skills from JD
+              <InfoTooltip text="Every skill our parser found in this job description's text." />
+            </h3>
+            {jd?.parsed_skills && jd.parsed_skills.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {jd.parsed_skills.map((skill) => (
+                  <span key={skill} className="rounded-md bg-surface-container px-sm py-0.5 text-label-sm font-medium text-on-surface">
+                    {skill}
+                  </span>
+                ))}
+              </div>
             ) : (
-              <button
-                onClick={handleGenerateCoverLetter}
-                disabled={isGeneratingLetter || !masterResume || coverLetter?.status === "pending"}
-                className="shrink-0 flex items-center justify-center gap-xs px-sm py-xs rounded-lg text-label-sm text-primary border border-primary/30 hover:bg-primary/5 transition-all disabled:opacity-50"
-              >
-                <Sparkle size={14} className={isGeneratingLetter || coverLetter?.status === "pending" ? "animate-pulse" : ""} />
-                {isGeneratingLetter || coverLetter?.status === "pending" ? "Generating…" : "Generate"}
-              </button>
+              <p className="text-body-sm text-on-surface-variant">{jd ? "No parsed skills available." : "Loading…"}</p>
             )}
           </div>
-          {letterError && <p className="text-caption text-error">{letterError}</p>}
-        </Card>
-
-        {/* Raw JD text preview — full width */}
-        <Card className="col-span-2 lg:col-span-4">
-          <h2 className="text-headline-md text-on-surface mb-sm sm:mb-md font-semibold">
-            Job Description
-          </h2>
-          <pre className="text-body-sm text-on-surface-variant whitespace-pre-wrap font-sans leading-relaxed max-h-64 overflow-y-auto">
+          <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap border-t border-line pt-md font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere]">
             {jd?.raw_text ?? "Loading…"}
           </pre>
-        </Card>
+        </Panel>
       </div>
 
       <PrepQuestionsOffer />
-    </div>
+    </Page>
+  );
+}
+
+const TILE = "grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant";
+
+/** One thing made for this job, with the button that opens or makes it.
+ * `wide`: the button says more than a word, so it takes its own line. */
+function MadeRow({ icon, title, action, error, wide = false, children }: {
+  icon: React.ReactNode;
+  title: string;
+  action?: React.ReactNode;
+  error?: string | null;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className={`flex items-center gap-3 px-md py-3 sm:px-lg ${wide ? "flex-wrap" : ""}`}>
+      <span aria-hidden className={TILE}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-label-md text-on-surface">{title}</p>
+        <p className="text-caption font-normal text-on-surface-variant">{children}</p>
+        {error && <p role="alert" className="mt-xs text-caption text-error">{error}</p>}
+      </div>
+      {wide && action ? <div className="w-full pl-12">{action}</div> : action}
+    </li>
   );
 }

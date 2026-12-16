@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -141,7 +142,7 @@ export function GuidedTour() {
               )}
               <button
                 onClick={next}
-                className="flex items-center gap-xs px-md py-sm rounded-lg text-label-sm font-semibold bg-primary text-on-primary hover:bg-primary-container transition-colors"
+                className={`${BTN_PRIMARY} ${BTN_SM}`}
               >
                 {isLast ? "Got it!" : "Next"}
                 {!isLast && <ArrowRight size={14} />}

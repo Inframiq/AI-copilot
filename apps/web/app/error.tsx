@@ -1,5 +1,6 @@
 "use client";
 
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { useEffect } from "react";
 import { BetaBadge } from "@/components/ui/BetaBadge";
 
@@ -25,13 +26,13 @@ export default function ErrorBoundary({
         <div className="flex items-center justify-center gap-md">
           <button
             onClick={reset}
-            className="px-lg py-md rounded-lg text-label-md text-on-primary bg-primary shadow-md hover:bg-primary-container transition-colors"
+            className={`${BTN_PRIMARY} ${BTN_MD}`}
           >
             Try again
           </button>
           <a
             href="/dashboard"
-            className="px-lg py-md rounded-lg text-label-md text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors"
+            className={`${BTN_SECONDARY} ${BTN_MD}`}
           >
             Go to dashboard
           </a>

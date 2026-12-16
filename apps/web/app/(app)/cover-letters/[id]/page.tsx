@@ -3,10 +3,11 @@ import { use, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, DownloadSimple, Copy, FloppyDisk, Sparkle, Check, WarningCircle } from "@phosphor-icons/react";
+import { DownloadSimple, Copy, FloppyDisk, Sparkle, Check, WarningCircle } from "@phosphor-icons/react";
 import { apiClient, isLetterChanged } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
-import { Card } from "@/components/ui/Card";
+import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { usePageReady } from "@/lib/reveal";
 import { HumanizeSlider } from "@/components/resume/HumanizeSlider";
@@ -207,57 +208,56 @@ export default function CoverLetterEditorPage({
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const back = { label: "Cover Letters", href: "/cover-letters" };
+
   if (!ready && !isError) {
     return (
-      <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
-        <div aria-hidden className="flex flex-col gap-sm pt-xs">
-          <div className="skeleton h-4 w-32 rounded-full" />
-          <div className="skeleton h-8 w-72 max-w-full rounded-full" />
-        </div>
+      <Page>
+        <PageHeader
+          back={back}
+          title={<span aria-hidden className="skeleton inline-block h-[0.8em] w-72 max-w-full rounded-md" />}
+        />
         <SkeletonCard lines={10} />
-      </div>
+      </Page>
     );
   }
 
-  if (isError) {
+  if (isError || letter?.status === "failed") {
     return (
-      <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl flex flex-col items-center justify-center gap-md py-xxl text-center">
-        <p className="text-body-md text-error font-medium">
-          Could not load this cover letter. It may have been deleted, or you may not have access to it.
-        </p>
-        <a href="/cover-letters" className="text-label-md text-primary hover:underline">
-          Back to Cover Letters
-        </a>
-      </div>
+      <Page>
+        <PageHeader back={back} title="Cover letter" />
+        <Panel>
+          <EmptyState
+            icon={<WarningCircle size={20} />}
+            title={isError ? "Could not load this cover letter" : "Generation failed"}
+            action={
+              <Link href="/cover-letters" className={`${BTN_SECONDARY} ${BTN_MD}`}>
+                Back to Cover Letters
+              </Link>
+            }
+          >
+            {isError
+              ? "It may have been deleted, or you may not have access to it."
+              : "Try regenerating from the Cover Letters list."}
+          </EmptyState>
+        </Panel>
+      </Page>
     );
   }
 
   if (!letter || letter.status === "pending") {
     return (
-      <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl py-xxl">
+      <Page width="read">
         <CoverLetterWriting slow={pollingStalled} onCheck={() => refetch()} />
-      </div>
-    );
-  }
-
-  if (letter.status === "failed") {
-    return (
-      <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl flex flex-col items-center justify-center gap-md py-xxl text-center">
-        <p className="text-body-md text-error font-medium">Generation failed. Try regenerating from the Cover Letters list.</p>
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="w-full min-w-0 max-w-[900px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
-      <section className="sm:pb-md">
-        <Link
-          href="/cover-letters"
-          className="mb-xs inline-flex items-center gap-xs text-label-sm text-on-surface-variant hover:text-primary"
-        >
-          <ArrowLeft size={14} /> Cover Letters
-        </Link>
-        <h1 className="mb-xs">
+    <Page>
+      <PageHeader
+        back={back}
+        title={
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -265,97 +265,93 @@ export default function CoverLetterEditorPage({
             maxLength={255}
             aria-label="Letter name"
             title="Rename this letter"
-            className="w-full min-w-0 rounded-lg border border-transparent bg-transparent px-xs -mx-xs text-headline-lg font-bold text-on-surface outline-none transition-colors hover:border-outline-variant/40 focus:border-primary focus:ring-2 focus:ring-primary/20"
-            style={{ letterSpacing: "-0.02em" }}
+            className="-mx-2 w-[46rem] max-w-[calc(100%+1rem)] truncate rounded-lg border border-transparent bg-transparent px-[7px] font-display text-headline-xl! text-on-surface outline-none transition-colors hover:border-outline-variant focus:border-primary focus:ring-3 focus:ring-primary/15"
           />
-        </h1>
-      </section>
+        }
+      />
 
       {!isSaved && (
         <p
           role="status"
-          className="-mt-md flex items-center gap-xs rounded-xl border border-primary/20 bg-primary/5 px-md py-sm text-body-sm text-on-surface"
+          className="flex items-start gap-sm rounded-xl border border-primary/20 bg-primary-fixed/50 px-md py-sm text-body-sm text-on-surface"
         >
-          <WarningCircle size={16} weight="fill" className="shrink-0 text-primary" />
+          <WarningCircle size={18} weight="fill" className="mt-px shrink-0 text-primary" />
           Draft, not saved. Read it through, then save it to keep it with this job.
         </p>
       )}
-      <Card className="cl-arrive flex flex-col gap-md">
+      {conflict && (
+        <div role="alert" className="flex flex-col gap-sm rounded-xl border border-error/25 bg-error-container/50 px-md py-sm text-body-sm text-on-surface sm:flex-row sm:items-center">
+          <span className="min-w-0 flex-1">
+            This letter was saved in another tab or device. Saving here would replace that version.
+          </span>
+          <div className="flex shrink-0 gap-sm">
+            <button type="button" onClick={() => void loadSavedVersion()} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+              Load the saved version
+            </button>
+            <button type="button" onClick={() => void handleSave(conflict.saved_at)} disabled={isSaving} className={`${BTN_PRIMARY} ${BTN_SM}`}>
+              Keep this version
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* The letter, with what can be done to it beside it: on a laptop the
+          actions stay in view however far down the letter the reading is. */}
+      <div className="cl-arrive grid grid-cols-1 items-start gap-section lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-3">
         <textarea
           value={draft}
+          aria-label="Letter text"
           onChange={(e) => setDraft(e.target.value)}
-          rows={16}
-          className="w-full px-md py-sm rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface text-body-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+          rows={20}
+          className={`${PANEL} block w-full resize-y p-md text-body-md leading-[1.7] text-on-surface outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-3 focus:ring-primary/15 sm:p-xl lg:min-h-[620px]`}
         />
-        <HumanizeSlider
-          value={sliderValue ?? letter.humanize_level}
-          onChange={setSliderValue}
-          onCommit={handleRegenerate}
-          disabled={isRegenerating || !letter.resume_id}
-        />
-        {error && <p className="text-caption text-error">{error}</p>}
-        {conflict && (
-          <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-sm rounded-xl border border-error/25 bg-error-container/30 px-md py-sm text-body-sm text-on-surface">
-            <span className="min-w-0 flex-1">
-              This letter was saved in another tab or device. Saving here would replace that version.
-            </span>
-            <div className="flex gap-sm shrink-0">
-              <button
-                type="button"
-                onClick={() => void loadSavedVersion()}
-                className="px-md py-xs rounded-lg border border-outline-variant/40 text-label-sm text-on-surface hover:bg-surface-container"
-              >
-                Load the saved version
+
+        <div className="flex flex-col gap-section lg:sticky lg:top-lg lg:gap-3">
+          <Panel bodyClassName="gap-sm">
+            <button
+              onClick={() => void handleSave()}
+              disabled={isSaving || (isSaved && !isDirty)}
+              className={`${BTN_PRIMARY} ${BTN_MD} w-full`}
+            >
+              {isSaved && !isDirty && !isSaving ? <Check size={18} /> : <FloppyDisk size={18} />}
+              {isSaving ? "Saving…" : !isSaved ? "Save letter" : isDirty ? "Save" : "Saved"}
+            </button>
+            <div className="grid grid-cols-2 gap-sm">
+              <button onClick={handleExportPdf} disabled={isExporting} className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
+                <DownloadSimple size={16} className="shrink-0" />
+                {isExporting ? "Exporting…" : "Download PDF"}
               </button>
-              <button
-                type="button"
-                onClick={() => void handleSave(conflict.saved_at)}
-                disabled={isSaving}
-                className="px-md py-xs rounded-lg bg-primary text-on-primary text-label-sm disabled:opacity-50"
-              >
-                Keep this version
+              <button onClick={handleCopy} className={`${BTN_SECONDARY} ${BTN_MD} px-sm`}>
+                <Copy size={16} />
+                {copied ? "Copied!" : "Copy Text"}
               </button>
             </div>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-sm">
-          <button
-            onClick={() => void handleSave()}
-            disabled={isSaving || (isSaved && !isDirty)}
-            className="flex items-center gap-xs px-md py-sm rounded-xl text-label-md text-on-primary bg-primary shadow-md hover:shadow-lg transition-all disabled:opacity-50"
-          >
-            {isSaved && !isDirty && !isSaving ? <Check size={16} /> : <FloppyDisk size={16} />}
-            {isSaving ? "Saving…" : !isSaved ? "Save letter" : isDirty ? "Save" : "Saved"}
-          </button>
-          <button
-            onClick={handleExportPdf}
-            disabled={isExporting}
-            className="flex items-center gap-xs px-md py-sm rounded-xl text-label-md text-on-surface border border-outline-variant/40 hover:bg-surface-container transition-all disabled:opacity-50"
-          >
-            <DownloadSimple size={16} />
-            {isExporting ? "Exporting…" : "Download PDF"}
-          </button>
-          <button
-            onClick={handleCopy}
-            className="flex items-center gap-xs px-md py-sm rounded-xl text-label-md text-on-surface border border-outline-variant/40 hover:bg-surface-container transition-all"
-          >
-            <Copy size={16} />
-            {copied ? "Copied!" : "Copy Text"}
-          </button>
-          <button
-            onClick={() => handleRegenerate(sliderValue ?? letter.humanize_level)}
-            disabled={isRegenerating || !letter.resume_id}
-            title={!letter.resume_id ? "The resume this letter was written from has been deleted" : undefined}
-            className="flex items-center gap-xs px-md py-sm rounded-xl text-label-md text-primary border border-primary/30 hover:bg-primary/5 transition-all disabled:opacity-50"
-          >
-            <Sparkle size={16} className={isRegenerating ? "animate-pulse" : ""} />
-            {isRegenerating ? "Regenerating…" : "Regenerate"}
-          </button>
-          <div className="sm:ml-auto">
+            {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+          </Panel>
+
+          <Panel bodyClassName="gap-md">
+            <HumanizeSlider
+              value={sliderValue ?? letter.humanize_level}
+              onChange={setSliderValue}
+              onCommit={handleRegenerate}
+              disabled={isRegenerating || !letter.resume_id}
+            />
+            <button
+              onClick={() => handleRegenerate(sliderValue ?? letter.humanize_level)}
+              disabled={isRegenerating || !letter.resume_id}
+              title={!letter.resume_id ? "The resume this letter was written from has been deleted" : undefined}
+              className={`${BTN_SECONDARY} ${BTN_MD} w-full`}
+            >
+              <Sparkle size={16} className={isRegenerating ? "animate-pulse" : ""} />
+              {isRegenerating ? "Regenerating…" : "Regenerate"}
+            </button>
+          </Panel>
+
+          <div className="lg:px-1">
             <DeleteLetter onDelete={handleDelete} />
           </div>
         </div>
-      </Card>
-    </div>
+      </div>
+    </Page>
   );
 }

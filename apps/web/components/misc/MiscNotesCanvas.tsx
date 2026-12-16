@@ -1,4 +1,5 @@
 "use client";
+import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -111,11 +112,11 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
   return (
     <section
       aria-label="Notes for your profile"
-      className={`flex flex-col gap-md rounded-3xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm ${className}`}
+      className={`flex flex-col gap-md rounded-2xl border border-line bg-surface-container-lowest p-lg ${className}`}
     >
       <header className="flex flex-col gap-xs">
-        <h2 className="flex items-center gap-sm text-body-lg font-semibold text-on-surface">
-          <NotePencil size={20} className="text-primary" />
+        <h2 className="flex items-center gap-sm text-headline-md text-on-surface">
+          <NotePencil size={18} className="text-on-surface-variant" />
           Add a note
         </h2>
         <p className="text-body-sm text-on-surface-variant">
@@ -132,7 +133,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
             onChange={(e) => setText(e.target.value)}
             rows={4}
             placeholder="e.g. led the college robotics club for two years, won the inter-college hackathon in 2024"
-            className={`w-full resize-y rounded-2xl border border-outline-variant/50 bg-surface p-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 ${FOCUS_RING}`}
+            className={`${FIELD} w-full resize-y p-3`}
           />
           <div className="flex flex-wrap items-center justify-between gap-sm">
             <span className={`tabular text-caption ${tooLong ? "text-error" : "text-on-surface-variant"}`}>
@@ -142,7 +143,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
               type="button"
               onClick={handleTidy}
               disabled={!text.trim() || tooLong || !!blocker || isLoading || phase === "cleaning"}
-              className={`flex items-center gap-xs rounded-xl bg-primary px-md py-sm text-label-md font-semibold text-on-primary active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD}`}
             >
               {phase === "cleaning" && <Spinner size={16} className="animate-spin" />}
               {phase === "cleaning" ? "Tidying…" : "Save"}
@@ -163,20 +164,20 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
           )}
           <ul className="flex flex-col gap-sm">
             {drafts.map((d, i) => (
-              <li key={d.key} className="flex flex-col gap-xs rounded-2xl border border-outline-variant/40 bg-surface p-sm">
+              <li key={d.key} className="flex flex-col gap-xs rounded-2xl border border-outline-variant bg-surface p-sm">
                 <div className="flex items-start gap-sm">
                   <textarea
                     aria-label={`Point ${i + 1}`}
                     value={d.text}
                     onChange={(e) => updateDraft(d.key, { text: e.target.value })}
                     rows={2}
-                    className={`flex-1 resize-y rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-sm text-body-md text-on-surface ${FOCUS_RING}`}
+                    className={`${FIELD} min-w-0 flex-1 resize-y p-sm`}
                   />
                   <button
                     type="button"
                     aria-label={`Remove point ${i + 1}`}
                     onClick={() => setDrafts((prev) => prev.filter((x) => x.key !== d.key))}
-                    className={`rounded-lg p-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${PRESS} ${FOCUS_RING}`}
+                    className={BTN_ICON}
                   >
                     <X size={16} />
                   </button>
@@ -186,7 +187,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
                     aria-label={`Section for point ${i + 1}`}
                     value={d.section}
                     onChange={(e) => updateDraft(d.key, { section: e.target.value as MiscSection })}
-                    className={`rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-caption text-on-surface ${FOCUS_RING}`}
+                    className={`${FIELD} select-field h-8 cursor-pointer pl-sm text-label-sm`}
                   >
                     {MISC_SECTIONS.map((s) => (
                       <option key={s} value={s}>
@@ -223,7 +224,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
                 setPhase("writing");
               }}
               disabled={phase === "saving"}
-              className={`rounded-xl px-md py-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_QUIET} ${BTN_MD}`}
             >
               Discard <span className="opacity-70">(the credit is already spent)</span>
             </button>
@@ -231,7 +232,7 @@ export function MiscNotesCanvas({ className = "" }: { className?: string } = {})
               type="button"
               onClick={handleSave}
               disabled={kept.length === 0 || kept.length > room || phase === "saving"}
-              className={`flex items-center gap-xs rounded-xl bg-primary px-md py-sm text-label-md font-semibold text-on-primary active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD}`}
             >
               {phase === "saving" && <Spinner size={16} className="animate-spin" />}
               {phase === "saving" ? "Saving…" : "Save to profile"}

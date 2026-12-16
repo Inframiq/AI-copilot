@@ -70,7 +70,7 @@ export function FormatToolbar({
       role="toolbar"
       aria-label="Text formatting"
       aria-orientation={orientation}
-      className={`flex ${orientation === "vertical" ? "flex-col" : "flex-row"} gap-xs rounded-2xl border border-outline-variant/30 bg-surface p-xs ${className}`}
+      className={`flex ${orientation === "vertical" ? "flex-col" : "flex-row"} gap-xs rounded-2xl border border-line bg-surface p-xs ${className}`}
     >
       {RICH_COMMANDS.map(({ command, label, shortcut }) => {
         const Icon = ICON[command];

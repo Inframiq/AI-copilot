@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import { apiClient, ApiError } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_DANGER, BTN_MD, BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 
 // What a deletion actually removes — shown in the dialog so "permanent" is
@@ -109,7 +109,7 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
                   data-autofocus
                   disabled={phase === "deleting"}
                   placeholder={CONFIRM_WORD}
-                  className="w-full px-md py-sm rounded-lg border border-outline-variant bg-surface text-on-surface text-body-md placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-error disabled:opacity-60"
+                  className={`${FIELD} h-10 w-full px-3 focus:border-error focus:ring-error/15`}
                 />
               </label>
               <div className="flex gap-sm">
@@ -117,14 +117,14 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   onClick={onClose}
                   disabled={phase === "deleting"}
-                  className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container disabled:opacity-60 ${FOCUS_RING}`}
+                  className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={confirmText !== CONFIRM_WORD || phase === "deleting"}
-                  className={`flex-[1.4] py-sm rounded-lg text-label-md font-semibold bg-error text-on-error hover:opacity-90 transition-opacity disabled:opacity-50 ${FOCUS_RING}`}
+                  className={`${BTN_DANGER} ${BTN_MD} flex-[1.4]`}
                 >
                   {phase === "deleting" ? "Deleting…" : "Delete my account"}
                 </button>

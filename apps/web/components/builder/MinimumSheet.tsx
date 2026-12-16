@@ -23,7 +23,7 @@ export function MinimumSheet({
     <Sheet labelledBy="minimum-title" describedBy="minimum-desc" onClose={onClose}>
       <SheetBody>
         <div className="pr-xl">
-          <p className="font-label-caps text-label-caps uppercase text-primary">Almost there</p>
+          <p className="text-label-caps text-primary">Almost there</p>
           <h2 id="minimum-title" className="text-headline-md text-on-surface mt-sm">
             Add these to continue
           </h2>
@@ -39,7 +39,7 @@ export function MinimumSheet({
                 type="button"
                 onClick={() => onGo(g.section)}
                 data-autofocus={i === 0 ? true : undefined}
-                className={`flex w-full items-center gap-sm rounded-xl border border-outline-variant/30 px-md py-sm text-left transition-colors hover:border-primary/40 hover:bg-surface-container-low ${FOCUS_RING}`}
+                className={`flex w-full items-center gap-sm rounded-xl border border-line px-md py-sm text-left transition-colors hover:border-primary/40 hover:bg-surface-container-low ${FOCUS_RING}`}
               >
                 <WarningCircle size={18} className="shrink-0 text-error" />
                 <span className="flex-1 text-label-md text-on-surface">{g.label}</span>

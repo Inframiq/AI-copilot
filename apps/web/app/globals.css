@@ -9,45 +9,46 @@
   --breakpoint-2xs: 23.75rem; /* 380px: all but the small phones */
   --breakpoint-3xl: 105rem;   /* 1680px: large desktop monitors */
 
-  /* ── "Cobalt & Ink" — a considered premium-blue palette ────────────────
-     Token names are unchanged; only hex values are retuned. The accent is a
-     deep "ink cobalt" (#1b3a8f) — deep, quiet, pigment-like, and
-     deliberately NOT the electric #2563eb / #0071e3 "default blue" nor the
-     indigo/violet that reads as generative. Neutrals are a fine cool-grey
-     stack with no purple cast; ink text is #17181d (near-black, a hair of
-     blue). "secondary-container" chips are a soft neutral so pills read as
-     tailored hardware, not saturated stickers. */
+  /* ── Ink, white and one cobalt ─────────────────────────────────────────
+     The landing page's palette (.kx-mk below), so signing in does not change
+     product: neutral greys with no blue cast, one cobalt for what can be
+     acted on or is selected, and the older deep navy only as text on a
+     cobalt wash. Surfaces are told apart by a hairline (--color-line), not
+     by a shadow; shadows belong to things that float. */
 
-  /* accent — sapphire */
-  --color-primary: #1b3a8f;
-  --color-primary-container: #2a4fb5;      /* brighter sibling: hover/active fills */
-  --color-primary-fixed: #dde4ff;          /* light wash: chip backgrounds */
-  --color-primary-fixed-dim: #a8bbf0;
-  --color-inverse-primary: #a8bbf0;
-  --color-surface-tint: #1b3a8f;
+  /* accent — cobalt */
+  --color-primary: #2952ff;
+  --color-primary-container: #1f43e6;      /* hover/pressed fill */
+  --color-primary-fixed: #e9eeff;          /* wash: selected rows, notices */
+  --color-primary-fixed-dim: #b8c6ff;
+  --color-inverse-primary: #b8c6ff;
+  --color-surface-tint: #2952ff;
   --color-on-primary: #ffffff;
-  --color-on-primary-container: #eaefff;
-  --color-on-primary-fixed: #001449;
-  --color-on-primary-fixed-variant: #123080;
+  --color-on-primary-container: #ffffff;
+  --color-on-primary-fixed: #0b1f5c;
+  --color-on-primary-fixed-variant: #1b3a8f;
 
-  /* ink + neutrals — cool grey, zero purple */
-  --color-background: #fcfcfd;
-  --color-surface: #fcfcfd;
+  /* ink + neutrals */
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
   --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f6f7f9;
-  --color-surface-container: #f0f1f4;
-  --color-surface-container-high: #e8eaee;
-  --color-surface-container-highest: #e1e3e9;
-  --color-surface-dim: #e5e6eb;
-  --color-surface-variant: #e8eaee;
-  --color-on-background: #17181d;
-  --color-on-surface: #17181d;
-  --color-on-surface-variant: #5b5e6b;
-  --color-outline: #888b96;
-  --color-outline-variant: #cccfd8;
-  --color-inverse-surface: #1e2028;
-  --color-inverse-on-surface: #f3f3f6;
+  --color-surface-container-low: #fafafa;
+  --color-surface-container: #f4f4f5;
+  --color-surface-container-high: #ececee;
+  --color-surface-container-highest: #e3e3e6;
+  --color-surface-dim: #e8e8ea;
+  --color-surface-variant: #ececee;
+  --color-on-background: #0a0a0b;
+  --color-on-surface: #0a0a0b;
+  --color-on-surface-variant: #5a5a60;
+  --color-outline: #87878d;
+  /* Two strengths of edge: --color-line for panels, rows and dividers;
+     --color-outline-variant for what can be typed in or pressed. */
+  --color-line: #e6e6e8;
+  --color-outline-variant: #d4d4d8;
+  --color-inverse-surface: #18181b;
+  --color-inverse-on-surface: #f4f4f5;
 
   /* Desk — the recessed plane the rendered resume page floats on.
      Deliberately dark: a white page on a near-white background has no
@@ -57,36 +58,44 @@
   --color-desk-line: #343842;
   --color-on-desk: #b9bcc6;
 
-  /* secondary — refined slate; containers stay soft-neutral */
-  --color-secondary: #4a5064;
-  --color-secondary-container: #eaecf3;
-  --color-secondary-fixed: #e5e7f0;
-  --color-secondary-fixed-dim: #c3c7d6;
+  /* secondary — a neutral slate for what is neither an action nor a state */
+  --color-secondary: #52525b;
+  --color-secondary-container: #eeeef0;
+  --color-secondary-fixed: #e8e8eb;
+  --color-secondary-fixed-dim: #c9c9ce;
   --color-on-secondary: #ffffff;
-  --color-on-secondary-container: #363b4c;
-  --color-on-secondary-fixed: #1a1f2e;
-  --color-on-secondary-fixed-variant: #383e51;
+  --color-on-secondary-container: #18181b;
+  --color-on-secondary-fixed: #18181b;
+  --color-on-secondary-fixed-variant: #3f3f46;
 
-  /* tertiary — a sparing warm bronze accent */
+  /* tertiary — bronze, for "check this": dark on a light wash. The container
+     used to be dark bronze, and at 60% under white text it could not be read. */
   --color-tertiary: #9a5a1e;
-  --color-tertiary-container: #a35c17;
-  --color-tertiary-fixed: #ffe1c6;
-  --color-tertiary-fixed-dim: #f0bd8b;
+  --color-tertiary-container: #fdf1e4;
+  --color-tertiary-fixed: #ffe8d2;
+  --color-tertiary-fixed-dim: #f0c79d;
   --color-on-tertiary: #ffffff;
-  --color-on-tertiary-container: #fff3e9;
+  --color-on-tertiary-container: #71400f;
   --color-on-tertiary-fixed: #391c00;
-  --color-on-tertiary-fixed-variant: #7a4310;
+  --color-on-tertiary-fixed-variant: #71400f;
 
   /* error / success — muted, not fire-engine / not lime */
   --color-error: #c62f1e;
-  --color-error-container: #fbe3df;
+  --color-error-container: #fcebe8;
   --color-on-error: #ffffff;
   --color-on-error-container: #7a1a0d;
-  --color-success-accent: #1b3a8f;
+  --color-success-accent: #2952ff;
   --color-success: #1f7a45;
-  --color-success-container: #ddf1e5;
+  --color-success-container: #e4f4ea;
   --color-on-success: #ffffff;
-  --color-on-success-container: #093521;
+  --color-on-success-container: #0d4527;
+
+  /* Elevation, for what floats (menus, sheets, the page being edited). */
+  --shadow-sm: 0 1px 2px rgb(10 10 11 / 0.05);
+  --shadow-md: 0 1px 2px rgb(10 10 11 / 0.04), 0 4px 12px -4px rgb(10 10 11 / 0.1);
+  --shadow-lg: 0 1px 2px rgb(10 10 11 / 0.04), 0 10px 24px -10px rgb(10 10 11 / 0.14);
+  --shadow-xl: 0 1px 2px rgb(10 10 11 / 0.05), 0 18px 40px -16px rgb(10 10 11 / 0.2);
+  --shadow-2xl: 0 1px 3px rgb(10 10 11 / 0.06), 0 32px 64px -24px rgb(10 10 11 / 0.3);
 
   /* Border radius — left as-is: this app's existing DEFAULT/lg/xl/2xl
      scale (4/8/12/16px) already lands on the same pixel values the spec
@@ -116,11 +125,10 @@
      existing token names (display-lg → headline-xl; body-base →
      body-md; body-sm → body-sm; headline-md updated to the spec's
      24px/600 tier). headline-lg/body-lg/label-md/label-sm/caption
-     aren't part of this spec and keep their prior values. label-caps
-     is new — the spec's small mono metadata/status-tag style
-     (JetBrains Mono, uppercase, wide tracking), added as an
-     additional token rather than replacing label-sm/caption, since
-     only the 4 redesigned pages use it so far. */
+     aren't part of this spec and keep their prior values. label-caps is
+     the small label over a field or a sheet's title, in words as written:
+     it was mono capitals until 2026-12-16 (the landing dropped them on
+     2026-12-13). The signed-in app sets its own, denser scale below. */
   --text-headline-xl: 48px;
   --text-headline-xl--line-height: 1.1;
   --text-headline-xl--font-weight: 700;
@@ -155,14 +163,11 @@
   --text-caption--font-weight: 500;
   --text-caption--letter-spacing: 0.01em;
   --text-label-caps: 12px;
-  --text-label-caps--line-height: 1;
+  --text-label-caps--line-height: 1.3;
   --text-label-caps--font-weight: 500;
-  --text-label-caps--letter-spacing: 0.05em;
+  --text-label-caps--letter-spacing: 0;
 
-  /* Font family — Inter replaces Hanken Grotesk as the app's primary
-     typeface; JetBrains Mono is added for the label-caps tier only. */
   --font-sans: var(--font-inter), sans-serif;
-  --font-label-caps: var(--font-jetbrains-mono), monospace;
 }
 
 :root {
@@ -175,7 +180,7 @@
    They are siblings, so this lives on :root — the ancestor both share.
    Keep the pixel values in step with SIDEBAR_WIDTH in lib/sidebar.ts.
 
-   The default is deliberately pure CSS: between md and xl the 280px sidebar
+   The default is deliberately pure CSS: between md and xl the full sidebar
    squeezes content (the Studio's editor+preview pane worst of all), so it
    becomes a 72px icon rail there and only widens once there is room. Being
    CSS means the correct rail paints before React hydrates — no flash.
@@ -191,12 +196,12 @@
 }
 
 @media (min-width: 1280px) {
-  :root { --sidebar-w: 280px; }
+  :root { --sidebar-w: 248px; }
 }
 
 @media (min-width: 768px) {
   html[data-sidebar="collapsed"] { --sidebar-w: 72px; }
-  html[data-sidebar="expanded"] { --sidebar-w: 280px; }
+  html[data-sidebar="expanded"] { --sidebar-w: 248px; }
 }
 
 /* headline-xl (48px) is used unscaled as the main <h1> on nearly every page
@@ -254,8 +259,80 @@
   }
 }
 
+/* ── The signed-in app's scale ─────────────────────────────────────────────
+   Set on every layout behind sign-in ([data-app-ui]), on :root so that
+   sheets and menus rendered into <body> follow it too. The public pages keep
+   the scale above: they are read once, at arm's length; this is worked in all
+   day. Titles step down (28, 22, 17) and the small text steps up, so what is
+   biggest on a page is its content, not its headings. Corners are 8px for
+   controls and 12px for panels, 16px for sheets. */
+:root:has([data-app-ui]) {
+  --text-headline-xl: 28px;
+  --text-headline-xl--line-height: 1.2;
+  --text-headline-xl--font-weight: 600;
+  --text-headline-xl--letter-spacing: -0.028em;
+  --text-headline-lg: 22px;
+  --text-headline-lg--line-height: 1.25;
+  --text-headline-lg--letter-spacing: -0.022em;
+  --text-headline-md: 17px;
+  --text-headline-md--line-height: 1.35;
+  --text-headline-md--letter-spacing: -0.014em;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.5;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 1.5;
+  --text-body-sm--line-height: 1.5;
+  --text-label-md--letter-spacing: 0;
+  --text-label-sm: 13px;
+  --text-label-sm--line-height: 1.4;
+  --text-label-sm--letter-spacing: 0;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.45;
+  --text-caption--letter-spacing: 0;
+  --text-label-caps: 13px;
+
+  --spacing-lg: 20px;
+  --spacing-section: 24px;
+
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+}
+
+@media (max-width: 639px) {
+  :root:has([data-app-ui]) {
+    --text-headline-xl: 23px;
+    --text-headline-lg: 19px;
+    --text-headline-md: 16px;
+    --text-body-lg: 15px;
+    --text-body-md: 14px;
+    --text-label-sm: 12px;
+    --text-caption: 11.5px;
+    --text-label-caps: 12px;
+    --spacing-lg: 14px;
+    --spacing-gutter: 16px;
+    --spacing-section: 16px;
+  }
+}
+
+/* Page titles in the app wear the landing's headline face. Read where it is
+   used: the variable is set on the layouts, below :root. */
+@utility font-display {
+  font-family: var(--font-geist, var(--font-inter)), sans-serif;
+}
+
+/* A <select> drawn like the fields beside it: the browser's own arrow sat
+   hard against the edge and differed on every system. */
+@utility select-field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235a5a60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
+
 html, body {
-  background-color: #fcfcfd; /* --color-background */
+  background-color: #ffffff; /* --color-background */
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -571,57 +648,11 @@ html:has([data-app-shell]) body {
   .ambient-orb { animation: none; }
 }
 
-/* ── 3D pills: a tight, tailored capsule — a crisp 1px top light-line, a
-   short soft contact shadow, a faint bottom seat. No muddy gradient over the
-   chip's own colour; the depth is all in the shadow. Works on tinted,
-   neutral and solid chips alike. ───────────────────────────────────────── */
+/* ── Pills: a flat capsule. The chip's own fill or hairline defines it; the
+   bevel and cast shadow it used to carry are gone with the cards' shadows. */
 .pill {
-  position: relative;
   border-radius: 9999px;
-  box-shadow:
-    0 1px 1px rgba(19, 22, 40, 0.05),
-    0 2px 5px -1px rgba(19, 22, 40, 0.09),
-    0 6px 14px -6px rgba(19, 22, 40, 0.10),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 -1px 1px rgba(19, 22, 40, 0.045);
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.16s ease;
-}
-
-/* Solid-accent pills: keep the cap gloss, tint the cast to the sapphire. */
-.pill-solid {
-  box-shadow:
-    0 1px 1px rgba(19, 22, 40, 0.10),
-    0 3px 8px -2px rgba(27, 58, 143, 0.32),
-    0 8px 18px -8px rgba(27, 58, 143, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.16);
-}
-
-.pill-interactive:hover {
-  transform: translateY(-0.5px);
-  box-shadow:
-    0 1px 2px rgba(19, 22, 40, 0.06),
-    0 4px 9px -2px rgba(19, 22, 40, 0.12),
-    0 12px 22px -8px rgba(19, 22, 40, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -1px 1px rgba(19, 22, 40, 0.045);
-}
-.pill-interactive:active {
-  transform: translateY(0);
-  box-shadow:
-    0 1px 1px rgba(19, 22, 40, 0.07),
-    inset 0 1px 2.5px rgba(19, 22, 40, 0.13),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.35);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pill,
-  .pill-interactive:hover,
-  .pill-interactive:active {
-    transition: none;
-    transform: none;
-  }
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 /* Scores and any animated counter — without this, count-up animations
@@ -1094,5 +1125,18 @@ html:has(.kx-mk)::-webkit-scrollbar {
   }
   .kx-landed {
     animation: none;
+  }
+}
+
+/* A small control keeps its size on a touch screen and answers 6px above and
+   below itself, so a 28px button is a 40px target. */
+@utility tap {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -6px 0;
+    }
   }
 }

@@ -22,7 +22,7 @@ function Lines({ className }: { className: string }) {
 export function ReadingPage({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={`flex shrink-0 items-center justify-center ${className}`}>
-      <div className="relative aspect-[4/5] h-full overflow-hidden rounded-lg border border-outline-variant/50 bg-surface-container-lowest shadow-md shadow-on-surface/10">
+      <div className="relative aspect-[4/5] h-full overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-md shadow-on-surface/10">
         <Lines className="text-surface-container-highest" />
         <Lines className="ats-read text-primary" />
         <div className="ats-light absolute inset-0">

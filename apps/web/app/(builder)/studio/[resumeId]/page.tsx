@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BuilderShell } from "@/components/builder/BuilderShell";
@@ -68,7 +69,7 @@ export default function StudioPage({
           </p>
           <button
             onClick={() => router.push("/dashboard")}
-            className="mt-lg px-lg py-md rounded-xl text-label-md text-on-primary bg-primary hover:opacity-90 transition-opacity"
+            className={`${BTN_PRIMARY} ${BTN_MD} mt-lg`}
           >
             Back to Dashboard
           </button>

@@ -11,6 +11,7 @@ import { AppOwnership } from "@/components/legal/AppOwnership";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { APP_NAV, isActive } from "@/lib/nav";
 import { useBasics } from "@/lib/basics";
+import { FOCUS_RING } from "@/lib/focus";
 
 /** The widths where the stylesheet narrows the sidebar to its rail unless the
  * user chose otherwise (--sidebar-w in globals.css). Without reading it here
@@ -50,28 +51,27 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`hidden md:flex flex-col gap-sm ${collapsed ? "px-xs py-md" : "p-md"} bg-surface-container-lowest/80 backdrop-blur-xl h-screen w-[var(--sidebar-w)] left-0 fixed border-r border-outline-variant/20 shadow-sm z-50 transition-[width,padding] duration-300`}
+      className={`hidden md:flex flex-col ${collapsed ? "px-sm" : "px-3"} bg-surface-container-low h-screen w-[var(--sidebar-w)] left-0 fixed border-r border-line z-50 transition-[width,padding] duration-300`}
     >
-
-      {/* Logo — the 154px wordmark cannot fit a 72px rail, so the rail wears
+      {/* Logo — the wordmark cannot fit a 72px rail, so the rail wears
           the square mark instead. Same alt text either way. */}
       <Link
         href="/dashboard"
-        className={`shrink-0 flex flex-col gap-xs mb-md overflow-hidden px-md transition-[padding] duration-300 ${
-          collapsed ? "py-md" : "py-lg"
+        className={`shrink-0 flex flex-col overflow-hidden rounded-lg pt-[17px] transition-[padding] duration-300 ${FOCUS_RING} ${
+          collapsed ? "px-3 pb-md" : "px-sm pb-lg"
         }`}
       >
         {/* Both marks stay mounted and cross-fade. Swapping one <Image>'s
             src meant fetching the other file mid-animation — a blank flash —
             and its intrinsic size changed instantly, jerking the row. The box
-            is a fixed 34px tall so neither state reflows the column; the
+            is a fixed height so neither state reflows the column; the
             wordmark keeps the alt text, the square mark is decorative. */}
-        <span className={`relative shrink-0 h-[34px] ${collapsed ? "w-8" : "w-[154px]"} transition-[width] duration-300`}>
+        <span className={`relative shrink-0 h-[30px] ${collapsed ? "w-8" : "w-[136px]"} transition-[width] duration-300`}>
           <Image
             src="/brand/logo-wordmark.png"
             alt="KripaX"
-            width={154}
-            height={34}
+            width={136}
+            height={30}
             priority
             className={`absolute left-0 top-0 max-w-none transition-opacity duration-300 ${
               collapsed ? "opacity-0" : "opacity-100"
@@ -81,22 +81,22 @@ export function Sidebar() {
             src="/brand/logo-mark-light.png"
             alt=""
             aria-hidden
-            width={32}
-            height={32}
+            width={30}
+            height={30}
             priority
-            className={`absolute left-0 top-px transition-opacity duration-300 ${
+            className={`absolute left-px top-0 transition-opacity duration-300 ${
               collapsed ? "opacity-100" : "opacity-0"
             }`}
           />
         </span>
         <span
-          className={`mt-0.5 transition-[max-height,opacity] duration-300 ${collapsed ? "max-h-0 opacity-0" : "max-h-4 opacity-100"}`}
+          className={`transition-[max-height,opacity,margin] duration-300 ${collapsed ? "max-h-0 opacity-0" : "mt-1.5 max-h-4 opacity-100"}`}
         >
           <ByCompany className="text-[10px]" />
         </span>
         <span
-          className={`text-caption text-secondary uppercase tracking-wider whitespace-nowrap transition-[max-height,opacity] duration-300 ${
-            collapsed ? "max-h-0 opacity-0" : "max-h-8 opacity-100"
+          className={`text-caption text-on-surface-variant whitespace-nowrap transition-[max-height,opacity,margin] duration-300 ${
+            collapsed ? "max-h-0 opacity-0" : "mt-2.5 max-h-8 opacity-100"
           }`}
         >
           Build | Tailor | Score | Prepare
@@ -107,8 +107,8 @@ export function Sidebar() {
           It began as a footer row beneath eight identically-styled nav links
           and was invisible there.
 
-          Level with the top bar's search pill: TopNav is h-14 (56px) so the
-          pill centres 28px down, and the aside starts at the viewport top,
+          Level with the top bar's search box: TopNav is h-14 (56px) so the
+          box centres 28px down, and the aside starts at the viewport top,
           so top-sm puts this 40px flap's centre on the same line.
 
           It hangs on the aside rather than inside the nav because the nav
@@ -120,17 +120,17 @@ export function Sidebar() {
         onClick={() => toggle(collapsed)}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="absolute top-sm right-0 translate-x-full z-10 flex items-center justify-center w-6 h-10 rounded-r-lg border border-l-0 border-outline-variant/30 bg-surface-container-lowest/95 backdrop-blur-xl text-on-surface-variant shadow-sm hover:text-primary hover:border-primary/40 transition-colors duration-200"
+        className={`absolute top-sm right-0 translate-x-full z-10 flex items-center justify-center w-5 h-10 rounded-r-lg border border-l-0 border-line bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200 ${FOCUS_RING}`}
       >
         <CaretDoubleLeft
-          size={14}
+          size={12}
           weight="bold"
           className={`transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
         />
       </button>
 
       {/* Nav Items */}
-      <nav inert={locked} className={`flex-1 min-h-0 overflow-y-auto flex flex-col gap-sm ${locked ? "opacity-40" : ""}`}>
+      <nav aria-label="Main" inert={locked} className={`flex-1 min-h-0 overflow-y-auto scrollbar-none flex flex-col gap-0.5 py-0.5 ${locked ? "opacity-40" : ""}`}>
         {APP_NAV.map(({ href, icon: Icon, label }) => {
             const active = isActive(pathname, href);
             return (
@@ -142,16 +142,17 @@ export function Sidebar() {
                 // accessible name and the hover tooltip both have to carry the
                 // label or the collapsed sidebar is unusable.
                 aria-label={label}
+                aria-current={active ? "page" : undefined}
                 title={collapsed ? label : undefined}
-                className={`flex items-center py-md rounded-xl text-label-md overflow-hidden whitespace-nowrap transition-[padding,gap,background-color,color] duration-300 ${
-                  collapsed ? "gap-0 px-5" : "gap-md px-md"
+                className={`flex h-10 shrink-0 items-center rounded-lg text-label-md overflow-hidden whitespace-nowrap transition-[padding,gap,background-color,color] duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${
+                  collapsed ? "gap-0 px-[18px]" : "gap-3 px-sm"
                 } ${
                   active
-                    ? "bg-secondary-container text-on-secondary-container font-bold shadow-sm hover:shadow-md"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/40"
+                    ? "bg-secondary-container text-on-secondary-container font-semibold"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
                 }`}
               >
-                <Icon size={24} weight={active ? "fill" : "regular"} className="shrink-0" />
+                <Icon size={20} weight={active ? "fill" : "regular"} className={`shrink-0 ${active ? "text-primary" : ""}`} />
                 {/* Mounted in both states: unmounting made the text vanish
                     instantly while the sidebar took 300ms to narrow. */}
                 <span
@@ -166,18 +167,14 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Bottom — the avatar (My Profile, Account, Sign out) above the
-          credit balance, then who owns KripaX; the collapse flap moved to
-          the nav edge */}
-      {/* The aside's own padding is the bottom margin; a second one here left
-          twice the space under the owner line as above it. The line is set
-          off from the account controls by a hairline, 12px either side. */}
-      <div className="shrink-0 mt-auto pt-sm border-t border-outline-variant/20 flex flex-col gap-sm">
-        <AvatarMenu variant={collapsed ? "rail" : "sidebar"} />
+      {/* Bottom — the balance, then the account it belongs to, then who owns
+          KripaX, set off by a hairline. */}
+      <div className="shrink-0 mt-auto pt-sm pb-3 flex flex-col gap-xs">
         <CreditMeter variant={collapsed ? "rail" : "full"} />
+        <AvatarMenu variant={collapsed ? "rail" : "sidebar"} />
         <AppOwnership
           variant={collapsed ? "rail" : "sidebar"}
-          className={collapsed ? "mt-1" : "mt-1 border-t border-outline-variant/20 px-md pt-3"}
+          className={collapsed ? "" : "mt-xs border-t border-line px-sm pt-3"}
         />
       </div>
     </aside>

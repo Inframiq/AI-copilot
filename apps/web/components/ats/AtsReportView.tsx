@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 import { Check, CircleNotch, Info, LockSimple, WarningCircle } from "@phosphor-icons/react";
 import type { AtsFinding, AtsReport, AtsScoreOut, Subscription } from "@career-copilot/types";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
@@ -6,7 +7,7 @@ import { FOCUS_RING } from "@/lib/focus";
 import { SCORE_NOTE, TONE_TEXT, areaTone, band, fixes, isUnreadable, toFix, type Fix } from "@/lib/ats-score";
 import { ScoreRing } from "./ScoreRing";
 
-export const CARD = "rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-md shadow-lg shadow-on-surface/5 sm:p-lg";
+export const CARD = `${PANEL} p-md sm:p-lg`;
 
 /**
  * The ATS checker's report: the score and its five areas, what to fix with
@@ -48,7 +49,7 @@ export function AtsReportView({
   const unreadable = isUnreadable(report);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
+    <div className="grid grid-cols-1 items-start gap-section lg:gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
       <section aria-label="ATS score" className={`${CARD} flex flex-col gap-md lg:sticky lg:top-md`}>
         <div className="flex items-start justify-between gap-sm">
           <div className="min-w-0">
@@ -60,7 +61,7 @@ export function AtsReportView({
           <button
             type="button"
             onClick={onAnother}
-            className={`-my-xs shrink-0 rounded-lg px-xs py-xs text-label-sm text-primary hover:underline ${FOCUS_RING}`}
+            className={`${BTN_QUIET} ${BTN_SM} -mr-sm -mt-xs`}
           >
             Check another
           </button>
@@ -73,7 +74,7 @@ export function AtsReportView({
             <button
               type="button"
               onClick={onTailor}
-              className={`flex-[1.3] rounded-xl bg-primary px-sm py-sm text-label-md font-semibold text-on-primary shadow-md transition-all hover:shadow-lg active:scale-[0.98] ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD} min-w-0 flex-[1.3] px-sm`}
             >
               Tailor to a job
             </button>
@@ -81,7 +82,7 @@ export function AtsReportView({
               type="button"
               onClick={onEdit}
               disabled={editing}
-              className={`flex-1 rounded-xl border border-outline-variant/50 px-sm py-sm text-label-md text-on-surface hover:bg-surface-container disabled:opacity-60 ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_MD} min-w-0 flex-1 px-sm`}
             >
               {editing ? "Opening…" : "Fix in Builder"}
             </button>
@@ -94,7 +95,7 @@ export function AtsReportView({
         <p className="text-caption text-on-surface-variant">{SCORE_NOTE}</p>
       </section>
 
-      <div className="flex min-w-0 flex-col gap-gutter">
+      <div className="flex min-w-0 flex-col gap-section lg:gap-3">
         {result.locked && (opening || openError || report.counts.first + report.counts.next > 0) && (
           <LockedReport
             summary={toFix(report)}
@@ -123,7 +124,7 @@ export function AtsReportView({
 
         {passed.length > 0 && (
           <section aria-labelledby="passed" className={CARD}>
-            <h2 id="passed" className="text-label-lg font-semibold text-on-surface">Passed · {passed.length}</h2>
+            <h2 id="passed" className="text-headline-md text-on-surface">Passed · {passed.length}</h2>
             <ul className="mt-sm grid grid-cols-2 gap-x-md gap-y-xs">
               {passed.map((c) => (
                 <li key={c.key} className="flex gap-xs text-caption text-on-surface-variant sm:text-body-sm">
@@ -182,7 +183,7 @@ export function ScoreSummary({ report }: { report: AtsReport }) {
 export function AtsText({ text }: { text: string }) {
   return (
     <details className={`${CARD} group`}>
-      <summary className={`flex cursor-pointer items-center justify-between gap-sm text-label-lg font-semibold text-on-surface ${FOCUS_RING}`}>
+      <summary className={`flex cursor-pointer items-center justify-between gap-sm text-headline-md text-on-surface ${FOCUS_RING}`}>
         What an ATS reads
         <span className="text-label-sm font-normal text-primary group-open:hidden">Show the text</span>
         <span className="hidden text-label-sm font-normal text-primary group-open:inline">Hide</span>
@@ -190,7 +191,7 @@ export function AtsText({ text }: { text: string }) {
       <p className="mt-xs text-body-sm text-on-surface-variant">
         The text in the file, in the order software reads it. It should read top to bottom like the page.
       </p>
-      <pre className="mt-sm max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-outline-variant/40 bg-surface p-sm font-mono text-caption leading-relaxed text-on-surface">
+      <pre className="mt-sm max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-line bg-surface-container-low p-3 font-mono text-caption leading-relaxed text-on-surface">
         {text}
       </pre>
     </details>
@@ -210,7 +211,7 @@ function LockedReport({ summary, opening, error, onOpen, subscription }: {
       <div className="flex items-start gap-sm">
         <LockSimple size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0">
-          <h2 id="full-report" className="text-label-lg font-semibold text-on-surface">Full report: {summary}</h2>
+          <h2 id="full-report" className="text-headline-md text-on-surface">Full report: {summary}</h2>
           <p className="mt-xs text-body-sm text-on-surface-variant">
             Each fix with the line it is on, every check that passed, and the text an ATS reads.
           </p>
@@ -224,7 +225,7 @@ function LockedReport({ summary, opening, error, onOpen, subscription }: {
       ) : error ? (
         <div className="flex items-center justify-between gap-sm">
           <p role="alert" className="text-body-sm text-error">{error}</p>
-          <button type="button" onClick={onOpen} className={`shrink-0 rounded-lg px-sm py-xs text-label-md text-primary hover:underline ${FOCUS_RING}`}>
+          <button type="button" onClick={onOpen} className={`${BTN_SECONDARY} ${BTN_SM}`}>
             Try again
           </button>
         </div>
@@ -255,9 +256,9 @@ export function FixList({ id, title, lead, items }: {
 }) {
   return (
     <section aria-labelledby={id} className={CARD}>
-      <h2 id={id} className="text-label-lg font-semibold text-on-surface">{title} · {items.length}</h2>
+      <h2 id={id} className="text-headline-md text-on-surface">{title} · {items.length}</h2>
       <p className="text-body-sm text-on-surface-variant">{lead}</p>
-      <ul className="mt-sm divide-y divide-outline-variant/30">
+      <ul className="mt-sm divide-y divide-line">
         {items.map((f, i) => {
           const error = f.level === "error";
           const label = [f.check?.label, place(f.field)].filter(Boolean).join(" · ");
@@ -270,7 +271,7 @@ export function FixList({ id, title, lead, items }: {
                 {label && <p className="text-caption text-on-surface-variant">{label}</p>}
                 <p className="text-body-sm text-on-surface sm:text-body-md">{f.message}</p>
                 {f.quote && (
-                  <p className="mt-xs break-words border-l-2 border-outline-variant/60 pl-sm text-body-sm text-on-surface-variant">
+                  <p className="mt-xs break-words border-l-2 border-outline-variant pl-sm text-body-sm text-on-surface-variant">
                     {f.quote}
                   </p>
                 )}

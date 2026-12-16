@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import Image from "next/image";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { FOCUS_RING } from "@/lib/focus";
@@ -30,7 +31,7 @@ export function TemplatePreviewSheet({
   const count = templates.length;
   const step = (by: number) => onIndexChange((index + by + count) % count);
   const isSelected = t.id === selectedId;
-  const arrow = `shrink-0 p-sm rounded-full border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${FOCUS_RING}`;
+  const arrow = `shrink-0 p-sm rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface ${FOCUS_RING}`;
 
   return (
     <Sheet labelledBy="template-preview-title" describedBy="template-preview-help" onClose={onClose} wide>
@@ -74,7 +75,7 @@ export function TemplatePreviewSheet({
           <button
             type="button"
             onClick={onClose}
-            className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`}
+            className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
           >
             Back to templates
           </button>
@@ -82,7 +83,7 @@ export function TemplatePreviewSheet({
             type="button"
             onClick={() => onUse(t.id)}
             data-autofocus
-            className={`flex-[1.4] py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
           >
             {isSelected ? "Keep this template" : "Use this template"}
           </button>

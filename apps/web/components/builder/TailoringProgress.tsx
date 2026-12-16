@@ -42,7 +42,7 @@ export function TailoringProgress() {
 
   return (
     <div className="flex flex-col gap-lg" aria-busy="true">
-      <div className="flex flex-col items-center gap-sm rounded-3xl border border-outline-variant/30 bg-surface-container-lowest px-lg py-xl shadow-sm">
+      <div className="flex flex-col items-center gap-sm rounded-2xl border border-line bg-surface-container-lowest px-lg py-xl">
         <TailoringStar />
         <p className="text-body-lg font-semibold text-on-surface">Tailoring your résumé</p>
         <p className="tabular text-caption text-on-surface-variant">{seconds}s · usually 30–90 seconds</p>
@@ -102,7 +102,7 @@ export function TailoringProgress() {
         </ol>
       </div>
       {[0, 1, 2].map((i) => (
-        <div key={i} aria-hidden className="flex flex-col gap-sm rounded-3xl border border-outline-variant/20 p-lg">
+        <div key={i} aria-hidden className="flex flex-col gap-sm rounded-2xl border border-line p-lg">
           <div className="skeleton h-4 w-40 rounded-full" />
           <div className="skeleton h-4 w-full rounded-full" />
           <div className="skeleton h-4 w-2/3 rounded-full" />

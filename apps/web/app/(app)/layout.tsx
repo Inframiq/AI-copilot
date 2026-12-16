@@ -11,10 +11,11 @@ import { OutOfCreditsDialog } from "@/components/plans/OutOfCreditsDialog";
 import { PaymentReconciler } from "@/components/plans/PaymentReconciler";
 import { UpgradeHost } from "@/components/plans/UpgradeHost";
 import { Suspense } from "react";
+import { display } from "@/components/marketing/display-font";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-app-shell className="text-on-background h-full flex flex-col md:flex-row overflow-hidden relative z-[1]">
+    <div data-app-shell data-app-ui className={`${display.variable} text-on-background h-full flex flex-col md:flex-row overflow-hidden relative z-[1]`}>
       {/* The page under this one-screen layout never scrolls — see ViewportLock. */}
       <ViewportLock />
       <Sidebar />

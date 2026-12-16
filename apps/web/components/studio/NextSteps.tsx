@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -113,7 +114,7 @@ export function NextSteps({
           type="button"
           onClick={handleLetter}
           disabled={writing}
-          className={`flex items-center gap-xs rounded-xl bg-primary px-sm py-xs text-label-sm text-on-primary shadow-sm transition-all hover:shadow-md active:scale-95 disabled:opacity-60 sm:px-md ${FOCUS_RING}`}
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           <EnvelopeSimple size={16} />
           {writing ? "Writing…" : existing ? "Open cover letter" : "Write cover letter"}
@@ -122,7 +123,7 @@ export function NextSteps({
         <button
           type="button"
           onClick={handleQuestions}
-          className={`flex items-center gap-xs rounded-xl border border-primary/40 px-sm py-xs text-label-sm text-primary transition-colors hover:bg-primary/10 sm:px-md ${FOCUS_RING}`}
+          className={`${BTN_SECONDARY} ${BTN_SM}`}
         >
           {preparing ? <CircleNotch size={16} className="animate-spin" /> : <Microphone size={16} />}
           <span className="sm:hidden">{preparing ? "Preparing…" : "Interview"}</span>

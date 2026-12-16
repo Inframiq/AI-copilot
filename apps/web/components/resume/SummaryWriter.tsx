@@ -1,4 +1,5 @@
 "use client";
+import { BTN_PRIMARY, BTN_QUIET, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleNotch, Sparkle, WarningCircle } from "@phosphor-icons/react";
@@ -155,14 +156,14 @@ export function SummaryWriter({
                 onUse(draft.summary);
                 setDraft(null);
               }}
-              className={`rounded-xl bg-primary px-md py-xs text-label-sm font-semibold text-on-primary active:brightness-90 ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_SM}`}
             >
               Use this
             </button>
             <button
               type="button"
               onClick={() => setDraft(null)}
-              className={`rounded-xl px-md py-xs text-label-sm text-on-surface-variant hover:bg-surface-container ${PRESS} ${FOCUS_RING}`}
+              className={`${BTN_QUIET} ${BTN_SM}`}
             >
               {has ? "Keep mine" : "Dismiss"}
             </button>

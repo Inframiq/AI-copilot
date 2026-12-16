@@ -36,7 +36,7 @@ export function TemplateGallery({
                   className={`relative flex flex-col gap-xs rounded-xl border-2 p-xs transition-all ${
                     selected
                       ? "border-primary bg-primary/5"
-                      : "border-outline-variant/40 hover:border-primary/40"
+                      : "border-outline-variant hover:border-primary/40"
                   }`}
                 >
                   <span className="relative block w-full overflow-hidden rounded-lg bg-white" style={{ aspectRatio: "1 / 1.414" }}>

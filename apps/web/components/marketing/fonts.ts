@@ -1,15 +1,10 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
+import { display } from "./display-font";
 
 // The public site's own faces: Geist for headlines, Geist Mono for small
 // labels and figures. Body text stays in the app's Inter. Loaded only by the
-// public pages' layouts (landing, pricing, sign-in), so the app itself never
-// downloads them.
-const display = Geist({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-geist",
-  display: "swap",
-});
+// public pages' layouts (landing, pricing, sign-in); the signed-in app takes
+// only the headline face (display-font.ts).
 const mono = Geist_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],

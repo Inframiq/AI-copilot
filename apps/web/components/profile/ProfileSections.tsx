@@ -1,4 +1,6 @@
 "use client";
+import { BTN_ICON, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
+import { FOCUS_RING } from "@/lib/focus";
 import { useEffect, useRef } from "react";
 import { Plus, Trash, X } from "@phosphor-icons/react";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
@@ -21,10 +23,8 @@ import { SummaryWriter } from "@/components/resume/SummaryWriter";
 import type { ResumeContent } from "@career-copilot/types";
 import { OPTIONAL_INFO, type OptionalSection } from "@/lib/profile-layout";
 
-const removeBtnCls =
-  "w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors";
-const addRowCls =
-  "self-start flex items-center gap-xs px-md py-xs rounded-full text-label-sm font-semibold text-primary bg-primary/5 hover:bg-primary/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
+const removeBtnCls = `${BTN_ICON} hover:text-error`;
+const addRowCls = `${BTN_SECONDARY} ${BTN_SM} self-start`;
 
 /** A paragraph capped at `maxWords` (and the database's `maxChars`), with a
  * running count. Text over the cap from an upload stays whole and saves,
@@ -63,7 +63,7 @@ function CappedText({ id, value, onChange, maxWords, maxChars, rows, placeholder
       )}
       {summary && onSaveAsIs && !kept && count > maxWords && (
         <button type="button" onClick={onSaveAsIs} disabled={saving}
-          className="self-start rounded-full border border-error/40 px-md py-xs text-label-md font-semibold text-error hover:bg-error/10 transition-colors disabled:opacity-50">
+          className={`${BTN_SECONDARY} ${BTN_SM} self-start`}>
           Save my version
         </button>
       )}
@@ -98,7 +98,7 @@ export function SummaryCard({ value, onChange, title = "Professional summary", o
         info="Two or three sentences on who you are and what you do best. A résumé started from your profile opens with it."
         action={onRemove && (
           <button type="button" onClick={onRemove} aria-label={`Remove ${title} section`} title="Remove section"
-            className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+            className={`${BTN_ICON} hover:text-error`}>
             <X size={16} />
           </button>
         )}
@@ -238,7 +238,7 @@ export function ExtraSectionCard({ section, sections, onChange, onRemove, title 
         info={hint}
         action={onRemove && (
           <button type="button" onClick={onRemove} aria-label={`Remove ${label} section`} title="Remove section"
-            className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors">
+            className={`${BTN_ICON} hover:text-error`}>
             <X size={16} />
           </button>
         )}
@@ -291,7 +291,7 @@ export function AddSectionButton({ options, onPick, open, setOpen }: {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="w-full py-lg flex items-center justify-center gap-sm rounded-2xl border-2 border-dashed border-outline-variant/50 text-label-md font-semibold text-primary hover:border-primary/50 hover:bg-primary/5 transition-colors"
+        className={`flex w-full items-center justify-center gap-sm rounded-2xl border border-dashed border-outline-variant py-md text-label-md font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-container-low ${FOCUS_RING}`}
       >
         <Plus size={18} weight="bold" /> Add section
       </button>
@@ -308,7 +308,7 @@ export function AddSectionButton({ options, onPick, open, setOpen }: {
                     type="button"
                     data-autofocus={i === 0 ? true : undefined}
                     onClick={() => { onPick(s); setOpen(false); }}
-                    className="w-full text-left flex items-start gap-sm rounded-xl px-md py-sm border border-outline-variant/30 hover:border-primary/40 hover:bg-primary/5 focus-visible:border-primary transition-colors outline-none"
+                    className="w-full text-left flex items-start gap-sm rounded-xl border border-line px-md py-sm outline-none transition-colors hover:border-outline hover:bg-surface-container-low focus-visible:border-primary"
                   >
                     <Plus size={16} weight="bold" className="mt-0.5 shrink-0 text-primary" />
                     <span className="min-w-0">

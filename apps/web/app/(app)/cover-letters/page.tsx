@@ -2,13 +2,15 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { EnvelopeSimple, FilePdf, Sparkle, WarningCircle } from "@phosphor-icons/react";
+import Link from "next/link";
+import { EnvelopeSimple, FileText, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { Card } from "@/components/ui/Card";
+import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
+import { BTN_MD, BTN_PRIMARY, FIELD, ROW } from "@/components/ui/controls";
+import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
-import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { DeleteLetter } from "@/components/cover-letter/DeleteLetter";
 import type { CoverLetter, Resume, JobDescription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
@@ -116,112 +118,121 @@ export default function CoverLettersPage() {
   }
 
   const header = (
-    <section className="pb-md">
-      <h1 className="text-headline-xl text-on-surface mb-xs font-bold" style={{ letterSpacing: "-0.02em" }}>
-        Cover Letters
-      </h1>
-      <p className="text-body-lg text-on-surface-variant">
-        Pick a job description - the resume it belongs to is used automatically.
-      </p>
-    </section>
+    <PageHeader
+      title="Cover Letters"
+      description="Pick a job description - the resume it belongs to is used automatically."
+    />
   );
 
   if (!ready) {
     return (
-      <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
+      <Page>
         {header}
         <SkeletonCard lines={3} />
-        <SkeletonCard lines={2} />
-      </div>
+        <SkeletonCard lines={4} />
+      </Page>
     );
   }
 
   return (
-    <div className="w-full min-w-0 max-w-[1440px] mx-auto p-gutter pb-xxl flex flex-col gap-section">
+    <Page>
       <ConnectionErrorBanner show={connectionError} onRetry={retryAll} isRetrying={isRetrying} />
 
       {header}
 
-      <Card className="flex flex-col gap-md">
-        <h2 className="text-headline-md text-on-surface font-semibold flex items-center gap-sm">
-          New Cover Letter
-          <InfoTooltip text="The resume used is picked for you: the one already tailored for this job if there is one, otherwise your master resume from My Profile." />
-        </h2>
-        <div className="flex flex-col gap-xs max-w-[28rem]">
-          <label htmlFor="jd-select" className="text-label-sm text-on-surface-variant font-semibold">Job Description</label>
+      <Panel
+        title="New cover letter"
+        info="The resume used is picked for you: the one already tailored for this job if there is one, otherwise your master resume from My Profile."
+        bodyClassName="gap-sm"
+      >
+        <label htmlFor="jd-select" className="text-label-caps text-on-surface">Job Description</label>
+        <div className="flex flex-col gap-sm sm:flex-row">
           <select
             id="jd-select"
             value={jdId}
             onChange={(e) => setJdId(e.target.value)}
-            className="w-full px-sm py-xs rounded-lg text-body-sm bg-surface-container border border-outline-variant/30 text-on-surface cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className={`${FIELD} select-field h-10 w-full min-w-0 cursor-pointer pl-3 sm:flex-1`}
           >
             <option value="">Select a job description…</option>
             {jds.map((jd) => (
-              <option key={jd.id} value={jd.id}>{jd.title}</option>
+              <option key={jd.id} value={jd.id}>{jd.company_name ? `${jd.title} - ${jd.company_name}` : jd.title}</option>
             ))}
           </select>
+          <button
+            onClick={handleGenerate}
+            disabled={!resolvedResumeId || !jdId || isGenerating}
+            className={`${BTN_PRIMARY} ${BTN_MD}`}
+          >
+            <Sparkle size={18} className={isGenerating ? "animate-pulse" : ""} />
+            {isGenerating ? "Generating…" : "Generate Cover Letter"}
+          </button>
         </div>
 
+        {jds.length === 0 && (
+          <p className="text-body-sm text-on-surface-variant">
+            A letter is written for a saved job.{" "}
+            <Link href="/jd" className={`rounded-sm font-medium text-primary hover:underline ${FOCUS_RING}`}>Analyze a job description</Link> first.
+          </p>
+        )}
         {jdId && resolvedReason === "none" && (
-          <p className="flex items-center gap-xs text-caption text-error">
-            <WarningCircle size={14} />
+          <p className="flex items-start gap-xs text-body-sm text-error">
+            <WarningCircle size={16} className="mt-0.5 shrink-0" />
             No resume is linked to this job description or your profile yet - save a tailored resume for
             this JD, or set a master resume in Profile, before generating a cover letter.
           </p>
         )}
         {jdId && resolvedResumeId && (
-          <p className="flex items-center gap-xs text-caption text-on-surface-variant">
-            <FilePdf size={14} className="text-primary/70" />
-            Using <span className="font-semibold text-on-surface">{resolvedResumeTitle ?? "resume"}</span>
-            {resolvedReason === "tailored" ? " - tailored for this job description." : " - your master resume."}
+          <p className="flex items-start gap-xs text-body-sm text-on-surface-variant">
+            <FileText size={16} className="mt-0.5 shrink-0" />
+            <span>
+              Using <span className="font-medium text-on-surface">{resolvedResumeTitle ?? "resume"}</span>
+              {resolvedReason === "tailored" ? " - tailored for this job description." : " - your master resume."}
+            </span>
           </p>
         )}
 
-        {error && <p className="text-caption text-error">{error}</p>}
-        <button
-          onClick={handleGenerate}
-          disabled={!resolvedResumeId || !jdId || isGenerating}
-          className="self-start flex items-center gap-xs px-lg py-sm rounded-xl text-label-md text-on-primary bg-primary shadow-md hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Sparkle size={16} className={isGenerating ? "animate-pulse" : ""} />
-          {isGenerating ? "Generating…" : "Generate Cover Letter"}
-        </button>
-      </Card>
+        {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+      </Panel>
 
-      {letters.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center gap-md py-xxl text-center">
-          <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-            <EnvelopeSimple size={28} className="text-primary" />
-          </div>
-          <p className="text-body-md text-on-surface font-medium">No cover letters yet</p>
-          <p className="text-body-sm text-on-surface-variant">Pick a job description above to generate your first one.</p>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
-          {letters.map((letter) => (
-            <div
-              key={letter.id}
-              className="flex flex-col rounded-xl border border-outline-variant/20 hover:border-primary/40 hover:bg-surface-container transition-all"
-            >
-              <button
-                type="button"
-                onClick={() => router.push(`/cover-letters/${letter.id}`)}
-                className="text-left px-md pt-md pb-xs rounded-t-xl"
-              >
-                <p className="text-label-md text-on-surface font-semibold">
-                  {letter.status === "pending" ? "Generating…" : letter.status === "failed" ? "Generation failed" : letter.title || "Cover Letter"}
-                </p>
-              </button>
-              <div className="flex items-center justify-between gap-sm px-md pb-sm">
-                <p className="text-caption text-on-surface-variant">
-                  {formatDate(letter.created_at)}
-                </p>
-                <DeleteLetter compact onDelete={() => handleDelete(letter)} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      <Panel flush={letters.length > 0} title="Your letters" aside={letters.length > 0 && <span className="tabular">{letters.length}</span>}>
+        {letters.length === 0 ? (
+          <EmptyState icon={<EnvelopeSimple size={20} />} title="No cover letters yet">
+            Pick a job description above to generate your first one.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {letters.map((letter) => {
+              const jd = jds.find((j) => j.id === letter.jd_id);
+              // The job it was written for, without saying the letter's own name again.
+              const about = jd && [jd.title === letter.title ? null : jd.title, jd.company_name].filter(Boolean).join(" at ");
+              return (
+                <li key={letter.id} className="flex flex-wrap items-center">
+                  <Link
+                    href={`/cover-letters/${letter.id}`}
+                    className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
+                  >
+                    <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
+                      <EnvelopeSimple size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-label-md ${letter.status === "failed" ? "text-error" : "text-on-surface"}`}>
+                        {letter.status === "pending" ? "Generating…" : letter.status === "failed" ? "Generation failed" : letter.title || "Cover Letter"}
+                      </span>
+                      <span className="block truncate text-caption font-normal text-on-surface-variant">
+                        {about && `${about} · `}
+                        {formatDate(letter.created_at)}
+                      </span>
+                    </span>
+                  </Link>
+                  <div className="shrink-0 pl-xs pr-sm sm:pr-md">
+                    <DeleteLetter compact onDelete={() => handleDelete(letter)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+    </Page>
   );
 }

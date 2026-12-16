@@ -7,7 +7,7 @@ export function SkeletonCard({ className = "", lines = 3 }: { className?: string
   return (
     <div
       aria-hidden
-      className={`bg-surface-container-lowest rounded-2xl p-lg border border-outline-variant/20 shadow-lg shadow-on-surface/5 flex flex-col gap-md ${className}`}
+      className={`bg-surface-container-lowest rounded-2xl p-lg border border-line flex flex-col gap-md ${className}`}
     >
       <div className="skeleton h-5 w-40 max-w-full rounded-full" />
       {Array.from({ length: lines }, (_, i) => (

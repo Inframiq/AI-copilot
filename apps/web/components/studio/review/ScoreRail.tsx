@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -361,11 +362,11 @@ function BreakdownPopup({
         aria-label={title}
         tabIndex={-1}
         data-closing={closing || undefined}
-        className="rail-popup relative rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-md shadow-[0_18px_50px_-16px_rgba(27,58,143,0.45)] outline-none"
+        className="rail-popup relative rounded-2xl border border-outline-variant bg-surface-container-lowest p-md shadow-2xl outline-none"
       >
         <span
           aria-hidden
-          className="absolute -left-[7px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-b border-l border-outline-variant/40 bg-surface-container-lowest"
+          className="absolute -left-[7px] top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-b border-l border-outline-variant bg-surface-container-lowest"
         />
         <div className="mb-sm flex items-center justify-between gap-sm">
           <p className="text-label-md font-semibold text-on-surface">{title}</p>
@@ -421,7 +422,7 @@ export function ScoreRail(props: ScoreRailProps) {
 
   return (
     <div ref={rootRef} className="relative">
-      <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_10px_40px_-18px_rgba(27,58,143,0.35)]">
+      <div className="flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface-container-lowest">
         <div data-testid="rail-score" onScroll={closePopup} className="flex min-h-0 flex-col gap-[14px] overflow-y-auto overscroll-y-contain p-5 [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:py-md">
           {before !== null && after !== null && (
             <>
@@ -473,7 +474,7 @@ export function ScoreRail(props: ScoreRailProps) {
           )}
         </div>
 
-        <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/30 px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
+        <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-line px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
           <div className="flex gap-sm">
             <button
               type="button"
@@ -486,7 +487,7 @@ export function ScoreRail(props: ScoreRailProps) {
             <button
               type="button"
               onClick={props.onClear}
-              className={`flex h-11 flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl border border-outline-variant/50 px-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+              className={`flex h-11 flex-1 items-center justify-center gap-xs whitespace-nowrap rounded-xl border border-outline-variant px-sm text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
             >
               <X size={16} /> Clear all
             </button>
@@ -505,7 +506,7 @@ export function ScoreRail(props: ScoreRailProps) {
             type="button"
             onClick={props.onApply}
             disabled={!props.canApply}
-            className={`group flex h-[54px] items-center justify-center gap-sm rounded-2xl bg-primary px-lg text-[17px] font-semibold text-on-primary shadow-[0_8px_24px_-10px_rgba(27,58,143,0.7)] hover:shadow-[0_12px_28px_-10px_rgba(27,58,143,0.8)] active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+            className={`group flex h-[54px] items-center justify-center gap-sm rounded-2xl bg-primary hover:bg-primary-container px-lg text-[17px] font-semibold text-on-primary active:brightness-90 disabled:cursor-not-allowed disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
           >
             Apply &amp; Preview
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
@@ -562,7 +563,7 @@ export function ScoreDock(props: ScoreRailProps) {
         type="button"
         onClick={props.onApply}
         disabled={!props.canApply}
-        className={`ml-auto flex shrink-0 items-center gap-xs rounded-xl bg-primary px-md py-sm text-label-md font-semibold text-on-primary active:brightness-90 disabled:opacity-50 ${PRESS} ${FOCUS_RING}`}
+        className={`${BTN_PRIMARY} ${BTN_MD} ml-auto`}
       >
         Apply &amp; Preview <ArrowRight size={16} />
       </button>

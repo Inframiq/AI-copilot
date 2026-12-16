@@ -75,13 +75,13 @@ const AFFORDANCE_CSS = `
   transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 [data-field]:hover {
-  background-color: rgba(59, 91, 219, 0.07);
-  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.07);
+  background-color: rgba(41, 82, 255, 0.07);
+  box-shadow: 0 0 0 3px rgba(41, 82, 255, 0.07);
 }
 [data-field]:focus {
   outline: none;
-  background-color: rgba(59, 91, 219, 0.11);
-  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.11), inset 0 0 0 1px rgba(59, 91, 219, 0.4);
+  background-color: rgba(41, 82, 255, 0.11);
+  box-shadow: 0 0 0 3px rgba(41, 82, 255, 0.11), inset 0 0 0 1px rgba(41, 82, 255, 0.4);
 }
 [data-field="contact.name"], [data-field="contact.email"], [data-field="contact.phone"] { cursor: default; }
 [data-field="contact.name"]:hover, [data-field="contact.email"]:hover, [data-field="contact.phone"]:hover {
@@ -96,8 +96,8 @@ const AFFORDANCE_CSS = `
 [data-link]:hover,
 [data-link]:focus-visible {
   outline: none;
-  background-color: rgba(59, 91, 219, 0.11);
-  box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.11);
+  background-color: rgba(41, 82, 255, 0.11);
+  box-shadow: 0 0 0 3px rgba(41, 82, 255, 0.11);
 }
 [data-studio-add-links] {
   position: relative;
@@ -144,9 +144,9 @@ const AFFORDANCE_CSS = `
 }
 [data-studio-add-links] button {
   font: 600 10.5px/1.4 system-ui, sans-serif;
-  color: rgb(59, 91, 219);
+  color: rgb(41, 82, 255);
   background: #fff;
-  border: 1px dashed rgba(59, 91, 219, 0.55);
+  border: 1px dashed rgba(41, 82, 255, 0.55);
   border-radius: 999px;
   padding: 1px 8px;
   cursor: pointer;
@@ -154,7 +154,7 @@ const AFFORDANCE_CSS = `
 [data-studio-add-links] button:hover,
 [data-studio-add-links] button:focus-visible {
   outline: none;
-  background: rgba(59, 91, 219, 0.1);
+  background: rgba(41, 82, 255, 0.1);
   border-style: solid;
 }
 /* In the page's right margin, level with the entry's first line: above the
@@ -223,7 +223,7 @@ const AFFORDANCE_CSS = `
   font: 600 12.5px/1 Inter, system-ui, sans-serif;
   letter-spacing: 0.005em;
   white-space: nowrap;
-  color: #1b3a8f;
+  color: #2952ff;
   background: #fff;
   border: 1px solid #cccfd8;
   border-radius: 999px;
@@ -237,7 +237,7 @@ const AFFORDANCE_CSS = `
 [data-studio-gutter] svg { width: 15px; height: 15px; flex: none; }
 [data-studio-gutter][data-on] { opacity: 1; visibility: visible; transform: translate(0, -50%); }
 [data-studio-gutter]:hover { background: #dde4ff; border-color: #a8bbf0; }
-[data-studio-gutter]:focus-visible { outline: 2px solid #1b3a8f; outline-offset: 2px; }
+[data-studio-gutter]:focus-visible { outline: 2px solid #2952ff; outline-offset: 2px; }
 /* A thin tie from the page edge to the pill, so it reads as this line's. */
 [data-studio-gutter]::before {
   content: "";

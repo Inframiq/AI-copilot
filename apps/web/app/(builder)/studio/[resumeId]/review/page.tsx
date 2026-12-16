@@ -1,4 +1,5 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { use, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,6 @@ import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { analyzerPath, useTailoringStore } from "@/stores/tailoring-store";
 import { apiClient } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
 import type { Resume } from "@career-copilot/types";
 
 /**
@@ -75,7 +75,7 @@ export default function StudioReviewPage({
           <button
             type="button"
             onClick={() => router.push("/jd")}
-            className={`mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD} mt-xs`}
           >
             Back to Analyzer
           </button>

@@ -1,4 +1,5 @@
 "use client";
+import { BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { UserCircle } from "@phosphor-icons/react";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { useAvatarSrc } from "@/lib/avatar-url";
@@ -13,7 +14,7 @@ interface ProfilePhotoCardProps {
 }
 
 const cardCls =
-  "bg-surface-container-lowest/80 backdrop-blur-xl rounded-2xl p-lg border border-outline-variant/30 shadow-lg shadow-primary/5";
+  "bg-surface-container-lowest rounded-2xl p-md sm:p-lg border border-line";
 
 export function ProfilePhotoCard({
   photoUrl,
@@ -25,7 +26,7 @@ export function ProfilePhotoCard({
   const src = useAvatarSrc(photoUrl);
   return (
     <section className={cardCls}>
-      <h2 className="text-headline-md text-on-surface font-bold tracking-tight mb-lg flex items-center gap-sm">
+      <h2 data-section-title="Profile Photo" className="mb-md flex items-center gap-xs text-headline-md text-on-surface">
         Profile Photo
         <InfoTooltip text="Optional - only some resume templates include a photo. You'll be prompted to add one in Resume Builder if you pick one of those without a photo here yet." />
       </h2>
@@ -35,23 +36,23 @@ export function ProfilePhotoCard({
           <img
             src={src}
             alt="Profile photo"
-            className="w-20 h-20 rounded-full object-cover border border-outline-variant/30"
+            className="h-16 w-16 shrink-0 rounded-full sm:h-20 sm:w-20 object-cover border border-line"
           />
         ) : (
-          <div className="w-20 h-20 rounded-full bg-surface-variant/50 flex items-center justify-center text-on-surface-variant/60">
+          <div className="h-16 w-16 shrink-0 rounded-full sm:h-20 sm:w-20 bg-surface-container flex items-center justify-center text-on-surface-variant">
             <UserCircle size={44} />
           </div>
         )}
 
         <div className="flex flex-col gap-xs">
           <div className="flex items-center gap-sm">
-            <label className="px-md py-sm rounded-lg border border-outline-variant text-label-sm text-primary hover:bg-surface-container-low transition-colors cursor-pointer">
+            <label className={`${BTN_SECONDARY} ${BTN_SM} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary`}>
               {uploading ? "Uploading…" : photoUrl ? "Replace" : "Upload photo"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 disabled={uploading}
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) onFileSelected(file);
@@ -63,7 +64,7 @@ export function ProfilePhotoCard({
               <button
                 type="button"
                 onClick={onRemove}
-                className="px-md py-sm rounded-lg text-label-sm text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors"
+                className={`${BTN_QUIET} ${BTN_SM} enabled:hover:text-error`}
               >
                 Remove
               </button>

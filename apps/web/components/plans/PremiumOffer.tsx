@@ -1,9 +1,9 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import type { Plan, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
 import { amount } from "@/components/plans/PlansComparison";
 import { formatDate } from "@/lib/format-date";
 import { openUpgrade } from "@/stores/upgrade-store";
@@ -80,7 +80,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
           openUpgrade();
         }}
         data-autofocus
-        className={`inline-flex items-center justify-center gap-xs rounded-lg bg-primary px-md py-sm text-label-md text-on-primary hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+        className={`${BTN_PRIMARY} ${BTN_MD}`}
       >
         {path === "upgrade" ? "Upgrade to Premium" : "Renew Premium"} <ArrowRight size={14} />
       </button>

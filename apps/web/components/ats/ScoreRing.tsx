@@ -49,7 +49,7 @@ export function ScoreRing({ score, tone, arrive = false, className = "" }: {
         />
       </svg>
       <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-headline-xl font-bold leading-none tabular-nums text-on-surface">{shown}</span>
+        <span className="font-display text-headline-xl leading-none tabular-nums text-on-surface">{shown}</span>
         <span className="mt-0.5 text-caption text-on-surface-variant">of 100</span>
       </span>
     </div>

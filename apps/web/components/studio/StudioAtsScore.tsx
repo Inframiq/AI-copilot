@@ -1,10 +1,10 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { Check, CircleNotch, LockSimple, WarningCircle } from "@phosphor-icons/react";
 import type { AtsCheckOut, AtsReport, Subscription } from "@career-copilot/types";
 import { AtsText, CARD, FixList, ScoreSummary } from "@/components/ats/AtsReportView";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
 import { SCORE_NOTE } from "@/lib/ats-score";
-import { FOCUS_RING } from "@/lib/focus";
 import { CanvasNotice } from "./CanvasNotice";
 
 /**
@@ -49,7 +49,7 @@ export function StudioAtsScore({
         title="The ATS check didn't run"
         detail="The résumé itself is unaffected. This is usually temporary."
         action={
-          <button type="button" onClick={onRetry} className={`mt-xs rounded-xl bg-primary px-lg py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 ${FOCUS_RING}`}>
+          <button type="button" onClick={onRetry} className={`${BTN_PRIMARY} ${BTN_MD} mt-xs`}>
             Try again
           </button>
         }
@@ -77,7 +77,7 @@ export function StudioAtsScore({
           <ScoreSummary report={report} />
         ) : (
           <div>
-            <h2 className="text-label-lg font-semibold text-on-surface">ATS score</h2>
+            <h2 className="text-headline-md text-on-surface">ATS score</h2>
             <p className="mt-xs text-body-sm text-on-surface-variant">
               How well software reads this résumé, out of 100, on the exact PDF Export downloads.
             </p>
@@ -91,7 +91,7 @@ export function StudioAtsScore({
             type="button"
             onClick={onScore}
             disabled={scoring}
-            className={`flex items-center justify-center gap-sm rounded-xl bg-primary px-md py-sm text-label-md font-semibold text-on-primary shadow-md transition-all hover:shadow-lg active:scale-[0.98] disabled:opacity-60 ${FOCUS_RING}`}
+            className={`${BTN_PRIMARY} ${BTN_MD}`}
           >
             {scoring && <CircleNotch size={16} className="animate-spin" aria-hidden />}
             {scoring ? "Scoring" : `${report ? "Score again" : "Get the ATS score"} · ${cost} credits`}
@@ -118,7 +118,7 @@ export function StudioAtsScore({
             <div className="flex items-start gap-sm">
               <LockSimple size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
               <div className="min-w-0">
-                <h2 id="studio-more" className="text-label-lg font-semibold text-on-surface">{data.more} more to improve</h2>
+                <h2 id="studio-more" className="text-headline-md text-on-surface">{data.more} more to improve</h2>
                 <p className="mt-xs text-body-sm text-on-surface-variant">
                   Format and writing points, and the text an ATS reads.
                 </p>

@@ -1,10 +1,10 @@
 "use client";
+import { BTN_DANGER, BTN_MD, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleNotch, DownloadSimple, Warning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { downloadFile } from "@/lib/download";
-import { FOCUS_RING } from "@/lib/focus";
 import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { useResumeLimitStore, type LimitResume, type ResumeLimitInfo } from "@/stores/resume-limit-store";
 import { formatDate } from "@/lib/format-date";
@@ -123,7 +123,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
     <Sheet labelledBy="resume-limit-title" onClose={() => resolve(false)} dismissible={!deleting}>
       <SheetBody>
           <div className="pr-xl">
-            <p className="font-label-caps text-label-caps uppercase text-error">Résumé limit</p>
+            <p className="text-label-caps text-error">Résumé limit</p>
             <div className="mt-sm">
               <h2 id="resume-limit-title" ref={titleRef} tabIndex={-1} className="text-headline-md text-on-surface outline-none">
                 {chosenRows.length > 0
@@ -150,7 +150,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
                 <div key={r.id}>
                   <div
                     className={`flex items-center gap-sm rounded-xl border px-sm py-sm transition-colors ${
-                      on ? "border-error/40 bg-error/5" : "border-outline-variant/30 hover:bg-surface-container-low"
+                      on ? "border-error/40 bg-error/5" : "border-line hover:bg-surface-container-low"
                     }`}
                   >
                     <label className={`flex-1 min-w-0 flex items-center gap-sm ${r.is_master ? "cursor-default" : "cursor-pointer"}`}>
@@ -177,7 +177,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
                       onClick={() => exportPdf(r)}
                       disabled={exporting !== null || deleting}
                       aria-label={`Export ${r.title} as PDF`}
-                      className="shrink-0 inline-flex items-center gap-xs px-sm py-xs rounded-lg border border-outline-variant/40 text-label-sm text-on-surface hover:bg-surface-container disabled:opacity-50"
+                      className={`${BTN_SECONDARY} ${BTN_SM}`}
                     >
                       {exporting === r.id ? (
                         <CircleNotch size={14} className="animate-spin motion-reduce:animate-none" />
@@ -195,7 +195,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
             })}
           </div>
 
-          <div className="flex flex-col gap-sm border-t border-outline-variant/30 pt-md">
+          <div className="flex flex-col gap-sm border-t border-line pt-md">
             {warnings.map((w) => (
               <p key={w} className="flex items-start gap-xs text-caption text-on-surface-variant">
                 <Warning size={14} className="shrink-0 mt-0.5 text-error" /> {w}
@@ -212,7 +212,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
                 type="button"
                 onClick={() => resolve(false)}
                 disabled={deleting}
-                className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container disabled:opacity-50 ${FOCUS_RING}`}
+                className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
               >
                 Cancel
               </button>
@@ -220,7 +220,7 @@ function LimitDialog({ info, resolve }: { info: ResumeLimitInfo; resolve: (madeR
                 type="button"
                 onClick={deleteAndContinue}
                 disabled={!enough || deleting}
-                className={`flex-[1.4] inline-flex items-center justify-center gap-xs py-sm rounded-lg bg-error text-on-error text-label-md font-semibold hover:opacity-90 disabled:opacity-50 ${FOCUS_RING}`}
+                className={`${BTN_DANGER} ${BTN_MD} flex-[1.4]`}
               >
                 {deleting && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" />}
                 {deleting ? "Deleting…" : "Delete & continue"}

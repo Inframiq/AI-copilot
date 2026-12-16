@@ -32,7 +32,7 @@ export function CanvasNotice({
       className={`mx-auto flex w-full max-w-[8.5in] flex-col items-center gap-sm rounded-2xl border px-lg py-xxl text-center ${
         problem
           ? "border-error/30 bg-error-container/30"
-          : "border-outline-variant/40 bg-surface"
+          : "border-outline-variant bg-surface"
       }`}
     >
       <span className={problem ? "text-error" : "text-on-surface-variant/70"}>{icon}</span>

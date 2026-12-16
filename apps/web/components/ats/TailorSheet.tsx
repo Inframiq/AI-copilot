@@ -4,7 +4,7 @@ import { ArrowRight, CircleNotch } from "@phosphor-icons/react";
 import type { JobDescription } from "@career-copilot/types";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_DANGER, BTN_MD, BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 
 export interface TailorJob {
   name: string;
@@ -15,8 +15,7 @@ export interface TailorJob {
 }
 
 const firstLine = (text: string) => text.trim().split("\n")[0].trim().slice(0, 120);
-const INPUT =
-  "w-full rounded-xl border border-outline-variant/50 bg-surface px-sm py-xs text-body-sm text-on-surface outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/30 sm:px-md sm:py-sm sm:text-body-md";
+const INPUT = `${FIELD} w-full px-3`;
 
 /** The job to tailor the checked résumé to: the posting, its name, and the
  * company if known. What it costs is shown before the click that spends it. */
@@ -87,7 +86,7 @@ export function TailorSheet({
                 onClick={() => setConflict(null)}
                 disabled={!!working}
                 data-autofocus
-                className={`flex-1 rounded-lg border border-outline-variant/50 py-sm text-label-md text-on-surface hover:bg-surface-container disabled:opacity-50 ${FOCUS_RING}`}
+                className={`${BTN_SECONDARY} ${BTN_MD} min-w-0 flex-1 px-sm`}
               >
                 Change the name
               </button>
@@ -95,7 +94,7 @@ export function TailorSheet({
                 type="button"
                 disabled={!!working}
                 onClick={() => onStart({ name: name.trim(), text, company: company.trim(), replaceId: conflict.id })}
-                className={`flex-1 rounded-lg bg-error py-sm text-label-md font-semibold text-on-error transition-opacity hover:opacity-90 disabled:opacity-60 ${FOCUS_RING}`}
+                className={`${BTN_DANGER} ${BTN_MD} min-w-0 flex-1 px-sm`}
               >
                 {working ?? "Replace and tailor"}
               </button>
@@ -107,7 +106,7 @@ export function TailorSheet({
               {resumeName} is reworded for this job. Every change is reviewed before it is saved.
             </SheetHeader>
             <div className="flex flex-col gap-xs">
-              <label htmlFor="ats-jd-text" className="text-label-caps text-on-surface-variant">Job posting</label>
+              <label htmlFor="ats-jd-text" className="text-label-caps text-on-surface">Job posting</label>
               <textarea
                 id="ats-jd-text"
                 data-autofocus
@@ -116,13 +115,13 @@ export function TailorSheet({
                 maxLength={50_000}
                 disabled={!!working}
                 placeholder="Paste the full job posting here…"
-                className={`${INPUT} min-h-[160px] resize-y leading-relaxed sm:min-h-[200px]`}
+                className={`${INPUT} min-h-[160px] py-sm resize-y leading-relaxed sm:min-h-[200px]`}
               />
             </div>
             <div className="grid grid-cols-2 gap-sm">
               {/* Level with the company field, whose label carries a pill. */}
               <div className="flex min-w-0 flex-col justify-end gap-xs">
-                <label htmlFor="ats-jd-name" className="text-label-caps text-on-surface-variant">Save job as</label>
+                <label htmlFor="ats-jd-name" className="text-label-caps text-on-surface">Save job as</label>
                 <input
                   id="ats-jd-name"
                   value={name}
@@ -130,7 +129,7 @@ export function TailorSheet({
                   maxLength={255}
                   disabled={!!working}
                   placeholder="e.g. Data Analyst"
-                  className={INPUT}
+                  className={`${INPUT} h-10`}
                 />
               </div>
               <TargetCompanyField id="ats-jd-company" value={company} onChange={setCompany} />
@@ -143,7 +142,7 @@ export function TailorSheet({
               <button
                 type="submit"
                 disabled={!text.trim() || !name.trim() || !!working}
-                className={`inline-flex shrink-0 items-center justify-center gap-xs rounded-lg bg-primary px-lg py-sm text-label-md font-semibold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-50 ${FOCUS_RING}`}
+                className={`${BTN_PRIMARY} ${BTN_MD}`}
               >
                 {working ? <CircleNotch size={16} className="animate-spin" /> : null}
                 {working ?? "Tailor resume"}

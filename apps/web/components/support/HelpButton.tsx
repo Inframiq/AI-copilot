@@ -1,4 +1,6 @@
 "use client";
+import { FOCUS_RING } from "@/lib/focus";
+import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -78,7 +80,7 @@ export function HelpButton() {
 
   return (
     <>
-      {/* A labelled pill, not a bare icon: as an icon testers did not find
+      {/* A labelled button, not a bare icon: as an icon testers did not find
           where to raise a request (the user, 2026-12-11). "Help" where the top
           bar is full (phones, tablets, small laptops with the sidebar open);
           "Help & support" from 1280px up. */}
@@ -87,9 +89,9 @@ export function HelpButton() {
         onClick={show}
         aria-label={unread ? "Help and support: a reply is waiting" : "Help and support"}
         title="Raise a request or read replies"
-        className="relative shrink-0 inline-flex items-center gap-1 sm:gap-xs rounded-full border border-outline-variant/50 bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-sm lg:px-md py-1 sm:py-xs text-label-sm font-semibold text-on-surface hover:bg-surface-container hover:border-outline-variant transition-colors"
+        className={`tap relative shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-3 h-7 sm:h-9 text-label-sm font-medium text-on-surface hover:bg-surface-container-low hover:border-outline transition-colors ${FOCUS_RING}`}
       >
-        <Question size={16} weight="bold" className="text-primary shrink-0" />
+        <Question size={16} className="text-on-surface-variant shrink-0" />
         <span className="xl:hidden">Help</span>
         <span className="hidden xl:inline">Help &amp; support</span>
         {unread && (
@@ -103,13 +105,13 @@ export function HelpButton() {
       {open &&
         createPortal(
           <>
-            <div className="fixed inset-0 z-40 bg-on-surface/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
+            <div className="fixed inset-0 z-40 bg-on-surface/40" onClick={() => setOpen(false)} />
             <div className="fixed inset-0 z-50 flex items-center justify-center p-md md:p-lg pointer-events-none">
               <div
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="help-title"
-                className="pointer-events-auto w-full max-w-[30rem] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-2xl p-lg flex flex-col gap-md"
+                className="pointer-events-auto w-full max-w-[30rem] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-surface-container-lowest rounded-2xl border border-line shadow-2xl p-lg flex flex-col gap-md"
               >
                 <div className="flex items-center justify-between gap-md">
                   <div className="flex items-center gap-sm">
@@ -221,7 +223,7 @@ function NewRequest({ onSent }: { onSent: () => void }) {
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as SupportCategory | "")}
-          className="w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+          className={`${FIELD} select-field h-10 cursor-pointer pl-3 w-full`}
         >
           <option value="" disabled>
             Choose a topic
@@ -245,7 +247,7 @@ function NewRequest({ onSent }: { onSent: () => void }) {
           }
           rows={5}
           maxLength={MAX_LENGTH}
-          className="w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none"
+          className={`${FIELD} px-3 py-sm w-full resize-none`}
         />
       </label>
       {category === "payment" && (
@@ -265,7 +267,7 @@ function NewRequest({ onSent }: { onSent: () => void }) {
         <button
           type="submit"
           disabled={!ready || send.isPending}
-          className="px-lg py-sm rounded-lg text-label-sm font-semibold text-on-primary bg-primary hover:opacity-90 transition-opacity disabled:opacity-40"
+          className={`${BTN_PRIMARY} ${BTN_SM}`}
         >
           {send.isPending ? "Sending..." : "Send request"}
         </button>
@@ -282,7 +284,7 @@ function YourRequests({ requests }: { requests: SupportRequest[] | undefined }) 
   return (
     <ul className="flex flex-col gap-sm">
       {requests.map((r) => (
-        <li key={r.id} className="rounded-xl border border-outline-variant/30 p-md flex flex-col gap-xs">
+        <li key={r.id} className="rounded-xl border border-line p-md flex flex-col gap-xs">
           <div className="flex items-center justify-between gap-sm">
             <span className="text-label-sm font-semibold text-on-surface">{categoryLabel(r.category)}</span>
             <span
@@ -324,14 +326,14 @@ function EmailFooter() {
   }
 
   return (
-    <div className="border-t border-outline-variant/20 pt-md flex flex-col gap-sm">
+    <div className="border-t border-line pt-md flex flex-col gap-sm">
       <p className="text-label-sm text-on-surface-variant">
         Or email <span className="font-semibold text-on-surface">{SUPPORT_EMAIL}</span>
       </p>
       <div className="grid grid-cols-2 gap-sm">
         <a
           href={SUPPORT_MAILTO}
-          className="flex items-center justify-center gap-xs py-xs rounded-xl text-label-sm font-semibold border border-outline-variant/40 text-on-surface hover:bg-surface-container-high/50 transition-colors"
+          className={`${BTN_SECONDARY} ${BTN_SM}`}
         >
           <EnvelopeSimple size={16} />
           Email support
@@ -339,7 +341,7 @@ function EmailFooter() {
         <button
           type="button"
           onClick={copy}
-          className="flex items-center justify-center gap-xs py-xs rounded-xl text-label-sm font-semibold border border-outline-variant/40 text-on-surface hover:bg-surface-container-high/50 transition-colors"
+          className={`${BTN_SECONDARY} ${BTN_SM}`}
         >
           {copied ? <Check size={16} /> : <Copy size={16} />}
           {copied ? "Copied" : "Copy address"}

@@ -58,14 +58,14 @@ export default function CookiePolicyPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-body-sm text-on-surface-variant border-collapse">
                 <thead>
-                  <tr className="border-b border-outline-variant/40 text-on-surface">
+                  <tr className="border-b border-outline-variant text-on-surface">
                     <th className="py-xs pr-md font-semibold">Name</th>
                     <th className="py-xs pr-md font-semibold">Purpose</th>
                     <th className="py-xs font-semibold">Duration</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-outline-variant/20 align-top">
+                  <tr className="border-b border-line align-top">
                     <td className="py-xs pr-md"><code>sb-&lt;project&gt;-auth-token</code><br />(may be split into <code>.0</code>, <code>.1</code>, …)</td>
                     <td className="py-xs pr-md">Keeps you signed in after you log in with Google, so each page knows it&apos;s you.</td>
                     <td className="py-xs">Until you sign out, or up to 400 days. Refreshed while you use the Service.</td>
@@ -89,19 +89,19 @@ export default function CookiePolicyPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-body-sm text-on-surface-variant border-collapse">
                 <thead>
-                  <tr className="border-b border-outline-variant/40 text-on-surface">
+                  <tr className="border-b border-outline-variant text-on-surface">
                     <th className="py-xs pr-md font-semibold">Name</th>
                     <th className="py-xs pr-md font-semibold">Purpose</th>
                     <th className="py-xs font-semibold">Duration</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b border-outline-variant/20 align-top">
+                  <tr className="border-b border-line align-top">
                     <td className="py-xs pr-md"><code>career-copilot-sidebar</code></td>
                     <td className="py-xs pr-md">Remembers whether you collapsed or expanded the side menu.</td>
                     <td className="py-xs">Until you clear your browser storage.</td>
                   </tr>
-                  <tr className="border-b border-outline-variant/20 align-top">
+                  <tr className="border-b border-line align-top">
                     <td className="py-xs pr-md"><code>career-copilot-tour-seen</code></td>
                     <td className="py-xs pr-md">Remembers that you finished or skipped the guided tour, so it isn&apos;t shown again.</td>
                     <td className="py-xs">Until you clear your browser storage.</td>

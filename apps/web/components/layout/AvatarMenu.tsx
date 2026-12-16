@@ -26,13 +26,13 @@ function Avatar({ src, name, size }: { src: string | null; name: string; size: n
   const box = { width: size, height: size };
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" style={box} className="shrink-0 rounded-full object-cover border border-outline-variant/30" />;
+    return <img src={src} alt="" style={box} className="shrink-0 rounded-full object-cover border border-line" />;
   }
   return (
     <span
       aria-hidden
       style={box}
-      className="shrink-0 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-[12px] font-bold leading-none"
+      className="shrink-0 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center text-[12px] font-semibold leading-none"
     >
       {letters ?? <User size={size * 0.55} weight="bold" />}
     </span>
@@ -130,14 +130,14 @@ export function AvatarMenu({ variant }: { variant: "sidebar" | "rail" | "header"
         data-tour={variant === "header" ? undefined : "/profile"}
         className={
           variant === "sidebar"
-            ? `w-full flex items-center gap-sm px-sm py-xs rounded-xl text-left transition-colors ${
-                open ? "bg-surface-container-high/60" : "hover:bg-surface-container-high/40"
+            ? `w-full flex items-center gap-sm px-sm py-1.5 rounded-lg text-left transition-colors ${
+                open ? "bg-surface-container-high" : "hover:bg-surface-container"
               }`
             : variant === "rail"
               ? `mx-auto flex items-center justify-center p-1 rounded-full transition-colors ${
                   open ? "bg-surface-container-high/60" : "hover:bg-surface-container-high/40"
                 }`
-              : "shrink-0 flex items-center justify-center rounded-full active:opacity-80"
+              : "tap shrink-0 flex items-center justify-center rounded-full active:opacity-80"
         }
       >
         {!revealed ? (
@@ -176,10 +176,10 @@ export function AvatarMenu({ variant }: { variant: "sidebar" | "rail" | "header"
           id={menuId}
           role="menu"
           aria-label="Account"
-          className={`absolute z-50 ${placement} rounded-xl border border-outline-variant/30 bg-surface-container-lowest shadow-xl shadow-on-surface/10 p-xs animate-[page-fade_0.12s_ease_both]`}
+          className={`absolute z-50 ${placement} rounded-xl border border-line bg-surface-container-lowest shadow-xl p-xs animate-[page-fade_0.12s_ease_both]`}
         >
           {variant !== "sidebar" && (name || email) && (
-            <div className="px-sm pt-xs pb-sm mb-xs border-b border-outline-variant/20 min-w-0">
+            <div className="px-sm pt-xs pb-sm mb-xs border-b border-line min-w-0">
               {name && <p className="truncate text-label-md font-semibold text-on-surface">{name}</p>}
               {email && <p className="truncate text-caption text-on-surface-variant">{email}</p>}
             </div>
@@ -205,13 +205,13 @@ export function AvatarMenu({ variant }: { variant: "sidebar" | "rail" | "header"
               role="menuitem"
               onClick={() => setOpen(false)}
               aria-current={pathname === href ? "page" : undefined}
-              className="flex items-center gap-sm px-sm py-sm rounded-lg text-label-md text-on-surface hover:bg-surface-container-high/50 focus:bg-surface-container-high/50 outline-none"
+              className="flex items-center gap-sm px-sm py-sm rounded-lg text-label-md text-on-surface hover:bg-surface-container focus:bg-surface-container outline-none"
             >
               <Icon size={18} className="shrink-0 text-on-surface-variant" />
               {itemLabel}
             </Link>
           ))}
-          <div className="my-xs border-t border-outline-variant/20" />
+          <div className="my-xs border-t border-line" />
           <button
             type="button"
             role="menuitem"

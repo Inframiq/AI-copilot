@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Crown } from "@phosphor-icons/react";
 import type { Subscription } from "@career-copilot/types";
 import { subscriptionQuery, useShellRevealed } from "@/lib/reveal";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 import { formatDate } from "@/lib/format-date";
 import { INR_PRICE, PRICING } from "@/lib/pricing";
 import { openUpgrade, upgradeOffer } from "@/stores/upgrade-store";
@@ -24,17 +24,17 @@ export function PremiumCard() {
   return (
     <section
       aria-label={offer === "upgrade" ? "Get Premium" : "Renew Premium"}
-      className="flex items-center justify-between gap-sm sm:gap-md rounded-2xl border border-primary/25 bg-primary-fixed/40 px-md py-sm sm:px-lg sm:py-md"
+      className={`${PANEL} flex items-center justify-between gap-sm sm:gap-md px-md py-3 sm:px-lg`}
     >
-      <div className="flex items-start gap-sm min-w-0">
-        <span className="hidden sm:grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10" aria-hidden>
-          <Crown size={20} weight="fill" className="text-primary" />
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="hidden sm:grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-fixed" aria-hidden>
+          <Crown size={18} weight="fill" className="text-primary" />
         </span>
         <div className="min-w-0">
-          <p className="text-label-md sm:text-body-md font-semibold text-on-surface">
+          <p className="text-label-md font-semibold text-on-surface">
             {offer === "upgrade" ? "Get Premium" : ends ? `Premium ends on ${ends}` : "Premium is ending"}
           </p>
-          <p className="text-caption sm:text-body-sm text-on-surface-variant">
+          <p className="text-caption font-normal sm:text-label-sm sm:font-normal text-on-surface-variant">
             {offer === "upgrade" ? (
               <>
                 {PRICING.premiumCredits} credits for {PRICING.premiumDays} days.{" "}
@@ -49,11 +49,13 @@ export function PremiumCard() {
       <button
         type="button"
         onClick={openUpgrade}
-        className={`shrink-0 inline-flex items-center gap-xs rounded-lg bg-primary px-sm sm:px-lg py-xs sm:py-sm text-label-md font-semibold text-on-primary hover:bg-primary-container transition-colors ${FOCUS_RING}`}
+        className={`${BTN_SECONDARY} ${BTN_SM} sm:h-9`}
       >
-        <Crown size={16} weight="fill" className="sm:hidden" />
-        {offer === "upgrade" ? "Upgrade" : "Renew"}
-        <span className="hidden sm:inline">{offer === "upgrade" ? " now" : " Premium"}</span>
+        <Crown size={16} weight="fill" className="text-primary sm:hidden" />
+        <span>
+          {offer === "upgrade" ? "Upgrade" : "Renew"}
+          <span className="hidden sm:inline">{offer === "upgrade" ? " now" : " Premium"}</span>
+        </span>
       </button>
     </section>
   );

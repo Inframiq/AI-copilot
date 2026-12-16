@@ -1,4 +1,5 @@
 "use client";
+import { BTN_DANGER, BTN_MD, BTN_PRIMARY, FIELD } from "@/components/ui/controls";
 import { useState } from "react";
 import { FloppyDisk } from "@phosphor-icons/react";
 import { FOCUS_RING } from "@/lib/focus";
@@ -40,7 +41,7 @@ export function SaveAnalysisModal({
     onConfirm(trimmed);
   }
 
-  const secondary = `flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`;
+  const secondary = `flex-1 py-sm rounded-lg border border-outline-variant text-label-md text-on-surface hover:bg-surface-container ${FOCUS_RING}`;
 
   return (
     // Closing the name clash goes back to the name, not away.
@@ -67,7 +68,7 @@ export function SaveAnalysisModal({
               </button>
               <button
                 onClick={() => onConfirm(name.trim(), conflict.id)}
-                className={`flex-[1.4] py-sm rounded-lg text-label-md font-semibold text-on-error bg-error hover:opacity-90 transition-opacity ${FOCUS_RING}`}
+                className={`${BTN_DANGER} ${BTN_MD} flex-[1.4]`}
               >
                 Replace
               </button>
@@ -84,7 +85,7 @@ export function SaveAnalysisModal({
               onFocus={(e) => e.currentTarget.select()}
               placeholder="Name this analysis"
               aria-label="Analysis name"
-              className="w-full px-md py-sm bg-surface border border-outline-variant/60 rounded-lg text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className={`${FIELD} h-10 px-3 w-full`}
             />
             <div className="flex gap-sm">
               <button onClick={onCancel} className={secondary}>
@@ -93,7 +94,7 @@ export function SaveAnalysisModal({
               <button
                 onClick={handleSaveClick}
                 disabled={!name.trim()}
-                className={`flex-[1.4] inline-flex items-center justify-center gap-xs py-sm rounded-lg text-label-md font-semibold text-on-primary bg-primary hover:bg-primary-container transition-colors disabled:opacity-40 ${FOCUS_RING}`}
+                className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
               >
                 <FloppyDisk size={16} />
                 {confirmLabel}

@@ -1,10 +1,10 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 import { useEffect, useRef, useState } from "react";
 import { CircleNotch, EyeSlash, Warning } from "@phosphor-icons/react";
 import type { LeftOutText } from "@career-copilot/types";
 import { WRITE_SUMMARY_CREDITS } from "@/lib/missing-summary";
 import { apiClient } from "@/lib/api-client";
-import { FOCUS_RING } from "@/lib/focus";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { useHeadlineConfirmStore, type HeadlineSubject } from "@/stores/headline-confirm-store";
 
@@ -109,7 +109,7 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
               maxLength={MAX_LENGTH}
               disabled={saving}
               placeholder="e.g. Supply Chain Analyst | SAP · Power BI"
-              className="w-full rounded-lg border border-outline-variant/60 bg-surface px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-60"
+              className={`${FIELD} h-10 px-3 w-full`}
             />
             {!written && error && <p role="alert" className="text-caption text-error pt-xs">{error}</p>}
           </div>
@@ -125,7 +125,7 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
                 maxLength={SUMMARY_MAX_LENGTH}
                 disabled={saving}
                 rows={5}
-                className="w-full resize-y rounded-lg border border-outline-variant/60 bg-surface px-md py-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-60"
+                className={`${FIELD} px-3 py-sm w-full resize-y`}
               />
               {error && <p role="alert" className="text-caption text-error">{error}</p>}
             </div>
@@ -136,14 +136,14 @@ function HeadlineDialog({ resume, resolve }: { resume: HeadlineSubject; resolve:
               type="button"
               onClick={() => resolve(resume)}
               disabled={saving}
-              className={`flex-1 py-sm rounded-lg border border-outline-variant/50 text-label-md text-on-surface hover:bg-surface-container disabled:opacity-50 ${FOCUS_RING}`}
+              className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}
             >
               Skip
             </button>
             <button
               type="submit"
               disabled={saving || (!found && !next && !written)}
-              className={`flex-[1.4] inline-flex items-center justify-center gap-xs py-sm rounded-lg bg-primary text-on-primary text-label-md font-semibold hover:bg-primary-container disabled:opacity-50 ${FOCUS_RING}`}
+              className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
             >
               {saving && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" />}
               {saving ? "Saving…" : unchanged ? "Looks right" : nextSummary !== written ? "Save changes" : draft ? "Use headline" : "Save headline"}
@@ -170,7 +170,7 @@ export function LeftOutNote({ items }: { items: LeftOutText[] }) {
   ].filter(Boolean).join(" and ");
   return (
     <div role="note" aria-label="Left out of the read"
-      className="flex items-start gap-sm rounded-lg border border-outline-variant/50 bg-surface-container px-md py-sm text-body-sm text-on-surface">
+      className="flex items-start gap-sm rounded-lg border border-outline-variant bg-surface-container px-md py-sm text-body-sm text-on-surface">
       <EyeSlash size={16} className="mt-[2px] shrink-0 text-on-surface-variant" aria-hidden />
       <div className="min-w-0">
         <p>This PDF had {reason}. It was left out of the read:</p>

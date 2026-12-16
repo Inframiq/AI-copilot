@@ -33,7 +33,7 @@ export function AppOwnership({ variant, className = "" }: { variant: "sidebar" |
   return (
     <div
       data-testid="app-ownership"
-      className={`flex flex-col gap-xs text-[10px] leading-snug text-on-surface-variant ${centred ? "items-center text-center" : ""} ${className}`}
+      className={`flex flex-col gap-xs text-[11px] leading-snug text-on-surface-variant ${centred ? "items-center text-center" : ""} ${className}`}
     >
       <p>{line}</p>
       <nav aria-label="Company" className={`flex flex-wrap gap-x-sm gap-y-0.5 ${centred ? "justify-center" : ""}`}>

@@ -1,4 +1,5 @@
 "use client";
+import { BTN_DANGER, BTN_MD, BTN_QUIET, BTN_SM } from "@/components/ui/controls";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowsClockwise, WarningCircle } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -459,12 +460,12 @@ export function ReviewShell({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-md border-b border-outline-variant/30 bg-surface px-md py-sm sm:gap-lg sm:px-lg sm:py-md">
+      <header className="flex shrink-0 items-center gap-md border-b border-line bg-surface px-md py-sm sm:gap-lg sm:px-lg sm:py-md">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to Analyzer"
-          className={`flex shrink-0 items-center gap-xs rounded-xl px-sm py-xs text-label-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:bg-surface-container-high ${PRESS} ${FOCUS_RING}`}
+          className={`${BTN_QUIET} ${BTN_SM}`}
         >
           <ArrowLeft size={16} />
           <span className="hidden sm:inline">Back to Analyzer</span>
@@ -522,7 +523,7 @@ export function ReviewShell({
                     <button
                       type="button"
                       onClick={onRetry}
-                      className={`flex shrink-0 items-center justify-center gap-xs rounded-xl bg-error px-md py-sm text-label-md font-semibold text-on-error active:brightness-90 ${PRESS} ${FOCUS_RING}`}
+                      className={`${BTN_DANGER} ${BTN_MD}`}
                     >
                       <ArrowsClockwise size={16} /> Try again
                     </button>
@@ -534,7 +535,7 @@ export function ReviewShell({
                 <>
                   {/* Phones have no rail: the breakdown folds above the points. */}
                   {scoreBreakdown && before !== null && after !== null && (
-                    <details className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest px-md py-sm lg:hidden">
+                    <details className="rounded-2xl border border-line bg-surface-container-lowest px-md py-sm lg:hidden">
                       <summary className="cursor-pointer text-label-md font-semibold text-on-surface">
                         {/* There from the first score on: shown only once the score
                             moved, it pushed every point down on the first tick. */}
@@ -656,7 +657,7 @@ export function ReviewShell({
       </div>
 
       {reviewing && (
-        <footer className="shrink-0 border-t border-outline-variant/30 bg-surface/95 px-md pt-sm pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        <footer className="shrink-0 border-t border-line bg-surface/95 px-md pt-sm pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <ScoreDock {...rail} />
         </footer>
       )}

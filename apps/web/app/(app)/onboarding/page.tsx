@@ -1,9 +1,10 @@
 "use client";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, FIELD, PANEL } from "@/components/ui/controls";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { UploadSimple, FilePdf, FileDoc, Spinner, ArrowRight, User, EnvelopeSimple, Phone, Briefcase, LockSimple } from "@phosphor-icons/react";
+import { UploadSimple, Spinner, ArrowRight, User, EnvelopeSimple, Phone, Briefcase, LockSimple } from "@phosphor-icons/react";
 import { createBrowserClient } from "@/lib/supabase";
 import { UPLOAD_COST } from "@/lib/missing-summary";
 import { apiClient } from "@/lib/api-client";
@@ -25,7 +26,22 @@ import { takeUpgradeIntent } from "@/stores/upgrade-store";
 import { careerProfileQuery } from "@/lib/reveal";
 import { lacksBasics } from "@/lib/basics";
 
-const inputCls = "w-full px-md py-sm bg-surface-container border border-outline-variant/40 rounded-xl text-body-sm text-on-surface outline-none focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant/50 transition-all";
+const inputCls = `${FIELD} h-10 w-full px-3 max-md:h-[46px]`;
+const labelCls = "flex items-center gap-xs text-label-sm text-on-surface";
+
+/** Where the three steps stand, for a setup that gives no other sign of its length. */
+function Steps({ at }: { at: 1 | 2 | 3 }) {
+  return (
+    <div className="mb-lg flex items-center gap-sm">
+      <span className="text-label-sm text-on-surface-variant">Step {at} of 3</span>
+      <span aria-hidden className="flex flex-1 gap-1">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`h-1 flex-1 rounded-full ${n <= at ? "bg-primary" : "bg-surface-container-high"}`} />
+        ))}
+      </span>
+    </div>
+  );
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -200,10 +216,11 @@ export default function OnboardingPage() {
   if (step === "details") {
     return (
       <div className="min-h-full flex items-center justify-center p-gutter">
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[32rem] w-full">
-          <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Welcome to KripaX</h1>
+        <div className={`${PANEL} w-full max-w-[32rem] p-lg sm:p-xl`}>
+          <Steps at={1} />
+          <h1 className="font-display mb-xs text-headline-xl text-on-surface">Welcome to KripaX</h1>
           <p className="text-body-md text-on-surface-variant mb-lg">
-            A few quick details before we get started - used across Resume Builder and JD Analyzer.
+            A few details, used across Resume Builder and JD Analyzer.
           </p>
 
           {detailsError && (
@@ -214,7 +231,7 @@ export default function OnboardingPage() {
 
           <form onSubmit={handleDetailsSubmit} className="flex flex-col gap-md">
             <div className="flex flex-col gap-xs">
-              <label htmlFor="onboarding-name" className="text-label-sm text-on-surface-variant flex items-center gap-xs"><User size={14} /> Full Name</label>
+              <label htmlFor="onboarding-name" className={labelCls}><User size={14} /> Full Name</label>
               <input id="onboarding-name" value={name} onChange={(e) => setName(e.target.value)} required
                 aria-describedby="onboarding-name-note onboarding-fixed-note"
                 placeholder="Jane Smith" className={inputCls} />
@@ -223,23 +240,23 @@ export default function OnboardingPage() {
               </p>
             </div>
             <div className="flex flex-col gap-xs">
-              <label className="text-label-sm text-on-surface-variant flex items-center gap-xs"><EnvelopeSimple size={14} /> Email</label>
+              <label className={labelCls}><EnvelopeSimple size={14} /> Email</label>
               <input type="email" value={email} readOnly required aria-describedby="onboarding-email-note onboarding-fixed-note"
-                className={`${inputCls} text-on-surface-variant cursor-default`} />
+                className={`${inputCls} cursor-default bg-surface-container! text-on-surface-variant!`} />
               <p id="onboarding-email-note" className="text-caption text-on-surface-variant">
                 The sign-in email for this account.
               </p>
             </div>
             <div className="flex flex-col gap-xs">
-              <label className="text-label-sm text-on-surface-variant flex items-center gap-xs"><Phone size={14} /> Phone Number <span className="font-normal">(optional)</span></label>
+              <label className={labelCls}><Phone size={14} /> Phone Number <span className="font-normal">(optional)</span></label>
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
                 onBlur={(e) => setPhone(tidyPhone(e.target.value))}
                 placeholder="+91 98765 43210" className={inputCls} />
             </div>
             <div className="flex flex-col gap-xs">
-              <label htmlFor="onboarding-experience-level" className="text-label-sm text-on-surface-variant flex items-center gap-xs"><Briefcase size={14} /> Experience Level</label>
+              <label htmlFor="onboarding-experience-level" className={labelCls}><Briefcase size={14} /> Experience Level</label>
               <select id="onboarding-experience-level" value={roleStatus} onChange={(e) => setRoleStatus(e.target.value as RoleStatus | "")} required
-                className={inputCls}>
+                className={`${inputCls} select-field cursor-pointer`}>
                 <option value="" disabled>Select one…</option>
                 <option value="working">Working Professional</option>
                 <option value="student">Student</option>
@@ -247,15 +264,15 @@ export default function OnboardingPage() {
             </div>
 
             <p id="onboarding-fixed-note"
-              className="flex items-start gap-sm rounded-xl border border-outline-variant/40 bg-surface-container px-md py-sm text-body-sm text-on-surface">
-              <LockSimple size={16} className="mt-[2px] shrink-0 text-primary" aria-hidden />
+              className="flex items-start gap-sm rounded-lg bg-surface-container px-3 py-sm text-body-sm text-on-surface">
+              <LockSimple size={16} className="mt-[2px] shrink-0 text-on-surface-variant" aria-hidden />
               <span>Name and email cannot be changed after this step. Check them before continuing.</span>
             </p>
 
             <button
               type="submit"
               disabled={!detailsValid || savingDetails}
-              className="w-full mt-sm py-md text-label-md text-on-primary rounded-xl bg-primary shadow-md hover:shadow-lg hover:scale-[0.98] active:scale-95 transition-all duration-200 flex items-center justify-center gap-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
+              className={`${BTN_PRIMARY} ${BTN_MD} w-full mt-sm`}
             >
               {savingDetails ? "Saving…" : "Continue"}
               {!savingDetails && <ArrowRight size={16} />}
@@ -269,8 +286,9 @@ export default function OnboardingPage() {
   if (step === "plan") {
     return (
       <div className="min-h-full flex items-center justify-center p-gutter">
-        <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[42rem] w-full">
-          <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Choose your plan</h1>
+        <div className={`${PANEL} w-full max-w-[42rem] p-lg sm:p-xl`}>
+          <Steps at={3} />
+          <h1 className="font-display mb-xs text-headline-xl text-on-surface">Choose your plan</h1>
           <p className="text-body-md text-on-surface-variant mb-lg">
             {wantsPremium
               ? "Premium, as chosen on the pricing page. Or start free and upgrade anytime."
@@ -300,10 +318,11 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-full flex items-center justify-center p-gutter">
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl p-xl max-w-[32rem] w-full">
-        <h1 className="text-headline-lg text-on-surface font-bold mb-xs">Upload your resume</h1>
+      <div className={`${PANEL} w-full max-w-[32rem] p-lg sm:p-xl`}>
+        <Steps at={2} />
+        <h1 className="font-display mb-xs text-headline-xl text-on-surface">Upload your resume</h1>
         <p className="text-body-md text-on-surface-variant mb-lg">
-          We&rsquo;ll parse it and build the rest of your profile automatically. You can always fill it in later.
+          It fills in the rest of the profile automatically. Everything can be edited later.
         </p>
 
         {uploadError && (
@@ -316,14 +335,14 @@ export default function OnboardingPage() {
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`flex flex-col items-center justify-center gap-sm rounded-2xl border-2 border-dashed p-xl cursor-pointer transition-colors ${
-            dragging ? "border-primary bg-primary/5" : "border-outline-variant/40 hover:border-primary/50"
+          className={`flex flex-col items-center justify-center gap-sm rounded-xl border border-dashed p-xl text-center cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${
+            dragging ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low hover:border-outline"
           }`}
         >
           <input
             type="file"
             accept=".pdf"
-            className="hidden"
+            className="sr-only"
             disabled={uploading}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
           />
@@ -335,9 +354,7 @@ export default function OnboardingPage() {
           ) : (
             <>
               <div className="flex items-center gap-sm text-on-surface-variant">
-                <UploadSimple size={28} />
-                <FilePdf size={28} />
-                <FileDoc size={28} />
+                <UploadSimple size={24} />
               </div>
               <p className="text-body-md text-on-surface font-semibold">Drop your resume here</p>
               <p className="text-body-sm text-on-surface-variant">or click to browse - PDF only, up to 10 MB</p>
@@ -349,7 +366,7 @@ export default function OnboardingPage() {
         <button
           onClick={handleSkip}
           disabled={uploading}
-          className="w-full mt-lg flex items-center justify-center gap-xs py-md rounded-lg text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors disabled:opacity-60"
+          className={`${BTN_QUIET} ${BTN_MD} mt-md w-full`}
         >
           Skip for now
           <ArrowRight size={16} />

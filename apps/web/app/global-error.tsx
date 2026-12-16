@@ -17,7 +17,7 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body style={{ background: "#fcfcfd", color: "#17181d", fontFamily: "sans-serif" }}>
+      <body style={{ background: "#ffffff", color: "#0a0a0b", fontFamily: "sans-serif" }}>
         <div
           style={{
             minHeight: "100vh",
@@ -50,7 +50,7 @@ export default function GlobalError({
               style={{
                 padding: "12px 24px",
                 borderRadius: "8px",
-                background: "#1b3a8f",
+                background: "#2952ff",
                 color: "#ffffff",
                 fontWeight: 600,
                 border: "none",

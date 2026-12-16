@@ -3,9 +3,14 @@ import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, UploadSimple, FilePdf, FileDoc, Spinner, Trash, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { CheckCircle, UploadSimple, FilePdf, FileText, Plus, Spinner, Trash, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import Image from "next/image";
+import Link from "next/link";
 import { apiClient } from "@/lib/api-client";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { ScoreMeter } from "@/components/ui/ScoreMeter";
+import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL, ROW, SEGMENTS, segment } from "@/components/ui/controls";
+import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { SummaryCostNote } from "@/components/resume/SummaryCostNote";
 import { UPLOAD_COST, summaryWillBeWritten, writeMissingSummary } from "@/lib/missing-summary";
@@ -106,6 +111,7 @@ export default function StudioIndexPage() {
 
   // The list (or the new-résumé form) and the shell appear together (lib/reveal).
   const ready = usePageReady(synced);
+  const listing = showPrompt && existingResumes.length > 0;
 
   async function handleDeleteResume(id: string) {
     if (deleteConfirm !== id) {
@@ -188,331 +194,275 @@ export default function StudioIndexPage() {
     }
   }
 
-  if (!ready) {
-    return (
-      <div aria-hidden className="flex-1 flex flex-col items-center justify-center gap-section p-gutter max-w-[32rem] mx-auto w-full">
-        <div className="flex flex-col items-center gap-sm w-full">
-          <div className="skeleton h-7 w-56 rounded-full" />
-          <div className="skeleton h-4 w-72 max-w-full rounded-full" />
-        </div>
-        <div className="skeleton h-12 w-full rounded-xl" />
-        <div className="w-full flex flex-col gap-sm">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="skeleton h-[72px] w-full rounded-2xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Prompt: user has existing resumes — let them choose
-  if (showPrompt && existingResumes.length > 0) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-section p-gutter max-w-[32rem] mx-auto w-full">
-        <ConnectionErrorBanner
-          show={resumesQuery.isError}
-          onRetry={() => resumesQuery.refetch()}
-          isRetrying={resumesQuery.isFetching}
-        />
-        <div className="text-center">
-          <h2 className="text-headline-md text-on-surface font-semibold mb-sm">
-            You have saved resumes
-          </h2>
-          <p className="text-body-md text-on-surface-variant">
-            Continue editing an existing resume or start fresh with a new one.
-          </p>
-        </div>
-
-        {error && <p className="text-body-sm text-error text-center">{error}</p>}
-
-        <button
-          onClick={() => setShowPrompt(false)}
-          className="w-full py-md rounded-xl text-label-md text-on-primary bg-primary shadow-md hover:shadow-lg hover:scale-[0.98] active:scale-95 transition-all"
-        >
-          Create a new resume
-        </button>
-
-        <div className="flex items-center gap-md w-full">
-          <div className="flex-1 h-px bg-outline-variant/30" />
-          <span className="text-caption text-on-surface-variant">or</span>
-          <div className="flex-1 h-px bg-outline-variant/30" />
-        </div>
-
-        {/* Existing resumes list */}
-        <div className="w-full flex flex-col gap-sm">
-          {existingResumes.map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center gap-md p-md rounded-2xl border border-outline-variant/20 bg-surface-container-lowest hover:border-primary/40 hover:shadow-md transition-all"
-            >
-              <button
-                onClick={() => router.push(`/studio/${r.id}`)}
-                className="flex items-center gap-md flex-1 min-w-0 text-left"
-              >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <CheckCircle size={20} weight="fill" className="text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-label-md text-on-surface font-semibold truncate">{r.title}</p>
-                  <p className="text-caption text-on-surface-variant">
-                    Last edited {formatDate(r.updated_at)}
-                  </p>
-                  {/* The profile's master résumé is deleted from Profile only. */}
-                  {r.is_master && (
-                    <p className="text-caption text-primary">Master résumé · delete it from Profile</p>
-                  )}
-                </div>
-              </button>
-              {!r.is_master && (
-              <div className="flex flex-col items-end gap-xs shrink-0">
-                <button
-                  onClick={() => handleDeleteResume(r.id)}
-                  aria-label="Delete resume"
-                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                    deleteConfirm === r.id
-                      ? "bg-error text-on-primary"
-                      : "bg-surface-container hover:bg-error-container/50 text-on-surface-variant hover:text-error"
-                  }`}
-                >
-                  <Trash size={16} />
-                </button>
-                {deleteConfirm === r.id && (
-                  <span className="text-caption text-error whitespace-nowrap">Click again to confirm</span>
-                )}
-              </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const fileIcon = file?.name.endsWith(".pdf") ? (
-    <FilePdf size={32} className="text-error" />
-  ) : (
-    <FileDoc size={32} className="text-primary" />
+  const header = (
+    <PageHeader
+      title="Resume Builder"
+      description={
+        listing
+          ? "Continue editing an existing resume or start fresh with a new one."
+          : "Start from scratch or upload your existing resume - all templates are ATS-optimised."
+      }
+      back={!listing && existingResumes.length > 0 ? { label: "Your resumes", onClick: () => setShowPrompt(true) } : undefined}
+      actions={
+        listing && (
+          <button onClick={() => setShowPrompt(false)} className={`${BTN_PRIMARY} ${BTN_MD}`}>
+            <Plus size={16} weight="bold" />
+            Create a new resume
+          </button>
+        )
+      }
+    />
   );
 
-  return (
-    <div className="flex-1 flex flex-col items-center justify-center gap-section p-gutter max-w-4xl mx-auto w-full">
-      <ConnectionErrorBanner
-        show={resumesQuery.isError}
-        onRetry={() => resumesQuery.refetch()}
-        isRetrying={resumesQuery.isFetching}
-      />
-
-      {/* Header */}
-      <div className="text-center">
-        <h2 className="text-headline-md text-on-surface font-semibold mb-sm">
-          Resume Builder
-        </h2>
-        <p className="text-body-md text-on-surface-variant">
-          Start from scratch or upload your existing resume - all templates are ATS-optimised.
-        </p>
-      </div>
-
-      {/* Mode toggle */}
-      <div className="flex items-center gap-xs bg-surface-container rounded-xl p-xs">
-        {(["blank", "upload"] as const).map((m) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            className={`px-lg py-sm rounded-lg text-label-sm font-medium transition-all ${
-              mode === m
-                ? "bg-surface-container-lowest text-primary shadow-sm"
-                : "text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            {m === "blank" ? "Start Blank" : "Upload Resume"}
-          </button>
-        ))}
-      </div>
-
-      {/* Upload zone — only in upload mode */}
-      {mode === "upload" && (
-        <div className="w-full">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf"
-            className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) acceptFile(f); }}
-          />
-
-          {file ? (
-            /* ── File selected state ── */
-            <div className="w-full rounded-2xl border border-primary/30 bg-primary/5 p-lg flex items-center gap-lg">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                {fileIcon}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-label-md text-on-surface font-semibold truncate">{file.name}</p>
-                <p className="text-caption text-on-surface-variant mt-xs">
-                  {(file.size / 1024).toFixed(0)} KB · AI will extract all sections automatically
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setFile(null)}
-                className="shrink-0 text-caption text-on-surface-variant hover:text-error transition-colors px-md py-sm rounded-lg hover:bg-error-container/20"
-              >
-                Remove
-              </button>
+  if (!ready) {
+    return (
+      <Page>
+        {header}
+        <div aria-hidden className={`${PANEL} divide-y divide-line`}>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex items-center gap-3 px-md py-3.5 sm:px-lg">
+              <div className="skeleton h-9 w-9 rounded-lg" />
+              <div className="skeleton h-4 w-56 max-w-full rounded-full" />
             </div>
-          ) : (
-            /* ── Drop zone ── */
-            <div
-              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`w-full rounded-2xl border-2 border-dashed transition-all duration-200 ${
-                isDragging ? "border-primary bg-primary/5" : "border-outline-variant/40 bg-surface-container/30"
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row items-center gap-md sm:gap-xl p-lg text-center sm:text-left">
-                {/* Icon */}
-                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${
-                  isDragging ? "bg-primary/15" : "bg-surface-container"
-                }`}>
-                  <UploadSimple size={32} className={isDragging ? "text-primary" : "text-on-surface-variant/60"} />
-                </div>
-
-                {/* Text */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-label-lg text-on-surface font-semibold">
-                    {isDragging ? "Release to upload" : "Drop your resume here"}
-                  </p>
-                  <p className="text-body-sm text-on-surface-variant mt-xs">
-                    PDF up to 10 MB · AI parses every section
-                  </p>
-                </div>
-
-                {/* Browse button */}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="shrink-0 px-lg py-sm rounded-xl text-label-sm text-primary border border-primary/30 hover:bg-primary/5 hover:border-primary/60 transition-all"
-                >
-                  Browse files
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* CTA — right under the upload, above the templates: after
-          choosing a file it is the next thing to press, not a scroll past
-          every template away. Standard is already picked. */}
-      <div className="flex flex-col items-center gap-sm">
-        {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
-        {mode === "upload" && (
-          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">{UPLOAD_COST}</p>
-        )}
-        <button
-          onClick={handleCreate}
-          disabled={isWorking || (mode === "upload" && !file)}
-          className="px-xl py-md rounded-xl text-label-md text-on-primary bg-primary shadow-lg shadow-primary/20 hover:shadow-xl hover:scale-[0.98] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100 min-w-[240px] flex items-center justify-center gap-sm"
-        >
-          {isWorking ? (
-            <>
-              <Spinner size={18} className="animate-spin" />
-              {mode === "upload" ? "Parsing resume…" : "Creating…"}
-            </>
-          ) : mode === "upload" && file ? (
-            "Parse & Build Resume"
-          ) : (
-            "Create Resume"
-          )}
-        </button>
-        {error && <p className="text-body-sm text-error text-center max-w-[24rem]">{error}</p>}
-        {mode === "upload" && file && (
-          <p className="text-caption text-on-surface-variant text-center max-w-[24rem]">
-            AI will extract your contact info, experience, education, and skills - then you can edit everything before exporting.
-          </p>
-        )}
-      </div>
-
-      {/* Template picker */}
-      <div className="w-full">
-        <p className="text-label-sm text-on-surface-variant uppercase tracking-wider text-center">
-          Choose a template
-        </p>
-        <p className="text-caption text-on-surface-variant mt-xs mb-md text-center">
-          Can be changed later in the Studio.
-        </p>
-        <div role="tablist" aria-label="Template set" className="mx-auto mb-md flex w-fit gap-xs rounded-full bg-surface-container-low p-0.5">
-          {SETS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={templateSet === s}
-              onClick={() => chooseSet(s)}
-              className={`rounded-full px-md py-xs text-label-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                templateSet === s ? "bg-surface text-on-surface shadow-sm" : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {TEMPLATE_SET_LABELS[s]}
-            </button>
           ))}
         </div>
-        <div role="tabpanel" aria-label={TEMPLATE_SET_LABELS[templateSet]} className="grid grid-cols-2 md:grid-cols-4 gap-md">
-          {pickerTemplates.map((t, i) => {
-            const isSelected = selected === t.id;
-            return (
-              // The Preview button sits beside the card's own button, not
-              // inside it — a button can't hold another button.
-              <div key={t.id} className={`relative transition-transform duration-200 ${isSelected ? "scale-[1.02]" : ""}`}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(t.id)}
-                  aria-pressed={isSelected}
-                  className={`group relative flex w-full h-full flex-col rounded-2xl border-2 overflow-hidden text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                    isSelected
-                      ? "border-primary shadow-lg shadow-primary/20"
-                      : "border-outline-variant/30 hover:border-primary/40 hover:shadow-md"
-                  }`}
+      </Page>
+    );
+  }
+
+  const banner = (
+    <ConnectionErrorBanner
+      show={resumesQuery.isError}
+      onRetry={() => resumesQuery.refetch()}
+      isRetrying={resumesQuery.isFetching}
+    />
+  );
+
+  // The user has résumés already: let them choose.
+  if (listing) {
+    return (
+      <Page>
+        {banner}
+        {header}
+        {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+        <Panel flush title="Your resumes" aside={<span className="tabular">{existingResumes.length}</span>}>
+          <ul className="divide-y divide-line">
+            {existingResumes.map((r) => (
+              <li key={r.id} className="flex items-center">
+                <Link
+                  href={`/studio/${r.id}`}
+                  className={`flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
                 >
-                  <div className="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
-                    <Image
-                      src={`/resume-templates/${t.id}.png`}
-                      alt={`${t.label} template preview`}
-                      fill
-                      className="object-cover object-top"
-                      sizes="(max-width: 768px) 50vw, 25vw"
-                    />
-                    {isSelected && (
-                      <div className="absolute inset-0 bg-primary/10 flex items-start justify-end p-sm">
-                        <CheckCircle size={24} weight="fill" className="text-primary drop-shadow" />
-                      </div>
+                  <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant sm:grid">
+                    <FileText size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-label-md text-on-surface">{r.title}</span>
+                    <span className="block truncate text-caption font-normal text-on-surface-variant">
+                      Last edited {formatDate(r.updated_at)}
+                    </span>
+                    {/* The profile's master résumé is deleted from Profile only. */}
+                    {r.is_master && (
+                      <span className="block text-caption font-normal text-on-surface-variant">
+                        Master résumé · delete it from Profile
+                      </span>
                     )}
+                  </span>
+                  {r.ats_score != null && <ScoreMeter score={r.ats_score} />}
+                </Link>
+                {/* Keeps the scores in one column when a row has no bin. */}
+                <span className={`flex shrink-0 justify-end pl-xs pr-sm sm:pr-md ${deleteConfirm === r.id ? "" : "w-12 sm:w-14"}`}>
+                  {!r.is_master && (
+                    <button
+                      onClick={() => handleDeleteResume(r.id)}
+                      onBlur={() => setDeleteConfirm(null)}
+                      aria-label="Delete resume"
+                      title={deleteConfirm === r.id ? undefined : "Delete resume"}
+                      className={deleteConfirm === r.id ? `${BTN_DANGER} ${BTN_SM}` : `${BTN_ICON} hover:text-error`}
+                    >
+                      {deleteConfirm === r.id ? "Click again to confirm" : <Trash size={16} />}
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      {banner}
+      {header}
+
+      <div className="grid grid-cols-1 items-start gap-section lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:gap-lg">
+        {/* What to start from and the button that does it. It stays in view
+            beside the templates, so neither is a scroll from the other. */}
+        <Panel className="lg:sticky lg:top-lg" title="Start from" bodyClassName="gap-md">
+          <div className={SEGMENTS}>
+            {(["blank", "upload"] as const).map((m) => (
+              <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={segment(mode === m)}>
+                {m === "blank" ? "Start Blank" : "Upload Resume"}
+              </button>
+            ))}
+          </div>
+
+          {mode === "blank" && (
+            <p className="text-body-sm text-on-surface-variant">
+              Anything saved in your profile is filled in. Every section can be edited.
+            </p>
+          )}
+
+          {mode === "upload" && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) acceptFile(f); }}
+              />
+
+              {file ? (
+                <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-container-low p-3">
+                  <FilePdf size={28} className="shrink-0 text-error" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-label-md text-on-surface">{file.name}</p>
+                    <p className="text-caption font-normal text-on-surface-variant">{(file.size / 1024).toFixed(0)} KB</p>
                   </div>
-                  <div className="p-sm bg-surface-container-lowest border-t border-outline-variant/20">
-                    <p className={`text-label-sm font-semibold ${isSelected ? "text-primary" : "text-on-surface"}`}>
-                      {t.label}
-                    </p>
-                    <p className="text-caption text-on-surface-variant mt-xs line-clamp-2">
-                      {t.description}
-                    </p>
-                  </div>
-                </button>
-                <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[3/4] flex items-end justify-center p-sm">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewIndex(i)}
-                    aria-label={`Preview ${t.label} template`}
-                    className="pointer-events-auto flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-lowest/95 text-label-sm text-on-surface border border-outline-variant/40 shadow-md hover:text-primary hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <MagnifyingGlassPlus size={14} />
-                    Preview
+                  <button type="button" onClick={() => setFile(null)} className={`${BTN_QUIET} ${BTN_SM} -mr-xs`}>
+                    Remove
                   </button>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              ) : (
+                <div
+                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  className={`flex flex-col items-center gap-xs rounded-xl border border-dashed p-lg text-center transition-colors ${
+                    isDragging ? "border-primary bg-primary-fixed/50" : "border-outline-variant bg-surface-container-low"
+                  }`}
+                >
+                  <UploadSimple size={24} className={isDragging ? "text-primary" : "text-on-surface-variant"} />
+                  <p className="text-label-md font-semibold text-on-surface">
+                    {isDragging ? "Release to upload" : "Drop your resume here"}
+                  </p>
+                  <p className="text-caption font-normal text-on-surface-variant">PDF up to 10 MB</p>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className={`${BTN_SECONDARY} ${BTN_SM} mt-sm`}>
+                    Browse files
+                  </button>
+                </div>
+              )}
+
+              <p className="text-caption font-normal text-on-surface-variant">
+                AI will extract your contact info, experience, education, and skills - then you can edit everything before exporting.
+              </p>
+            </>
+          )}
+
+          {/* Above the templates on a phone too: after choosing a file it is
+              the next thing to press. Standard is already picked. */}
+          <div className="flex flex-col gap-sm border-t border-line pt-md">
+            <p className="flex justify-between gap-sm text-label-sm font-normal text-on-surface-variant">
+              Template
+              <span className="font-medium text-on-surface">{pickerTemplates.find((t) => t.id === selected)?.label}</span>
+            </p>
+            {writesSummary && !writtenSummary && !isWorking && <SummaryCostNote action="Creating" />}
+            {mode === "upload" && <p className="text-caption font-normal text-on-surface-variant">{UPLOAD_COST}</p>}
+            <button
+              onClick={handleCreate}
+              disabled={isWorking || (mode === "upload" && !file)}
+              className={`${BTN_PRIMARY} ${BTN_MD} w-full`}
+            >
+              {isWorking ? (
+                <>
+                  <Spinner size={18} className="animate-spin" />
+                  {mode === "upload" ? "Parsing resume…" : "Creating…"}
+                </>
+              ) : mode === "upload" && file ? (
+                "Parse & Build Resume"
+              ) : (
+                "Create Resume"
+              )}
+            </button>
+            {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+          </div>
+        </Panel>
+
+        <section className="flex min-w-0 flex-col gap-md" aria-labelledby="template-heading">
+          <div className="flex flex-wrap items-end justify-between gap-sm">
+            <div>
+              <h2 id="template-heading" className="text-headline-md text-on-surface">Choose a template</h2>
+              <p className="text-body-sm text-on-surface-variant">Can be changed later in the Studio.</p>
+            </div>
+            <div role="tablist" aria-label="Template set" className={`${SEGMENTS} max-sm:w-full`}>
+              {SETS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="tab"
+                  aria-selected={templateSet === s}
+                  onClick={() => chooseSet(s)}
+                  className={segment(templateSet === s)}
+                >
+                  {TEMPLATE_SET_LABELS[s]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-label={TEMPLATE_SET_LABELS[templateSet]} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+            {pickerTemplates.map((t, i) => {
+              const isSelected = selected === t.id;
+              return (
+                // The Preview button sits beside the card's own button, not
+                // inside it — a button can't hold another button.
+                <div key={t.id} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(t.id)}
+                    aria-pressed={isSelected}
+                    className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-surface-container-lowest text-left transition-[border-color,box-shadow] ${FOCUS_RING} ${
+                      isSelected ? "border-primary ring-1 ring-primary" : "border-line hover:border-outline"
+                    }`}
+                  >
+                    <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-line bg-surface-container">
+                      <Image
+                        src={`/resume-templates/${t.id}.png`}
+                        alt={`${t.label} template preview`}
+                        fill
+                        className="object-cover object-top"
+                        sizes="(max-width: 768px) 50vw, 25vw"
+                      />
+                      {isSelected && (
+                        <span className="absolute right-sm top-sm rounded-full bg-surface-container-lowest">
+                          <CheckCircle size={24} weight="fill" className="text-primary" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <p className="text-label-md font-semibold text-on-surface">{t.label}</p>
+                      <p className="mt-0.5 line-clamp-3 text-caption font-normal text-on-surface-variant">{t.description}</p>
+                    </div>
+                  </button>
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[3/4] items-end justify-center p-sm">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewIndex(i)}
+                      aria-label={`Preview ${t.label} template`}
+                      className={`${BTN_SECONDARY} ${BTN_SM} pointer-events-auto shadow-sm`}
+                    >
+                      <MagnifyingGlassPlus size={14} />
+                      Preview
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
       {previewIndex !== null && (
@@ -528,7 +478,6 @@ export default function StudioIndexPage() {
           onClose={() => setPreviewIndex(null)}
         />
       )}
-
-    </div>
+    </Page>
   );
 }

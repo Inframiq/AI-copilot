@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useEffect, useRef } from "react";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { DegreeFullName } from "@/components/profile/DegreeFullName";
@@ -27,10 +28,10 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
         <div
           key={i}
           ref={(el) => { entryRefs.current[i] = el; }}
-          className="bg-surface-container-lowest border border-outline-variant/20 rounded-xl p-lg flex flex-col gap-md hover:shadow-md transition-shadow"
+          className="bg-surface-container-lowest border border-line rounded-xl p-lg flex flex-col gap-md"
         >
           <div className="flex items-center justify-between mb-xs">
-            <span className="text-label-sm text-on-surface-variant font-bold uppercase tracking-wider">
+            <span className="text-label-sm text-on-surface-variant font-bold">
               Education {i + 1}
             </span>
             <button
@@ -56,7 +57,7 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
                 updateContent({ education: updated });
               }}
               placeholder="University name"
-              className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+              className={`${FIELD} h-10 w-full px-3`}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
@@ -71,7 +72,7 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
                   updateContent({ education: updated });
                 }}
                 placeholder="e.g. Bachelor of Technology (B.Tech) in CSE"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} h-10 w-full px-3`}
               />
               <DegreeFullName
                 value={edu.degree ?? ""}
@@ -93,7 +94,7 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
                   updateContent({ education: updated });
                 }}
                 placeholder="e.g. 2020"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} h-10 px-3 w-full`}
               />
             </div>
             {/* Printed after the year ("· GPA 8.6/10 · First Class with
@@ -110,7 +111,7 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
                   updateContent({ education: updated });
                 }}
                 placeholder="e.g. 8.6/10 or 3.8/4.0"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} h-10 px-3 w-full`}
               />
             </div>
             <div className="flex flex-col gap-xs">
@@ -125,7 +126,7 @@ export function EducationSection({ focusIndex }: { focusIndex?: number }) {
                   updateContent({ education: updated });
                 }}
                 placeholder="e.g. First Class with Distinction"
-                className="w-full px-sm py-xs rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-body-md focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all"
+                className={`${FIELD} h-10 px-3 w-full`}
               />
             </div>
           </div>

@@ -66,7 +66,7 @@ export function StudioHeader({
   }
 
   return (
-    <header className="flex shrink-0 items-center gap-sm lg:gap-md xl:gap-lg border-b border-outline-variant/30 bg-surface px-sm sm:px-lg py-sm">
+    <header className="flex shrink-0 items-center gap-sm lg:gap-md xl:gap-lg border-b border-line bg-surface px-sm sm:px-lg py-sm">
       <button
         type="button"
         onClick={onBack}

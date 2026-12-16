@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Trash } from "@phosphor-icons/react";
-import { FOCUS_RING } from "@/lib/focus";
+import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 
 /**
  * Deleting a letter cannot be undone, so it takes two clicks: Delete, then
@@ -40,8 +40,8 @@ export function DeleteLetter({
         title="Delete letter"
         className={
           compact
-            ? `flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-error/10 hover:text-error ${FOCUS_RING}`
-            : `flex items-center gap-xs rounded-xl border border-outline-variant/40 px-md py-sm text-label-md text-on-surface-variant transition-all hover:border-error/40 hover:bg-error/5 hover:text-error ${FOCUS_RING}`
+            ? `${BTN_ICON} hover:text-error`
+            : `${BTN_SECONDARY} ${BTN_MD} hover:text-error`
         }
       >
         <Trash size={16} />
@@ -52,12 +52,12 @@ export function DeleteLetter({
 
   return (
     <div role="group" aria-label="Confirm delete" className="flex flex-wrap items-center gap-xs">
-      <span className="text-caption font-semibold text-on-surface">Delete this letter?</span>
+      <span className="text-label-sm text-on-surface">Delete this letter?</span>
       <button
         type="button"
         onClick={confirm}
         disabled={deleting}
-        className={`rounded-lg bg-error px-sm py-xs text-caption font-semibold text-on-error transition-opacity hover:opacity-90 disabled:opacity-60 ${FOCUS_RING}`}
+        className={`${BTN_DANGER} ${BTN_SM}`}
       >
         {deleting ? "Deleting…" : "Delete"}
       </button>
@@ -65,7 +65,7 @@ export function DeleteLetter({
         type="button"
         onClick={() => { setConfirming(false); setError(null); }}
         disabled={deleting}
-        className={`rounded-lg px-sm py-xs text-caption font-semibold text-on-surface-variant transition-colors hover:bg-on-surface/5 ${FOCUS_RING}`}
+        className={`${BTN_QUIET} ${BTN_SM}`}
       >
         Cancel
       </button>

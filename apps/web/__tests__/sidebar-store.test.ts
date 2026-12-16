@@ -4,16 +4,16 @@ import { SIDEBAR_WIDTH, sidebarWidthPx, SIDEBAR_OVERRIDE_KEY, parseOverride } fr
 import { useSidebarStore } from "../stores/sidebar-store";
 
 describe("sidebar width constants", () => {
-  // 280px was hardcoded in Sidebar.tsx, (app)/layout.tsx's main offset, and
+  // The width was hardcoded in Sidebar.tsx, (app)/layout.tsx's main offset, and
   // GuidedTour's bubble position. Three copies that had to agree; a second
   // width would have made four. One source of truth instead.
   it("exposes both widths", () => {
-    expect(SIDEBAR_WIDTH.expanded).toBe(280);
+    expect(SIDEBAR_WIDTH.expanded).toBe(248);
     expect(SIDEBAR_WIDTH.collapsed).toBe(72);
   });
 
   it("maps an expanded sidebar to its pixel width", () => {
-    expect(sidebarWidthPx(false)).toBe(280);
+    expect(sidebarWidthPx(false)).toBe(248);
   });
 
   it("maps a collapsed sidebar to the rail width", () => {

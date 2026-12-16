@@ -1,4 +1,5 @@
 "use client";
+import { FIELD } from "@/components/ui/controls";
 import { useResumeStore } from "@/stores/resume-store";
 import { wordCount } from "@/lib/misc-points";
 import { PROFILE_LIMITS, SECTION_INFO, capEdit, summaryCapNote } from "@/lib/profile-sections";
@@ -49,7 +50,7 @@ export function SummarySection() {
         onChange={handleChange}
         rows={7}
         placeholder="Write a compelling professional summary…"
-        className="w-full px-md py-md rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-on-surface text-body-md leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+        className={`${FIELD} px-3 py-sm w-full leading-relaxed resize-none`}
       />
 
       <SummaryWriter
@@ -90,7 +91,7 @@ export function SummarySection() {
         onChange={(e) => updateContent({ objective: capEdit(content.objective ?? "", e.target.value, PROFILE_LIMITS.objectiveWords) })}
         rows={3}
         placeholder={SECTION_INFO.objective.placeholder}
-        className="w-full px-md py-md rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-on-surface text-body-md leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+        className={`${FIELD} px-3 py-sm w-full leading-relaxed resize-none`}
       />
     </section>
   );
