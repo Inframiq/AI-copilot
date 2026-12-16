@@ -327,10 +327,16 @@
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-act="rise"] { transform-origin: 0% 100%; }
+[data-act^="scene"] { transition-duration: 420ms; }
+[data-act="scene-needle"] { transform-origin: 0% 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .group:is(:hover, :focus-visible) [data-act="scan"] { transform: translate(-1.5px, -2px); }
   .group:is(:hover, :focus-visible) [data-act="turn"] { transform: rotate(90deg); }
   .group:is(:hover, :focus-visible) [data-act="rise"] { transform: rotate(24deg); }
+  .group:is(:hover, :focus-visible) [data-act="scene-scan"] { transform: translate(-16px, -7px); }
+  .group:is(:hover, :focus-visible) [data-act="scene-rise"] { transform: translateY(-7px); }
+  .group:is(:hover, :focus-visible) [data-act="scene-needle"] { transform: rotate(16deg); }
+  .group:is(:hover, :focus-visible) [data-act="scene-reply"] { transform: translate(-3px, -5px); }
   .group:is(:hover, :focus-visible) [data-act="reply"] { transform: translate(0.5px, -1.5px); }
 }
 
