@@ -258,6 +258,9 @@ export function GlobalSearch() {
     } else if (e.key === "Escape") {
       setOpen(false);
       inputRef.current?.blur();
+    } else if (e.key === "Tab") {
+      // Focus moves on to the page, which the list would cover.
+      setOpen(false);
     }
   }
 

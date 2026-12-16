@@ -85,6 +85,14 @@ describe("GlobalSearch", () => {
     expect(push).toHaveBeenCalledWith("/studio/r1");
   });
 
+  it("closes when Tab moves on to the page, so the list doesn't cover it", async () => {
+    renderSearch();
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    await userEvent.tab();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   it("lists only finished cover letters, named by their job", async () => {
     renderSearch();
     const box = screen.getByRole("combobox");

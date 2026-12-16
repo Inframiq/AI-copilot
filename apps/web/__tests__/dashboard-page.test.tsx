@@ -145,4 +145,40 @@ describe("Dashboard page", () => {
       expect(push).toHaveBeenCalledWith("/jd");
     });
   });
+
+  // Each tile says what it does and opens the section it names.
+  it("links each quick action to its section", async () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: /Analyze a job description/ })).toHaveAttribute("href", "/jd");
+    expect(screen.getByRole("link", { name: /Check your ATS score/ })).toHaveAttribute("href", "/ats-check");
+    expect(screen.getByRole("link", { name: /Practice for an interview/ })).toHaveAttribute("href", "/interview");
+    // Made on the click, then opened: a button, not a link.
+    expect(screen.getByRole("button", { name: /Create a new resume/ })).toBeInTheDocument();
+  });
+
+  it("splits Active Applications by the stage each one is at", async () => {
+    vi.mocked(apiClient.getJds).mockResolvedValueOnce(
+      ["interview", "final_round", "applied", "rejected"].map((status, i) => ({
+        id: `j${i}`, title: `Job ${i}`, status, created_at: "2026-10-01T00:00:00Z",
+      })) as never,
+    );
+    renderPage();
+    const card = screen.getByRole("button", { name: /Active Applications/ });
+    await waitFor(() => expect(card).toHaveTextContent("2 interviewing"));
+    expect(card).toHaveTextContent("1 applied");
+    expect(card).toHaveTextContent("1 rejected");
+    // A stage nothing is at isn't listed.
+    expect(card).not.toHaveTextContent("offer");
+  });
+
+  it("shows five learning skills, and the rest on request", async () => {
+    vi.mocked(apiClient.getLearningItems).mockResolvedValueOnce(
+      Array.from({ length: 7 }, (_, i) => ({ id: `l${i}`, skill: `Skill ${i}`, status: "not_started" })) as never,
+    );
+    renderPage();
+    expect(await screen.findByText("Skill 4")).toBeInTheDocument();
+    expect(screen.queryByText("Skill 5")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show all 7" }));
+    expect(screen.getByText("Skill 6")).toBeInTheDocument();
+  });
 });
