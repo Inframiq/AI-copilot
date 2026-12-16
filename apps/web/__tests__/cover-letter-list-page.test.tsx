@@ -57,6 +57,27 @@ describe("CoverLettersPage", () => {
     expect(screen.queryByLabelText("Resume")).not.toBeInTheDocument();
   });
 
+  it("addresses the envelope to the picked job's company", async () => {
+    vi.mocked(apiClient.getJds).mockResolvedValueOnce([
+      { id: "jd-1", user_id: "u1", title: "Backend Engineer", company_name: "Acme", raw_text: "...", parsed_skills: [], status: "not_applied", created_at: "" },
+    ] as never);
+    vi.mocked(apiClient.getJdDetails).mockResolvedValue(EMPTY_JD_DETAILS as never);
+    renderWithQueryClient(<CoverLettersPage />);
+    await screen.findByText("Backend Engineer - Acme");
+    expect(screen.queryByText("Acme")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Job Description"), "jd-1");
+    expect(await screen.findByText("Acme")).toBeInTheDocument();
+  });
+
+  it("shows how each letter begins, and opens it", async () => {
+    vi.mocked(apiClient.getCoverLetters).mockResolvedValueOnce([
+      { id: "cl-9", resume_id: "r", jd_id: "jd-1", content: "Dear Acme team,", title: "Acme letter", status: "completed", humanize_level: 50, created_at: "2026-10-01T00:00:00Z" },
+    ] as never);
+    renderWithQueryClient(<CoverLettersPage />);
+    expect(await screen.findByText("Dear Acme team,")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Acme letter" })).toHaveAttribute("href", "/cover-letters/cl-9");
+  });
+
   it("shows an empty state when there are no saved cover letters yet", async () => {
     renderWithQueryClient(<CoverLettersPage />);
     expect(await screen.findByText(/No cover letters yet/)).toBeInTheDocument();

@@ -14,6 +14,8 @@ import {
   CircleNotch,
   Play,
 } from "@phosphor-icons/react";
+import { toneStyle } from "@/components/ui/EmptyStage";
+import { QuestionCardsScene } from "@/components/ui/empty-scenes";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
@@ -491,21 +493,24 @@ function EmptyState({ onStart }: { onStart: () => void }) {
   ];
   return (
     <section className={`${PANEL} p-md sm:p-lg`}>
-      <h2 className="text-headline-md text-on-surface">No interview questions yet</h2>
-      <ol className="mt-md grid grid-cols-1 gap-sm sm:grid-cols-3">
+      <div aria-hidden style={toneStyle("amber")} className="relative h-44 overflow-hidden rounded-xl bg-(--ground) sm:h-60">
+        <QuestionCardsScene />
+      </div>
+      <h2 className="mt-lg text-headline-md text-on-surface">No interview questions yet</h2>
+      <ol className="mt-md grid grid-cols-1 gap-md sm:grid-cols-3 sm:gap-lg">
         {steps.map(([title, detail], i) => (
-          <li key={title} className="flex gap-sm rounded-xl bg-surface-container-low p-sm sm:p-md">
-            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-fixed text-label-sm font-semibold text-on-primary-fixed-variant">{i + 1}</span>
+          <li key={title} className="flex gap-3">
+            <span aria-hidden className="tabular font-display text-[26px] font-semibold leading-none tracking-[-0.03em] text-[#c9651c]">{i + 1}</span>
             <span className="min-w-0">
-              <span className="block text-label-md text-on-surface">{title}</span>
-              <span className="block text-caption text-on-surface-variant mt-0.5">{detail}</span>
+              <span className="block text-label-md font-semibold text-on-surface">{title}</span>
+              <span className="mt-0.5 block text-body-sm text-on-surface-variant">{detail}</span>
             </span>
           </li>
         ))}
       </ol>
       <button
         onClick={onStart}
-        className={`${BTN_PRIMARY} ${BTN_MD} mt-md`}
+        className={`${BTN_PRIMARY} ${BTN_MD} mt-lg`}
       >
         Go to JD Analyzer <ArrowRight size={14} />
       </button>

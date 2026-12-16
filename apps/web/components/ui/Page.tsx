@@ -64,7 +64,7 @@ export function PageHeader({
           <h1 className="font-display text-headline-xl text-on-surface [overflow-wrap:anywhere]">{title}</h1>
           {description && <p className="mt-1 text-body-sm text-on-surface-variant sm:text-body-md">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-sm">{actions}</div>}
+        {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-sm">{actions}</div>}
       </div>
     </header>
   );

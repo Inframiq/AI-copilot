@@ -7,15 +7,15 @@ import { FileText, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
-import { PageThumb } from "@/components/ui/PageThumb";
-import { LetterGlyph } from "@/components/ui/glyphs";
-import { BTN_MD, BTN_PRIMARY, FIELD, ROW } from "@/components/ui/controls";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { EmptyStage } from "@/components/ui/EmptyStage";
+import { LetterScene } from "@/components/ui/empty-scenes";
+import { BTN_MD, BTN_PRIMARY, FIELD } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
-import { DeleteLetter } from "@/components/cover-letter/DeleteLetter";
+import { Envelope } from "@/components/cover-letter/Envelope";
+import { LetterCard } from "@/components/cover-letter/LetterCard";
 import type { CoverLetter, Resume, JobDescription } from "@career-copilot/types";
-import { formatDate } from "@/lib/format-date";
 
 export default function CoverLettersPage() {
   const router = useRouter();
@@ -119,6 +119,8 @@ export default function CoverLettersPage() {
     }
   }
 
+  const picked = jds.find((jd) => jd.id === jdId);
+
   const header = (
     <PageHeader
       title="Cover Letters"
@@ -145,15 +147,16 @@ export default function CoverLettersPage() {
       <Panel
         title="New cover letter"
         info="The resume used is picked for you: the one already tailored for this job if there is one, otherwise your master resume from My Profile."
-        bodyClassName="gap-sm"
+        bodyClassName="grid gap-md lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-xl"
       >
+        <div className="flex min-w-0 flex-col gap-sm max-lg:order-2">
         <label htmlFor="jd-select" className="text-label-caps text-on-surface">Job Description</label>
-        <div className="flex flex-col gap-sm sm:flex-row">
+        <div className="flex flex-col gap-sm sm:max-lg:flex-row">
           <select
             id="jd-select"
             value={jdId}
             onChange={(e) => setJdId(e.target.value)}
-            className={`${FIELD} select-field h-10 w-full min-w-0 cursor-pointer pl-3 sm:flex-1`}
+            className={`${FIELD} select-field h-10 w-full min-w-0 cursor-pointer pl-3 sm:max-lg:flex-1`}
           >
             <option value="">Select a job description…</option>
             {jds.map((jd) => (
@@ -194,45 +197,34 @@ export default function CoverLettersPage() {
         )}
 
         {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+        </div>
+        <Envelope from={careerProfile?.contact?.name} to={picked?.company_name} role={picked?.title} />
       </Panel>
 
-      <Panel flush={letters.length > 0} title="Your letters" aside={letters.length > 0 && <span className="tabular">{letters.length}</span>}>
-        {letters.length === 0 ? (
-          <EmptyState icon={<LetterGlyph />} title="No cover letters yet">
-            Pick a job description above to generate your first one.
-          </EmptyState>
-        ) : (
-          <ul className="divide-y divide-line">
+      {letters.length === 0 ? (
+        <Panel title="Your letters">
+          <EmptyStage scene={<LetterScene />} tone="air" title="No cover letters yet">
+            {jds.length > 0
+              ? "Pick a job description above to generate your first one."
+              : "Letters are kept here, each in an envelope for its job."}
+          </EmptyStage>
+        </Panel>
+      ) : (
+        <section aria-labelledby="letters-title" className="flex min-w-0 flex-col">
+          <h2 id="letters-title" className="mb-3 flex items-baseline gap-sm text-headline-md text-on-surface">
+            Your letters
+            <span className="tabular text-label-md font-normal text-on-surface-variant">{letters.length}</span>
+          </h2>
+          <ul className="grid grid-cols-2 gap-sm sm:gap-3 md:grid-cols-3 xl:grid-cols-4 3xl:grid-cols-5">
             {letters.map((letter) => {
               const jd = jds.find((j) => j.id === letter.jd_id);
               // The job it was written for, without saying the letter's own name again.
               const about = jd && [jd.title === letter.title ? null : jd.title, jd.company_name].filter(Boolean).join(" at ");
-              return (
-                <li key={letter.id} className="flex flex-wrap items-center">
-                  <Link
-                    href={`/cover-letters/${letter.id}`}
-                    className={`group flex min-h-[68px] min-w-0 flex-1 items-center gap-3 py-sm pl-md pr-sm sm:pl-lg ${ROW}`}
-                  >
-                    <PageThumb kind="letter" className="max-2xs:hidden" />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-label-md font-semibold ${letter.status === "failed" ? "text-error" : "text-on-surface"}`}>
-                        {letter.status === "pending" ? "Generating…" : letter.status === "failed" ? "Generation failed" : letter.title || "Cover Letter"}
-                      </span>
-                      <span className="block truncate text-caption font-normal text-on-surface-variant">
-                        {about && `${about} · `}
-                        {formatDate(letter.created_at)}
-                      </span>
-                    </span>
-                  </Link>
-                  <div className="shrink-0 pl-xs pr-sm sm:pr-md">
-                    <DeleteLetter compact onDelete={() => handleDelete(letter)} />
-                  </div>
-                </li>
-              );
+              return <LetterCard key={letter.id} letter={letter} about={about} onDelete={() => handleDelete(letter)} />;
             })}
           </ul>
-        )}
-      </Panel>
+        </section>
+      )}
     </Page>
   );
 }

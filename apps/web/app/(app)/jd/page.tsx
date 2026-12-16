@@ -1,13 +1,13 @@
 "use client";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { useLayoutEffect, useState, useRef } from "react";
+import { useLayoutEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ClipboardText,
   MagnifyingGlass,
-    CheckCircle,
+  CheckCircle,
   WarningCircle,
   PlusCircle,
   Briefcase,
@@ -35,8 +35,12 @@ import { useResumeStore } from "@/stores/resume-store";
 import { fileUnplacedPoints, type CareerProfile } from "@/lib/career-profile-client";
 import { careerProfileQuery, settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
-import { AnalyzeGlyph, ScoreGlyph } from "@/components/ui/glyphs";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { EmptyStage } from "@/components/ui/EmptyStage";
+import { PostingScene } from "@/components/ui/empty-scenes";
+import { PostingField } from "@/components/jd/MarkedPosting";
+import { MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
+import { markPosting } from "@/lib/mark-posting";
 import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
@@ -454,16 +458,56 @@ export default function JDIndexPage() {
   }
 
   const hasResults = atsScore !== null;
-  // Gauge: 283 = full circle circumference (2π × 45). Offset for atsScore%.
-  const gaugeOffset = hasResults ? 283 - (283 * atsScore) / 100 : 283;
-
   // Extract insights from the stored JD text when results are available
   const insights = hasResults && storedJdText ? extractInsights(storedJdText) : null;
+
+  // The posting with its skills marked, once it has been analyzed. Not while
+  // it is being changed: those marks belong to the text that was read.
+  const runs = useMemo(
+    () =>
+      profileAnalysis && storedJdText.trim() === jdText.trim()
+        ? markPosting(jdText, profileAnalysis.matchedSkills, profileAnalysis.missingSkills)
+        : null,
+    [profileAnalysis, storedJdText, jdText]
+  );
 
   const header = (
     <PageHeader
       title="JD Analyzer"
       description="Paste a job description to see how well your resume fits it, which skills match and which are missing."
+      actions={
+        !ready ? (
+          <span aria-hidden className="skeleton h-8 w-72 max-w-full rounded-lg" />
+        ) : activeResumeId ? (
+          <div className="flex min-w-0 items-center gap-xs">
+            <CheckCircle size={18} weight="fill" className="shrink-0 text-success" />
+            <p className="min-w-0 text-label-md font-normal text-on-surface">
+              {overrideResumeId
+                ? "Analyzing against uploaded resume"
+                : careerProfile?.master_resume_id
+                  ? "Analyzing against your saved profile"
+                  : "Analyzing against your resume"}
+            </p>
+            {overrideResumeId ? (
+              <button
+                onClick={() => { setOverrideResumeId(null); setOverrideMode("none"); }}
+                className={`${BTN_SECONDARY} ${BTN_SM} ml-sm`}
+              >
+                Revert to profile
+              </button>
+            ) : (
+              <button
+                onClick={() => setOverrideMode(overrideMode === "none" ? "pick" : "none")}
+                aria-expanded={overrideMode !== "none"}
+                aria-label="Use a different resume"
+                className={`${BTN_SECONDARY} ${BTN_SM} ml-sm`}
+              >
+                Change
+              </button>
+            )}
+          </div>
+        ) : null
+      }
     />
   );
 
@@ -471,7 +515,6 @@ export default function JDIndexPage() {
     return (
       <Page>
         {header}
-        <div aria-hidden className="skeleton h-12 rounded-2xl" />
         <div className="grid grid-cols-1 gap-section md:grid-cols-2 md:gap-3">
           <SkeletonCard lines={8} />
           <SkeletonCard lines={3} />
@@ -493,51 +536,19 @@ export default function JDIndexPage() {
       {/* Page Header */}
       {header}
 
-      {/* Profile status banner */}
-      {!profileLoading && (
-        <div className={`flex min-h-12 flex-wrap items-center gap-x-md gap-y-xs rounded-2xl border px-md py-xs sm:px-lg ${
-          activeResumeId ? "border-line bg-surface-container-low" : "border-tertiary/25 bg-tertiary-container"
-        }`}>
-          {activeResumeId ? (
-            <>
-              <CheckCircle size={18} weight="fill" className="-mr-xs text-success shrink-0" />
-              <p className="text-label-md text-on-surface flex-1 min-w-0">
-                {overrideResumeId
-                  ? "Analyzing against uploaded resume"
-                  : careerProfile?.master_resume_id
-                  ? "Analyzing against your saved profile"
-                  : "Analyzing against your resume"}
-              </p>
-              {overrideResumeId ? (
-                <button onClick={() => { setOverrideResumeId(null); setOverrideMode("none"); }}
-                  className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
-                  Revert to profile
-                </button>
-              ) : (
-                <button onClick={() => setOverrideMode(overrideMode === "none" ? "pick" : "none")}
-                  aria-expanded={overrideMode !== "none"}
-                  className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
-                  <span className="sm:hidden">Change</span>
-                  <span className="hidden sm:inline">Use a different resume</span>
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <WarningCircle size={18} weight="fill" className="-mr-xs text-tertiary shrink-0" />
-              <p className="text-label-md text-on-tertiary-container flex-1 min-w-[12rem]">
-                No profile set - match score won&apos;t be computed.
-              </p>
-              <Link href="/profile"
-                className={`${BTN_SECONDARY} ${BTN_SM}`}>
-                Set up Profile
-              </Link>
-              <button onClick={() => setOverrideMode("upload")}
-                className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
-                or upload a resume
-              </button>
-            </>
-          )}
+      {/* Nothing to compare the job with yet. */}
+      {!profileLoading && !activeResumeId && (
+        <div className="flex min-h-12 flex-wrap items-center gap-x-md gap-y-xs rounded-2xl border border-tertiary/25 bg-tertiary-container px-md py-xs sm:px-lg">
+          <WarningCircle size={18} weight="fill" className="-mr-xs shrink-0 text-tertiary" />
+          <p className="min-w-[12rem] flex-1 text-label-md text-on-tertiary-container">
+            No profile set - match score won&apos;t be computed.
+          </p>
+          <Link href="/profile" className={`${BTN_SECONDARY} ${BTN_SM}`}>
+            Set up Profile
+          </Link>
+          <button onClick={() => setOverrideMode("upload")} className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
+            or upload a resume
+          </button>
         </div>
       )}
 
@@ -646,11 +657,11 @@ export default function JDIndexPage() {
                 )}
               </div>
               <div className="relative flex flex-1 flex-col">
-                <textarea
+                <PostingField
                   id="jd-text"
                   value={jdText}
-                  onChange={(e) => handleJdTextChange(e.target.value)}
-                  className={`${FIELD} block min-h-[200px] w-full flex-1 resize-y p-3 leading-relaxed sm:min-h-[260px]`}
+                  onChange={handleJdTextChange}
+                  runs={runs}
                   placeholder="Paste the full job posting here…"
                 />
                 {!jdText && (
@@ -694,108 +705,53 @@ export default function JDIndexPage() {
           info="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill."
         >
           {!hasResults ? (
-            <EmptyState icon={<ScoreGlyph />} title="No analysis yet">
-              Analyze a job description to see your match score and keyword breakdown.
-            </EmptyState>
+            isSubmitting ? (
+              <EmptyStage fill status scene={<PostingScene reading />} tone="mint" title="Reading the job posting">
+                Comparing what it asks for with the resume.
+              </EmptyStage>
+            ) : (
+              <EmptyStage fill scene={<PostingScene />} tone="mint" title="No analysis yet">
+                The match score shows here, and the posting is marked with the skills found on the resume and the ones missing.
+              </EmptyStage>
+            )
           ) : (
             <>
-              <div className="flex items-center gap-md sm:gap-lg">
-                <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-                  <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden>
-                    <circle cx="50" cy="50" fill="none" r="45" className="stroke-surface-container-high" strokeWidth="8" />
-                    <circle
-                      cx="50"
-                      cy="50"
-                      fill="none"
-                      r="45"
-                      className="stroke-primary"
-                      strokeLinecap="round"
-                      strokeWidth="8"
-                      strokeDasharray="283"
-                      strokeDashoffset={gaugeOffset}
-                      style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1)" }}
-                    />
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center font-display text-headline-lg tabular text-on-surface">
-                    {`${atsScore}%`}
-                  </span>
-                </div>
-                {/* Says what the number measures (the résumé against this JD)
-                    and, below 60, what to do about it. A bare "Needs Work"
-                    read as the score or the JD needing work. */}
-                <div className="min-w-0">
-                  <p className="text-label-sm font-normal text-on-surface-variant">Résumé match</p>
-                  <p className="text-headline-lg text-on-surface">
-                    {atsScore >= 80 ? "Strong fit" : atsScore >= 60 ? "Good fit" : "Needs tailoring"}
-                  </p>
-                </div>
-              </div>
+              <MatchVerdict score={atsScore} matched={matchedSkills.length} missing={missingSkills.length} />
 
               {matchedSkills.length === 0 && missingSkills.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No keyword data returned from the analysis.</p>
               ) : (
                 <>
-                  <div className="flex flex-col gap-sm">
-                    <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
-                      <CheckCircle size={16} weight="fill" className="text-success" />
-                      Matched
-                      <span className="font-normal tabular text-on-surface-variant">{matchedSkills.length}</span>
-                    </h3>
-                    {matchedSkills.length > 0 ? (
-                      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                        {matchedSkills.map((skill) => (
-                          <span key={skill} className="rounded-md bg-success-container px-sm py-0.5 text-label-sm font-medium text-on-success-container">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-body-sm text-on-surface-variant">None yet.</p>
-                    )}
-                  </div>
+                  <SkillGroup kind="matched" skills={matchedSkills} />
 
                   {/* The + adds a skill to the learning path; which gaps
                       tailoring closes is decided on the review screen,
                       ranked by ATS impact. */}
-                  <div className="flex flex-col gap-sm border-t border-line pt-md">
-                    <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
-                      <WarningCircle size={16} weight="fill" className="text-error" />
-                      Not matched
-                      <span className="font-normal tabular text-on-surface-variant">{missingSkills.length}</span>
-                    </h3>
-                    {missingSkills.length > 0 ? (
-                      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                        {missingSkills.map((skill) => {
-                          const alreadyAdded = learningItems.some(
-                            (li) => li.skill.toLowerCase() === skill.toLowerCase()
-                          );
-                          return (
-                            <span key={skill} className="flex items-center gap-xs rounded-md bg-error-container py-0.5 pl-sm pr-1 text-label-sm font-medium text-on-error-container">
-                              {skill}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (!alreadyAdded) handleAddToLearningPath(skill);
-                                }}
-                                disabled={alreadyAdded}
-                                aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
-                                title={alreadyAdded ? "In your learning path" : "Add to your learning path"}
-                                className={`relative flex rounded-full before:absolute before:-inset-1.5 before:content-[''] ${FOCUS_RING}`}
-                              >
-                                {alreadyAdded ? (
-                                  <CheckCircle size={16} weight="fill" className="text-success" />
-                                ) : (
-                                  <PlusCircle size={16} className="transition-colors hover:text-error" />
-                                )}
-                              </button>
-                            </span>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-body-sm text-on-surface-variant">None - full coverage.</p>
-                    )}
-                  </div>
+                  <SkillGroup
+                    kind="missing"
+                    skills={missingSkills}
+                    action={(skill) => {
+                      const alreadyAdded = learningItems.some((li) => li.skill.toLowerCase() === skill.toLowerCase());
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!alreadyAdded) handleAddToLearningPath(skill);
+                          }}
+                          disabled={alreadyAdded}
+                          aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
+                          title={alreadyAdded ? "In your learning path" : "Add to your learning path"}
+                          className={`relative flex rounded-full before:absolute before:-inset-1.5 before:content-[''] ${FOCUS_RING}`}
+                        >
+                          {alreadyAdded ? (
+                            <CheckCircle size={16} weight="fill" className="text-success" />
+                          ) : (
+                            <PlusCircle size={16} className="transition-opacity hover:opacity-70" />
+                          )}
+                        </button>
+                      );
+                    }}
+                  />
                 </>
               )}
             </>
@@ -858,7 +814,9 @@ export default function JDIndexPage() {
                 key={jd.id}
                 className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-sm gap-y-sm px-md py-3 sm:px-lg lg:grid-cols-[minmax(0,1fr)_auto_168px_148px_32px] lg:gap-x-3"
               >
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-3">
+                  <ScoreRing score={jd.ats_score} />
+                <div className="min-w-0 flex-1">
                   {/* Rename field — always visible */}
                   <div className="-ml-sm flex items-center gap-xs">
                     <input
@@ -896,8 +854,8 @@ export default function JDIndexPage() {
                   <p className="truncate text-caption font-normal text-on-surface-variant">
                     {formatDate(jd.created_at)}
                     {jd.company_name && ` · ${jd.company_name}`}
-                    {jd.ats_score != null && ` · ATS score ${jd.ats_score}%`}
                   </p>
+                </div>
                 </div>
 
                 {/* Below lg these three share a line under the name; from lg
@@ -917,7 +875,7 @@ export default function JDIndexPage() {
                       title="Tailored résumé saved - open it"
                       className={`${BTN_SECONDARY} ${BTN_SM}`}
                     >
-                      <FileText size={16} weight="fill" className="text-success" />
+                      <FileText size={16} weight="fill" className="text-success max-2xs:hidden" />
                       <span className="hidden sm:inline">Tailored résumé</span>
                       <span className="sm:hidden">Résumé</span>
                     </button>
@@ -966,14 +924,6 @@ export default function JDIndexPage() {
               </li>
             ))}
           </ul>
-        </Panel>
-      )}
-
-      {jds.length === 0 && !hasResults && (
-        <Panel>
-          <EmptyState icon={<AnalyzeGlyph />} title="No analyses yet">
-            Paste a job description above to get started.
-          </EmptyState>
         </Panel>
       )}
 

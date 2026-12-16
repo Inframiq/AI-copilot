@@ -127,6 +127,20 @@ describe("JDIndexPage — Tailor Resume", () => {
     expect(screen.queryByText(/needs work/i)).toBeNull();
   });
 
+  // The marks belong to the text that was analyzed, so an edit clears them.
+  it("marks the analyzed posting's skills, until the posting is changed", async () => {
+    useTailoringStore.getState().setJd("jd-1", "Python daily, some AWS.");
+    useTailoringStore.setState({
+      profileAnalysis: { atsScore: 65, matchedSkills: ["Python"], missingSkills: ["AWS"] },
+    });
+    const { container } = renderWithQueryClient(<JDIndexPage />);
+    const box = await screen.findByLabelText<HTMLTextAreaElement>("Job posting");
+    expect([...container.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["Python", "AWS"]);
+    await userEvent.type(box, " Remote.");
+    expect(container.querySelector("mark")).toBeNull();
+    expect(box.value).toBe("Python daily, some AWS. Remote.");
+  });
+
   // End-to-end human flow, driven entirely through the real UI (not by
   // pre-seeding the store): paste JD1, Analyze, confirm the Save-As modal,
   // Tailor Resume, navigate back to JD Analyzer (component unmount+remount
@@ -222,7 +236,8 @@ describe("JDIndexPage — Tailor Resume", () => {
 
     // "Not Matched" keywords are information, not a picker: which gaps
     // tailoring closes is decided on the review screen, ranked by ATS gain.
-    expect(screen.getByText("AWS").closest("[aria-pressed]")).toBeNull();
+    // Twice now: the chip, and the word marked in the posting.
+    for (const el of screen.getAllByText("AWS")) expect(el.closest("[aria-pressed]")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /^Tailor$/ }));
     expect(mockPush).toHaveBeenCalledWith("/studio/resume-1/review");

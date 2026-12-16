@@ -6,11 +6,11 @@
  * `data-act` marks the part that answers when the card is hovered
  * (app/globals.css).
  */
-const NAVY = "var(--color-on-primary-fixed)";
+export const NAVY = "var(--color-on-primary-fixed)";
 const ACCENT = "var(--accent)";
 const WASH = "var(--wash)";
-const GREY = "#dfe3ee";
-const PAPER = "#ffffff";
+export const GREY = "#dfe3ee";
+export const PAPER = "#ffffff";
 
 function Scene({ children }: { children: React.ReactNode }) {
   return (
@@ -27,12 +27,12 @@ function Scene({ children }: { children: React.ReactNode }) {
   );
 }
 
-const Bar = ({ x, y, w, h = 5, fill = GREY }: { x: number; y: number; w: number; h?: number; fill?: string }) => (
+export const Bar = ({ x, y, w, h = 5, fill = GREY }: { x: number; y: number; w: number; h?: number; fill?: string }) => (
   <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={fill} />
 );
 
 /** Paper lies on the card: one soft shadow, the same for every sheet. */
-const LIFT = "drop-shadow(0 6px 10px rgb(11 31 92 / 0.13))";
+export const LIFT = "drop-shadow(0 6px 10px rgb(11 31 92 / 0.13))";
 
 /** JD Analyzer: the posting's skills, one of them under the lens. */
 export function AnalyzeScene() {

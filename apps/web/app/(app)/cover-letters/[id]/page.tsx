@@ -298,13 +298,15 @@ export default function CoverLetterEditorPage({
       {/* The letter, with what can be done to it beside it: on a laptop the
           actions stay in view however far down the letter the reading is. */}
       <div className="cl-arrive grid grid-cols-1 items-start gap-section lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-3">
+        <div className="rounded-2xl bg-[#e9eefc] p-sm sm:p-lg xl:px-xl">
         <textarea
           value={draft}
           aria-label="Letter text"
           onChange={(e) => setDraft(e.target.value)}
           rows={20}
-          className={`${PANEL} block w-full resize-y p-md text-body-md leading-[1.7] text-on-surface outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-3 focus:ring-primary/15 sm:p-xl lg:min-h-[620px]`}
+          className="mx-auto block min-h-[420px] w-full max-w-[46rem] resize-y rounded-lg bg-white p-md text-body-md leading-[1.7] text-on-surface shadow-md outline-none transition-shadow focus:ring-3 focus:ring-primary/30 sm:p-xl lg:min-h-[640px]"
         />
+        </div>
 
         <div className="flex flex-col gap-section lg:sticky lg:top-lg lg:gap-3">
           <Panel bodyClassName="gap-sm">

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { Marked } from "@/components/jd/MarkedPosting";
+import { MatchVerdict, SkillGroup } from "@/components/jd/MatchVerdict";
+import { markPosting } from "@/lib/mark-posting";
 import { PageThumb } from "@/components/ui/PageThumb";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
@@ -245,11 +248,6 @@ export default function JDPage({
     );
   }
 
-  const keywords = [
-    { label: "Matched", skills: matchedSkills, none: "None yet.", Icon: CheckCircle, icon: "text-success", chip: "bg-success-container text-on-success-container" },
-    { label: "Not matched", skills: missingSkills, none: "None - full coverage.", Icon: WarningCircle, icon: "text-error", chip: "bg-error-container text-on-error-container" },
-  ];
-
   return (
     <Page>
       <PageHeader
@@ -266,7 +264,6 @@ export default function JDPage({
           bodyClassName="gap-md"
           title="Keywords"
           info="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score."
-          aside={analysis && <span className="tabular">{analysis.ats_score}% ATS match</span>}
         >
           {!masterResume ? (
             <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
@@ -286,28 +283,15 @@ export default function JDPage({
           ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
             <p className="text-body-sm text-on-surface-variant">No keyword data available.</p>
           ) : (
-            <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-line">
-              {keywords.map(({ label, skills, none, Icon, icon, chip }) => (
-                <div key={label} className="flex min-w-0 flex-col gap-sm sm:first:pr-lg sm:last:pl-lg">
-                  <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
-                    <Icon size={16} weight="fill" className={icon} />
-                    {label}
-                    <span className="font-normal tabular text-on-surface-variant">{skills.length}</span>
-                  </h3>
-                  {skills.length > 0 ? (
-                    <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-                      {skills.map((skill) => (
-                        <span key={skill} className={`rounded-md px-sm py-0.5 text-label-sm font-medium ${chip}`}>
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-body-sm text-on-surface-variant">{none}</p>
-                  )}
-                </div>
-              ))}
-            </div>
+            <>
+              {analysis && (
+                <MatchVerdict score={analysis.ats_score} matched={matchedSkills.length} missing={missingSkills.length} />
+              )}
+              <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
+                <SkillGroup kind="matched" skills={matchedSkills} />
+                <SkillGroup kind="missing" skills={missingSkills} />
+              </div>
+            </>
           )}
         </Panel>
 
@@ -461,8 +445,8 @@ export default function JDPage({
               <p className="text-body-sm text-on-surface-variant">{jd ? "No parsed skills available." : "Loading…"}</p>
             )}
           </div>
-          <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap border-t border-line pt-md font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere]">
-            {jd?.raw_text ?? "Loading…"}
+          <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap border-t border-line pt-md font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere] [&_mark]:text-on-surface">
+            {jd ? <Marked runs={markPosting(jd.raw_text, matchedSkills, missingSkills)} /> : "Loading…"}
           </pre>
         </Panel>
       </div>

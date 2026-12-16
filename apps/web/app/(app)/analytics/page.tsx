@@ -5,8 +5,9 @@ import { settled, usePageReady } from "@/lib/reveal";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { apiClient } from "@/lib/api-client";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { EmptyState, Page, PageHeader, Panel } from "@/components/ui/Page";
-import { AnalyzeGlyph, TrendGlyph } from "@/components/ui/glyphs";
+import { Page, PageHeader, Panel } from "@/components/ui/Page";
+import { EmptyStage } from "@/components/ui/EmptyStage";
+import { CalendarScene, FunnelScene, TrendScene } from "@/components/ui/empty-scenes";
 import { PANEL, ROW } from "@/components/ui/controls";
 import { ScoreMeter } from "@/components/ui/ScoreMeter";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
@@ -172,9 +173,9 @@ export default function AnalyticsPage() {
               )}
             </>
           ) : (
-            <EmptyState icon={<TrendGlyph />} title="No score data yet">
+            <EmptyStage small scene={<TrendScene />} tone="sky" title="No score data yet">
               Tailor a resume to see trends
-            </EmptyState>
+            </EmptyStage>
           )}
         </Panel>
 
@@ -199,9 +200,9 @@ export default function AnalyticsPage() {
               }))}
             />
           ) : (
-            <EmptyState icon={<AnalyzeGlyph />} title="No applications tracked yet">
+            <EmptyStage small scene={<CalendarScene />} tone="mint" title="No applications tracked yet">
               Analyze your first JD to start tracking
-            </EmptyState>
+            </EmptyStage>
           )}
         </Panel>
       </div>
@@ -229,9 +230,9 @@ export default function AnalyticsPage() {
             })}
           </ul>
         ) : (
-          <EmptyState icon={<AnalyzeGlyph />} title="No funnel data yet">
+          <EmptyStage scene={<FunnelScene />} tone="stone" title="No funnel data yet">
             Start tracking applications by analyzing JDs
-          </EmptyState>
+          </EmptyStage>
         )}
       </Panel>
 

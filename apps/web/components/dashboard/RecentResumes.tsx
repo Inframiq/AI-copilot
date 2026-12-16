@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { CaretRight, Plus } from "@phosphor-icons/react";
 import type { JobDescription, Resume } from "@career-copilot/types";
-import { EmptyState } from "@/components/ui/Page";
+import { EmptyStage } from "@/components/ui/EmptyStage";
 import { PageThumb } from "@/components/ui/PageThumb";
-import { CreateGlyph } from "@/components/ui/glyphs";
+import { FirstPageScene } from "@/components/ui/empty-scenes";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SM, ROW } from "@/components/ui/controls";
 import { formatDate } from "@/lib/format-date";
 import { SectionTitle } from "./SectionTitle";
@@ -54,8 +54,9 @@ export function RecentResumes({
             ))}
           </div>
         ) : resumes.length === 0 ? (
-          <EmptyState
-            icon={<CreateGlyph />}
+          <EmptyStage
+            scene={<FirstPageScene />}
+            tone="stone"
             title="No resumes yet"
             action={
               <button type="button" onClick={onCreate} className={`${BTN_PRIMARY} ${BTN_SM}`}>
@@ -64,7 +65,7 @@ export function RecentResumes({
             }
           >
             Create your first tailored resume
-          </EmptyState>
+          </EmptyStage>
         ) : (
           <ul className="divide-y divide-line">
             {resumes.slice(0, 5).map((r) => {

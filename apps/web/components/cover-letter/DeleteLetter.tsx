@@ -52,7 +52,7 @@ export function DeleteLetter({
 
   return (
     <div role="group" aria-label="Confirm delete" className="flex flex-wrap items-center gap-xs">
-      <span className="text-label-sm text-on-surface">Delete this letter?</span>
+      <span className={`text-label-sm text-on-surface ${compact ? "basis-full" : ""}`}>Delete this letter?</span>
       <button
         type="button"
         onClick={confirm}
