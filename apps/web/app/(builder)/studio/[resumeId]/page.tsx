@@ -1,12 +1,12 @@
 "use client";
 import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { use, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BuilderShell } from "@/components/builder/BuilderShell";
 import { PhotoPrompt } from "@/components/resume/PhotoPrompt";
 import { useResumeStore } from "@/stores/resume-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
-import { analyzerPath, useTailoringStore } from "@/stores/tailoring-store";
+import { useSavedOnLeave } from "@/lib/use-resume-save";
 import { apiClient } from "@/lib/api-client";
 import type { Resume } from "@career-copilot/types";
 
@@ -21,9 +21,15 @@ export default function StudioPage({
   const pdfSignedUrl = useResumeStore((s) => s.pdfSignedUrl);
   const storeResumeId = useResumeStore((s) => s.resumeId);
   const setPreviewOpen = useResumeStore((s) => s.setPreviewOpen);
-  const jdId = useTailoringStore((s) => s.jdId);
+  const title = useResumeStore((s) => s.title);
+  // The job this was opened from, when it was. Not the analyzer's current
+  // job: that stays set after the analysis, and a résumé opened later from
+  // the list then went "back" to an analysis it had nothing to do with.
+  const job = useSearchParams().get("job");
+  const jobQuery = job ? `job=${encodeURIComponent(job)}` : "";
 
   const { resume, isLoading, isError } = useHydratedResume(resumeId);
+  useSavedOnLeave(resumeId);
 
   // A saved resume that's already had a PDF generated (e.g. opened via
   // "Open" from a JD's "Generated for This JD" card) should show that PDF
@@ -68,10 +74,10 @@ export default function StudioPage({
             The resume could not be found or you don&apos;t have access to it.
           </p>
           <button
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push("/studio")}
             className={`${BTN_PRIMARY} ${BTN_MD} mt-lg`}
           >
-            Back to Dashboard
+            Back to Resumes
           </button>
         </div>
       </div>
@@ -81,10 +87,10 @@ export default function StudioPage({
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-background relative">
       <BuilderShell
-        title={resume?.title ?? "Resume"}
-        backLabel={jdId ? "Back to Analyzer" : "Back to Resumes"}
-        onBack={() => router.push(jdId ? analyzerPath(useTailoringStore.getState()) : "/studio")}
-        onPreview={() => router.push(`/studio/${resumeId}/preview`)}
+        title={title ?? resume?.title ?? "Resume"}
+        backLabel={job ? "Back to job" : "Back to Resumes"}
+        onBack={() => router.push(job ? `/jd/${encodeURIComponent(job)}` : "/studio")}
+        onPreview={() => router.push(`/studio/${resumeId}/preview?from=builder${jobQuery && `&${jobQuery}`}`)}
         onTailor={() => router.push(`/studio/${resumeId}/review`)}
       />
 

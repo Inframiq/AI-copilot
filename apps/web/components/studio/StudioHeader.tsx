@@ -1,8 +1,10 @@
 "use client";
-import { ArrowClockwise, ArrowLeft, CircleNotch, DownloadSimple } from "@phosphor-icons/react";
+import { ArrowLeft, CircleNotch, DownloadSimple } from "@phosphor-icons/react";
+import { BTN_PRIMARY } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { StudioControls } from "./StudioControls";
 import { BetaBadge } from "@/components/ui/BetaBadge";
+import { ResumeName } from "@/components/resume/ResumeName";
 
 export type StudioMode = "edit" | "preview" | "ats";
 
@@ -16,7 +18,8 @@ const MODE_LABELS: Record<StudioMode, { full: string; short: string }> = {
 };
 
 /**
- * Minimal chrome for the Studio: back, the modes, export.
+ * Minimal chrome for the Studio: back, the résumé's name, the modes, save and
+ * export. Two rows until a laptop has room for one.
  *
  * The document is the interface, so nothing here competes with it. Edit,
  * Preview and ATS score are separate modes because they are different jobs —
@@ -31,8 +34,6 @@ export function StudioHeader({
   backLabel,
   onExport,
   isExporting,
-  onRefresh,
-  isRefreshing,
   saveSlot,
 }: {
   title: string;
@@ -43,14 +44,8 @@ export function StudioHeader({
   backLabel: string;
   onExport: () => void;
   isExporting: boolean;
-  /** Re-render the document from the server. The preview already refetches
-   *  on every change that affects it, so this is for the times the user
-   *  wants to see the new template land rather than trust that it did —
-   *  most of all right after switching templates. */
-  onRefresh?: () => void;
-  isRefreshing?: boolean;
-  /** The JD path's "Save to JD" control, beside Export. */
-  saveSlot?: React.ReactNode;
+  /** Save Resume, or the JD path's Save to JD, beside Export. */
+  saveSlot: React.ReactNode;
 }) {
   // The ARIA tablist pattern: arrows move between tabs and wrap, and only the
   // active tab sits in the tab order. Declaring role="tab" without this tells
@@ -66,67 +61,54 @@ export function StudioHeader({
   }
 
   return (
-    <header className="flex shrink-0 items-center gap-sm lg:gap-md xl:gap-lg border-b border-line bg-surface px-sm sm:px-lg py-sm">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-xs gap-y-sm border-b border-line bg-surface px-sm py-sm sm:gap-x-sm sm:px-lg lg:flex-nowrap xl:gap-x-md">
       <button
         type="button"
         onClick={onBack}
         aria-label={backLabel}
-        className={`flex shrink-0 items-center gap-xs rounded-lg p-sm -m-sm text-label-md text-on-surface-variant transition-colors hover:text-on-surface ${FOCUS_RING}`}
+        className={`flex shrink-0 items-center gap-xs rounded-lg p-sm text-label-md text-on-surface-variant transition-colors hover:text-on-surface ${FOCUS_RING}`}
       >
         <ArrowLeft size={16} />
-        {/* Back, the modes, the controls, Save to JD and Export fit a laptop
-            only from 1280px with every label; below that the labels collapse
-            to their icons (Back first, then Save and Export below 1024px)
-            and keep their names via aria. They used to run past a 1024px
-            screen, Export half off it. */}
-        <span className="hidden xl:inline">{backLabel}</span>
+        {/* One row holds everything from 1024px, with the labels that give
+            way first coming back as there is room: the controls' at 1280px,
+            this one at 1536px. Each keeps its name via aria. */}
+        <span className="hidden 2xl:inline">{backLabel}</span>
       </button>
 
-      <h1 className="hidden sm:block lg:hidden xl:block truncate text-label-md font-semibold text-on-surface">{title}</h1>
+      <ResumeName name={title} className="max-lg:flex-1 lg:min-w-[96px]" />
       <BetaBadge className="max-[419px]:hidden" />
 
-      <div
-        role="tablist"
-        aria-label="Studio mode"
-        className="ml-auto flex shrink-0 items-center gap-xs rounded-full bg-surface-container-low p-0.5"
-      >
-        {MODES.map((m, index) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            tabIndex={mode === m ? 0 : -1}
-            onClick={() => onMode(m)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            aria-label={MODE_LABELS[m].full}
-            className={`rounded-full px-sm sm:px-md py-xs text-label-sm transition-colors ${FOCUS_RING} ${
-              mode === m
-                ? "bg-surface text-on-surface shadow-sm"
-                : "text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            <span className="sm:hidden">{MODE_LABELS[m].short}</span>
-            <span className="hidden sm:inline">{MODE_LABELS[m].full}</span>
-          </button>
-        ))}
-      </div>
-
-      <StudioControls />
-
-      {onRefresh && (
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          aria-label="Refresh preview"
-          title="Refresh preview"
-          className={`flex h-9 shrink-0 items-center gap-xs rounded-xl px-xs sm:px-sm max-[359px]:hidden text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+      {/* The second row, below a laptop: what is on screen, and how it looks. */}
+      <div className="flex shrink-0 items-center justify-between gap-xs max-lg:order-last max-lg:basis-full sm:gap-sm lg:ml-auto">
+        <div
+          role="tablist"
+          aria-label="Studio mode"
+          className="flex shrink-0 items-center gap-xs rounded-full bg-surface-container-low p-0.5"
         >
-          <ArrowClockwise size={16} className={isRefreshing ? "animate-spin" : undefined} />
-          <span className="hidden xl:inline">Refresh</span>
-        </button>
-      )}
+          {MODES.map((m, index) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              tabIndex={mode === m ? 0 : -1}
+              onClick={() => onMode(m)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+              aria-label={MODE_LABELS[m].full}
+              className={`rounded-full px-sm sm:px-md py-xs text-label-sm transition-colors ${FOCUS_RING} ${
+                mode === m
+                  ? "bg-surface text-on-surface shadow-sm"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              <span className="sm:hidden">{MODE_LABELS[m].short}</span>
+              <span className="hidden sm:inline">{MODE_LABELS[m].full}</span>
+            </button>
+          ))}
+        </div>
+
+        <StudioControls />
+      </div>
 
       {saveSlot}
 
@@ -134,15 +116,20 @@ export function StudioHeader({
         type="button"
         onClick={onExport}
         disabled={isExporting}
-        aria-label="Export PDF"
-        className={`flex shrink-0 items-center gap-xs rounded-xl bg-primary px-sm sm:px-md py-sm text-label-md text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
+        aria-label={isExporting ? "Exporting PDF" : "Export PDF"}
+        className={`${BTN_PRIMARY} h-9 gap-xs! px-sm text-label-md sm:px-md`}
       >
         {isExporting ? (
           <CircleNotch size={16} className="animate-spin" />
         ) : (
           <DownloadSimple size={16} />
         )}
-        <span className="hidden lg:inline">Export PDF</span>
+        {/* Both labels hold the space, so nothing beside it moves. */}
+        <span className="hidden sm:grid" aria-hidden>
+          <span className={`col-start-1 row-start-1 ${isExporting ? "invisible" : ""}`}>Export PDF</span>
+          <span className={`col-start-1 row-start-1 ${isExporting ? "" : "invisible"}`}>Exporting</span>
+        </span>
+        <span className="sm:hidden" aria-hidden>Export</span>
       </button>
     </header>
   );

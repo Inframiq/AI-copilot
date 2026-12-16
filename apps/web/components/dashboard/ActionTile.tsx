@@ -17,7 +17,7 @@ export const TONES = {
 
 /**
  * A way in: what it does, a word on where it leads, and a picture of the
- * work. A link, or a button when something happens on the click.
+ * work.
  */
 export function ActionTile({
   title,
@@ -25,20 +25,18 @@ export function ActionTile({
   tone,
   scene,
   href,
-  onClick,
   className = "",
 }: {
   title: string;
   note: string;
   tone: keyof typeof TONES;
   scene: ReactNode;
-  href?: string;
-  onClick?: () => void;
+  href: string;
   className?: string;
 }) {
   const tile = `group relative isolate flex h-[168px] w-full min-w-0 flex-col items-start justify-between overflow-hidden rounded-2xl bg-(--ground) p-3 text-left sm:h-[148px] sm:p-lg ${CARD_LINK} ${className}`;
-  const body = (
-    <>
+  return (
+    <Link href={href} style={TONES[tone]} className={tile}>
       <span className="min-w-0">
         <span className="block font-display text-[15px] font-semibold leading-tight tracking-[-0.015em] text-on-primary-fixed 2xs:whitespace-nowrap sm:text-[17px] xl:text-[18px]">
           {title}
@@ -54,15 +52,6 @@ export function ActionTile({
       <span className="pointer-events-none absolute -bottom-2 -right-1 -z-10 w-[122px] sm:w-[138px] xl:w-[178px]">
         {scene}
       </span>
-    </>
-  );
-  return href ? (
-    <Link href={href} style={TONES[tone]} className={tile}>
-      {body}
     </Link>
-  ) : (
-    <button type="button" onClick={onClick} style={TONES[tone]} className={tile}>
-      {body}
-    </button>
   );
 }

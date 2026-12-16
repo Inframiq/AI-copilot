@@ -160,8 +160,8 @@ describe("Dashboard page", () => {
     expect(screen.getByRole("link", { name: /Analyze a job/ })).toHaveAttribute("href", "/jd");
     expect(screen.getByRole("link", { name: /Check ATS score/ })).toHaveAttribute("href", "/ats-check");
     expect(screen.getByRole("link", { name: /Practice interviews/ })).toHaveAttribute("href", "/interview");
-    // Made on the click, then opened: a button, not a link.
-    expect(screen.getByRole("button", { name: /Create a resume/ })).toBeInTheDocument();
+    // To the two ways in. It used to make an "Untitled Resume" on the click.
+    expect(screen.getByRole("link", { name: /Create a resume/ })).toHaveAttribute("href", "/studio?new");
   });
 
   it("splits Active Applications by the stage each one is at", async () => {

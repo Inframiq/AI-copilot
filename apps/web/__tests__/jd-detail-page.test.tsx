@@ -114,7 +114,7 @@ describe("JDPage — Open (handleOpen)", () => {
     const [openButton] = await screen.findAllByText("Open");
     await userEvent.click(openButton);
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/resume-tailored-1"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/resume-tailored-1?job=jd-1"));
 
     // The bug: this used to be "jd-1", which is what collapsed the editor.
     expect(useTailoringStore.getState().jdId).toBeNull();
@@ -130,7 +130,7 @@ describe("JDPage — Open (handleOpen)", () => {
 
     await userEvent.click(await screen.findByText("Open"));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/resume-1"));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/studio/resume-1?job=jd-1"));
     expect(useTailoringStore.getState().jdId).toBeNull();
   });
 });

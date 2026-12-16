@@ -65,7 +65,7 @@ describe("the cost is shown before it is charged", () => {
     "app/(app)/jd/page.tsx": ["{UPLOAD_COST}"],
     "app/(app)/onboarding/page.tsx": ["{UPLOAD_COST}"],
     "app/(app)/profile/page.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],
-    "app/(app)/studio/page.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],
+    "components/resume/NewResume.tsx": ["{UPLOAD_COST}", "<SummaryCostNote"],
     "app/(builder)/studio/[resumeId]/preview/page.tsx": ["<SummaryCostNote"],
   };
 

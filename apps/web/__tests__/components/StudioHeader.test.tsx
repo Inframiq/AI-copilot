@@ -11,6 +11,7 @@ const props = {
   backLabel: "Back to Builder",
   onExport: () => {},
   isExporting: false,
+  saveSlot: null,
 };
 
 describe("StudioHeader", () => {
@@ -100,13 +101,13 @@ describe("StudioHeader", () => {
     expect(unringed.map((b) => b.textContent)).toEqual([]);
   });
 
-  // The full header fits only from 1280px. Below that the text labels
-  // collapse to their icons (Back below 1280px, Export below 1024px) and
-  // carry their names explicitly. They used to stay until phone width and
-  // ran past a 1024px screen, Export half off it.
+  // One row only from 1024px, and Back's label only from 1536px; a phone's
+  // Export has the short word. They carry their names explicitly. The labels
+  // used to stay until phone width and ran past a 1024px screen, Export half
+  // off it.
   it.each([
-    ["Back to Builder", "xl:inline"],
-    ["Export PDF", "lg:inline"],
+    ["Back to Builder", "2xl:inline"],
+    ["Export PDF", "sm:grid"],
   ])("keeps %s named when its label is collapsed", (name, shownFrom) => {
     render(<StudioHeader {...props} />);
     const button = screen.getByRole("button", { name });

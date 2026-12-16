@@ -1,6 +1,5 @@
 "use client";
 import { PremiumCard } from "@/components/plans/PremiumCard";
-import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -37,7 +36,6 @@ export default function DashboardPage() {
   const startTour = useTourStore((s) => s.start);
   const queryClient = useQueryClient();
   const sessionId = useTailoringStore((s) => s.sessionId);
-  const [createError, setCreateError] = useState<string | null>(null);
 
   // "?tour=1" is set by onboarding's finish() and by the Account page's
   // "Replay guide" link — both routes into the same trigger, so there's no
@@ -132,25 +130,6 @@ export default function DashboardPage() {
     } catch (err) {
       console.error("Failed to remove learning item:", err);
       queryClient.setQueryData<LearningItem[]>(["learning"], previous);
-    }
-  }
-
-  async function createNewResume() {
-    setCreateError(null);
-    try {
-      const resume = await apiClient.createResume({
-        title: "Untitled Resume",
-        content: {
-          contact: { name: "", email: "" },
-          experience: [],
-          education: [],
-          skills: [],
-        },
-      });
-      router.push(`/studio/${resume.id}`);
-    } catch (err) {
-      if (isResumeLimitCancelled(err)) return;
-      setCreateError(err instanceof Error ? err.message : "Failed to create resume. Check your connection.");
     }
   }
 
@@ -268,8 +247,8 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <QuickActions onCreateResume={createNewResume} error={createError} />
-          <RecentResumes resumes={resumes} jds={jds} ready={ready} onCreate={createNewResume} />
+          <QuickActions />
+          <RecentResumes resumes={resumes} jds={jds} ready={ready} />
           {ready && learningItems.length > 0 && (
             <div className="min-w-0 max-lg:order-1">
               <LearningPath items={learningItems} onCycle={handleCycleStatus} onRemove={handleRemoveLearningItem} />

@@ -56,6 +56,35 @@ describe("useResumeStore", () => {
     expect(useResumeStore.getState().templateId).toBe("ats_clean");
   });
 
+  it("saves the name with everything else, and never a blank one", async () => {
+    const s = useResumeStore.getState();
+    s.setResume("r", SAMPLE_CONTENT, "ats_clean");
+    await s.saveNow();
+    // Not known here: the stored name is left alone.
+    expect(vi.mocked(apiClient.updateResume).mock.calls[0][1]).not.toHaveProperty("title");
+    s.setTitle("   ");
+    expect(useResumeStore.getState().isDirty).toBe(false);
+    s.setTitle("  Analyst CV ");
+    await s.saveNow();
+    expect(apiClient.updateResume).toHaveBeenLastCalledWith("r", expect.objectContaining({ title: "Analyst CV" }));
+  });
+
+  it("stays unsaved when an edit was made while the save was on its way", async () => {
+    let land!: (v: never) => void;
+    vi.mocked(apiClient.updateResume).mockImplementationOnce(() => new Promise((r) => { land = r; }));
+    const s = useResumeStore.getState();
+    s.setResume("r", SAMPLE_CONTENT, "ats_clean");
+    s.updateContent({ summary: "One" });
+    const saving = s.saveNow();
+    await Promise.resolve();
+    s.updateContent({ summary: "Two" });
+    land({} as never);
+    await saving;
+    expect(useResumeStore.getState().isDirty).toBe(true);
+    await s.saveNow();
+    expect(useResumeStore.getState().isDirty).toBe(false);
+  });
+
   it("updateContent merges partial and sets isDirty", () => {
     useResumeStore
       .getState()

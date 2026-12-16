@@ -207,7 +207,7 @@ export default function JDPage({
     // to the resume tailoring was last run against — either way, the
     // Studio page fetches that resume's real saved content itself, so no
     // separate session/content hydration is needed here.
-    router.push(`/studio/${jdDetails?.resume_id ?? masterResume.id}`);
+    router.push(`/studio/${jdDetails?.resume_id ?? masterResume.id}?job=${jdId}`);
     setIsOpening(false);
   }
 

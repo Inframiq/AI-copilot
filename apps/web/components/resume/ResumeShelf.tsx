@@ -7,6 +7,7 @@ import { CreateScene, UploadScene } from "@/components/dashboard/scenes";
 import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_SM, CARD_LINK } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { formatDate } from "@/lib/format-date";
+import { NEW_FROM_SCRATCH, NEW_FROM_UPLOAD } from "@/lib/new-resume";
 import type { Resume } from "@career-copilot/types";
 import { ResumeSheet } from "./ResumeSheet";
 import { ResumeTop } from "./ResumeTop";
@@ -28,29 +29,27 @@ const REST = "grid grid-cols-2 gap-sm sm:gap-3 md:grid-cols-3 3xl:grid-cols-4";
  */
 export function ResumeShelf({
   resumes: [latest, ...others],
-  onCreate,
-  onUpload,
   ...deleting
-}: { resumes: Resume[]; onCreate: () => void; onUpload: () => void } & Deleting) {
+}: { resumes: Resume[] } & Deleting) {
   return (
     <>
       <div className={TOP}>
         <LatestResume resume={latest} {...deleting} />
         <div className={WAYS}>
           <ActionTile
-            title="Create a new resume"
-            note="Start blank"
-            tone="violet"
-            scene={<CreateScene />}
-            onClick={onCreate}
-            className="lg:h-full"
-          />
-          <ActionTile
             title="Upload a resume"
             note="From a PDF"
             tone="sky"
             scene={<UploadScene />}
-            onClick={onUpload}
+            href={NEW_FROM_UPLOAD}
+            className="lg:h-full"
+          />
+          <ActionTile
+            title="Start from scratch"
+            note="Pick a template"
+            tone="violet"
+            scene={<CreateScene />}
+            href={NEW_FROM_SCRATCH}
             className="lg:h-full"
           />
         </div>

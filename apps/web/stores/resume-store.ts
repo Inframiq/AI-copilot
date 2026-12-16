@@ -32,6 +32,7 @@ export function withSkillList(content: ResumeContent): ResumeContent {
 
 /** What a draft replaces, so discarding it restores all of it. */
 interface DraftBase {
+  title: string | null;
   content: ResumeContent | null;
   templateId: string;
   lineSpacing: number;
@@ -45,6 +46,10 @@ interface DraftBase {
 
 interface ResumeState {
   resumeId: string | null;
+  /** The résumé's name, saved with everything else. Null when it was loaded
+   *  without one to hand, or is a draft the user hasn't named: a save then
+   *  leaves the stored name alone. */
+  title: string | null;
   content: ResumeContent | null;
   templateId: string;
   /** CSS line-height multiplier applied when rendering this resume's PDF. */
@@ -124,7 +129,10 @@ interface ResumeState {
     bodySizeDelta?: number,
     updatedAt?: string | null,
     pageSize?: PageSize,
+    title?: string | null,
   ) => void;
+  /** Rename the résumé. Blank is ignored: a résumé always has a name. */
+  setTitle: (title: string) => void;
   updateContent: (partial: Partial<ResumeContent>) => void;
   /** Load a tailored résumé as an unsaved draft for this JD. The résumé it
    *  came from is never written: see draftJdId. */
@@ -170,6 +178,9 @@ interface ResumeState {
 
 const AUTO_SAVE_DELAY_MS = 2000;
 
+/** What the API takes (ResumeUpdate.title). */
+const TITLE_MAX_LENGTH = 255;
+
 /** The save in flight, if any. Saves go one at a time: each sends the
  *  version the previous one got back, so two of this device's own saves
  *  overlapping would have the server refuse the second as stale. */
@@ -187,6 +198,7 @@ function cacheSaved(saved: Resume) {
 
 export const useResumeStore = create<ResumeState>((set, get) => ({
   resumeId: null,
+  title: null,
   content: null,
   templateId: "ats_clean",
   lineSpacing: DEFAULT_LINE_SPACING,
@@ -214,7 +226,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
 
   setResume: (
     id, content, templateId, lineSpacing, paragraphSpacing, fontChoice, accentColor,
-    headingSizeDelta, bodySizeDelta, updatedAt, pageSize,
+    headingSizeDelta, bodySizeDelta, updatedAt, pageSize, title,
   ) =>
     set({
       draftJdId: null,
@@ -223,6 +235,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       conflictUpdatedAt: null,
       keptSummary: isKeptSummary(content?.summary) ? content.summary ?? null : null,
       resumeId: id,
+      title: title ?? null,
       content: withSkillList(content),
       templateId,
       lineSpacing: lineSpacing ?? DEFAULT_LINE_SPACING,
@@ -250,6 +263,13 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     get()._triggerAutoSave();
   },
 
+  setTitle: (title) => {
+    const next = title.trim().slice(0, TITLE_MAX_LENGTH);
+    if (!next || next === get().title) return;
+    set({ title: next, isDirty: true, saveError: null });
+    get()._triggerAutoSave();
+  },
+
   startDraft: (content, jdId) => {
     // A save queued for the source résumé must not land after this.
     const timer = get()._saveTimer;
@@ -258,10 +278,13 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set({
       content: withSkillList(content),
       draftJdId: jdId,
+      // The source's name is not the draft's; one the user gave it stays.
+      title: s.draftJdId ? s.title : null,
       // Re-applying over a draft keeps the original as the base, not the draft.
       _draftBase: s.draftJdId
         ? s._draftBase
         : {
+            title: s.title,
             content: s.content,
             templateId: s.templateId,
             lineSpacing: s.lineSpacing,
@@ -311,6 +334,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       get().setResume(
         saved.id, content, templateId, lineSpacing, paragraphSpacing, fontChoice,
         accentColor, headingSizeDelta, bodySizeDelta, saved.updated_at, pageSize,
+        saved.title ?? title,
       );
       cacheSaved(saved);
       return saved.id;
@@ -370,6 +394,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     if (timer !== null) clearTimeout(timer);
     set({
       resumeId: null,
+      title: null,
       content: null,
       templateId: "ats_clean",
       lineSpacing: DEFAULT_LINE_SPACING,
@@ -432,7 +457,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       const {
         resumeId, content, templateId, lineSpacing, paragraphSpacing, fontChoice,
         accentColor, headingSizeDelta, bodySizeDelta, pageSize, draftJdId, updatedAt, conflictUpdatedAt,
-        keptSummary,
+        keptSummary, title,
       } = get();
       // resumeId is the draft's source (usually the master) — never write it.
       if (!resumeId || !content || draftJdId) return;
@@ -451,6 +476,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       set({ isSaving: true });
       try {
         const saved = await apiClient.updateResume(resumeId, {
+          ...(title ? { title } : {}),
           content,
           template_id: templateId,
           line_spacing: lineSpacing,
@@ -463,8 +489,17 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
           expected_updated_at: updatedAt,
         });
         // The user may have switched résumés while this was in flight.
-        if (get().resumeId === resumeId) {
-          set({ isDirty: false, isSaving: false, saveError: null, updatedAt: saved?.updated_at ?? updatedAt });
+        const now = get();
+        if (now.resumeId === resumeId) {
+          // An edit made while this was on its way is not in it: still
+          // unsaved, and its own autosave is already queued.
+          const upToDate =
+            now.content === content && now.title === title && now.templateId === templateId &&
+            now.lineSpacing === lineSpacing && now.paragraphSpacing === paragraphSpacing &&
+            now.fontChoice === fontChoice && now.accentColor === accentColor &&
+            now.headingSizeDelta === headingSizeDelta && now.bodySizeDelta === bodySizeDelta &&
+            now.pageSize === pageSize;
+          set({ isDirty: !upToDate, isSaving: false, saveError: null, updatedAt: saved?.updated_at ?? updatedAt });
         }
         if (saved?.id) cacheSaved(saved);
       } catch (err) {
@@ -513,7 +548,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set({ _saveTimer: null });
     get().setResume(
       r.id, r.content, r.template_id, r.line_spacing, r.paragraph_spacing, r.font_choice,
-      r.accent_color, r.heading_size_delta, r.body_size_delta, r.updated_at, r.page_size,
+      r.accent_color, r.heading_size_delta, r.body_size_delta, r.updated_at, r.page_size, r.title,
     );
     cacheSaved(r);
   },

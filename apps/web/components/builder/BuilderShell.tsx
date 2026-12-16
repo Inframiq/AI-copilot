@@ -6,6 +6,8 @@ import { BuilderHeader } from "./BuilderHeader";
 import { SectionStepper } from "./SectionStepper";
 import { SectionBody } from "./SectionBody";
 import { BuilderNav } from "./BuilderNav";
+import { DoneNotice } from "@/components/resume/DoneNotice";
+import { useResumeSave } from "@/lib/use-resume-save";
 import { ContextRail } from "./ContextRail";
 import { MinimumSheet } from "./MinimumSheet";
 import { missingForResume, type MinimumGap } from "@/lib/resume-minimum";
@@ -34,6 +36,7 @@ export function BuilderShell({
   const content = useResumeStore((s) => s.content);
   const [current, setCurrent] = useState<SectionId>("contact");
   const i = SECTION_ORDER.indexOf(current);
+  const { save, notice } = useResumeSave();
   const scrollRef = useRef<HTMLDivElement>(null);
   // What the résumé still needs before Preview or Tailor (lib/resume-
   // minimum): skipping every section made a résumé of just the header.
@@ -53,7 +56,13 @@ export function BuilderShell({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <BuilderHeader title={title} onBack={onBack} backLabel={backLabel} />
+      <BuilderHeader
+        title={title}
+        onBack={onBack}
+        backLabel={backLabel}
+        onSave={() => void save()}
+        onPreview={i < SECTION_ORDER.length - 1 ? onlyWhenReady(onPreview) : undefined}
+      />
       <SectionStepper content={content} current={current} onSelect={setCurrent} />
 
       {/* The section is the focus; the rail sits beside it on wide screens and
@@ -84,6 +93,7 @@ export function BuilderShell({
           onClose={() => setGaps(null)}
         />
       )}
+      <DoneNotice text={notice} />
     </div>
   );
 }

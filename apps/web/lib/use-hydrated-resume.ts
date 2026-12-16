@@ -75,6 +75,7 @@ export function useHydratedResume(
         resume.body_size_delta,
         resume.updated_at,
         resume.page_size,
+        resume.title,
       );
     }
   }, [resume, resumeId, loaded, newer, setResume]);

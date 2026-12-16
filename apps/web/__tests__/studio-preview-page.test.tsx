@@ -20,6 +20,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
     generateJdPrepQuestions: vi.fn(async () => ({ session_id: "sess-9", questions_total: 10 })),
     getJd: vi.fn(async () => ({ id: "jd1", title: "Platform Engineer", tailored_resume_id: null })),
     getJds: vi.fn(async () => []),
+    getResumes: vi.fn(async () => []),
     getLatestSession: vi.fn(async () => ({ session_id: null })),
     updateResume: vi.fn(async (id: string) => ({ id, updated_at: "2026-12-05T10:00:00Z" })),
     getJdCoverLetter: vi.fn(async () => ({ cover_letter_id: null, status: null, created_at: null })),
@@ -692,6 +693,74 @@ describe("Studio preview page", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/studio/r1"));
   });
 
+  it("goes back to the Builder when its Preview led here, whatever job was analyzed before", async () => {
+    useTailoringStore.setState({ jdId: "jd1" } as never);
+    searchParams = new URLSearchParams("from=builder&job=jd-7");
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Back to Builder" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/studio/r1?job=jd-7"));
+  });
+
+  describe("saving a résumé of its own", () => {
+    beforeEach(() => useResumeStore.setState({ title: "Analyst CV", updatedAt: "2026-12-05T09:00:00Z" } as never));
+
+    it("shows its name and saves into the same résumé, saying so", async () => {
+      await renderPage();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Analyst CV");
+      act(() => useResumeStore.getState().updateContent({ summary: "New." }));
+      fireEvent.click(screen.getByRole("button", { name: "Save Resume" }));
+      expect(await screen.findByText("Resume saved successfully")).toBeInTheDocument();
+      expect(apiClient.updateResume).toHaveBeenCalledTimes(1);
+      expect(apiClient.updateResume).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Analyst CV" }));
+      // Nothing new to write: said again, not sent again.
+      fireEvent.click(screen.getByRole("button", { name: "Save Resume" }));
+      await act(async () => {});
+      expect(apiClient.updateResume).toHaveBeenCalledTimes(1);
+    });
+
+    it("says why when a save fails, and never that it worked", async () => {
+      vi.mocked(apiClient.updateResume).mockRejectedValueOnce(new Error("Couldn't reach the server."));
+      vi.spyOn(console, "error").mockImplementationOnce(() => {});
+      await renderPage();
+      act(() => useResumeStore.getState().updateContent({ summary: "New." }));
+      fireEvent.click(screen.getByRole("button", { name: "Save Resume" }));
+      expect(await screen.findByText(/Couldn't save: Couldn't reach the server/)).toBeInTheDocument();
+      expect(screen.queryByText("Resume saved successfully")).toBeNull();
+      expect(useResumeStore.getState().isDirty).toBe(true);
+    });
+
+    it("is renamed from its title", async () => {
+      await renderPage();
+      fireEvent.click(screen.getByRole("button", { name: /Analyst CV/ }));
+      const box = screen.getByRole("textbox", { name: "Resume name" });
+      fireEvent.change(box, { target: { value: "Retail analyst" } });
+      fireEvent.keyDown(box, { key: "Enter" });
+      await waitFor(() =>
+        expect(apiClient.updateResume).toHaveBeenCalledWith("r1", expect.objectContaining({ title: "Retail analyst" })),
+      );
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Retail analyst");
+      // Escape and an empty name leave it alone.
+      for (const [value, key] of [["Other", "Escape"], ["  ", "Enter"]]) {
+        fireEvent.click(screen.getByRole("button", { name: /Retail analyst/ }));
+        fireEvent.change(screen.getByRole("textbox", { name: "Resume name" }), { target: { value } });
+        fireEvent.keyDown(screen.getByRole("textbox", { name: "Resume name" }), { key });
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Retail analyst");
+      }
+    });
+  });
+
+  // Saving a job's new draft replaces its saved copy, name and all.
+  it("keeps the name the user gave a job's copy when the job is tailored again", async () => {
+    vi.mocked(apiClient.getJd).mockResolvedValue({ id: "jd1", title: "Platform Engineer", tailored_resume_id: "r7" } as never);
+    vi.mocked(apiClient.getResumes).mockResolvedValue([{ id: "r7", title: "My Acme one" }] as never);
+    const saveDraftToJd = vi.fn(async () => "r7");
+    useResumeStore.setState({ draftJdId: "jd1", title: null, saveDraftToJd } as never);
+    await renderPage();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("My Acme one"));
+    fireEvent.click(screen.getByRole("button", { name: "Save to JD" }));
+    await waitFor(() => expect(saveDraftToJd).toHaveBeenCalledWith("My Acme one"));
+  });
+
   it("offers formatting while editing — beside the document, or above it where there is no gutter", async () => {
     await renderPage();
     // Both are rendered and CSS shows one: the gutter's from xl, the bar above
@@ -771,7 +840,7 @@ describe("Studio preview page", () => {
   it("announces a wait politely, not as an alert", async () => {
     vi.mocked(apiClient.renderResumeHtml).mockImplementationOnce(() => new Promise(() => {}));
     await renderPage();
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByText(/Laying out your résumé/).closest('[role="status"]')).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -1012,13 +1081,6 @@ describe("switching template in the Studio preview", () => {
     expect(useResumeStore.getState().photoModalOpen).toBe(false);
   });
 
-  it("re-renders the document on demand", async () => {
-    await renderPage();
-    await waitFor(() => expect(apiClient.renderResumeHtml).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(screen.getByRole("button", { name: /refresh preview/i }));
-    await waitFor(() => expect(apiClient.renderResumeHtml).toHaveBeenCalledTimes(2));
-  });
 });
 
 describe("a photo the server could not load", () => {
@@ -1045,8 +1107,13 @@ describe("a photo the server could not load", () => {
       photo_placeholder: true,
     });
     await renderPage();
-    await waitFor(() => screen.getByText(/couldn.t load your photo/i));
-    expect(screen.getByText(/re-upload it before you export/i)).toBeTruthy();
+    const note = await waitFor(() => screen.getByText(/photo couldn.t be loaded/i));
+    expect(note).toHaveTextContent(/re-upload it before you export/i);
+    // The document re-renders by itself on every edit; this is the one time
+    // asking for it again can change what is on screen.
+    fireEvent.click(screen.getByRole("button", { name: "Load it again" }));
+    await waitFor(() => expect(apiClient.renderResumeHtml).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(/photo couldn.t be loaded/i)).toBeNull());
   });
 
   it("stays quiet when the real photo made it in", async () => {

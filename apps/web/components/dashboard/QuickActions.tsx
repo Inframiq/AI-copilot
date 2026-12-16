@@ -1,15 +1,16 @@
 "use client";
+import { NEW_RESUME } from "@/lib/new-resume";
 import { ActionTile } from "./ActionTile";
 import { SectionTitle } from "./SectionTitle";
 import { AnalyzeScene, CreateScene, PracticeScene, ScoreScene } from "./scenes";
 
 /**
  * The four ways in: what it does, the section it opens, and a picture of the
- * work. No description (the user, 2026-12-16): the picture says it. Three are
- * links; a new résumé is a button, because it is made on the click and then
- * opened.
+ * work. No description (the user, 2026-12-16): the picture says it. All are
+ * links: a new résumé is made once its start, name and template are chosen,
+ * not on this click, which used to leave an "Untitled Resume" behind.
  */
-export function QuickActions({ onCreateResume, error }: { onCreateResume: () => void; error: string | null }) {
+export function QuickActions() {
   return (
     <section aria-labelledby="quick-actions-title" className="flex min-w-0 flex-col">
       <SectionTitle id="quick-actions-title">Quick actions</SectionTitle>
@@ -23,7 +24,7 @@ export function QuickActions({ onCreateResume, error }: { onCreateResume: () => 
             note="Resume Builder"
             tone="violet"
             scene={<CreateScene />}
-            onClick={onCreateResume}
+            href={NEW_RESUME}
           />
         </li>
         <li className="min-w-0">
@@ -39,11 +40,6 @@ export function QuickActions({ onCreateResume, error }: { onCreateResume: () => 
           />
         </li>
       </ul>
-      {error && (
-        <p role="alert" className="mt-sm text-body-sm text-error">
-          {error}
-        </p>
-      )}
     </section>
   );
 }

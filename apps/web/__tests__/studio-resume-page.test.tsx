@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor, act, screen } from "@testing-library/react";
+import { cleanup, render, waitFor, act, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockPush = vi.fn();
+let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, back: vi.fn() }),
+  useSearchParams: () => searchParams,
 }));
 
 // BuilderShell pulls in the six section editors and the tailoring store.
@@ -13,7 +15,13 @@ vi.mock("next/navigation", () => ({
 // an already-generated PDF on open), so it's stubbed to keep the render
 // cheap and this test focused on the page's own effect wiring.
 vi.mock("@/components/builder/BuilderShell", () => ({
-  BuilderShell: () => null,
+  BuilderShell: ({ title, backLabel, onBack, onPreview }: Record<"title" | "backLabel", string> & Record<"onBack" | "onPreview", () => void>) => (
+    <>
+      <h1>{title}</h1>
+      <button onClick={onBack}>{backLabel}</button>
+      <button onClick={onPreview}>Preview</button>
+    </>
+  ),
 }));
 
 vi.mock("@/lib/api-client", () => ({
@@ -134,6 +142,47 @@ describe("Studio resume editor page — loading an already-generated PDF on open
 
     expect(apiClient.getLatestResumePdf).not.toHaveBeenCalled();
     expect(useResumeStore.getState().pdfSignedUrl).toBe("https://example.com/tailored-preview.pdf");
+  });
+
+  // Back used to follow the analyzer's current job, so a résumé opened from
+  // the list after any analysis went "back" to that job.
+  it("goes back to where it was opened from, not to the last job analyzed", async () => {
+    vi.mocked(apiClient.getResume).mockResolvedValue(makeResume() as any);
+    useTailoringStore.setState({ jdId: "jd-9" } as never);
+    await renderWithQueryClient(<StudioResumePage params={Promise.resolve({ resumeId: "resume-1" })} />);
+    (await screen.findByRole("button", { name: "Back to Resumes" })).click();
+    expect(mockPush).toHaveBeenLastCalledWith("/studio");
+    screen.getByRole("button", { name: "Preview" }).click();
+    expect(mockPush).toHaveBeenLastCalledWith("/studio/resume-1/preview?from=builder");
+  });
+
+  it("goes back to the job when it was opened from one", async () => {
+    searchParams = new URLSearchParams("job=jd-1");
+    try {
+      vi.mocked(apiClient.getResume).mockResolvedValue(makeResume() as any);
+      await renderWithQueryClient(<StudioResumePage params={Promise.resolve({ resumeId: "resume-1" })} />);
+      (await screen.findByRole("button", { name: "Back to job" })).click();
+      expect(mockPush).toHaveBeenLastCalledWith("/jd/jd-1");
+      screen.getByRole("button", { name: "Preview" }).click();
+      expect(mockPush).toHaveBeenLastCalledWith("/studio/resume-1/preview?from=builder&job=jd-1");
+    } finally {
+      searchParams = new URLSearchParams();
+    }
+  });
+
+  // Only the Studio saved the last edits on the way out; the Builder left
+  // them to a queued save that then wrote whichever résumé was opened next.
+  it("saves the last edits when the page is left", async () => {
+    vi.mocked(apiClient.getResume).mockResolvedValue(makeResume() as any);
+    await renderWithQueryClient(<StudioResumePage params={Promise.resolve({ resumeId: "resume-1" })} />);
+    await waitFor(() => expect(useResumeStore.getState().resumeId).toBe("resume-1"));
+    act(() => useResumeStore.getState().updateContent({ summary: "Typed last." }));
+    expect(apiClient.updateResume).not.toHaveBeenCalled();
+    cleanup();
+    expect(apiClient.updateResume).toHaveBeenCalledWith(
+      "resume-1",
+      expect.objectContaining({ title: "My Resume", content: expect.objectContaining({ summary: "Typed last." }) }),
+    );
   });
 
   it("opens the photo prompt when the resume is on a photo template with no photo", async () => {

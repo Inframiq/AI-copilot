@@ -52,6 +52,7 @@ function Popover({
       <button
         type="button"
         aria-label={label}
+        title={label}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -62,7 +63,7 @@ function Popover({
         }`}
       >
         {icon}
-        <span className="hidden lg:inline">{label}</span>
+        <span className="hidden xl:inline">{label}</span>
       </button>
 
       {open && (
@@ -71,7 +72,7 @@ function Popover({
           aria-label={label}
           // Five thumbnails at page aspect ratio overrun a laptop viewport, so the
           // panel scrolls inside itself rather than off the bottom of the screen.
-          className="fixed inset-x-sm top-14 z-20 max-h-[70vh] overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-md shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-sm sm:w-72"
+          className="fixed inset-x-sm top-[104px] z-20 max-h-[70vh] overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-md shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-sm sm:w-72"
         >
           {children}
         </div>

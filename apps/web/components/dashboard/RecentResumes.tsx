@@ -7,18 +7,17 @@ import { PageThumb } from "@/components/ui/PageThumb";
 import { FirstPageScene } from "@/components/ui/empty-scenes";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SM, ROW } from "@/components/ui/controls";
 import { formatDate } from "@/lib/format-date";
+import { NEW_RESUME } from "@/lib/new-resume";
 import { SectionTitle } from "./SectionTitle";
 
 export function RecentResumes({
   resumes,
   jds,
   ready,
-  onCreate,
 }: {
   resumes: Resume[];
   jds: JobDescription[];
   ready: boolean;
-  onCreate: () => void;
 }) {
   return (
     <section aria-labelledby="recent-resumes-title" className="flex min-w-0 flex-col">
@@ -27,9 +26,9 @@ export function RecentResumes({
         info="Your most recently updated resumes - click one to open it in Resume Builder. The percentage is its ATS score, if it's been tailored to a JD."
         aside={
           <>
-            <button type="button" onClick={onCreate} className={`${BTN_QUIET} ${BTN_SM} last:-mr-3`}>
+            <Link href={NEW_RESUME} className={`${BTN_QUIET} ${BTN_SM} last:-mr-3`}>
               <Plus size={14} weight="bold" /> <span className="max-2xs:sr-only">New</span>
-            </button>
+            </Link>
             {ready && resumes.length > 0 && (
               <Link href="/studio" className={`${BTN_QUIET} ${BTN_SM} -mr-3`}>
                 View all
@@ -59,9 +58,9 @@ export function RecentResumes({
             tone="stone"
             title="No resumes yet"
             action={
-              <button type="button" onClick={onCreate} className={`${BTN_PRIMARY} ${BTN_SM}`}>
+              <Link href={NEW_RESUME} className={`${BTN_PRIMARY} ${BTN_SM}`}>
                 Create resume
-              </button>
+              </Link>
             }
           >
             Create your first tailored resume

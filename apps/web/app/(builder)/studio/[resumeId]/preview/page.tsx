@@ -26,11 +26,13 @@ import { PageMeter } from "@/components/studio/PageMeter";
 import { StudioHeader, type StudioMode } from "@/components/studio/StudioHeader";
 import { PhotoPrompt } from "@/components/resume/PhotoPrompt";
 import { CanvasNotice } from "@/components/studio/CanvasNotice";
-import { SaveToJd } from "@/components/studio/SaveToJd";
+import { SaveButton } from "@/components/studio/SaveButton";
+import { DoneNotice } from "@/components/resume/DoneNotice";
 import { NextSteps } from "@/components/studio/NextSteps";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { offerPrepQuestions } from "@/stores/prep-questions-store";
-import { confirmLeave, releaseLeaveWarning, useLeaveWarning, useSaveBeforeUnload } from "@/lib/use-leave-warning";
+import { confirmLeave, releaseLeaveWarning, useLeaveWarning } from "@/lib/use-leave-warning";
+import { useResumeSave, useSavedOnLeave } from "@/lib/use-resume-save";
 import { commitActiveEdit } from "@/lib/commit-active-edit";
 import { PRICING } from "@/lib/pricing";
 import { careerProfileQuery, subscriptionQuery } from "@/lib/reveal";
@@ -42,10 +44,6 @@ const REMOVED_LABEL: Record<string, string> = { experience: "Job", projects: "Pr
 
 const DRAFT_LEAVE = "This tailored résumé isn't saved. Leave without saving? Save to JD keeps it with the job.";
 const UNSAVED_LEAVE = "The latest changes couldn't be saved. Leave without them?";
-
-function saveEditsNow() {
-  useResumeStore.getState().saveNow().catch(() => {});
-}
 
 /**
  * The Resume Studio: the document is the interface.
@@ -63,11 +61,13 @@ export default function StudioPreviewPage({
   // The store is shared with the Builder but only the Builder used to fill
   // it, so opening this link directly showed an empty page.
   // allowDraft: the review's Apply lands here with an unsaved tailored draft.
-  const { isLoading: isLoadingResume, isError: resumeFailed } = useHydratedResume(resumeId, {
+  const { resume, isLoading: isLoadingResume, isError: resumeFailed } = useHydratedResume(resumeId, {
     allowDraft: true,
   });
   const queryClient = useQueryClient();
   const draftJdId = useResumeStore((s) => s.draftJdId);
+  const storeTitle = useResumeStore((s) => s.title);
+  const { notice, say, save } = useResumeSave();
   const isSaving = useResumeStore((s) => s.isSaving);
   // Edits to a saved résumé that the server doesn't hold yet: queued for
   // autosave, being written, or refused (storeSaveError says why).
@@ -131,6 +131,23 @@ export default function StudioPreviewPage({
     enabled: !!linkedJdId,
   });
   const savedToJd = !draftJdId && (!!ownJdId || (!!jd && jd.tailored_resume_id === resumeId));
+  // A job's saved copy keeps its name when the job is tailored again: saving
+  // the new draft replaces it, and used to take back a name the user gave it.
+  const { data: resumes } = useQuery({
+    queryKey: ["resumes"],
+    queryFn: () => apiClient.getResumes(),
+    enabled: !!draftJdId && !!jd?.tailored_resume_id,
+    staleTime: 2 * 60 * 1000,
+  });
+  const person = content?.contact?.name?.trim();
+  const draftName =
+    resumes?.find((r) => r.id === jd?.tailored_resume_id && !r.is_master)?.title ??
+    [person ? `${person}'s Resume` : "Tailored Resume", jd?.title].filter(Boolean).join(" - ").slice(0, 255);
+  const title = storeTitle ?? (draftJdId ? draftName : resume?.title ?? "Resume");
+  // The Builder's own Preview button came here: Back goes there, whatever
+  // job the analyzer is still on.
+  const fromBuilder = !draftJdId && searchParams.get("from") === "builder";
+  const job = searchParams.get("job");
   const savedReview = reviewOf && linkedJdId === jdId ? `/studio/${reviewOf}/review` : null;
 
   // Typing in a point reaches the résumé only when the point loses focus,
@@ -205,33 +222,14 @@ export default function StudioPreviewPage({
   // Only refresh and close used to ask.
   useLeaveWarning(!!draftJdId, DRAFT_LEAVE);
 
-  // A saved résumé's edits autosave after a pause. Closing or refreshing in
-  // that pause dropped them: save at once, and have the browser ask.
-  useSaveBeforeUnload(unsavedEdits, saveEditsNow);
-
-  // Leaving the Studio in that pause, for a page that loads another résumé
-  // into the store, dropped them too: the queued save then wrote the other
-  // one. Written now, while the store still holds this résumé.
-  useEffect(
-    () => () => {
-      const s = useResumeStore.getState();
-      if (s.resumeId === resumeId && s.isDirty && !s.draftJdId) s.saveNow().catch(() => {});
-    },
-    [resumeId],
-  );
+  useSavedOnLeave(resumeId);
 
   /** Saves the tailored draft as the JD's résumé, then offers to make the
    * JD's interview questions from it (they cost credits, so they are no
    * longer made unasked). Returns the saved résumé's id. Throws if the save
    * fails. */
   async function saveDraftToJd(): Promise<string> {
-    const jdForDraft = useResumeStore.getState().draftJdId;
-    const name = useResumeStore.getState().content?.contact?.name?.trim();
-    const title = [name ? `${name}'s Resume` : "Tailored Resume", jd?.title]
-      .filter(Boolean)
-      .join(" - ")
-      .slice(0, 255);
-    const savedId = await useResumeStore.getState().saveDraftToJd(title);
+    const savedId = await useResumeStore.getState().saveDraftToJd(useResumeStore.getState().title ?? draftName);
     queryClient.invalidateQueries({ queryKey: ["jds"] });
     queryClient.invalidateQueries({ queryKey: ["jd", linkedJdId] });
     queryClient.invalidateQueries({ queryKey: ["jdDetails", linkedJdId] });
@@ -261,7 +259,7 @@ export default function StudioPreviewPage({
       // The JD's own copy: its edits autosave, and this writes the ones still
       // waiting now. A refusal shows in the banner (storeSaveError), or as
       // the other-device question.
-      await useResumeStore.getState().saveNow().catch(() => {});
+      await save();
       return;
     }
     const jdForDraft = useResumeStore.getState().draftJdId;
@@ -484,7 +482,9 @@ export default function StudioPreviewPage({
       );
       // Generating is not downloading: this step was lost when the old
       // workbench was removed, so the button spun and then did nothing.
-      await downloadFile(signed_url, resumeFileName(content?.contact?.name));
+      const fileName = resumeFileName(content?.contact?.name);
+      await downloadFile(signed_url, fileName);
+      say(`Exported as ${fileName}`);
       // The Studio now edits the JD's own copy, as after Save to JD.
       if (savedFromDraft) {
         offerQuestions(s.draftJdId);
@@ -614,13 +614,13 @@ export default function StudioPreviewPage({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <StudioHeader
-        title="Resume"
+        title={title}
         mode={mode}
         onMode={setMode}
         // To the points, saved or exported since or not: applying again
         // replaces this job's saved copy. A copy opened later has no review
         // to go back to (and making one would cost credits).
-        backLabel={savedToJd && !savedReview ? "Back to Analyzer" : fromJd ? "Back to Review" : "Back to Builder"}
+        backLabel={fromBuilder ? "Back to Builder" : savedToJd && !savedReview ? "Back to Analyzer" : fromJd ? "Back to Review" : "Back to Builder"}
         onBack={async () => {
           // The page's own Back asks too: it routes in code, so neither the
           // link guard nor the browser's Back sees it.
@@ -634,7 +634,9 @@ export default function StudioPreviewPage({
           }
           await releaseLeaveWarning();
           router.push(
-            savedToJd
+            fromBuilder
+              ? `/studio/${resumeId}${job ? `?job=${encodeURIComponent(job)}` : ""}`
+              : savedToJd
               ? savedReview ?? "/jd"
               : fromJd
                 ? `/studio/${resumeId}/review`
@@ -643,16 +645,18 @@ export default function StudioPreviewPage({
         }}
         onExport={handleExport}
         isExporting={isExporting}
-        onRefresh={() => (mode === "ats" ? ats.refetch() : refetch())}
-        isRefreshing={mode === "ats" ? ats.isFetching : isFetching}
         saveSlot={
           linkedJdId && (draftJdId || savedToJd) ? (
-            <SaveToJd
+            <SaveButton
+              label="Save to JD"
+              savedLabel="Saved to JD"
               saved={savedToJd && !unsavedEdits && !typing}
               isSaving={isSaving}
               onSave={handleSaveToJd}
             />
-          ) : undefined
+          ) : (
+            <SaveButton label="Save Resume" savedLabel="Saved" saved={false} isSaving={isSaving} onSave={() => void save()} />
+          )
         }
       />
       <PrepQuestionsOffer />
@@ -693,9 +697,19 @@ export default function StudioPreviewPage({
           role="status"
           className="flex shrink-0 items-center gap-xs border-b border-tertiary/30 bg-tertiary-container/60 px-lg py-sm text-caption text-on-tertiary-container"
         >
-          <WarningCircle size={14} weight="fill" />
-          We couldn&apos;t load your photo, so this shows a placeholder. Re-upload it before you
-          export.
+          <WarningCircle size={14} weight="fill" className="shrink-0" />
+          <span>
+            Your photo couldn&apos;t be loaded, so this shows a placeholder.{" "}
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className={`rounded-sm font-semibold underline ${FOCUS_RING}`}
+            >
+              {isFetching ? "Loading…" : "Load it again"}
+            </button>
+            , or re-upload it before you export.
+          </span>
         </p>
       )}
       {content && !isExporting && summaryWillBeWritten(resumeId, content) && (
@@ -798,6 +812,7 @@ export default function StudioPreviewPage({
           photo template happens here. Without this the switch rendered a
           refusal instead of asking for the photo. */}
       <PhotoPrompt resumeId={resumeId} />
+      <DoneNotice text={notice} />
     </div>
   );
 }
