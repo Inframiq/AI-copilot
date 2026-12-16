@@ -35,6 +35,9 @@ import { usePrepQuestionsStore } from "../stores/prep-questions-store";
 import { apiClient } from "../lib/api-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+/** The list of questions: the next one to answer is also shown above it. */
+const list = async () => within(await screen.findByRole("region", { name: "Questions" }));
+
 function renderWithQueryClient(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
@@ -122,7 +125,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
 
     renderWithQueryClient(<InterviewIndexPage />);
 
-    expect(await screen.findByText(/Tell me about a time you used Python/)).toBeInTheDocument();
+    expect(await (await list()).findByText(/Tell me about a time you used Python/)).toBeInTheDocument();
   });
 
   function question(jd: "acme" | "globex", overrides: Record<string, unknown> = {}) {
@@ -160,8 +163,8 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     twoJds();
     renderWithQueryClient(<InterviewIndexPage />);
 
-    expect(await screen.findByText("Globex technical question")).toBeInTheDocument();
-    expect(screen.queryByText("Acme technical question")).not.toBeInTheDocument();
+    expect(await (await list()).findByText("Globex technical question")).toBeInTheDocument();
+    expect((await list()).queryByText("Acme technical question")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByLabelText("Questions for")).toHaveValue("jd-globex"),
     );
@@ -172,12 +175,12 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     twoJds();
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await screen.findByText("Globex technical question");
+    await (await list()).findByText("Globex technical question");
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(2));
     await userEvent.selectOptions(screen.getByLabelText("Questions for"), "jd-acme");
 
-    expect(screen.getByText("Acme technical question")).toBeInTheDocument();
-    expect(screen.queryByText("Globex technical question")).not.toBeInTheDocument();
+    expect((await list()).getByText("Acme technical question")).toBeInTheDocument();
+    expect((await list()).queryByText("Globex technical question")).not.toBeInTheDocument();
     expect(nav.replace).toHaveBeenCalledWith("/interview?jd=jd-acme", { scroll: false });
   });
 
@@ -185,12 +188,12 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     twoJds();
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await screen.findByText("Globex technical question");
+    await (await list()).findByText("Globex technical question");
     await waitFor(() => expect(screen.getByText("JD 1 of 2")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Previous job description" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Next job description" }));
-    expect(screen.getByText("Acme technical question")).toBeInTheDocument();
+    expect((await list()).getByText("Acme technical question")).toBeInTheDocument();
     expect(screen.getByText("JD 2 of 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next job description" })).toBeDisabled();
   });
@@ -200,8 +203,8 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     nav.params = new URLSearchParams("jd=jd-acme");
     renderWithQueryClient(<InterviewIndexPage />);
 
-    expect(await screen.findByText("Acme technical question")).toBeInTheDocument();
-    expect(screen.queryByText("Globex technical question")).not.toBeInTheDocument();
+    expect(await (await list()).findByText("Acme technical question")).toBeInTheDocument();
+    expect((await list()).queryByText("Globex technical question")).not.toBeInTheDocument();
   });
 
   it("counts practice per JD in the switcher", async () => {
@@ -259,6 +262,23 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     expect(screen.getByText(/This JD's 1 written follow-up answer will be lost\./)).toBeInTheDocument();
   });
 
+  it("shows the first question not practiced yet as the next one, above the list", async () => {
+    vi.mocked(apiClient.getMyQuestions).mockResolvedValue([
+      question("acme", { id: "q-1", topic: "Technical", question: "Done already.", practiced_at: "2026-12-01T00:00:00Z" }),
+      question("acme", { id: "q-2", topic: "Technical", question: "Still to do.", order_index: 1 }),
+    ]);
+    renderWithQueryClient(<InterviewIndexPage />);
+
+    await list();
+    const upNext = (await screen.findByText(/^Up next/)).parentElement!.parentElement!;
+    expect(within(upNext).getByText("Still to do.")).toBeInTheDocument();
+    expect(screen.getAllByText("Done already.")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Continue practice" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("q=q-2"),
+    );
+  });
+
   it("files HR & Culture questions under their own tab, not Behavioral", async () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([
       question("acme", { id: "q-hr", topic: "HR & Culture", question: "Why this team?" }),
@@ -267,12 +287,12 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     renderWithQueryClient(<InterviewIndexPage />);
 
     await userEvent.click(await screen.findByRole("tab", { name: /HR & Culture \(1\)/ }));
-    expect(screen.getByText("Why this team?")).toBeInTheDocument();
-    expect(screen.queryByText("A time you disagreed.")).not.toBeInTheDocument();
+    expect((await list()).getByText("Why this team?")).toBeInTheDocument();
+    expect((await list()).queryByText("A time you disagreed.")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("tab", { name: /Behavioral \(1\)/ }));
-    expect(screen.getByText("A time you disagreed.")).toBeInTheDocument();
-    expect(screen.queryByText("Why this team?")).not.toBeInTheDocument();
+    expect((await list()).getByText("A time you disagreed.")).toBeInTheDocument();
+    expect((await list()).queryByText("Why this team?")).not.toBeInTheDocument();
   });
 
   it("says when the job's résumé was edited after its questions were made", async () => {
@@ -288,7 +308,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme", { resume_changed: false })]);
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await screen.findByText("Acme technical question");
+    await (await list()).findByText("Acme technical question");
     expect(screen.queryByText(/was edited after these questions were made/)).not.toBeInTheDocument();
   });
 
@@ -311,7 +331,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     renderWithQueryClient(<InterviewIndexPage />);
 
     // Technical is the default tab, but this job has none: Behavioral shows.
-    expect(await screen.findByText("A time you disagreed.")).toBeInTheDocument();
+    expect(await (await list()).findByText("A time you disagreed.")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Behavioral \(1\)/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Technical \(0\)/ })).toBeDisabled();
     expect(screen.queryByText(/No Technical questions/)).toBeNull();
@@ -343,7 +363,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledWith("jd-acme", undefined, { regenerate: true });
     // The old set stays on screen while the new one is written.
     expect(await screen.findByText(/these questions stay until it's ready/)).toBeInTheDocument();
-    expect(screen.getByText("Acme technical question")).toBeInTheDocument();
+    expect((await list()).getByText("Acme technical question")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Regenerating/ })).toBeDisabled();
 
     finish();

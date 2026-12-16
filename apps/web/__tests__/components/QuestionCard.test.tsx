@@ -42,7 +42,7 @@ function FromCache({ q }: { q: PrepQuestionOut }) {
     initialData: [q],
     staleTime: Infinity,
   });
-  return <QuestionCard question={data[0]} practiced={false} />;
+  return <QuestionCard question={data[0]} practiced={false} position="Question 1 of 1" />;
 }
 
 function renderCard(q: PrepQuestionOut) {

@@ -144,3 +144,26 @@ export function PracticeScene() {
     </Scene>
   );
 }
+
+/** Resume Builder: a PDF going in. */
+export function UploadScene() {
+  return (
+    <Scene>
+      <g transform="rotate(-5 90 90)" style={{ filter: LIFT }}>
+        <rect x="36" y="14" width="106" height="150" rx="11" fill={PAPER} />
+        <Bar x={50} y={31} w={52} h={7} fill={NAVY} />
+        <Bar x={50} y={44} w={34} />
+        <Bar x={50} y={62} w={26} h={6} fill={ACCENT} />
+        <Bar x={50} y={75} w={78} />
+        <Bar x={50} y={85} w={64} />
+        <Bar x={50} y={102} w={32} h={6} fill={ACCENT} />
+        <Bar x={50} y={115} w={74} />
+        <Bar x={50} y={125} w={56} />
+      </g>
+      <g data-act="scene-rise" style={{ filter: LIFT }}>
+        <circle cx="143" cy="92" r="20" fill={ACCENT} stroke={PAPER} strokeWidth={4} />
+        <path d="M143 101V83.5M135.5 90.5l7.5-7.5 7.5 7.5" stroke={PAPER} strokeWidth={4} />
+      </g>
+    </Scene>
+  );
+}

@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CaretDown, Check, CircleNotch } from "@phosphor-icons/react";
+import { CaretDown, CheckCircle, CircleNotch } from "@phosphor-icons/react";
 import type { PrepFollowupOut, PrepQuestionOut, PrepQuestionWithJdOut, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
-import { Card } from "@/components/ui/Card";
+import { Asks, Stage } from "./Interviewer";
 import { Sheet } from "@/components/ui/Sheet";
-import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 
 /** Where a question came from: the small label above or beside it, in the
  * Interview Center, on this card and in "Make interview questions?". */
@@ -83,7 +83,16 @@ function markCostSeen() {
  * question. A follow-up's answer is written (and charged) only when asked
  * for, and adds the follow-up after it.
  */
-export function QuestionCard({ question, practiced }: { question: PrepQuestionOut; practiced: boolean }) {
+export function QuestionCard({
+  question,
+  practiced,
+  position,
+}: {
+  question: PrepQuestionOut;
+  practiced: boolean;
+  /** "Question 2 of 8". */
+  position: string;
+}) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -129,36 +138,41 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
   }
 
   return (
-    <Card className="flex flex-col gap-md border-transparent! shadow-md sm:p-xl">
-      <div className="flex min-h-7 items-center justify-between gap-sm border-b-2 border-[#f0a868] pb-sm">
-        <p className="flex min-w-0 flex-wrap items-baseline gap-x-xs">
-          <span className={`text-label-sm font-medium ${questionSource(question.source).tone}`}>
-            {questionSource(question.source).label}
-          </span>
-          {question.basis && <span className="text-caption text-on-surface-variant">· {question.basis}</span>}
-        </p>
-        {practiced && (
-          <span className="inline-flex shrink-0 items-center gap-xs rounded-full bg-success-container px-sm py-0.5 text-label-sm text-on-success-container">
-            <Check size={12} weight="bold" /> Practiced
-          </span>
-        )}
-      </div>
-
-      <p className="text-balance py-xs font-display text-[21px] font-semibold leading-[1.25] tracking-[-0.02em] text-on-surface sm:py-sm sm:text-[28px]">
-        {question.question}
-      </p>
-
+    <article className={`${PANEL} overflow-hidden`}>
+      <Stage className="gap-md px-md pb-xl pt-md sm:px-xl sm:pb-[52px] sm:pt-lg">
+        <p className="tabular text-label-md font-medium text-white/85">{position}</p>
+        <Asks
+          from={
+            <>
+              {questionSource(question.source).label}
+              {question.basis && `: ${question.basis}`}
+            </>
+          }
+          status={
+            practiced && (
+              <span className="inline-flex shrink-0 items-center gap-xs whitespace-nowrap text-label-sm font-semibold text-primary">
+                <CheckCircle size={16} weight="fill" /> Practiced
+              </span>
+            )
+          }
+        >
+          {question.question}
+        </Asks>
+      </Stage>
+      {(hasGuide || question.interviewer_intent?.trim()) && (
+      <div className="p-md sm:p-xl">
+      <div className="flex max-w-[820px] flex-col gap-md">
       {/* Shown before the answer: knowing what is being tested is part of
           answering well. Older sets have none. */}
       {question.interviewer_intent?.trim() && (
-        <p className="text-body-sm sm:flex items-start gap-xs rounded-lg bg-surface-container-low px-3 py-sm">
-          <span className="shrink-0 font-semibold text-on-surface">What they&apos;re testing:</span>{" "}
+        <p className="text-body-md">
+          <span className="font-semibold text-on-surface">What they&apos;re testing:</span>{" "}
           <span className="text-on-surface-variant">{question.interviewer_intent.trim()}</span>
         </p>
       )}
 
       {hasGuide && (
-        <div className="border-t border-line pt-sm">
+        <div className="border-t border-line pt-sm first:border-0 first:pt-0">
           <button
             type="button"
             aria-expanded={open}
@@ -232,7 +246,10 @@ export function QuestionCard({ question, practiced }: { question: PrepQuestionOu
           }}
         />
       )}
-    </Card>
+      </div>
+      </div>
+      )}
+    </article>
   );
 }
 

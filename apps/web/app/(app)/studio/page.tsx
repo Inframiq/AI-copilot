@@ -7,7 +7,7 @@ import { CheckCircle, Spinner, MagnifyingGlassPlus } from "@phosphor-icons/react
 import Image from "next/image";
 import { apiClient } from "@/lib/api-client";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
-import { ProofWall, ProofWallLoading } from "@/components/resume/ProofWall";
+import { ResumeShelf, ResumeShelfLoading } from "@/components/resume/ResumeShelf";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, SEGMENTS, segment } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
@@ -111,6 +111,11 @@ export default function StudioIndexPage() {
   const ready = usePageReady(synced);
   const listing = showPrompt && existingResumes.length > 0;
 
+  function startNew(next: Mode) {
+    setMode(next);
+    setShowPrompt(false);
+  }
+
   async function handleDeleteResume(id: string) {
     if (deleteConfirm !== id) {
       setDeleteConfirm(id);
@@ -208,7 +213,7 @@ export default function StudioIndexPage() {
     return (
       <Page>
         {header}
-        <ProofWallLoading />
+        <ResumeShelfLoading />
       </Page>
     );
   }
@@ -228,9 +233,10 @@ export default function StudioIndexPage() {
         {banner}
         {header}
         {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
-        <ProofWall
+        <ResumeShelf
           resumes={existingResumes}
-          onCreate={() => setShowPrompt(false)}
+          onCreate={() => startNew("blank")}
+          onUpload={() => startNew("upload")}
           onDelete={handleDeleteResume}
           confirming={deleteConfirm}
           onCancelDelete={() => setDeleteConfirm(null)}
@@ -259,18 +265,19 @@ export default function StudioIndexPage() {
           {mode === "blank" && (
             <>
               {/* The picked template at a size that can be judged. */}
-              <div className="rounded-xl bg-[#efebff] px-lg py-sm max-lg:h-52 max-lg:overflow-hidden max-lg:pt-lg">
-                <div className="rb-crop mx-auto max-w-[250px]">
-                  <div key={selected} className="cl-address relative aspect-[834/1179] overflow-hidden rounded-[3px] bg-white shadow-lg">
-                    <Image
-                      src={`/resume-templates/${selected}.png`}
-                      alt=""
-                      fill
-                      priority
-                      sizes="250px"
-                      className="object-cover object-top"
-                    />
-                  </div>
+              <div className="relative h-52 overflow-hidden rounded-xl bg-[#f3f5fb] lg:h-[330px]">
+                <div
+                  key={selected}
+                  className="cl-address absolute inset-x-0 top-5 mx-auto aspect-[834/1179] w-[240px] overflow-hidden rounded-md bg-white shadow-lg lg:w-[256px]"
+                >
+                  <Image
+                    src={`/resume-templates/${selected}.png`}
+                    alt=""
+                    fill
+                    priority
+                    sizes="256px"
+                    className="object-cover object-top"
+                  />
                 </div>
               </div>
               <p className="text-body-sm text-on-surface-variant">
@@ -290,7 +297,7 @@ export default function StudioIndexPage() {
               />
 
               {file ? (
-                <div className="flex flex-col items-center gap-sm rounded-xl bg-[#efebff] p-md text-center">
+                <div className="flex flex-col items-center gap-sm rounded-xl bg-[#f3f5fb] p-md text-center">
                   <PdfPage scanning={isWorking} />
                   <div className="w-full min-w-0">
                     <p className="truncate text-label-md font-semibold text-on-surface">{file.name}</p>
@@ -307,8 +314,8 @@ export default function StudioIndexPage() {
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
-                  className={`flex flex-col items-center gap-xs rounded-xl border-2 border-dashed p-lg text-center transition-colors ${
-                    isDragging ? "border-[#6a4df5] bg-[#e2dbff]" : "border-[#c9bffa] bg-[#f6f4ff]"
+                  className={`flex flex-col items-center gap-xs rounded-xl border border-dashed p-lg text-center transition-colors ${
+                    isDragging ? "border-primary bg-primary-fixed/60" : "border-outline-variant bg-[#f8f9fc]"
                   }`}
                 >
                   <PdfPage lifted={isDragging} />
@@ -379,7 +386,7 @@ export default function StudioIndexPage() {
             </div>
           </div>
 
-          <div role="tabpanel" aria-label={TEMPLATE_SET_LABELS[templateSet]} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+          <div role="tabpanel" aria-label={TEMPLATE_SET_LABELS[templateSet]} className="grid grid-cols-2 gap-x-3 gap-y-md md:grid-cols-3 md:gap-x-md xl:grid-cols-4">
             {pickerTemplates.map((t, i) => {
               const isSelected = selected === t.id;
               return (
@@ -391,11 +398,15 @@ export default function StudioIndexPage() {
                     onClick={() => setSelected(t.id)}
                     aria-pressed={isSelected}
                     title={t.description}
-                    className={`group flex h-full w-full flex-col rounded-2xl p-2.5 text-left transition-[background-color,box-shadow] sm:p-3 ${FOCUS_RING} ${
-                      isSelected ? "bg-[#e2dbff] ring-2 ring-[#6a4df5]" : "bg-[#f4f2fb] hover:bg-[#ebe6ff]"
-                    }`}
+                    className={`group flex h-full w-full flex-col rounded-2xl text-left ${FOCUS_RING}`}
                   >
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[3px] bg-white shadow-sm transition-shadow duration-200 group-hover:shadow-md">
+                    <div
+                      className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl border bg-white transition-[border-color,box-shadow] duration-200 ${
+                        isSelected
+                          ? "border-primary shadow-lg ring-2 ring-primary"
+                          : "border-line group-hover:border-outline group-hover:shadow-md"
+                      }`}
+                    >
                       <Image
                         src={`/resume-templates/${t.id}.png`}
                         alt={`${t.label} template preview`}
@@ -403,13 +414,21 @@ export default function StudioIndexPage() {
                         className="object-cover object-top"
                         sizes="(max-width: 768px) 50vw, 25vw"
                       />
+                      {isSelected && (
+                        <CheckCircle
+                          size={26}
+                          weight="fill"
+                          className="absolute right-2 top-2 rounded-full bg-white text-primary"
+                        />
+                      )}
                     </div>
-                    <span className="flex w-full items-center justify-between gap-xs pt-2.5">
-                      <span className="min-w-0 truncate text-label-md font-semibold text-on-primary-fixed">{t.label}</span>
-                      {isSelected && <CheckCircle size={20} weight="fill" className="shrink-0 text-[#6a4df5]" />}
+                    <span
+                      className={`min-w-0 truncate px-0.5 pt-sm text-label-md font-semibold ${isSelected ? "text-primary" : "text-on-surface"}`}
+                    >
+                      {t.label}
                     </span>
                   </button>
-                  <div className="pointer-events-none absolute inset-x-2.5 top-2.5 sm:inset-x-3 sm:top-3 flex aspect-[3/4] items-end justify-center p-sm opacity-100 transition-opacity duration-200 focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover/card:opacity-100">
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[3/4] items-end justify-center p-sm opacity-100 transition-opacity duration-200 focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover/card:opacity-100">
                     <button
                       type="button"
                       onClick={() => setPreviewIndex(i)}
@@ -455,7 +474,7 @@ function PdfPage({ lifted = false, scanning = false }: { lifted?: boolean; scann
       <svg viewBox="0 0 96 124" fill="none" strokeLinecap="round" className="h-full w-full">
         <path d="M14 18h38" stroke="#0b1f5c" strokeWidth="6" />
         <path d="M14 30h24" stroke="#dfe3ee" strokeWidth="4" />
-        <path d="M14 46h20M14 78h26" stroke="#6a4df5" strokeWidth="4.5" />
+        <path d="M14 46h20M14 78h26" stroke="#2952ff" strokeWidth="4.5" />
         <path d="M14 56h68M14 65h54M14 88h68M14 97h60" stroke="#dfe3ee" strokeWidth="4" />
         <rect x="54" y="103" width="42" height="21" fill="#c62f1e" />
         <text x="75" y="118" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700" fontFamily="inherit">
@@ -465,7 +484,7 @@ function PdfPage({ lifted = false, scanning = false }: { lifted?: boolean; scann
       {scanning && (
         <span
           style={{ "--run": "96px" } as React.CSSProperties}
-          className="rb-scan absolute inset-x-0 top-0 h-7 border-b-2 border-[#6a4df5] bg-linear-to-b from-transparent to-[#6a4df5]/25"
+          className="rb-scan absolute inset-x-0 top-0 h-7 border-b-2 border-primary bg-linear-to-b from-transparent to-primary/25"
         />
       )}
     </span>

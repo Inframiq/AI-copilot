@@ -10,22 +10,21 @@ import {
   CaretLeft,
   CaretRight,
   Check,
-  CheckCircle,
   CircleNotch,
-  Play,
+  Microphone,
 } from "@phosphor-icons/react";
 import { toneStyle } from "@/components/ui/EmptyStage";
 import { QuestionCardsScene } from "@/components/ui/empty-scenes";
 import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
-import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
+import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL, SEGMENTS, segment } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { usePrepQuestionsStore, startPrepQuestions, offerPrepQuestions } from "@/stores/prep-questions-store";
-import { CardBox } from "@/components/interview/CardBox";
-import { VoiceTrack } from "@/components/interview/VoiceTrack";
+import { Asks, Segments, Stage } from "@/components/interview/Interviewer";
+import { FOCUS_RING } from "@/lib/focus";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { practiceSaveError, questionSource } from "@/components/interview/QuestionCard";
 import type { PrepQuestionWithJdOut, JobDescription, Subscription } from "@career-copilot/types";
@@ -282,7 +281,7 @@ export default function InterviewIndexPage() {
           title="Interview Center"
           description={<span aria-hidden className="skeleton inline-block h-[0.8em] w-80 max-w-full rounded-md" />}
         />
-        <div aria-hidden className="skeleton h-40 rounded-2xl" />
+        <div aria-hidden className="skeleton h-80 rounded-2xl" />
         <div aria-hidden className="skeleton h-72 rounded-2xl" />
       </Page>
     );
@@ -360,25 +359,25 @@ export default function InterviewIndexPage() {
       )}
 
       {selectedJd && (
-        <div className="flex flex-col gap-section lg:flex-row lg:items-start lg:gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-section lg:gap-3">
-            <JobPanel
-              key={selectedJd.jd_id}
-              options={jdOptions}
-              selected={selectedJd}
-              questions={scopedQuestions}
-              onSelect={selectJd}
-              onRegenerate={regenerate}
-              regenerating={selectedJd.jd_id in pending}
-              error={prepErrors[selectedJd.jd_id] ?? null}
-              cost={cost}
-              resumeChanged={resumeChanged}
-              answeredFollowups={answeredFollowups}
-              practiceHref={
-                practiceSessionId ? practiceHref(practiceSessionId, firstUnpracticed?.id) : null
-              }
-            />
-
+        <>
+          <JobPanel
+            key={selectedJd.jd_id}
+            options={jdOptions}
+            selected={selectedJd}
+            questions={scopedQuestions}
+            onSelect={selectJd}
+            onRegenerate={regenerate}
+            regenerating={selectedJd.jd_id in pending}
+            error={prepErrors[selectedJd.jd_id] ?? null}
+            cost={cost}
+            resumeChanged={resumeChanged}
+            answeredFollowups={answeredFollowups}
+            practiceHref={
+              practiceSessionId ? practiceHref(practiceSessionId, firstUnpracticed?.id) : null
+            }
+          />
+        <div className="flex flex-col gap-section lg:flex-row lg:items-start lg:gap-lg">
+          <div className="flex min-w-0 flex-1 flex-col gap-section">
             {/* Phones: the side column's content, compact, above the questions
                 rather than after all of them. */}
             <div className="lg:hidden flex flex-col gap-sm">
@@ -389,64 +388,75 @@ export default function InterviewIndexPage() {
             </div>
 
             <section aria-label="Questions">
-              <CardBox
-                label="Question topics"
-                topics={TABS.map((name) => ({ name, count: tabCounts[name] }))}
-                active={shownTab}
-                onPick={(name) => setActiveTab(name as Tab)}
-              >
-                {tabQuestions.length > 0 ? (
-                  <ol className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                    {tabQuestions.map((q) => {
-                      const isPracticed = answeredSet.has(q.id);
-                      const src = questionSource(q.source);
-                      return (
-                        <li key={q.id} className="flex min-w-0 flex-col rounded-xl bg-white px-md pb-3 pt-3 shadow-sm sm:pt-md">
-                          <div className="flex min-h-6 items-center justify-between gap-sm border-b-2 border-[#f0a868] pb-sm">
-                            <p className="flex min-w-0 items-baseline gap-xs text-label-sm">
-                              <span className={`shrink-0 font-medium ${src.tone}`}>{src.label}</span>
-                              {q.basis && (
-                                <span className="min-w-0 truncate font-normal text-on-surface-variant" title={q.basis}>
-                                  · {q.basis}
-                                </span>
-                              )}
-                            </p>
-                            {isPracticed && (
-                              <span className="inline-flex shrink-0 items-center gap-xs text-label-sm font-medium text-success">
-                                <CheckCircle size={16} weight="fill" /> Practiced
-                              </span>
-                            )}
-                          </div>
-                          <p className="pb-md pt-3 font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-on-surface sm:text-[18px]">
-                            {q.question}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-sm">
+                <h2 className="text-headline-md text-on-surface">Questions</h2>
+                <div role="tablist" aria-label="Question topics" className={`${SEGMENTS} max-sm:w-full`}>
+                  {TABS.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      role="tab"
+                      aria-selected={shownTab === name}
+                      aria-label={`${name} (${tabCounts[name]})`}
+                      disabled={tabCounts[name] === 0}
+                      onClick={() => setActiveTab(name)}
+                      className={`${segment(shownTab === name)} max-sm:px-xs! disabled:opacity-45`}
+                    >
+                      {name} <span className="tabular opacity-70">{tabCounts[name]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {tabQuestions.length > 0 ? (
+                <ol className={`${PANEL} divide-y divide-line overflow-hidden`}>
+                  {tabQuestions.map((q) => {
+                    const isPracticed = answeredSet.has(q.id);
+                    return (
+                      <li key={q.id} className="flex items-start gap-3 p-md transition-colors hover:bg-surface-container-low sm:gap-md sm:p-lg">
+                        {/* The tick is the state; the words for it are beside the button. */}
+                        <span
+                          aria-hidden
+                          className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${
+                            isPracticed ? "bg-primary text-white" : "border-2 border-outline-variant"
+                          }`}
+                        >
+                          {isPracticed && <Check size={13} weight="bold" />}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[16px] font-semibold leading-snug text-on-surface">{q.question}</p>
+                          <p className="mt-1 text-label-sm font-normal text-on-surface-variant">
+                            {questionSource(q.source).label}
+                            {q.basis && `: ${q.basis}`}
                           </p>
-                          <div className="mt-auto flex items-center gap-xs">
+                          <div className="mt-3 flex items-center gap-xs">
                             <button
                               onClick={() => router.push(practiceHref(q.session_id, q.id))}
                               className={`${BTN_SECONDARY} ${BTN_SM}`}
                             >
-                              <Play size={12} weight="fill" /> Practice
+                              Practice
                             </button>
-                            {!isPracticed && (
+                            {isPracticed ? (
+                              <span className="px-sm text-label-sm font-medium text-primary">Practiced</span>
+                            ) : (
                               <button onClick={() => handleMarkAnswered(q.id)} className={`${BTN_QUIET} ${BTN_SM}`}>
-                                <Check size={14} /> Mark as practiced
+                                Mark as practiced
                               </button>
                             )}
                           </div>
                           {markError?.id === q.id && (
                             <p role="alert" className="mt-xs text-caption text-error">{markError.message}</p>
                           )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                ) : (
-                  <div className="px-md py-xl text-center">
-                    <p className="text-label-md font-semibold text-on-surface">No {shownTab} questions for this job</p>
-                    <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
-                  </div>
-                )}
-              </CardBox>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <div className={`${PANEL} px-md py-xl text-center`}>
+                  <p className="text-label-md font-semibold text-on-surface">No {shownTab} questions for this job</p>
+                  <p className="mt-xs text-body-sm text-on-surface-variant">This set focuses on the other topics.</p>
+                </div>
+              )}
             </section>
           </div>
 
@@ -455,6 +465,7 @@ export default function InterviewIndexPage() {
             <FocusChips strengths={strengths} focus={focus} />
           </aside>
         </div>
+        </>
       )}
     </Page>
   );
@@ -596,6 +607,7 @@ function ReadyForQuestions({
             >
               {compact && <span className="text-on-surface-variant">Ready: </span>}
               {j.title}
+              {!compact && <span className="block text-caption text-on-surface-variant">{cost} credits</span>}
             </Link>
             <button
               type="button"
@@ -603,7 +615,7 @@ function ReadyForQuestions({
               aria-label={`Generate interview questions for ${j.title}`}
               className={`${BTN_SECONDARY} ${BTN_SM}`}
             >
-              Generate · {cost} credits
+              {compact ? `Generate · ${cost} credits` : "Generate"}
             </button>
           </li>
         ))}
@@ -627,7 +639,7 @@ type JdOption = { jd_id: string; jd_title: string; total: number; practiced: num
 
 /**
  * The job in view: which one (the switcher), how far its practice has got
- * (VoiceTrack), and what to do next. Regenerate asks first, inline: it replaces
+ * and the next question to answer. Regenerate asks first, inline: it replaces
  * the set (and its practice) and costs credits.
  */
 function JobPanel({
@@ -659,96 +671,99 @@ function JobPanel({
   const index = options.findIndex((o) => o.jd_id === selected.jd_id);
   const many = options.length > 1;
   const allDone = selected.total > 0 && selected.practiced === selected.total;
-  const stepBtn = `${BTN_SECONDARY} h-10 w-10`;
+  const next = questions.find((q) => !q.practiced_at) ?? null;
+  const ghost =
+    "inline-flex h-10 shrink-0 items-center justify-center gap-sm whitespace-nowrap rounded-lg text-label-sm font-medium text-white/85 transition-colors hover:bg-white/12 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
   return (
-    <section className={`${PANEL} flex flex-col gap-3 p-md sm:p-lg`}>
-      <div className="flex items-center justify-between gap-sm">
-        <label htmlFor="jd-switcher" className="text-label-caps text-on-surface">
+    <Stage className="gap-lg rounded-2xl p-md sm:p-xl">
+      <div className="flex flex-wrap items-center gap-x-sm gap-y-xs">
+        <label htmlFor="jd-switcher" className="sr-only">
           Questions for
         </label>
-        <div className="flex items-center gap-sm sm:gap-md">
-          {many && (
-            <span className="text-caption text-on-surface-variant tabular-nums">
-              JD {index + 1} of {options.length}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={regenerating || confirming}
-            className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}
-          >
-            {regenerating ? (
-              <CircleNotch size={14} className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <ArrowsClockwise size={14} />
-            )}
-            {regenerating ? "Regenerating…" : "Regenerate"}
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-xs sm:gap-sm">
-        {many && (
-          <button
-            type="button"
-            aria-label="Previous job description"
-            disabled={index <= 0}
-            onClick={() => onSelect(options[index - 1].jd_id)}
-            className={stepBtn}
-          >
-            <CaretLeft size={16} />
-          </button>
-        )}
-        <div className="relative flex-1 min-w-0">
+        <div className="relative min-w-0 max-sm:w-full sm:w-[min(40%,400px)]">
           <select
             id="jd-switcher"
             value={selected.jd_id}
             onChange={(e) => onSelect(e.target.value)}
             disabled={!many}
-            className={`${FIELD} h-10 w-full appearance-none truncate pl-3 pr-xl text-body-md font-semibold disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:pl-0 disabled:text-on-surface disabled:opacity-100`}
+            className={`h-10 w-full appearance-none truncate rounded-lg pr-xl font-display text-[18px]! font-semibold tracking-[-0.015em] text-white outline-none transition-colors focus-visible:outline-2 focus-visible:outline-white disabled:opacity-100 sm:text-[20px]! [&>option]:bg-white [&>option]:text-body-md [&>option]:text-on-surface ${
+              many ? "cursor-pointer bg-white/12 pl-3 hover:bg-white/20" : "bg-transparent"
+            }`}
           >
             {options.map((o) => (
               <option key={o.jd_id} value={o.jd_id}>
-                {o.jd_title} - {o.total} question{o.total !== 1 ? "s" : ""}
+                {o.jd_title}
               </option>
             ))}
           </select>
           {many && (
             <CaretDown
               size={16}
-              className="pointer-events-none absolute right-sm top-1/2 -translate-y-1/2 text-on-surface-variant"
+              weight="bold"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-white/80"
             />
           )}
         </div>
         {many && (
+          <div className="flex items-center">
+            <button
+              type="button"
+              aria-label="Previous job description"
+              disabled={index <= 0}
+              onClick={() => onSelect(options[index - 1].jd_id)}
+              className={`${ghost} w-9`}
+            >
+              <CaretLeft size={16} weight="bold" />
+            </button>
+            <span className="tabular whitespace-nowrap text-label-sm font-medium text-white/85">
+              JD {index + 1} of {options.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next job description"
+              disabled={index >= options.length - 1}
+              onClick={() => onSelect(options[index + 1].jd_id)}
+              className={`${ghost} w-9`}
+            >
+              <CaretRight size={16} weight="bold" />
+            </button>
+          </div>
+        )}
+        <div className="ml-auto flex items-center max-sm:-mr-sm">
+          <Link href={`/jd/${selected.jd_id}`} className={`${ghost} px-sm sm:px-3`}>
+            View JD
+          </Link>
           <button
             type="button"
-            aria-label="Next job description"
-            disabled={index >= options.length - 1}
-            onClick={() => onSelect(options[index + 1].jd_id)}
-            className={stepBtn}
+            onClick={() => setConfirming(true)}
+            disabled={regenerating || confirming}
+            className={`${ghost} px-sm sm:px-3`}
           >
-            <CaretRight size={16} />
+            {regenerating ? (
+              <CircleNotch size={14} className="animate-spin motion-reduce:animate-none" />
+            ) : (
+              <ArrowsClockwise size={14} />
+            )}
+            <span className="max-2xs:sr-only">{regenerating ? "Regenerating…" : "Regenerate"}</span>
           </button>
-        )}
+        </div>
       </div>
 
       {confirming ? (
-        <div className="rounded-xl border border-primary/25 bg-primary-fixed/40 p-sm sm:p-md flex flex-col sm:flex-row sm:items-center gap-sm">
-          <p className="flex-1 min-w-0 text-body-sm text-on-surface">
+        <div className="flex flex-col gap-md rounded-2xl bg-white p-md sm:p-lg">
+          <p className="text-body-md text-on-surface">
             Replace these {selected.total} questions with a new set?{" "}
             <span className="text-on-surface-variant">
               Costs {cost} credit{cost !== 1 ? "s" : ""}.
               {regenerateLosses(selected.practiced, answeredFollowups)}
             </span>
           </p>
-          <div className="flex gap-sm shrink-0">
+          <div className="flex gap-sm">
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={`${BTN_SECONDARY} ${BTN_SM} flex-1 sm:flex-none`}
+              className={`${BTN_SECONDARY} ${BTN_MD} flex-1 sm:flex-none`}
             >
               Cancel
             </button>
@@ -758,45 +773,60 @@ function JobPanel({
                 setConfirming(false);
                 onRegenerate();
               }}
-              className={`${BTN_PRIMARY} ${BTN_SM} flex-1 sm:flex-none`}
+              className={`${BTN_PRIMARY} ${BTN_MD} flex-1 sm:flex-none`}
             >
               Regenerate
             </button>
           </div>
         </div>
       ) : regenerating ? (
-        <p role="status" className="text-caption text-on-surface-variant">
+        <p role="status" className="text-body-md text-white/85">
           Writing a new set - these questions stay until it&apos;s ready.
         </p>
       ) : (
-        <>
-          {/* The whole set's progress at a glance, in the order practised. */}
-          <VoiceTrack questions={questions} className="my-xs h-14 sm:h-[72px]" />
-          <div className="flex flex-wrap items-center gap-x-md gap-y-sm">
-            {practiceHref && (
-              <Link href={practiceHref} className={`${BTN_PRIMARY} ${BTN_MD} max-sm:w-full`}>
-                <Play size={14} weight="fill" />
-                {allDone ? "Practice again" : selected.practiced > 0 ? "Continue practice" : "Start practice"}
-              </Link>
-            )}
-            <span className="tabular text-body-sm text-on-surface-variant">
+        <div className="lg:max-w-[86%]">
+        <Asks
+          key={next?.id ?? "done"}
+          from={
+            next
+              ? `Up next · ${questionSource(next.source).label}${next.basis ? `: ${next.basis}` : ""}`
+              : "All questions practiced"
+          }
+        >
+          {next ? next.question : "Ready for another round?"}
+        </Asks>
+        </div>
+      )}
+
+      {!confirming && !regenerating && (
+        <div className="flex flex-wrap items-center justify-between gap-x-xl gap-y-md pt-sm">
+          <div className="min-w-0 flex-1 basis-40 sm:max-w-[280px]">
+            <p className="tabular mb-sm text-label-md font-medium text-white">
               {selected.practiced} of {selected.total} practiced
-            </span>
-            <Link
-              href={`/jd/${selected.jd_id}`}
-              className="ml-auto inline-flex items-center gap-xs rounded-sm text-label-sm text-primary hover:underline"
-            >
-              View JD <ArrowRight size={12} />
-            </Link>
+            </p>
+            <Segments questions={questions} onDark />
           </div>
-        </>
+          {practiceHref && (
+            <Link
+              href={practiceHref}
+              className={`inline-flex h-12 items-center justify-center gap-sm whitespace-nowrap rounded-2xl rounded-br-sm bg-primary px-lg text-label-md font-semibold text-white shadow-lg transition-[background-color,translate] duration-200 hover:-translate-y-0.5 hover:bg-[#4468ff] motion-reduce:hover:translate-y-0 max-sm:w-full ${FOCUS_RING}`}
+            >
+              <Microphone size={18} weight="fill" />
+              {allDone ? "Practice again" : selected.practiced > 0 ? "Continue practice" : "Start practice"}
+            </Link>
+          )}
+        </div>
       )}
       {resumeChanged && !confirming && !regenerating && (
-        <p className="text-caption text-on-surface-variant">
+        <p className="text-label-sm font-normal text-white/80">
           The résumé for this job was edited after these questions were made. Regenerate to match it.
         </p>
       )}
-      {error && !regenerating && <p className="text-caption text-error">{error}</p>}
-    </section>
+      {error && !regenerating && (
+        <p role="alert" className="rounded-lg bg-white px-3 py-sm text-label-sm text-error">
+          {error}
+        </p>
+      )}
+    </Stage>
   );
 }
