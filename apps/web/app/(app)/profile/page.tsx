@@ -95,7 +95,8 @@ import { uploadProfilePhoto } from "@/lib/photo-upload";
 import { PHONE_CHANGE_DAYS, contactDifferences, lockedEmail, lockedName, mergeParsedContact, phoneChangeableFrom, type ContactDifference } from "@/lib/contact-lock";
 import { ContactOffers } from "@/components/profile/ContactOffers";
 import { authUserQuery, careerProfileQuery, usePageReady } from "@/lib/reveal";
-import { Page, PageHeader } from "@/components/ui/Page";
+import { Page } from "@/components/ui/Page";
+import { PinnedTitle } from "@/components/ui/PinnedTitle";
 import { SectionIndex } from "@/components/profile/SectionIndex";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
 import { useLeaveWarning } from "@/lib/use-leave-warning";
@@ -808,7 +809,7 @@ export default function ProfilePage() {
   if (!ready) {
     return (
       <Page>
-        <PageHeader title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
+        <PinnedTitle title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
         <div className={COLUMNS}>
           <div aria-hidden className="hidden xl:block" />
           <div className="flex min-w-0 flex-col gap-section">
@@ -1396,11 +1397,11 @@ export default function ProfilePage() {
 
   return (
     <Page className="pb-[calc(var(--spacing-xxl)+64px)]">
-      <PageHeader title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
+      <PinnedTitle title="My Profile" description="Source of truth for your career - used by JD Analyzer and Resume Builder." />
 
       <div className={COLUMNS}>
       <SectionIndex />
-      <div data-profile-sections className="flex min-w-0 flex-col gap-section">
+      <div data-profile-sections className="flex min-w-0 flex-col gap-section [&>section]:scroll-mt-[calc(var(--pinned-title)+12px)]">
       {error && (
         <div ref={errorRef} role="alert" className="flex flex-col items-start gap-sm rounded-xl border border-error/30 bg-error-container px-md py-sm text-body-sm text-on-error-container sm:px-lg">
           <span>{error}</span>

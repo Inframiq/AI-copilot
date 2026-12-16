@@ -295,6 +295,7 @@
 
   --spacing-lg: 20px;
   --spacing-section: 24px;
+  --pinned-title: 108px; /* the top bar and a PinnedTitle under it */
 
   --radius-xl: 8px;
   --radius-2xl: 14px;
@@ -314,6 +315,7 @@
     --spacing-lg: 14px;
     --spacing-gutter: 16px;
     --spacing-section: 16px;
+    --pinned-title: 92px;
   }
 }
 

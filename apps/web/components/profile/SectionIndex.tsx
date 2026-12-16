@@ -50,7 +50,7 @@ export function SectionIndex() {
 
   return (
     <nav aria-label="Profile sections" className="hidden xl:block">
-      <ul className="sticky top-lg flex flex-col gap-0.5">
+      <ul className="sticky top-[calc(var(--pinned-title)+12px)] flex flex-col gap-0.5">
         {titles.map((title) => (
           <li key={title}>
             <button

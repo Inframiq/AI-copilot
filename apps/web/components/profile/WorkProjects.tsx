@@ -89,7 +89,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
   };
 
   return (
-    <div id={workProjectsId(entryId)} className="flex flex-col gap-sm scroll-mt-[72px]">
+    <div id={workProjectsId(entryId)} className="flex flex-col gap-sm scroll-mt-[calc(var(--pinned-title)+12px)]">
       <div className="flex items-baseline justify-between gap-sm">
         <span className="text-label-sm text-on-surface-variant/90 font-semibold">Projects</span>
         <span className="text-caption text-on-surface-variant text-right">
