@@ -111,6 +111,9 @@ export function ReviewShell({
   const jdId = useTailoringStore((s) => s.jdId);
   const isLoading = useTailoringStore((s) => s.isLoading);
   const hasJd = !!jdId || !!jdText.trim();
+  // Opened without Tailor being pressed, and there is no run to show: the
+  // same panel asks for the press, with its cost.
+  const noRun = useTailoringStore((s) => s.noRun);
   const error = useTailoringStore((s) => s.error);
   const miscPoints = useTailoringStore((s) => s.miscPoints);
   const miscDestinations = useTailoringStore((s) => s.miscDestinations);
@@ -508,7 +511,7 @@ export function ReviewShell({
                   yet, and this is where you paste one. SourcePanel calls
                   runTailoring itself, so the review appears here when it
                   returns. */}
-              {!hasJd && !isLoading && <SourcePanel />}
+              {(!hasJd || noRun) && !isLoading && <SourcePanel />}
 
               {isLoading && <TailoringProgress />}
 

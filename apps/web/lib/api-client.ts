@@ -680,6 +680,15 @@ export const apiClient = {
       ...(contentOverride ? { content: contentOverride } : {}),
     }),
 
+  /** The analysis there already is for this résumé and job, or null. Never
+   * runs one, so it is free: what opening a page asks for. */
+  getSavedAnalysis: (resumeId: string, jdId: string): Promise<AnalyzeOut | null> =>
+    request<AnalyzeOut | undefined>("POST", "/ai/analyze", {
+      resume_id: resumeId,
+      jd_id: jdId,
+      saved_only: true,
+    }).then((found) => found ?? null),
+
   tailorResume: (
     resumeId: string,
     jdId: string,
@@ -687,13 +696,17 @@ export const apiClient = {
     companyName?: string,
     /** Skip reusing an identical earlier run — "Try another version". */
     fresh = false,
-  ): Promise<{ session_id: string; status: string; reused?: boolean }> =>
+    /** False opens the run there already is (undefined when there is none)
+     * and never starts one. */
+    start = true,
+  ): Promise<{ session_id: string; status: string; reused?: boolean } | undefined> =>
     request("POST", "/ai/tailor", {
       resume_id: resumeId,
       jd_id: jdId,
       humanize_level: humanizeLevel,
       ...(companyName?.trim() ? { company_name: companyName.trim() } : {}),
       ...(fresh ? { fresh: true } : {}),
+      ...(start ? {} : { start: false }),
     }),
 
   rewriteBullet: (payload: {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowRight, CircleNotch } from "@phosphor-icons/react";
 import type { JobDescription } from "@career-copilot/types";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { GOES_WITH_JOB } from "@/lib/save-job";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import { BTN_DANGER, BTN_MD, BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/ui/controls";
 
@@ -77,7 +78,7 @@ export function TailorSheet({
               title={<>&ldquo;{conflict.title}&rdquo; already exists</>}
               descriptionId="ats-tailor-help"
             >
-              Replacing it deletes that job and any tailoring history built on it. This can&apos;t be undone.
+              Replacing it deletes that job with {GOES_WITH_JOB}. This can&apos;t be undone.
             </SheetHeader>
             {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
             <div className="flex gap-sm">

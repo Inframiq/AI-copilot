@@ -1,9 +1,12 @@
 "use client";
 import { use, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { analyzeJob } from "@/lib/analyze";
+import { useJobCosts } from "@/lib/use-costs";
+import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
 import { Marked } from "@/components/jd/MarkedPosting";
 import { MatchVerdict, SkillGroup } from "@/components/jd/MatchVerdict";
@@ -109,39 +112,47 @@ export default function JDPage({
     if (id) router.push(`/cover-letters/${id}`);
   }
 
+  // Failed, with nothing from before to show: not the same as having none.
+  const missing = (q: { data: unknown; isError: boolean }) => q.data === undefined && q.isError;
+  const resumeUnknown = missing(profileQuery) || missing(resumesQuery);
   // Only show the master resume; fall back to first resume if no profile set
-  const masterResume = resumes.find((r) => r.id === careerProfile?.master_resume_id)
+  const masterResume = resumeUnknown ? null : resumes.find((r) => r.id === careerProfile?.master_resume_id)
     ?? resumes[0]
     ?? null;
+  const noResume = resumeUnknown ? "Your resume didn't load. Retry above." : "No resume found. Create one first.";
+  const loads = [profileQuery, resumesQuery, jdDetailsQuery, coverLetterQuery];
 
-  // Read-only match analysis for this specific JD/resume pair — does not
-  // touch the resume, same semantics as the JD Analyzer index page's
-  // "Analyze Description" step.
-  const {
-    data: analysis, isLoading: isAnalyzing, isError: isAnalysisError, error: analysisError, refetch: refetchAnalysis,
-  } = useQuery<AnalyzeOut>({
-    queryKey: ["jdAnalysis", jdId, masterResume?.id],
-    queryFn: async () => {
-      const result = await apiClient.analyzeJd(masterResume!.id, jdId);
-      // A fresh analysis costs a credit (a cached one is free) — keep the
-      // meter honest either way.
-      queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      return result;
-    },
+  // The match analysis there already is for this JD and resume as it stands:
+  // opening the page never runs one, which used to take a credit unasked
+  // after every edit to the resume. Pressing Analyze does.
+  const analysisKey = ["jdAnalysis", jdId, masterResume?.id, masterResume?.updated_at];
+  const analysisQuery = useQuery<AnalyzeOut | null>({
+    queryKey: analysisKey,
+    queryFn: () => apiClient.getSavedAnalysis(masterResume!.id, jdId),
     enabled: !!masterResume,
-    // This calls a multi-LLM-call, rate-limited backend endpoint — not a
-    // cheap read. Cache aggressively so revisiting this page doesn't
-    // re-bill the analysis on every visit past the app's default 60s
-    // staleTime.
     staleTime: 10 * 60 * 1000,
   });
+  const analysis = analysisQuery.data ?? null;
+  const costs = useJobCosts();
+  const analyzing = useMutation({
+    mutationKey: ["analyzeJob", jdId],
+    mutationFn: () => analyzeJob(masterResume!.id, jdId, company.trim() || undefined),
+    onSuccess: (result) => {
+      queryClient.setQueryData(analysisKey, result);
+      void queryClient.invalidateQueries({ queryKey: ["jd", jdId] });
+      void queryClient.invalidateQueries({ queryKey: ["jds"] });
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["subscription"] }),
+  });
+  // Also one started before the page was left and come back to.
+  const isAnalyzing = useIsMutating({ mutationKey: ["analyzeJob", jdId] }) > 0;
 
   const matchedSkills = analysis?.matched_skills ?? [];
   const missingSkills = analysis?.missing_skills ?? [];
 
   function handleTailor() {
     if (!masterResume) {
-      setTailorError("No resume found. Please create or set up a resume first.");
+      setTailorError(noResume);
       return;
     }
     if (!jd) {
@@ -155,6 +166,7 @@ export default function JDPage({
     // Also push the analysis results so the studio can display the ATS context.
     if (analysis) {
       setAnalysisResults({
+        resumeId: masterResume.id,
         atsScore: analysis.ats_score,
         matchedSkills: analysis.matched_skills,
         missingSkills: analysis.missing_skills,
@@ -164,6 +176,7 @@ export default function JDPage({
     // After setJd, which clears it for a different JD: the review page starts
     // the run on arrival, so this is when the company has to be in the store.
     useTailoringStore.getState().setCompanyName(company.trim());
+    useTailoringStore.getState().askToTailor();
     // Straight to the tailoring review, which runs the pipeline on arrival.
     // Not the Builder: its six sections are not part of this path.
     router.push(`/studio/${masterResume.id}/review`);
@@ -243,6 +256,12 @@ export default function JDPage({
 
   return (
     <Page>
+      <ConnectionErrorBanner
+        show={loads.some((q) => q.isError)}
+        onRetry={() => loads.forEach((q) => { if (q.isError) void q.refetch(); })}
+        isRetrying={loads.some((q) => q.isError && q.isFetching)}
+        message="Can't reach the server - part of this page isn't loading right now. Your data is safe."
+      />
       <PageHeader
         back={back}
         title={jd?.title ?? "Loading…"}
@@ -259,18 +278,26 @@ export default function JDPage({
           info="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score."
         >
           {!masterResume ? (
-            <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
-          ) : isAnalyzing ? (
-            <p role="status" className="text-body-sm text-on-surface-variant">Analyzing…</p>
-          ) : isAnalysisError ? (
+            <p className="text-body-sm text-on-surface-variant">{noResume}</p>
+          ) : isAnalyzing || analysisQuery.isPending ? (
+            <p role="status" className="text-body-sm text-on-surface-variant">{isAnalyzing ? "Analyzing…" : "Loading…"}</p>
+          ) : analysisQuery.isError ? (
             <div className="flex flex-col items-start gap-sm">
               <p role="alert" className="text-body-sm text-error">
-                {analysisError instanceof ApiError && analysisError.status === 402
-                  ? analysisError.message
-                  : "Failed to analyze this job description."}
+                The analysis didn&apos;t load.
               </p>
-              <button type="button" onClick={() => refetchAnalysis()} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+              <button type="button" onClick={() => void analysisQuery.refetch()} className={`${BTN_SECONDARY} ${BTN_SM}`}>
                 Retry
+              </button>
+            </div>
+          ) : !analysis ? (
+            <div className="flex flex-col items-start gap-sm">
+              <p className="text-body-sm text-on-surface-variant">
+                Not analyzed with the current version of your resume.
+              </p>
+              {analyzing.error && <p role="alert" className="text-body-sm text-error">{analyzing.error.message}</p>}
+              <button type="button" onClick={() => analyzing.mutate()} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                {`Analyze · ${costs.analyze}`}
               </button>
             </div>
           ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
@@ -291,7 +318,7 @@ export default function JDPage({
         <div className="flex min-w-0 flex-col gap-section lg:row-span-2 lg:gap-3">
           <Panel title="Tailor for this job" bodyClassName="gap-md">
             {!masterResume ? (
-              <p className="text-body-sm text-on-surface-variant">No resume found. Create one first.</p>
+              <p className="text-body-sm text-on-surface-variant">{noResume}</p>
             ) : (
               <>
                 <div className="flex items-center gap-3">
@@ -309,7 +336,7 @@ export default function JDPage({
                     belongs beside the résumé it opens, below. */}
                 <button onClick={handleTailor} className={`${BTN_PRIMARY} ${BTN_MD} w-full`}>
                   <Sparkle size={18} />
-                  Tailor
+                  {`Tailor · ${costs.tailor}`}
                 </button>
               </>
             )}
@@ -328,7 +355,9 @@ export default function JDPage({
             <ul className="divide-y divide-line">
               {!jdDetails?.session_id ? (
                 <MadeRow icon={<FileText size={18} />} title="Tailored resume">
-                  No tailored resume yet - click Tailor above to generate one.
+                  {missing(jdDetailsQuery)
+                    ? "Couldn't load. Retry above."
+                    : "No tailored resume yet - click Tailor above to generate one."}
                 </MadeRow>
               ) : (
                 <>
@@ -399,7 +428,7 @@ export default function JDPage({
                     >
                       Open Letter
                     </button>
-                  ) : (
+                  ) : missing(coverLetterQuery) ? null : (
                     <button
                       onClick={handleGenerateCoverLetter}
                       disabled={isGeneratingLetter || !letterSource(jdDetails, masterResume?.id, () => null)}
@@ -412,7 +441,7 @@ export default function JDPage({
               >
                 {coverLetter?.status === "completed"
                   ? `Written ${coverLetter.created_at ? formatDate(coverLetter.created_at) : ""}`
-                  : "Not written yet"}
+                  : missing(coverLetterQuery) ? "Couldn't load. Retry above." : "Not written yet"}
               </MadeRow>
             </ul>
           </Panel>

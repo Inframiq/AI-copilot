@@ -20,6 +20,9 @@ vi.mock("@/lib/api-client", () => ({
       missing_skills: [],
       company_keywords: [],
     }),
+    getSavedAnalysis: vi.fn().mockResolvedValue({
+      ats_score: 70, matched_skills: ["Python"], missing_skills: [], company_keywords: [],
+    }),
     getJdCoverLetter: vi.fn().mockResolvedValue({ cover_letter_id: null, status: null, created_at: null }),
     generateCoverLetter: vi.fn(),
     generateJdPrepQuestions: vi.fn(),
@@ -310,5 +313,50 @@ describe("JDPage — Cover Letter row", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Write letter/ }));
     await waitFor(() => expect(apiClient.generateCoverLetter).toHaveBeenCalledWith("resume-tailored", "jd-1", 50, undefined));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["subscription"] });
+  });
+});
+
+describe("JDPage — match analysis", () => {
+  beforeEach(() => {
+    useTailoringStore.getState().resetStore();
+    vi.clearAllMocks();
+    vi.mocked(apiClient.getJd).mockResolvedValue(JD as any);
+    vi.mocked(apiClient.getResumes).mockResolvedValue([RESUME] as any);
+    vi.mocked(apiClient.getJdDetails).mockResolvedValue({ session_id: null } as any);
+    vi.mocked(apiClient.getJdCoverLetter).mockResolvedValue({ cover_letter_id: null, status: null, created_at: null });
+  });
+
+  // Opening the page after the résumé was edited used to run one, and take
+  // a credit for it.
+  it("never runs an analysis by being opened: it asks first, with the cost", async () => {
+    vi.mocked(apiClient.getSavedAnalysis).mockResolvedValueOnce(null);
+    vi.mocked(apiClient.analyzeJd).mockResolvedValueOnce({
+      ats_score: 64, matched_skills: ["Python"], missing_skills: ["AWS"], company_keywords: [],
+    });
+    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
+    const analyze = await screen.findByRole("button", { name: "Analyze · 1 credit" });
+    expect(apiClient.analyzeJd).not.toHaveBeenCalled();
+    await userEvent.click(analyze);
+    expect(await screen.findByText("64%")).toBeInTheDocument();
+    expect(apiClient.analyzeJd).toHaveBeenCalledTimes(1);
+  });
+
+  it("says why an analysis failed, and offers it again", async () => {
+    vi.mocked(apiClient.getSavedAnalysis).mockResolvedValueOnce(null);
+    vi.mocked(apiClient.analyzeJd).mockRejectedValueOnce(new Error("Not enough credits"));
+    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Analyze · 1 credit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not enough credits");
+    expect(screen.getByRole("button", { name: "Analyze · 1 credit" })).toBeEnabled();
+  });
+
+  it("doesn't call work missing when it only failed to load", async () => {
+    vi.mocked(apiClient.getResumes).mockRejectedValue(new Error("down"));
+    vi.mocked(apiClient.getJdDetails).mockRejectedValue(new Error("down"));
+    vi.mocked(apiClient.getJdCoverLetter).mockRejectedValue(new Error("down"));
+    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
+    expect(await screen.findByText(/Can't reach the server/)).toBeInTheDocument();
+    expect(screen.queryByText(/No resume found|No tailored resume yet|Not written yet/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Write letter/ })).toBeNull();
   });
 });

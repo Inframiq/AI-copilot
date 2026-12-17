@@ -5,7 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
     rewriteBullet: vi.fn(),
@@ -13,6 +16,8 @@ vi.mock("@/lib/api-client", () => ({
     getResume: vi.fn(),
     projectScore: vi.fn(async () => ({ projected_score: 0 })),
     getJds: vi.fn(async () => []),
+    getJd: vi.fn(),
+    getSubscription: vi.fn(async () => ({ plan: "free", credits_remaining: 50, costs: {} })),
     createJd: vi.fn(async () => ({ id: "jd-new" })),
     deleteJd: vi.fn(async () => undefined),
   },
@@ -52,6 +57,7 @@ async function renderPage() {
 describe("Studio review page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/");
     useResumeStore.getState().resetStore();
     useTailoringStore.getState().resetStore();
     useResumeStore.setState({ resumeId: "r1", content: ORIGINAL } as never);
@@ -66,10 +72,37 @@ describe("Studio review page", () => {
   });
 
   it("runs tailoring on arrival so the JD path needs only one click", async () => {
+    useTailoringStore.getState().askToTailor();
     await renderPage();
     await waitFor(() =>
-      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1"),
+      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { start: true }),
     );
+    // Once: the browser's Back and Forward bring the page up again.
+    expect(useTailoringStore.getState().tailorAsked).toBe(false);
+  });
+
+  it("only picks up the run there is when Tailor wasn't pressed", async () => {
+    await renderPage();
+    await waitFor(() =>
+      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { start: false }),
+    );
+  });
+
+  it("asks for the press, with its cost, when there is no run to pick up", async () => {
+    useTailoringStore.setState({ noRun: true } as never);
+    await renderPage();
+    expect(await screen.findByRole("button", { name: "Tailor Resume · 10 credits" })).toBeEnabled();
+  });
+
+  it("finds the job again from the address after a refresh", async () => {
+    window.history.replaceState(null, "", "?job=jd7");
+    useTailoringStore.setState({ jdId: null, jdText: "" } as never);
+    vi.mocked(apiClient.getJd).mockResolvedValue({ id: "jd7", raw_text: "Analyst", company_name: "Acme" } as never);
+    await renderPage();
+    await waitFor(() =>
+      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { start: false }),
+    );
+    expect(useTailoringStore.getState()).toMatchObject({ jdId: "jd7", jdText: "Analyst", companyName: "Acme" });
   });
 
   it("does not re-run tailoring when a review is already in progress", async () => {
@@ -174,7 +207,7 @@ describe("Studio review page", () => {
     expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
     await act(async () => resolve({ id: "r1", content: ORIGINAL, template_id: "ats_clean" }));
     await waitFor(() =>
-      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1"),
+      expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { start: false }),
     );
   });
 
@@ -233,7 +266,7 @@ describe("Studio review page", () => {
     await renderPage();
     vi.mocked(useTailoringStore.getState().runTailoring).mockClear();
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
-    expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1");
+    expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { start: false });
   });
 
   it("keeps the live score in view with a before and after", async () => {

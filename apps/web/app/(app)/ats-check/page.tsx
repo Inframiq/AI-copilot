@@ -11,12 +11,13 @@ import { TailorSheet, type TailorJob } from "@/components/ats/TailorSheet";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
-import { ApiError, apiClient } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { fileUnplacedPoints } from "@/lib/career-profile-client";
 import { UPLOAD_COST } from "@/lib/missing-summary";
 import { PRICING } from "@/lib/pricing";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
+import { saveJob } from "@/lib/save-job";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { openUpgrade } from "@/stores/upgrade-store";
@@ -150,18 +151,9 @@ export default function AtsCheckPage() {
   const tailor = (job: TailorJob) =>
     run(checked?.resumeId ? "Starting…" : "Reading the resume…", async () => {
       if (!checked) return;
-      // The résumé first: if that fails, no saved job has been replaced.
       const resumeId = await savedResume(checked);
       setWorking("Starting…");
-      if (job.replaceId) {
-        // Gone already when an earlier try deleted it and then failed.
-        await apiClient.deleteJd(job.replaceId).catch((e) => {
-          if (!(e instanceof ApiError && e.status === 404)) throw e;
-        });
-      }
-      const jd = await apiClient.createJd({
-        title: job.name, raw_text: job.text, ...(job.company ? { company_name: job.company } : {}),
-      });
+      const jd = await saveJob(job);
       void queryClient.invalidateQueries({ queryKey: ["jds"] });
       // The review page starts the run on arrival, from the store. setJd
       // clears the company, so it goes in after.
@@ -169,6 +161,7 @@ export default function AtsCheckPage() {
       store.setJd(jd.id, job.text);
       store.setCompanyName(job.company || jd.company_name || "");
       store.discardPending();
+      store.askToTailor();
       router.push(`/studio/${resumeId}/review`);
     });
 

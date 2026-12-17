@@ -231,8 +231,86 @@ describe("useTailoringStore", () => {
     });
   });
 
+  describe("runAnalysis, when it goes wrong", () => {
+    const GOOD = { ats_score: 88, matched_skills: ["Python"], missing_skills: ["AWS"], company_keywords: [] };
+    beforeEach(() => {
+      vi.mocked(apiClient.analyzeJd).mockReset();
+      useTailoringStore.getState().setJd("jd-1", "raw text");
+    });
+
+    // It used to fall back to "No analysis yet" without a word.
+    it("says why it failed, and keeps the last result", async () => {
+      vi.mocked(apiClient.analyzeJd).mockResolvedValueOnce(GOOD as any).mockRejectedValueOnce(new Error("Out of credits"));
+      await useTailoringStore.getState().runAnalysis("resume-abc");
+      await useTailoringStore.getState().runAnalysis("resume-abc");
+      expect(useTailoringStore.getState()).toMatchObject({
+        analysisError: "Out of credits", isAnalyzing: false, atsScore: 88,
+        profileAnalysis: { resumeId: "resume-abc", atsScore: 88 },
+      });
+    });
+
+    it("asks again when the reply was lost", async () => {
+      vi.useFakeTimers();
+      try {
+        vi.mocked(apiClient.analyzeJd)
+          .mockRejectedValueOnce(Object.assign(new Error("offline"), { status: 0 }))
+          .mockResolvedValueOnce(GOOD as any);
+        const run = useTailoringStore.getState().runAnalysis("resume-abc");
+        await vi.runAllTimersAsync();
+        await run;
+        expect(useTailoringStore.getState()).toMatchObject({ atsScore: 88, analysisError: null });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("runs once however often it is asked for, and lets go when the job changes", async () => {
+      vi.mocked(apiClient.analyzeJd).mockReturnValue(new Promise(() => {}) as any);
+      void useTailoringStore.getState().runAnalysis("resume-abc");
+      void useTailoringStore.getState().runAnalysis("resume-abc");
+      expect(apiClient.analyzeJd).toHaveBeenCalledTimes(1);
+      // It used to stay "Analyzing" for good.
+      useTailoringStore.getState().setJd("jd-2", "another job");
+      expect(useTailoringStore.getState().isAnalyzing).toBe(false);
+    });
+
+    it("leaves a review's own scores alone when it finishes late", async () => {
+      let finish!: (v: unknown) => void;
+      vi.mocked(apiClient.analyzeJd).mockReturnValueOnce(new Promise((r) => { finish = r; }) as any);
+      const run = useTailoringStore.getState().runAnalysis("resume-abc");
+      useTailoringStore.setState({ pendingContent: SAMPLE_CONTENT, atsScore: 95 });
+      finish(GOOD);
+      await run;
+      expect(useTailoringStore.getState()).toMatchObject({ atsScore: 95, profileAnalysis: { atsScore: 88 } });
+    });
+  });
+
+  // Job A's finished run was written into job B's review, under B's job.
+  it("a run for a job since left never fills the next job's review", async () => {
+    useTailoringStore.getState().setJd("jd-a", "Job A");
+    vi.mocked(apiClient.tailorResume).mockResolvedValueOnce({ session_id: "run-a", status: "pending" });
+    let finish!: (v: unknown) => void;
+    vi.mocked(apiClient.getSession).mockReturnValueOnce(new Promise((r) => { finish = r; }) as any);
+    const run = useTailoringStore.getState().runTailoring("resume-abc");
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+    useTailoringStore.getState().setJd("jd-b", "Job B");
+    expect(useTailoringStore.getState().isLoading).toBe(false);
+    finish({ session_id: "run-a", status: "completed", tailored_content: SAMPLE_CONTENT, ats_score: 90 });
+    await run;
+    expect(useTailoringStore.getState()).toMatchObject({ jdId: "jd-b", pendingContent: null, sessionId: null, atsScore: null });
+  });
+
+  it("opening a review with no run to show says so, and starts nothing", async () => {
+    useTailoringStore.getState().setJd("jd-a", "Job A");
+    vi.mocked(apiClient.tailorResume).mockResolvedValueOnce(undefined);
+    await useTailoringStore.getState().runTailoring("resume-abc", { start: false });
+    expect(vi.mocked(apiClient.tailorResume).mock.lastCall?.[5]).toBe(false);
+    expect(useTailoringStore.getState()).toMatchObject({ noRun: true, isLoading: false, error: null });
+  });
+
   it("setAnalysisResults hydrates jdImportance from its argument", () => {
     useTailoringStore.getState().setAnalysisResults({
+      resumeId: "resume-abc",
       atsScore: 70,
       matchedSkills: ["Python"],
       missingSkills: ["AWS"],
@@ -270,6 +348,7 @@ describe("useTailoringStore", () => {
       50,
       undefined,
       false,
+      true,
     );
 
     const state = useTailoringStore.getState();
@@ -340,6 +419,7 @@ describe("useTailoringStore", () => {
       50,
       undefined,
       false,
+      true,
     );
     const state = useTailoringStore.getState();
     expect(state.jdId).toBe("jd-created-001");
@@ -1164,7 +1244,7 @@ describe("useTailoringStore", () => {
     await useTailoringStore.getState().runTailoring("resume-abc");
 
     const state = useTailoringStore.getState();
-    expect(state.error).toBe("Tailoring failed - please try again.");
+    expect(state.error).toBe("Tailoring failed. No credits were used - try again.");
     expect(state.isLoading).toBe(false);
     expect(state.pendingContent).toBeNull();
   });

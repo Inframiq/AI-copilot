@@ -14,6 +14,7 @@ from app.core.usage import record_ai_usage
 from app.routers.cover_letters import remove_letter_files
 from app.schemas.jd import JDCompanyUpdate, JDCreate, JDOut, JDStatusUpdate, JDTitleUpdate
 from app.services.plain_text import plain_text
+from app.services.tailor_runs import give_up_lost_runs
 from app.services.prep_questions import (
     claim_set, generate_for_session, give_up_lost_sets, latest_session_with_questions, release_set,
     resume_fingerprint, run_for_saved_resume, set_for_saved_resume,
@@ -139,6 +140,8 @@ async def list_jds(user=Depends(get_current_user), db: AsyncSession = Depends(ge
 
     if any(jd.questions_lost for jd in jds):
         await give_up_lost_sets(db, uid)
+    if jds:
+        await give_up_lost_runs(db, uid)
 
     return [
         JDOut(

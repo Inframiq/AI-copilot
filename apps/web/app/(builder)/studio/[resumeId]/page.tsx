@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BuilderShell } from "@/components/builder/BuilderShell";
 import { PhotoPrompt } from "@/components/resume/PhotoPrompt";
 import { useResumeStore } from "@/stores/resume-store";
+import { useTailoringStore } from "@/stores/tailoring-store";
 import { useHydratedResume } from "@/lib/use-hydrated-resume";
 import { useSavedOnLeave } from "@/lib/use-resume-save";
 import { apiClient } from "@/lib/api-client";
@@ -91,7 +92,11 @@ export default function StudioPage({
         backLabel={job ? "Back to job" : "Back to Resumes"}
         onBack={() => router.push(job ? `/jd/${encodeURIComponent(job)}` : "/studio")}
         onPreview={() => router.push(`/studio/${resumeId}/preview?from=builder${jobQuery && `&${jobQuery}`}`)}
-        onTailor={() => router.push(`/studio/${resumeId}/review`)}
+        onTailor={() => {
+          const tailoring = useTailoringStore.getState();
+          if (tailoring.jdId || tailoring.jdText.trim()) tailoring.askToTailor();
+          router.push(`/studio/${resumeId}/review`);
+        }}
       />
 
       {/* Prompts the first time this résumé sits on a photo template with

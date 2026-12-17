@@ -25,6 +25,9 @@ class TailorRequest(BaseModel):
     priority_skills: list[str] = Field(default_factory=list)
     # True skips reuse of an identical earlier run — "Try another version".
     fresh: bool = False
+    # False only opens the run there already is, or answers 204: it never
+    # starts one. The review page asks this way when nobody pressed Tailor.
+    start: bool = True
 
     @field_validator("priority_skills")
     @classmethod
@@ -42,6 +45,8 @@ class AnalyzeRequest(BaseModel):
     # (accepted/rejected/humanized bullets) without persisting anything or
     # requiring resume_id's stored content to already reflect those edits.
     content: dict | None = None
+    # The saved analysis or 204, never a new one: what opening a page asks.
+    saved_only: bool = False
 
     _check_content_size = field_validator("content")(_validate_content_size)
 

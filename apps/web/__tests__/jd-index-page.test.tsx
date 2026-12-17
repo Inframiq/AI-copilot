@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api-client", () => ({
+  ApiError: class ApiError extends Error { status = 0; },
   apiClient: {
     getLearningItems: vi.fn().mockResolvedValue([]),
     getJds: vi.fn().mockResolvedValue([]),
@@ -18,6 +19,9 @@ vi.mock("@/lib/api-client", () => ({
     createJd: vi.fn(),
     analyzeJd: vi.fn(),
     deleteJd: vi.fn(),
+    updateJdTitle: vi.fn(),
+    updateJdStatus: vi.fn(),
+    getLatestJdSession: vi.fn(),
   },
 }));
 
@@ -68,7 +72,7 @@ describe("JDIndexPage — Tailor Resume", () => {
     useTailoringStore.setState({
       // profileAnalysis is where an analysis lives now; the flat fields are
       // the review's copy of it.
-      profileAnalysis: { atsScore: 72, matchedSkills: ["Python"], missingSkills: ["AWS"] },
+      profileAnalysis: { resumeId: "resume-1", atsScore: 72, matchedSkills: ["Python"], missingSkills: ["AWS"] },
       atsScore: 72,
       matchedSkills: ["Python"],
       missingSkills: ["AWS"],
@@ -91,7 +95,7 @@ describe("JDIndexPage — Tailor Resume", () => {
   it("opens empty once the last job's résumé was saved or exported", async () => {
     const analyzed = () => {
       useTailoringStore.getState().setJd("jd-1", "We need a senior engineer with Python.");
-      useTailoringStore.setState({ companyName: "Acme", profileAnalysis: { atsScore: 72, matchedSkills: ["Python"], missingSkills: ["AWS"] } });
+      useTailoringStore.setState({ companyName: "Acme", profileAnalysis: { resumeId: "resume-1", atsScore: 72, matchedSkills: ["Python"], missingSkills: ["AWS"] } });
     };
     analyzed();
     const { unmount } = renderWithQueryClient(<JDIndexPage />);
@@ -116,7 +120,7 @@ describe("JDIndexPage — Tailor Resume", () => {
   ])("labels a %i%% score as the résumé's match: %s", async (score, verdict) => {
     useTailoringStore.getState().setJd("jd-1", "We need a senior engineer with Python.");
     useTailoringStore.setState({
-      profileAnalysis: { atsScore: score, matchedSkills: ["Python"], missingSkills: ["AWS"] },
+      profileAnalysis: { resumeId: "resume-1", atsScore: score, matchedSkills: ["Python"], missingSkills: ["AWS"] },
     });
 
     renderWithQueryClient(<JDIndexPage />);
@@ -131,7 +135,7 @@ describe("JDIndexPage — Tailor Resume", () => {
   it("marks the analyzed posting's skills, until the posting is changed", async () => {
     useTailoringStore.getState().setJd("jd-1", "Python daily, some AWS.");
     useTailoringStore.setState({
-      profileAnalysis: { atsScore: 65, matchedSkills: ["Python"], missingSkills: ["AWS"] },
+      profileAnalysis: { resumeId: "resume-1", atsScore: 65, matchedSkills: ["Python"], missingSkills: ["AWS"] },
     });
     const { container } = renderWithQueryClient(<JDIndexPage />);
     const box = await screen.findByLabelText<HTMLTextAreaElement>("Job posting");
@@ -318,5 +322,97 @@ describe("JDIndexPage — uploading a different resume", () => {
     await pick(new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" }));
     expect(screen.getByText("resume.pdf")).toBeTruthy();
     expect(screen.queryByText(/Only PDF|smaller than 10 MB/)).toBeNull();
+  });
+});
+
+describe("JDIndexPage — nothing lost, nothing silent", () => {
+  const SAVED = {
+    id: "old", user_id: "u1", title: "Data Analyst", raw_text: "Data Analyst\nOld posting", parsed_skills: [],
+    status: "not_applied", created_at: "2026-12-01T00:00:00Z",
+  } as any;
+  beforeEach(() => {
+    useTailoringStore.getState().resetStore();
+    useResumeStore.getState().resetStore();
+    vi.clearAllMocks();
+    useResumeStore.getState().setResume(
+      "resume-1",
+      { contact: { name: "Jane Doe", email: "jane@example.com" }, experience: [], education: [], skills: [] },
+      "ats_clean",
+    );
+    vi.mocked(apiClient.getJds).mockResolvedValue([SAVED]);
+  });
+
+  async function paste(user: ReturnType<typeof userEvent.setup>, text: string) {
+    await user.click(await screen.findByPlaceholderText(/Paste the full job posting here/));
+    await user.paste(text);
+  }
+
+  // The old job, with its letters and questions, went before the new one was
+  // saved: a save that then failed lost both.
+  it("keeps the replaced job until the new one is saved", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.createJd).mockRejectedValueOnce(new Error("Can't reach the server"));
+    renderWithQueryClient(<JDIndexPage />);
+    await paste(user, "Data Analyst\nNew posting");
+    await user.click(screen.getByRole("button", { name: /^Analyze$/ }));
+    await user.click(await screen.findByRole("button", { name: /^save$/i }));
+    expect(await screen.findByText(/its cover letters, interview questions/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Replace" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server");
+    expect(apiClient.deleteJd).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed analysis", async () => {
+    useTailoringStore.getState().setJd("old", SAVED.raw_text);
+    vi.mocked(apiClient.analyzeJd).mockReset().mockRejectedValueOnce(new Error("The analysis didn't finish."));
+    renderWithQueryClient(<JDIndexPage />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Analyze$/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The analysis didn't finish.");
+  });
+
+  it("asks before deleting a job, and says when it didn't work", async () => {
+    const user = userEvent.setup();
+    useTailoringStore.getState().setJd("old", SAVED.raw_text);
+    vi.mocked(apiClient.deleteJd).mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(undefined);
+    renderWithQueryClient(<JDIndexPage />);
+    await user.click(await screen.findByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet).toHaveTextContent("cover letters, interview questions and tailoring history");
+    expect(apiClient.deleteJd).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("wasn't deleted");
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The open job is gone: analyzing again must save it anew, not answer 404.
+    expect(useTailoringStore.getState().jdId).toBe("");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Job posting").value).toContain("Old posting");
+  });
+
+  it("keeps an unsaved posting while another page is open", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithQueryClient(<JDIndexPage />);
+    await paste(user, "Platform Engineer, Go.");
+    unmount();
+    renderWithQueryClient(<JDIndexPage />);
+    expect((await screen.findByLabelText<HTMLTextAreaElement>("Job posting")).value).toBe("Platform Engineer, Go.");
+  });
+
+  it("refuses a posting too long to save before asking for its name", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<JDIndexPage />);
+    await paste(user, "x".repeat(50_001));
+    await user.click(screen.getByRole("button", { name: /^Analyze$/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("over 50,000 characters");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says when the score on screen is another resume's", async () => {
+    useTailoringStore.getState().setJd("old", SAVED.raw_text);
+    useTailoringStore.setState({
+      profileAnalysis: { resumeId: "resume-2", atsScore: 65, matchedSkills: ["SQL"], missingSkills: [] },
+    });
+    renderWithQueryClient(<JDIndexPage />);
+    expect(await screen.findByText(/This score is for another resume/)).toBeInTheDocument();
   });
 });

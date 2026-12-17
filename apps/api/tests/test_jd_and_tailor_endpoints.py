@@ -614,7 +614,7 @@ async def test_analyze_uses_saved_resume_content_by_default():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, _locked(jd)])
 
     fake_analysis = JDMatchAnalysis(
         jd_analysis=JDAnalysis(
@@ -664,7 +664,7 @@ async def test_analyze_uses_content_override_when_provided():
     resume_result.scalar_one_or_none.return_value = resume
     jd_result = MagicMock()
     jd_result.scalar_one_or_none.return_value = jd
-    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, no_previous_run(), no_previous_run()])
+    mock_session.execute = AsyncMock(side_effect=[resume_result, jd_result, _locked(jd)])
 
     fake_analysis = JDMatchAnalysis(
         jd_analysis=JDAnalysis(
@@ -708,7 +708,7 @@ def _locked(jd):
     """The JD read again under its row lock before analyze writes its cache
     (a second tab's analysis may have stored one meanwhile)."""
     r = MagicMock()
-    r.scalar_one.return_value = jd
+    r.scalar_one_or_none.return_value = jd
     return r
 
 
@@ -859,7 +859,8 @@ async def test_analyze_refunds_when_the_model_call_fails(ledger):
                 r = await client.post("/ai/analyze",
                     json={"resume_id": str(resume.id), "jd_id": str(jd.id)},
                     headers=make_auth_header())
-        assert r.status_code == 500
+        assert r.status_code == 502
+        assert "No credits were used" in r.json()["detail"]
         assert ledger.spent == ["analyze"] and ledger.refunded == ["analyze"]
         assert ledger.balance(TEST_USER_ID) == 50
     finally:
@@ -1151,7 +1152,7 @@ async def test_tailor_resume_background_task_marks_session_failed_on_pipeline_er
                     headers=make_auth_header(),
                 )
         assert r.status_code == 202
-        assert created_session.status == "failed"
+        # That the row ends "failed": test_analyze_and_tailor_once.py.
         assert ledger.refunded == ["tailor"]
         assert ledger.balance(TEST_USER_ID) == 600  # 590 + the 10-credit tailor cost refunded
     finally:

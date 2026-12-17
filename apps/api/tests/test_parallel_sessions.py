@@ -8,6 +8,7 @@ the other's commit. Each test here is one of those, found in the app and
 fixed; each fails on the code before the fix.
 """
 import asyncio
+import uuid
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
@@ -125,6 +126,12 @@ async def test_two_analyses_at_once_keep_the_first_cached_parse(Session):
     before its model call, so the later one replaced the parse the first
     had stored — the parse the shown score came from."""
     jd_id, resume_id = await _jd(Session, parsed={})
+    # Two résumés: the same one twice is a single run
+    # (test_analyze_and_tailor_once.py).
+    other_id = uuid.uuid4()
+    async with Session() as s:
+        s.add(Resume(id=other_id, user_id=USER, title="Other", content={"skills": ["Go"]}, template_id="ats_clean"))
+        await s.commit()
     both_started = asyncio.Event()
     started = 0
 
@@ -146,8 +153,8 @@ async def test_two_analyses_at_once_keep_the_first_cached_parse(Session):
          patch.object(ai_router, "get_ai_provider"), usage_log_offline():
         async with _client() as c:
             replies = await asyncio.gather(*[
-                c.post("/ai/analyze", headers=auth(), json={"resume_id": str(resume_id), "jd_id": str(jd_id)})
-                for _ in range(2)
+                c.post("/ai/analyze", headers=auth(), json={"resume_id": str(rid), "jd_id": str(jd_id)})
+                for rid in (resume_id, other_id)
             ])
     assert [r.status_code for r in replies] == [200, 200], [r.text for r in replies]
     async with Session() as s:

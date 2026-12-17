@@ -79,6 +79,7 @@ def avatar_store(monkeypatch):
 
 _ROUTERS_THAT_CHARGE = (
     "app.routers.ai", "app.routers.jd", "app.routers.cover_letters", "app.routers.resumes", "app.services.ats_access",
+    "app.services.tailor_runs",
 )
 
 
@@ -190,6 +191,21 @@ def sessions_open(monkeypatch):
 
     monkeypatch.setattr(security, "_session_still_open", _open)
     security._session_cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_lost_tailoring_runs(monkeypatch):
+    """Starting a tailor, and listing jobs, first settle runs the server lost
+    (services/tailor_runs.py). Skipped here, so endpoint tests can script
+    their queries; test_analyze_and_tailor_once.py runs the real thing on a
+    throwaway Postgres."""
+    from app.routers import ai, jd
+
+    async def _none(db, user_id):
+        return False
+
+    monkeypatch.setattr(ai, "one_start_at_a_time", _none)
+    monkeypatch.setattr(jd, "give_up_lost_runs", _none)
 
 
 @pytest.fixture(autouse=True)

@@ -8,6 +8,7 @@ import type { ResumeContent, WorkProject } from "@career-copilot/types";
 import { orderProjectsForJd, projectLine } from "@/lib/work-projects";
 import { plainText } from "@/lib/plain-text";
 import type { ImportanceLevel } from "@/components/resume/ImportanceBadge";
+import { analyzeJob } from "@/lib/analyze";
 import { classifyChange } from "@/lib/point-kind";
 import {
   LIST_SECTIONS, defaultDestination, type ListSection, type MiscDestination, type MiscPoint,
@@ -16,11 +17,18 @@ import {
 // A company typed for an analysis or a tailor is saved onto the job by the
 // server (one reading per job: services/job_reading.py), so the cached job
 // reloads and its company box shows the company as saved.
-function refreshJobCompany(jdId: string | null | undefined, companyName: string | null | undefined) {
-  if (!jdId || !companyName?.trim()) return;
+// An analysis also adds the job's skills, which its page lists.
+function refreshJob(jdId: string) {
   queryClient.invalidateQueries({ queryKey: ["jds"] });
   queryClient.invalidateQueries({ queryKey: ["jd", jdId] });
 }
+
+// Which analysis the analyzer is waiting for.
+let analysisRun = 0;
+// Which tailoring run the review is waiting for, and for which résumé. One
+// for a job or résumé since left must not fill the next one's review.
+let tailorRun = 0;
+let tailorRunResumeId: string | null = null;
 
 // Bullet-per-role ceiling — mirrors HARD_LIMITS["experience_bullets_per_role"]
 // ["max"] on the backend (resume_spec.py). A gap-filler bullet fix past this
@@ -609,6 +617,8 @@ interface TailoringState {
    * profile's, for a tailored résumé that had never been saved. Written only
    * by an analysis of the saved résumé; a tailoring run never touches it. */
   profileAnalysis: {
+    /** The résumé it scored. */
+    resumeId: string;
     atsScore: number;
     matchedSkills: string[];
     missingSkills: string[];
@@ -701,6 +711,18 @@ interface TailoringState {
   isApplying: boolean;
   isReanalyzing: boolean;
   error: string | null;
+  /** Why the analyzer's last analysis failed. Apart from `error`, which is
+   *  the review's. */
+  analysisError: string | null;
+  /** A posting typed into the analyzer and not saved yet, kept while other
+   *  pages are open. */
+  posting: { text: string; company: string } | null;
+  /** Tailor was pressed for this job, so the review starts a run as it
+   *  opens. Opened any other way (a refresh, the browser's Back) it only
+   *  picks up the run there is. */
+  tailorAsked: boolean;
+  /** The review was opened, and this résumé has no run for this job. */
+  noRun: boolean;
 
   // Pending review state — populated after tailoring, cleared after save/discard
   pendingContent: ResumeContent | null;
@@ -725,11 +747,15 @@ interface TailoringState {
   mergedContent: ResumeContent | null;
   previewPdfUrl: string | null;
 
+  setPosting: (posting: { text: string; company: string } | null) => void;
+  askToTailor: () => void;
   setJd: (id: string, text: string) => void;
   setCompanyName: (name: string) => void;
   /** Hydrate analysis results directly — used when navigating from the JD
    * detail page (which runs its own react-query analysis) to the studio. */
   setAnalysisResults: (results: {
+    /** The résumé that was scored. */
+    resumeId: string;
     atsScore: number | null;
     matchedSkills: string[];
     missingSkills: string[];
@@ -769,8 +795,9 @@ interface TailoringState {
   rewriteSummaryForJob: (rework?: SummaryRework) => Promise<{ summary: string; problems: string[] }>;
   runAnalysis: (resumeId: string) => Promise<void>;
   /** fresh skips the server's reuse of an identical earlier run and
-   * spends a credit on new wording — "Try another version". */
-  runTailoring: (resumeId: string, opts?: { fresh?: boolean }) => Promise<void>;
+   * spends credits on new wording — "Try another version". `start: false`
+   * opens the run there is, and never starts one. */
+  runTailoring: (resumeId: string, opts?: { fresh?: boolean; start?: boolean }) => Promise<void>;
   /** True when the last run was an identical earlier one handed back by the
    * server (same résumé, JD and settings): no credit spent, same wording. */
   reusedRun: boolean;
@@ -838,6 +865,10 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   isApplying: false,
   isReanalyzing: false,
   error: null,
+  analysisError: null,
+  posting: null,
+  tailorAsked: false,
+  noRun: false,
   pendingContent: null,
   runResumeId: null,
   jobDone: false,
@@ -849,11 +880,22 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
 
   markJobDone: () => set({ jobDone: true }),
 
+  setPosting: (posting) => set({ posting }),
+  askToTailor: () => set({ tailorAsked: true }),
+
   setJd: (id, text) => {
     const current = get();
     // Only reset analysis results if setting a genuinely different JD
     const isDifferentJd = (id !== "" && id !== current.jdId) || text.trim() !== current.jdText.trim();
+    if (isDifferentJd) { analysisRun++; tailorRun++; }
     set({
+      // An analysis or a run still going is of the job just left; the run
+      // is there, free, when that job is tailored again.
+      isAnalyzing: isDifferentJd ? false : current.isAnalyzing,
+      isLoading: isDifferentJd ? false : current.isLoading,
+      analysisError: null,
+      tailorAsked: isDifferentJd ? false : current.tailorAsked,
+      noRun: false,
       jdId: id,
       jdText: text,
       // Only a move to another JD clears the company. Typing or pasting into
@@ -888,10 +930,10 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   // Both callers pass an analysis of the *saved* résumé — the JD detail
   // page's own query, and the analyzer re-seeding after setJd cleared it — so
   // this records the profile analysis as well as the review's context.
-  setAnalysisResults: ({ atsScore, matchedSkills, missingSkills, companyKeywords, jdImportance }) =>
+  setAnalysisResults: ({ resumeId, atsScore, matchedSkills, missingSkills, companyKeywords, jdImportance }) =>
     set({
       // A null score is "no analysis", not an analysis scoring nothing.
-      ...(atsScore !== null ? { profileAnalysis: { atsScore, matchedSkills, missingSkills } } : {}),
+      ...(atsScore !== null ? { profileAnalysis: { resumeId, atsScore, matchedSkills, missingSkills } } : {}),
       atsScore,
       matchedSkills,
       missingSkills,
@@ -1084,42 +1126,20 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     get().refreshProjectedScore();
   },
 
-  // Helper to ensure job description is saved to backend if not already persisted
   runAnalysis: async (resumeId: string) => {
-    // Identity token for this call — unlike runTailoring's isLoading guard,
-    // setJd() doesn't reset isAnalyzing, so a stale response has no flag to
-    // check against. jdText changes on every keystroke once the JD Analyzer
-    // textarea's content diverges from what's stored, so it's a reliable
-    // "is this still the JD I was asked to analyze" check even for an
-    // unsaved JD (jdId "" the whole time).
-    const startedForJdText = get().jdText;
-    let { jdId } = get();
-    const { jdText, companyName } = get();
-
-    if (!jdId) {
-      if (!jdText.trim()) {
-        set({ error: "No job description selected" });
-        return;
-      }
-      try {
-        const title = jdText.trim().split("\n")[0].slice(0, 120) || "Untitled JD";
-        // The company typed with a pasted JD is saved to it, so it prefills next time.
-        const jd = await apiClient.createJd({
-          title, raw_text: jdText, ...(companyName.trim() ? { company_name: companyName.trim() } : {}),
-        });
-        if (get().jdText !== startedForJdText) return;
-        jdId = jd.id;
-        set({ jdId });
-      } catch (e: unknown) {
-        if (get().jdText !== startedForJdText) return;
-        set({ error: e instanceof Error ? e.message : "Failed to save job description" });
-        return;
-      }
-    }
-
+    const { jdId, companyName } = get();
+    if (!jdId || get().isAnalyzing) return;
+    // This run's number: setJd moves it on for a different job, whose page
+    // must not get this one's result.
+    const run = ++analysisRun;
+    const before = {
+      atsScore: get().atsScore, profileAnalysis: get().profileAnalysis,
+      matchedSkills: get().matchedSkills, missingSkills: get().missingSkills,
+      companyKeywords: get().companyKeywords, jdImportance: get().jdImportance, sessionId: get().sessionId,
+    };
     set({
       isAnalyzing: true,
-      error: null,
+      analysisError: null,
       atsScore: null,
       profileAnalysis: null,
       matchedSkills: [],
@@ -1129,47 +1149,62 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       sessionId: null,
     });
     try {
-      const result = await apiClient.analyzeJd(resumeId, jdId, companyName || undefined);
-      // A fresh analysis costs a credit (a cached one is free).
-      queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      refreshJobCompany(jdId, companyName);
-      if (get().jdText !== startedForJdText) return;
+      const result = await analyzeJob(resumeId, jdId, companyName || undefined);
+      refreshJob(jdId);
+      if (run !== analysisRun) return;
       set({
         // Recorded twice on purpose: profileAnalysis is the analyzer's own
         // record, which nothing else may overwrite, while the flat fields
         // seed the review's context until a tailoring run replaces them.
         profileAnalysis: {
+          resumeId,
           atsScore: result.ats_score,
           matchedSkills: result.matched_skills,
           missingSkills: result.missing_skills,
         },
-        atsScore: result.ats_score,
-        matchedSkills: result.matched_skills,
-        missingSkills: result.missing_skills,
-        companyKeywords: result.company_keywords ?? [],
-        jdImportance: (result.importance ?? {}) as Record<string, ImportanceLevel>,
         isAnalyzing: false,
+        // A tailoring run taken up meanwhile has its own numbers there.
+        ...(get().isLoading || get().pendingContent ? {} : {
+          atsScore: result.ats_score,
+          matchedSkills: result.matched_skills,
+          missingSkills: result.missing_skills,
+          companyKeywords: result.company_keywords ?? [],
+          jdImportance: (result.importance ?? {}) as Record<string, ImportanceLevel>,
+        }),
       });
     } catch (e: unknown) {
-      if (get().jdText !== startedForJdText) return;
+      if (run !== analysisRun) return;
       set({
-        error: e instanceof Error ? e.message : "Analysis failed",
+        // The last result is still true of the résumé and job it was made from.
+        ...(get().isLoading || get().pendingContent ? { profileAnalysis: before.profileAnalysis } : before),
+        analysisError: e instanceof Error ? e.message : "The analysis didn't finish. Try again.",
         isAnalyzing: false,
       });
+    } finally {
+      // A fresh analysis costs a credit (a cached one is free).
+      queryClient.invalidateQueries({ queryKey: ["subscription"] });
     }
   },
 
-  runTailoring: async (resumeId: string, opts?: { fresh?: boolean }) => {
+  runTailoring: async (resumeId: string, opts?: { fresh?: boolean; start?: boolean }) => {
     // One run at a time, claimed before the first await: a second call while
     // one is starting (a double click, two buttons) would start — and pay
     // 10 credits for — a second run. The button's own `disabled` only
     // catches up after a render.
-    if (get().isLoading) return;
-    set({ isLoading: true });
+    if (get().isLoading && tailorRunResumeId === resumeId) return;
+    const start = opts?.start ?? true;
+    const run = ++tailorRun;
+    const current = () => run === tailorRun;
+    tailorRunResumeId = resumeId;
+    set({ isLoading: true, tailorAsked: false, noRun: false });
 
     let { jdId } = get();
     const { jdText, humanizeLevel, companyName } = get();
 
+    if (!jdId && !start) {
+      set({ noRun: true, isLoading: false });
+      return;
+    }
     if (!jdId) {
       if (!jdText.trim()) {
         set({ error: "No job description selected", isLoading: false });
@@ -1181,9 +1216,11 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         const jd = await apiClient.createJd({
           title, raw_text: jdText, ...(companyName.trim() ? { company_name: companyName.trim() } : {}),
         });
+        if (!current()) return;
         jdId = jd.id;
         set({ jdId });
       } catch (e: unknown) {
+        if (!current()) return;
         set({ error: e instanceof Error ? e.message : "Failed to save job description", isLoading: false });
         return;
       }
@@ -1227,15 +1264,23 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
 
     let started: { session_id: string; status: string; reused?: boolean };
     try {
-      started = await apiClient.tailorResume(
+      const found = await apiClient.tailorResume(
         resumeId,
         jdId,
         humanizeLevel,
         companyName || undefined,
         opts?.fresh ?? false,
+        start,
       );
-      refreshJobCompany(jdId, companyName);
+      if (!current()) return;
+      if (!found) {
+        set({ noRun: true, isLoading: false });
+        return;
+      }
+      started = found;
+      refreshJob(jdId);
     } catch (e: unknown) {
+      if (!current()) return;
       set({ error: e instanceof Error ? e.message : "Tailoring failed", isLoading: false });
       return;
     }
@@ -1255,8 +1300,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     let consecutiveFailures = 0;
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      // Race Condition Guard: If the user reset store or started another operation, abort polling update
-      if (!get().isLoading) return;
+      // Race Condition Guard: the user went on to another job or résumé
+      if (!current()) return;
 
       let session;
       try {
@@ -1265,7 +1310,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       } catch (e: unknown) {
         consecutiveFailures++;
         if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-          if (get().isLoading) {
+          if (current()) {
             set({ error: e instanceof Error ? e.message : "Tailoring failed", isLoading: false });
           }
           return;
@@ -1278,7 +1323,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       }
 
       // Check again if state was reset during async await
-      if (!get().isLoading) return;
+      if (!current()) return;
 
       if (session.status === "completed") {
         const initialDecisions: Record<string, BulletDecision> = {};
@@ -1387,7 +1432,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       }
 
       if (session.status === "failed") {
-        set({ error: "Tailoring failed - please try again.", isLoading: false });
+        queryClient.invalidateQueries({ queryKey: ["subscription"] });
+        set({ error: "Tailoring failed. No credits were used - try again.", isLoading: false });
         return;
       }
 
@@ -1397,7 +1443,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       }
     }
 
-    if (get().isLoading) {
+    if (current()) {
       set({
         error: "Tailoring is still running. Try again in a moment to open the result - no extra credits are used.",
         isLoading: false,
@@ -1614,7 +1660,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     useResumeStore.getState().setPdfSignedUrl(null);
   },
 
-  resetStore: () =>
+  resetStore: () => {
+    analysisRun++;
+    tailorRun++;
     set({
       jdId: null,
       jdText: "",
@@ -1648,6 +1696,10 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       humanizeLevel: 50,
       isLoading: false,
       isAnalyzing: false,
+      analysisError: null,
+      posting: null,
+      tailorAsked: false,
+      noRun: false,
       isApplying: false,
       error: null,
       pendingContent: null,
@@ -1658,7 +1710,8 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       miscDestinations: {},
       mergedContent: null,
       previewPdfUrl: null,
-    }),
+    });
+  },
 }));
 
 /** Where "Back to Analyzer" goes: the job's analysis while it is being worked

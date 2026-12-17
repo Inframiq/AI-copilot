@@ -3,6 +3,7 @@ import { BTN_DANGER, BTN_MD, BTN_PRIMARY, FIELD } from "@/components/ui/controls
 import { useState } from "react";
 import { FloppyDisk } from "@phosphor-icons/react";
 import { FOCUS_RING } from "@/lib/focus";
+import { GOES_WITH_JOB } from "@/lib/save-job";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 
 interface Props {
@@ -60,7 +61,7 @@ export function SaveAnalysisModal({
               title={<>&ldquo;{conflict.title}&rdquo; already exists</>}
               descriptionId="save-analysis-help"
             >
-              Replacing it deletes that entry and any tailoring history built on it. This can&apos;t be undone.
+              Replacing it deletes that job with {GOES_WITH_JOB}. This can&apos;t be undone.
             </SheetHeader>
             <div className="flex gap-sm">
               <button onClick={() => setConflict(null)} data-autofocus className={secondary}>

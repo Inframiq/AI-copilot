@@ -1,6 +1,6 @@
 "use client";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { useLayoutEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +22,12 @@ import {
   Check,
   FileText,
 } from "@phosphor-icons/react";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
+import { lostReply } from "@/lib/lost-reply";
+import { GOES_WITH_JOB, otherJobs, postingProblem, saveJob } from "@/lib/save-job";
+import { useJobCosts } from "@/lib/use-costs";
+import { useNotice } from "@/lib/use-notice";
+import { DoneNotice } from "@/components/ui/DoneNotice";
 import { UPLOAD_COST } from "@/lib/missing-summary";
 import { STANDARD_TEMPLATE } from "@/lib/resume-templates";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
@@ -41,7 +46,7 @@ import { PostingScene } from "@/components/ui/empty-scenes";
 import { PostingField } from "@/components/jd/MarkedPosting";
 import { MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
-import { BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
+import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
@@ -101,14 +106,23 @@ export default function JDIndexPage() {
   // same store) are still populated, which reads as broken/half-blank.
   // Except once that job's résumé was saved or exported: then the next job
   // starts here, and this one is in the list below.
-  const [jdText, setJdText] = useState(() => (useTailoringStore.getState().jobDone ? "" : useTailoringStore.getState().jdText));
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // A posting typed here and not saved yet comes back before either.
+  const [jdText, setJdText] = useState(() => {
+    const s = useTailoringStore.getState();
+    return s.posting?.text ?? (s.jobDone ? "" : s.jdText);
+  });
+  // The job being saved, before its analysis or its tailoring starts.
+  const [saving, setSaving] = useState<"analyze" | "tailor" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const setJd = useTailoringStore((s) => s.setJd);
   const jdId = useTailoringStore((s) => s.jdId);
   const runAnalysis = useTailoringStore((s) => s.runAnalysis);
+  // Held in the store, so leaving the page and coming back still shows it.
   const isAnalyzing = useTailoringStore((s) => s.isAnalyzing);
+  const analysisError = useTailoringStore((s) => s.analysisError);
+  const isSubmitting = isAnalyzing || saving === "analyze";
+  const busy = isSubmitting || saving !== null;
   // The profile's own analysis, not the shared fields: those follow the
   // tailored résumé once a run completes, and this panel is about the résumé
   // saved in the profile.
@@ -122,12 +136,29 @@ export default function JDIndexPage() {
   const [tailorError, setTailorError] = useState<string | null>(null);
   // Held here, not in the store: editing the JD text calls setJd, which
   // clears the store's company. handleTailor writes it once the JD is final.
-  const [company, setCompany] = useState(() => (useTailoringStore.getState().jobDone ? "" : useTailoringStore.getState().companyName));
+  const [company, setCompany] = useState(() => {
+    const s = useTailoringStore.getState();
+    return s.posting?.company ?? (s.jobDone ? "" : s.companyName);
+  });
   // Before the first paint, so the finished analysis never shows.
   useLayoutEffect(() => {
     const s = useTailoringStore.getState();
     if (s.jobDone) s.resetStore();
   }, []);
+  // The posting in the box is the one the store's results are about.
+  const sameText = storedJdText.trim() === jdText.trim();
+  // What is typed here outlives the page until it is saved: setting up a
+  // profile halfway used to lose the posting.
+  const unsaved = jdText !== storedJdText || !jdId;
+  useEffect(() => {
+    useTailoringStore.getState().setPosting(unsaved && jdText.trim() ? { text: jdText, company } : null);
+  }, [unsaved, jdText, company]);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
+  const costs = useJobCosts();
   const [interviewPrompt, setInterviewPrompt] = useState<{ jdTitle: string; jdId: string } | null>(null);
   // Pending "Save As" — set when the user Analyzes or Tailors new JD text,
   // cleared once they confirm a name (or cancel) in SaveAnalysisModal. `then`
@@ -136,6 +167,11 @@ export default function JDIndexPage() {
   const [pendingSave, setPendingSave] = useState<{ text: string; then: "analyze" | "tailor" } | null>(null);
   const pendingSaveText = pendingSave?.text ?? null;
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<{ jd: JobDescription; busy: boolean; error: string | null } | null>(null);
+  // Why the last change to the list, or to the learning path, didn't save.
+  const [listError, setListError] = useState<string | null>(null);
+  const [learningError, setLearningError] = useState<string | null>(null);
+  const { notice, say } = useNotice();
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
   const [editTitleValue, setEditTitleValue] = useState("");
 
@@ -147,12 +183,16 @@ export default function JDIndexPage() {
   const [overrideUploading, setOverrideUploading] = useState(false);
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const overrideFileRef = useRef<HTMLInputElement>(null);
+  // The résumés there were before an upload whose reply was lost: the server
+  // may have read it, and charged for it, all the same.
+  const uploadLostAfter = useRef<Set<string> | null>(null);
   const queryClient = useQueryClient();
 
   // Same checks as the server's upload: a PDF, at most 10 MB.
   function pickOverrideFile(f: File) {
     if (!f.name.toLowerCase().endsWith(".pdf")) { setOverrideError("Only PDF files are supported. Convert your resume to PDF and re-upload."); return; }
     if (f.size > 10 * 1024 * 1024) { setOverrideError("File must be smaller than 10 MB."); return; }
+    uploadLostAfter.current = null;
     setOverrideError(null); setOverrideFile(f);
   }
 
@@ -168,7 +208,7 @@ export default function JDIndexPage() {
   });
   const jds = jdsQuery.data ?? [];
   // The saved JD this page is on, if any — only a saved JD can keep a company.
-  const savedJd = jdId ? jds.find((j) => j.id === jdId) : undefined;
+  const savedJd = jdId && sameText ? jds.find((j) => j.id === jdId) : undefined;
 
   async function saveCompany(value: string) {
     if (!savedJd) return;
@@ -184,87 +224,81 @@ export default function JDIndexPage() {
     queryClient.setQueryData<JobDescription[]>(["jds"], (list) =>
       list?.map((j) => (j.id === id ? { ...j, status } : j))
     );
+    setListError(null);
     try {
       await apiClient.updateJdStatus(id, status);
-      if (status === "interview") {
-        // Only once something has been tailored for it: that is what interview
-        // prep is built from.
-        const { session_id } = await apiClient.getLatestJdSession(id);
-        if (session_id) {
-          setInterviewPrompt({ jdTitle: jd?.title ?? "this role", jdId: id });
-        }
-      }
     } catch (err) {
       console.error("Failed to update JD status:", err);
+      setListError("The status wasn't saved. Try again.");
       queryClient.invalidateQueries({ queryKey: ["jds"] });
+      return;
     }
+    void queryClient.invalidateQueries({ queryKey: ["jd", id] });
+    if (status !== "interview") return;
+    // Only once something has been tailored for it: that is what interview
+    // prep is built from. The status is saved whatever this answers.
+    const latest = await apiClient.getLatestJdSession(id).catch(() => null);
+    if (latest?.session_id && here.current) setInterviewPrompt({ jdTitle: jd?.title ?? "this role", jdId: id });
   }
 
   async function handleAddToLearningPath(skill: string) {
     const activeJd = jds.find((j) => j.id === jdId);
     const sourceTitle = activeJd?.title || (storedJdText || jdText).trim().split("\n")[0].slice(0, 120) || undefined;
+    setLearningError(null);
     try {
       const item = await apiClient.addLearningItem({ skill, source_jd_title: sourceTitle });
       queryClient.setQueryData<LearningItem[]>(["learning"], (list) => [item, ...(list ?? [])]);
     } catch (err) {
       console.error("Failed to add to learning path:", err);
+      setLearningError(`${skill} wasn't added to the learning path. Try again.`);
     }
   }
 
-  async function handleDeleteJd(id: string) {
-    setOpenMenuId(null);
-    queryClient.setQueryData<JobDescription[]>(["jds"], (list) =>
-      list?.filter((j) => j.id !== id)
-    );
+  async function handleDeleteJd() {
+    if (!deleting || deleting.busy) return;
+    const { jd } = deleting;
+    setDeleting({ jd, busy: true, error: null });
     try {
-      await apiClient.deleteJd(id);
-      // Its interview questions went with it.
-      void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
+      await apiClient.deleteJd(jd.id);
     } catch (err) {
-      console.error("Failed to delete JD:", err);
-      queryClient.invalidateQueries({ queryKey: ["jds"] });
+      // Deleted already, in another tab.
+      if (!(err instanceof ApiError && err.status === 404)) {
+        console.error("Failed to delete JD:", err);
+        setDeleting({ jd, busy: false, error: "The job wasn't deleted. Check the connection and try again." });
+        return;
+      }
     }
-  }
-
-  function startRenameJd(jd: JobDescription) {
-    setOpenMenuId(null);
-    setEditingTitleId(jd.id);
-    setEditTitleValue(jd.title);
+    setDeleting(null);
+    queryClient.setQueryData<JobDescription[]>(["jds"], (list) => list?.filter((j) => j.id !== jd.id));
+    // Its interview questions and letters went with it.
+    void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
+    void queryClient.invalidateQueries({ queryKey: ["coverLetters"] });
+    const store = useTailoringStore.getState();
+    if (store.jdId === jd.id) {
+      // The one open here: its posting stays in the box, unsaved.
+      store.setJd("", store.jdText);
+      useTailoringStore.setState({ sessionId: null });
+    }
+    say("Job deleted");
   }
 
   async function saveRenameJd(id: string) {
     const trimmed = editTitleValue.trim();
     if (!trimmed) return;
     setEditingTitleId(null);
+    if (trimmed === jds.find((j) => j.id === id)?.title) return;
+    setListError(null);
     queryClient.setQueryData<JobDescription[]>(["jds"], (list) =>
       list?.map((j) => (j.id === id ? { ...j, title: trimmed } : j))
     );
     try {
       await apiClient.updateJdTitle(id, trimmed);
+      void queryClient.invalidateQueries({ queryKey: ["jd", id] });
+      void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
     } catch (err) {
       console.error("Failed to rename JD:", err);
+      setListError("The new name wasn't saved. Try again.");
       queryClient.invalidateQueries({ queryKey: ["jds"] });
-    }
-  }
-
-  async function handleRerunAnalysis(jd: JobDescription) {
-    setOpenMenuId(null);
-    if (!activeResumeId) {
-      setError("Set up your profile first so we can compute your ATS match score.");
-      return;
-    }
-    setJdText(jd.raw_text);
-    if (jd.id !== jdId) setCompany(jd.company_name ?? "");
-    setJd(jd.id, jd.raw_text);
-    setIsSubmitting(true);
-    setError(null);
-    setTailorError(null);
-    try {
-      await runAnalysis(activeResumeId);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
@@ -288,25 +322,43 @@ export default function JDIndexPage() {
 
   // Priority: manual override > career profile master resume > store resume
   const activeResumeId = overrideResumeId ?? careerProfile?.master_resume_id ?? storeResumeId;
+  const overrideResume = resumes.find((r) => r.id === overrideResumeId);
+  // Failed, with nothing from before to show: not the same as having none.
+  const profileMissing = careerProfile === undefined && profileQuery.isError;
+  const noResume = profileMissing
+    ? "Your profile didn't load. Retry above, or choose a resume."
+    : "Set up your profile first so we can compute your ATS match score.";
+  const loads = [jdsQuery, profileQuery, resumesQuery, learningQuery];
 
   async function handleOverrideUpload() {
     if (!overrideFile) return;
     setOverrideUploading(true); setOverrideError(null);
+    const before = new Set(resumes.map((r) => r.id));
     try {
-      const resume = await apiClient.parseResumeFile(overrideFile, STANDARD_TEMPLATE);
+      const had = uploadLostAfter.current;
+      const made = had
+        ? (await apiClient.getResumes()).find((r) => !had.has(r.id) && r.original_file_name === overrideFile.name)
+        : undefined;
+      uploadLostAfter.current = null;
+      let id = made?.id;
+      if (!id) {
+        const read = await apiClient.parseResumeFile(overrideFile, STANDARD_TEMPLATE);
+        id = read.id;
+        // Points the résumé printed under no job wait in the profile's
+        // Miscellaneous, under their heading, for a later review to place.
+        fileUnplacedPoints(read.unplaced)
+          .then((p) => p && queryClient.setQueryData(["careerProfile"], p))
+          .catch(console.error);
+      }
       // Reading the PDF is a model call: it costs a credit.
       queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      // Points the résumé printed under no job wait in the profile's
-      // Miscellaneous, under their heading, for a later review to place.
-      fileUnplacedPoints(resume.unplaced)
-        .then((p) => p && queryClient.setQueryData(["careerProfile"], p))
-        .catch(console.error);
       await queryClient.invalidateQueries({ queryKey: ["resumes"] });
-      setOverrideResumeId(resume.id);
+      setOverrideResumeId(id);
       setOverrideMode("none");
       setOverrideFile(null);
     } catch (e: unknown) {
       if (isResumeLimitCancelled(e)) return;
+      if (lostReply(e) && resumesQuery.isSuccess) uploadLostAfter.current ??= before;
       setOverrideError(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setOverrideUploading(false);
@@ -315,9 +367,9 @@ export default function JDIndexPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!jdText.trim()) return;
+    if (!jdText.trim() || busy) return;
     if (!activeResumeId) {
-      setError("Set up your profile first so we can compute your ATS match score.");
+      setError(noResume);
       return;
     }
     setError(null);
@@ -326,53 +378,50 @@ export default function JDIndexPage() {
     // Unchanged from the JD already loaded/saved in this session — this is
     // a reanalyze, not a new save, so it shouldn't ask for a name (and
     // shouldn't even hit /jd — runAnalysis reuses the existing jdId).
-    if (jdId && storedJdText.trim() === jdText.trim()) {
-      setIsSubmitting(true);
-      runAnalysis(activeResumeId).finally(() => setIsSubmitting(false));
+    if (jdId && sameText) {
+      // A company typed and not saved counts for this analysis too.
+      useTailoringStore.getState().setCompanyName(company.trim());
+      void runAnalysis(activeResumeId);
       return;
     }
 
     // New or changed content — opens SaveAnalysisModal. The actual
     // create+analyze happens in handleConfirmSaveAs once the user names it
     // (and resolves any name conflict), same as a file manager's Save As.
-    setPendingSave({ text: jdText, then: "analyze" });
+    const problem = postingProblem(jdText);
+    if (problem) setError(problem);
+    else setPendingSave({ text: jdText, then: "analyze" });
   }
 
   async function handleConfirmSaveAs(name: string, replaceId?: string) {
     const pending = pendingSave;
     setPendingSave(null);
-    const text = pending?.text;
-    if (!text || !activeResumeId) return;
-    if (pending.then === "tailor") {
-      try {
-        if (replaceId) await apiClient.deleteJd(replaceId);
-        const jd = await apiClient.createJd({
-          title: name, raw_text: text, ...(company.trim() ? { company_name: company.trim() } : {}),
-        });
-        await queryClient.invalidateQueries({ queryKey: ["jds"] });
-        startTailoring(jd.id, text, false);
-      } catch (e: unknown) {
-        setTailorError(e instanceof Error ? e.message : "Couldn't save the job description");
-      }
-      return;
-    }
-    setIsSubmitting(true);
+    if (!pending || !activeResumeId || saving) return;
+    const { text, then } = pending;
+    setSaving(then);
     try {
-      if (replaceId) await apiClient.deleteJd(replaceId);
-      const jd = await apiClient.createJd({
-        title: name, raw_text: text, ...(company.trim() ? { company_name: company.trim() } : {}),
-      });
+      const jd = await saveJob({ name, text, company, replaceId });
+      void queryClient.invalidateQueries({ queryKey: ["jds"] });
+      // Left while it was saving: it is in the list, and nothing more is
+      // started or opened over what the user went on to.
+      if (!here.current) return;
+      if (then === "tailor") {
+        startTailoring(jd.id, text, false);
+        return;
+      }
       // Use the local jdText we sent — don't rely on the backend echoing it back
       setJd(jd.id, text);
+      useTailoringStore.getState().setCompanyName(company.trim());
       // Read-only analysis only — this does NOT touch the resume. Tailoring
       // (which rewrites bullets and regenerates the PDF) is a separate,
       // explicit action via the "Tailor Resume" button once results are in.
-      await runAnalysis(activeResumeId);
-      await queryClient.invalidateQueries({ queryKey: ["jds"] });
+      void runAnalysis(activeResumeId);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
+      const message = e instanceof Error ? e.message : "Couldn't save the job description";
+      if (then === "tailor") setTailorError(message);
+      else setError(message);
     } finally {
-      setIsSubmitting(false);
+      setSaving(null);
     }
   }
 
@@ -402,14 +451,18 @@ export default function JDIndexPage() {
   }
 
   function handleTailor() {
+    if (busy) return;
     if (!activeResumeId) {
-      setTailorError("Please set up a profile or upload a resume first.");
+      setTailorError(noResume);
       return;
     }
+    setError(null);
     setTailorError(null);
     // A JD not saved yet (or changed since) is named first, as Analyze does.
-    if (!jdId || storedJdText.trim() !== jdText.trim()) {
-      setPendingSave({ text: jdText, then: "tailor" });
+    if (!jdId || !sameText) {
+      const problem = postingProblem(jdText);
+      if (problem) setTailorError(problem);
+      else setPendingSave({ text: jdText, then: "tailor" });
       return;
     }
     startTailoring(jdId, jdText, true);
@@ -427,19 +480,22 @@ export default function JDIndexPage() {
     // one's badge) — but this call is just a defensive re-sync of the JD
     // already analyzed above, not an actual JD change, so restore them from
     // what was captured just before the reset.
-    if (sameJd && atsScore !== null) {
-      useTailoringStore.getState().setAnalysisResults({ atsScore, matchedSkills, missingSkills, companyKeywords });
+    if (sameJd && profileAnalysis && atsScore !== null) {
+      useTailoringStore.getState().setAnalysisResults({ resumeId: profileAnalysis.resumeId, atsScore, matchedSkills, missingSkills, companyKeywords });
     }
     // After setJd, which may have cleared it: the review page starts the run
     // on arrival, so this is when the company has to be in the store.
     useTailoringStore.getState().setCompanyName(company.trim());
     useTailoringStore.getState().discardPending();
+    useTailoringStore.getState().askToTailor();
+    useTailoringStore.getState().setPosting(null);
     // The JD path lands on the tailoring review, not the six-section
     // Builder: arriving here you have already said what you want.
     router.push(`/studio/${activeResumeId}/review`);
   }
 
-  const hasResults = atsScore !== null;
+  const hasResults = atsScore !== null && sameText;
+  const otherResume = !!profileAnalysis && !!activeResumeId && profileAnalysis.resumeId !== activeResumeId;
   // Extract insights from the stored JD text when results are available
   const insights = hasResults && storedJdText ? extractInsights(storedJdText) : null;
 
@@ -447,10 +503,10 @@ export default function JDIndexPage() {
   // it is being changed: those marks belong to the text that was read.
   const runs = useMemo(
     () =>
-      profileAnalysis && storedJdText.trim() === jdText.trim()
+      profileAnalysis && sameText
         ? markPosting(jdText, profileAnalysis.matchedSkills, profileAnalysis.missingSkills)
         : null,
-    [profileAnalysis, storedJdText, jdText]
+    [profileAnalysis, sameText, jdText]
   );
 
   const header = (
@@ -463,9 +519,9 @@ export default function JDIndexPage() {
         ) : activeResumeId ? (
           <div className="flex min-w-0 items-center gap-xs">
             <CheckCircle size={18} weight="fill" className="shrink-0 text-success" />
-            <p className="min-w-0 text-label-md font-normal text-on-surface">
+            <p className={`min-w-0 text-label-md font-normal text-on-surface ${overrideResumeId ? "max-w-[20rem] truncate" : ""}`}>
               {overrideResumeId
-                ? "Analyzing against uploaded resume"
+                ? `Analyzing against ${overrideResume?.title ?? "the chosen resume"}`
                 : careerProfile?.master_resume_id
                   ? "Analyzing against your saved profile"
                   : "Analyzing against your resume"}
@@ -509,17 +565,17 @@ export default function JDIndexPage() {
   return (
     <Page>
       <ConnectionErrorBanner
-        show={jdsQuery.isError}
-        onRetry={() => jdsQuery.refetch()}
-        isRetrying={jdsQuery.isFetching}
-        message="Can't reach the server - your saved analyses aren't loading right now. Your data is safe."
+        show={loads.some((q) => q.isError)}
+        onRetry={() => loads.forEach((q) => { if (q.isError) void q.refetch(); })}
+        isRetrying={loads.some((q) => q.isError && q.isFetching)}
+        message="Can't reach the server - part of this page isn't loading right now. Your data is safe."
       />
 
       {/* Page Header */}
       {header}
 
       {/* Nothing to compare the job with yet. */}
-      {!profileLoading && !activeResumeId && (
+      {!profileLoading && !profileMissing && !activeResumeId && (
         <div className="flex min-h-12 flex-wrap items-center gap-x-md gap-y-xs rounded-2xl border border-tertiary/25 bg-tertiary-container px-md py-xs sm:px-lg">
           <WarningCircle size={18} weight="fill" className="-mr-xs shrink-0 text-tertiary" />
           <p className="min-w-[12rem] flex-1 text-label-md text-on-tertiary-container">
@@ -590,7 +646,9 @@ export default function JDIndexPage() {
           {overrideMode === "pick" && (
             <div className="-mx-md -mb-md flex max-h-80 flex-col divide-y divide-line overflow-y-auto border-t border-line sm:-mx-lg sm:-mb-lg">
               {resumes.length === 0 ? (
-                <p className="text-body-sm text-on-surface-variant text-center py-md">No saved resumes. Upload one instead.</p>
+                <p className="text-body-sm text-on-surface-variant text-center py-md">
+                  {resumesQuery.isError ? "The saved resumes didn't load. Retry above." : "No saved resumes. Upload one instead."}
+                </p>
               ) : resumes.map(r => (
                 <button key={r.id} onClick={() => { setOverrideResumeId(r.id); setOverrideMode("none"); }}
                   className="flex items-center gap-3 px-md py-3 text-left transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-lg">
@@ -615,7 +673,7 @@ export default function JDIndexPage() {
           info="Paste the full posting text. Analyze compares it against your resume, and Tailor rewrites your resume's bullets to fit it."
           aside={
             jdText.trim() && (
-              <button type="button" onClick={handleClearJd} className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
+              <button type="button" onClick={handleClearJd} disabled={busy} className={`${BTN_QUIET} ${BTN_SM} -mr-sm`}>
                 <Trash size={14} /> Clear
               </button>
             )
@@ -644,6 +702,7 @@ export default function JDIndexPage() {
                   value={jdText}
                   onChange={handleJdTextChange}
                   runs={runs}
+                  readOnly={busy}
                   placeholder="Paste the full job posting here…"
                 />
                 {!jdText && (
@@ -658,24 +717,26 @@ export default function JDIndexPage() {
                 )}
               </div>
             </div>
-            {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+            {(error ?? analysisError) && <p role="alert" className="text-body-sm text-error">{error ?? analysisError}</p>}
             {tailorError && <p role="alert" className="text-body-sm text-error">{tailorError}</p>}
 
             {/* Analyze is the quieter step (a score); Tailor is the main one. */}
-            <div className="grid grid-cols-2 gap-sm">
-              <button type="submit" disabled={isSubmitting || !jdText.trim()} className={`${BTN_SECONDARY} ${BTN_MD}`}>
+            <div className="grid grid-cols-2 gap-x-sm gap-y-xs">
+              <button type="submit" disabled={busy || !jdText.trim()} className={`${BTN_SECONDARY} ${BTN_MD}`}>
                 <MagnifyingGlass size={18} />
                 {isSubmitting ? "Analyzing…" : "Analyze"}
               </button>
               <button
                 type="button"
                 onClick={handleTailor}
-                disabled={!activeResumeId || !jdText.trim()}
+                disabled={busy || !activeResumeId || !jdText.trim()}
                 className={`${BTN_PRIMARY} ${BTN_MD}`}
               >
                 <Sparkle size={18} />
-                {sessionId ? "Re-tailor" : "Tailor"}
+                {saving === "tailor" ? "Saving…" : sessionId && sameText ? "Re-tailor" : "Tailor"}
               </button>
+              <p className="text-center text-caption text-on-surface-variant">{costs.analyze}</p>
+              <p className="text-center text-caption text-on-surface-variant">{costs.tailor}</p>
             </div>
           </form>
         </Panel>
@@ -698,6 +759,11 @@ export default function JDIndexPage() {
             )
           ) : (
             <>
+              {otherResume && (
+                <p role="status" className="text-body-sm text-on-surface-variant">
+                  This score is for another resume. Analyze again to score the one chosen above.
+                </p>
+              )}
               <MatchVerdict score={atsScore} matched={matchedSkills.length} missing={missingSkills.length} />
 
               {matchedSkills.length === 0 && missingSkills.length === 0 ? (
@@ -734,6 +800,7 @@ export default function JDIndexPage() {
                       );
                     }}
                   />
+                  {learningError && <p role="alert" className="text-body-sm text-error">{learningError}</p>}
                 </>
               )}
             </>
@@ -790,6 +857,7 @@ export default function JDIndexPage() {
       {/* One row a job: what it is, the résumé saved for it, where it stands. */}
       {jds.length > 0 && (
         <Panel title="Previous analyses" flush aside={<span className="tabular">{jds.length}</span>}>
+          {listError && <p role="alert" className="px-md pb-sm text-body-sm text-error sm:px-lg">{listError}</p>}
           <ul className="divide-y divide-line">
             {jds.map((jd) => (
               <li
@@ -893,7 +961,7 @@ export default function JDIndexPage() {
                       <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
                       <div className="absolute right-0 top-full z-20 mt-xs min-w-[130px] rounded-xl border border-line bg-surface-container-lowest p-xs shadow-lg">
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleDeleteJd(jd.id); }}
+                          onClick={(e) => { e.stopPropagation(); setOpenMenuId(null); setDeleting({ jd, busy: false, error: null }); }}
                           className="flex w-full items-center gap-sm rounded-md px-sm py-sm text-label-sm text-error transition-colors hover:bg-error-container"
                         >
                           <Trash size={16} />
@@ -942,10 +1010,37 @@ export default function JDIndexPage() {
         </Sheet>
       )}
 
+      {deleting && (
+        <Sheet
+          labelledBy="delete-job-title"
+          describedBy="delete-job-help"
+          onClose={() => setDeleting(null)}
+          dismissible={!deleting.busy}
+        >
+          <SheetBody>
+            <SheetHeader eyebrow="Delete job" tone="text-error" titleId="delete-job-title"
+              title={<>Delete &ldquo;{deleting.jd.title}&rdquo;?</>} descriptionId="delete-job-help">
+              This also deletes {GOES_WITH_JOB}, and can&apos;t be undone. Saved résumés stay.
+            </SheetHeader>
+            {deleting.error && <p role="alert" className="text-body-sm text-error">{deleting.error}</p>}
+            <div className="flex gap-sm">
+              <button type="button" onClick={() => setDeleting(null)} disabled={deleting.busy} data-autofocus
+                className={`${BTN_SECONDARY} ${BTN_MD} flex-1`}>
+                Cancel
+              </button>
+              <button type="button" onClick={() => void handleDeleteJd()} disabled={deleting.busy}
+                className={`${BTN_DANGER} ${BTN_MD} flex-1`}>
+                {deleting.busy ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </SheetBody>
+        </Sheet>
+      )}
+
       {pendingSaveText && (
         <SaveAnalysisModal
           defaultName={pendingSaveText.trim().split("\n")[0].slice(0, 120) || "Untitled JD"}
-          existingTitles={jds.map((jd) => ({ id: jd.id, title: jd.title }))}
+          existingTitles={otherJobs(jds, pendingSaveText)}
           onCancel={() => setPendingSave(null)}
           onConfirm={handleConfirmSaveAs}
           {...(pendingSave?.then === "tailor"
@@ -953,6 +1048,7 @@ export default function JDIndexPage() {
             : {})}
         />
       )}
+      <DoneNotice text={notice} />
     </Page>
   );
 }

@@ -1,8 +1,10 @@
+import asyncio
 import hashlib
 import logging
 import uuid
-from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+import weakref
+from datetime import datetime, timezone
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, update
 from sqlalchemy.orm import attributes
@@ -39,6 +41,7 @@ from app.services.ats import (
 )
 
 from app.services.job_reading import company_slot, job_company, reading, shown_reading
+from app.services.tailor_runs import RUNNING_WINDOW, fail_run, give_up_lost_runs, one_start_at_a_time
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 logger = logging.getLogger("app")
@@ -85,7 +88,13 @@ def _store_jd_cache(
     return changed
 
 
-@router.post("/analyze", response_model=AnalyzeOut)
+# The same analysis asked for again while it runs (a refresh, a second tab, a
+# lost reply) waits for the first and is answered from its cache, free. In
+# memory is enough: the API is one process (apps/api/Dockerfile).
+_analyzing: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
+
+
+@router.post("/analyze", response_model=AnalyzeOut, responses={204: {"description": "Not analyzed yet"}})
 @limiter.limit("20/minute")
 @ai_global_limit
 async def analyze_jd(
@@ -96,7 +105,10 @@ async def analyze_jd(
 ):
     """Read-only JD match analysis — the "Analyze Description" step. Does not
     touch the resume, create a tailoring session, or generate prep questions;
-    that only happens when the user explicitly clicks "Tailor Resume"."""
+    that only happens when the user explicitly clicks "Tailor Resume".
+
+    `saved_only` is for looking: the analysis there already is for this résumé
+    and job, or 204. It never runs a model, so it never charges."""
     uid = uuid.UUID(user["sub"])
     resume_row = (
         await db.execute(select(Resume).where(Resume.id == body.resume_id, Resume.user_id == uid))
@@ -116,6 +128,38 @@ async def analyze_jd(
         else None
     )
 
+    # One reading per job (services/job_reading): the company typed for this
+    # analysis, else the job's saved one. The job page sends none, and used
+    # to score the plain reading while the Studio scored the company's.
+    company = job_company(body.company_name, jd_row.company_name)
+    asked = (uid, content_for_analysis, resume_fp, company, body.saved_only)
+    if body.saved_only:
+        return await _analyze(db, user, provider, jd_row, *asked)
+    key = f"{jd_row.id}:{resume_fp}:{_company_slot(company)}"
+    lock = _analyzing.setdefault(key, asyncio.Lock())
+    waited = lock.locked()
+    if waited:
+        await db.commit()  # no connection held while waiting
+    async with lock:
+        if waited:
+            jd_row = (
+                await db.execute(
+                    select(JobDescription).where(JobDescription.id == body.jd_id)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalar_one_or_none()
+            if jd_row is None:
+                raise HTTPException(status_code=404, detail=_JOB_GONE)
+        return await _analyze(db, user, provider, jd_row, *asked)
+
+
+_JOB_GONE = "This job has been deleted."
+
+
+async def _analyze(
+    db: AsyncSession, user: dict, provider, jd_row: JobDescription,
+    uid: uuid.UUID, content_for_analysis, resume_fp: str | None, company: str | None, saved_only: bool,
+):
     # Reuse a previously cached Agent 1 parse — the JD text hasn't changed, so
     # re-parsing it produces the same logical output but with random LLM
     # variation. A company's version is cached under its name (_jd_cache).
@@ -126,10 +170,6 @@ async def analyze_jd(
     # score doesn't jitter between clicks.
     cached_jd_analysis: JDAnalysis | None = None
     cached_semantic_verdicts: dict[str, str] | None = None
-    # One reading per job (services/job_reading): the company typed for this
-    # analysis, else the job's saved one. The job page sends none, and used
-    # to score the plain reading while the Studio scored the company's.
-    company = job_company(body.company_name, jd_row.company_name)
     raw_cached, sem_cache = _jd_cache(jd_row.parsed, company)
     if raw_cached:
         try:
@@ -148,6 +188,8 @@ async def analyze_jd(
     email = user.get("email")
     fully_cached = cached_jd_analysis is not None and cached_semantic_verdicts is not None
     reserved = False
+    if saved_only and not fully_cached:
+        return Response(status_code=204)
     if not fully_cached:
         await spend_credits(db, uid, "analyze", email=email)
         await db.commit()
@@ -162,11 +204,16 @@ async def analyze_jd(
                 cached_jd_analysis=cached_jd_analysis,
                 cached_semantic_verdicts=cached_semantic_verdicts,
             )
-    except Exception:
+    except Exception as exc:
         if reserved:
             await refund_credits(db, uid, "analyze")
             await db.commit()
-        raise
+        if isinstance(exc, HTTPException):
+            raise
+        logger.exception("analyzing a job failed (jd=%s)", jd_row.id)
+        raise HTTPException(
+            status_code=502, detail="The analysis didn't finish. No credits were used - try again.",
+        )
     if reserved and not calls:
         await refund_credits(db, uid, "analyze")
         await db.commit()
@@ -193,7 +240,12 @@ async def analyze_jd(
             select(JobDescription).where(JobDescription.id == jd_row.id).with_for_update()
             .execution_options(populate_existing=True)
         )
-    ).scalar_one()
+    ).scalar_one_or_none()
+    if jd_row is None:  # deleted while it was read
+        if calls:
+            await refund_credits(db, uid, "analyze")
+        await db.commit()
+        raise HTTPException(status_code=404, detail=_JOB_GONE)
     existing = dict(jd_row.parsed) if jd_row.parsed else {}
     changed = _store_jd_cache(
         existing, company,
@@ -262,16 +314,11 @@ async def _run_tailoring_background(
                 )
         except Exception:
             logger.exception("Tailoring pipeline failed for session %s", session_id)
-            row_result = await session_db.execute(
-                select(TailoringSession).where(TailoringSession.id == session_id)
-            )
-            row = row_result.scalar_one_or_none()
-            if row:
-                row.status = "failed"
             # spend_credits already charged for this run before the background
             # job started — give it back since the pipeline never delivered a
             # tailored resume.
-            await refund_credits(session_db, user_id, "tailor")
+            if await fail_run(session_db, session_id):
+                await refund_credits(session_db, user_id, "tailor")
             await session_db.commit()
             return
 
@@ -336,13 +383,9 @@ async def _run_tailoring_background(
         await session_db.commit()
 
 
-# How long a pending tailor counts as still running: well past the longest
-# run (a long résumé with a company's first research, ~110s), under the
-# time a lost run would hold the button.
-_RUNNING_WINDOW = timedelta(minutes=6)
-
-
-@router.post("/tailor", response_model=TailorStartOut, status_code=202)
+@router.post(
+    "/tailor", response_model=TailorStartOut, status_code=202, responses={204: {"description": "No run to open"}},
+)
 @limiter.limit("10/minute")
 @ai_global_limit
 async def tailor_resume(
@@ -377,6 +420,8 @@ async def tailor_resume(
         priority_skills=body.priority_skills,
         company_name=company,
     )
+    if body.start:
+        await one_start_at_a_time(db, uid)
     # The same run still going (the page stopped waiting, or a second tab):
     # pick it up rather than start and charge another. A row older than the
     # window is a run the server lost (a restart mid-job), not one to wait on.
@@ -387,7 +432,7 @@ async def tailor_resume(
                 TailoringSession.user_id == uid,
                 TailoringSession.input_fingerprint == fingerprint,
                 TailoringSession.status == "pending",
-                TailoringSession.created_at > datetime.now(timezone.utc) - _RUNNING_WINDOW,
+                TailoringSession.created_at > datetime.now(timezone.utc) - RUNNING_WINDOW,
             )
             .order_by(TailoringSession.created_at.desc())
             .limit(1)
@@ -411,6 +456,11 @@ async def tailor_resume(
         ).scalar_one_or_none()
         if previous is not None:
             return TailorStartOut(session_id=previous.id, status="completed", reused=True)
+
+    # The review opened again (a refresh, the browser's Back) picks up the run
+    # there is; only pressing Tailor starts one.
+    if not body.start:
+        return Response(status_code=204)
 
     # Credit gate — the cost guardrail behind a paid plan. Tailoring is by
     # far the most expensive action; spend_credits deducts CREDIT_COSTS
@@ -917,6 +967,10 @@ async def get_session(session_id: uuid.UUID, user=Depends(get_current_user), db:
     session = result.scalar_one_or_none()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+    # Polled for longer than a run takes: one the server lost says so.
+    if session.status == "pending" and session.created_at and session.created_at <= datetime.now(timezone.utc) - RUNNING_WINDOW:
+        await give_up_lost_runs(db, session.user_id)
+        await db.refresh(session)
     # Runs saved before services/plain_text.py still hold model typography;
     # the review compares this with the (cleaned) résumé, so it's cleaned too.
     return plain_deep({

@@ -6,6 +6,8 @@ import { CheckCircle, Sparkle } from "@phosphor-icons/react";
 import type { JobDescription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
+import { otherJobs, postingProblem, saveJob } from "@/lib/save-job";
+import { useJobCosts } from "@/lib/use-costs";
 import { SaveAnalysisModal } from "@/components/jd/SaveAnalysisModal";
 import { useResumeStore } from "@/stores/resume-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
@@ -51,7 +53,9 @@ export function SourcePanel() {
   // A pasted JD is named before tailoring starts, as the JD Analyzer asks.
   // runTailoring used to save it silently under its first line.
   const [naming, setNaming] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const { tailor: tailorCost } = useJobCosts();
   const jdsQuery = useQuery<JobDescription[]>({
     queryKey: ["jds"],
     queryFn: () => apiClient.getJds(),
@@ -61,7 +65,9 @@ export function SourcePanel() {
   function handleTailor() {
     if (!resumeId) return;
     if (!hasJdContext) {
-      setSaveError(null);
+      const problem = postingProblem(draft);
+      setSaveError(problem);
+      if (problem) return;
       setNaming(true);
       return;
     }
@@ -71,11 +77,9 @@ export function SourcePanel() {
   async function handleNamed(name: string, replaceId?: string) {
     setNaming(false);
     if (!resumeId) return;
+    setSaving(true);
     try {
-      if (replaceId) await apiClient.deleteJd(replaceId);
-      const jd = await apiClient.createJd({
-        title: name, raw_text: draft, ...(companyName.trim() ? { company_name: companyName.trim() } : {}),
-      });
+      const jd = await saveJob({ name, text: draft, company: companyName, replaceId });
       queryClient.invalidateQueries({ queryKey: ["jds"] });
       // setJd clears the company; the run reads it from the store.
       const company = companyName;
@@ -84,6 +88,8 @@ export function SourcePanel() {
       runTailoring(resumeId);
     } catch (e: unknown) {
       setSaveError(e instanceof Error ? e.message : "Couldn't save the job description");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -96,11 +102,11 @@ export function SourcePanel() {
       <button
         type="button"
         onClick={handleTailor}
-        disabled={isLoading || !resumeId || (!hasJdContext && !draft.trim())}
+        disabled={isLoading || saving || !resumeId || (!hasJdContext && !draft.trim())}
         className={`${BTN_PRIMARY} ${BTN_MD} w-full`}
       >
         <Sparkle size={18} />
-        {isLoading ? "Tailoring your resume…" : "Tailor Resume"}
+        {isLoading ? "Tailoring your resume…" : saving ? "Saving the job…" : `Tailor Resume · ${tailorCost}`}
       </button>
 
       {isLoading && (
@@ -113,7 +119,7 @@ export function SourcePanel() {
       {naming && (
         <SaveAnalysisModal
           defaultName={draft.trim().split("\n")[0].slice(0, 120) || "Untitled JD"}
-          existingTitles={(jdsQuery.data ?? []).map((j) => ({ id: j.id, title: j.title }))}
+          existingTitles={otherJobs(jdsQuery.data ?? [], draft)}
           onCancel={() => setNaming(false)}
           onConfirm={handleNamed}
           title="Save job description as"
@@ -131,7 +137,7 @@ export function SourcePanel() {
         </h2>
         <p className="text-body-md text-on-surface-variant">
           {hasJdContext
-            ? "Your resume's bullets get rewritten against this JD's keywords, weighted toward anything you flag below."
+            ? "The resume's points are reworded for this job. Every change is reviewed before it is saved."
             : "Paste the job posting you're applying to - AI rewrites your bullets to match it, then you review every change."}
         </p>
       </div>

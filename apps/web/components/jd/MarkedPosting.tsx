@@ -36,6 +36,7 @@ export function PostingField({
   value,
   onChange,
   runs,
+  readOnly = false,
   placeholder,
 }: {
   id: string;
@@ -43,6 +44,8 @@ export function PostingField({
   onChange: (value: string) => void;
   /** The marked posting, once it has been analyzed. */
   runs: Run[] | null;
+  /** While it is being read: a change then would drop the result. */
+  readOnly?: boolean;
   placeholder: string;
 }) {
   const behind = useRef<HTMLDivElement>(null);
@@ -78,6 +81,7 @@ export function PostingField({
         ref={box}
         id={id}
         value={value}
+        readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
         onScroll={(e) => {
           if (behind.current) behind.current.scrollTop = e.currentTarget.scrollTop;
