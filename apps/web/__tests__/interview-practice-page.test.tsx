@@ -13,6 +13,7 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: {
     getQuestions: vi.fn().mockResolvedValue([]),
     getMyQuestions: vi.fn().mockResolvedValue([]),
+    markQuestionPracticed: vi.fn(),
     getSubscription: vi.fn().mockResolvedValue({ costs: {} }),
   },
 }));
@@ -65,5 +66,23 @@ describe("practice page", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Behavioral (1)" }));
     expect(screen.getByText("The behavioral one?")).toBeInTheDocument();
     expect(screen.getByText("Question 3 of 3")).toBeInTheDocument();
+    // A refresh comes back to this question.
+    expect(new URL(window.location.href).searchParams.get("q")).toBe("2");
+  });
+
+  it("questions that can't be loaded aren't called replaced or removed", async () => {
+    vi.mocked(apiClient.getQuestions).mockRejectedValueOnce(Object.assign(new Error("down"), { status: 0 }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      render(
+        <QueryClientProvider client={client}>
+          <InterviewPracticePage params={Promise.resolve({ sessionId: "s1" })} />
+        </QueryClientProvider>,
+      );
+    });
+    expect(await screen.findByText(/Can't reach the server/)).toBeInTheDocument();
+    expect(screen.queryByText("No questions here")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("First technical?")).toBeInTheDocument();
   });
 });

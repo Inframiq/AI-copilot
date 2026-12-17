@@ -65,32 +65,49 @@ describe("InterviewIndexPage — no active session", () => {
     usePrepQuestionsStore.setState({ pending: { "jd-1": "Backend Engineer" }, errors: {} });
     try {
       renderWithQueryClient(<InterviewIndexPage />);
-      expect(await screen.findByRole("status")).toHaveTextContent(
-        /Preparing interview questions for Backend Engineer/,
-      );
+      // Nothing else to show: its progress has the page.
+      const stage = await screen.findByRole("region", { name: "Making your interview questions" });
+      expect(stage).toHaveTextContent("Backend Engineer");
+      expect(stage).toHaveTextContent(/You can leave this page/);
+      expect(screen.queryByText(/No interview questions yet/)).toBeNull();
     } finally {
       usePrepQuestionsStore.setState({ pending: {}, errors: {} });
     }
   });
 
-  it("shows why a first set of questions failed, which has no card to show it on", async () => {
+  it("shows why a first set of questions failed, and tries again at its price", async () => {
     vi.mocked(apiClient.getJds).mockResolvedValue([{ id: "jd-1", title: "Backend Engineer" }] as never);
-    usePrepQuestionsStore.setState({ pending: {}, errors: { "jd-1": "Not enough credits." } });
+    usePrepQuestionsStore.setState({ pending: {}, errors: { "jd-1": "The model is down." } });
     try {
       renderWithQueryClient(<InterviewIndexPage />);
       // The title arrives with the JD list.
       await waitFor(() =>
         expect(screen.getByRole("alert")).toHaveTextContent(
-          /Couldn't make interview questions for Backend Engineer: Not enough credits\./,
+          /The questions couldn't be made\s*The model is down\./,
         ),
       );
-      expect(screen.getByRole("link", { name: /Open the JD/ })).toHaveAttribute("href", "/jd/jd-1");
+      expect(screen.getByRole("link", { name: "Open the job" })).toHaveAttribute("href", "/jd/jd-1");
+      vi.mocked(apiClient.generateJdPrepQuestions).mockReturnValueOnce(new Promise(() => {}) as never);
+      await userEvent.click(screen.getByRole("button", { name: "Try again · 2 credits" }));
+      expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("region", { name: "Making your interview questions" })).toBeInTheDocument();
     } finally {
       usePrepQuestionsStore.setState({ pending: {}, errors: {} });
     }
   });
 
+  it("a list that can't be loaded is never shown as having no questions", async () => {
+    vi.mocked(apiClient.getMyQuestions).mockRejectedValueOnce(new Error("down"));
+    renderWithQueryClient(<InterviewIndexPage />);
+
+    expect(await screen.findByText(/Can't reach the server/)).toBeInTheDocument();
+    expect(screen.queryByText(/No interview questions yet/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText(/No interview questions yet/)).toBeInTheDocument();
+  });
+
   it("shows no topic tabs while there is nothing to sort", async () => {
+    vi.mocked(apiClient.getJds).mockResolvedValue([]);
     renderWithQueryClient(<InterviewIndexPage />);
 
     expect(await screen.findByText(/No interview questions yet/)).toBeInTheDocument();
@@ -231,6 +248,26 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     expect(screen.getByText("0 of 1 practiced")).toBeInTheDocument();
   });
 
+  it("a mark made by mistake can be taken off", async () => {
+    vi.mocked(apiClient.markQuestionPracticed).mockResolvedValueOnce(question("acme") as never);
+    vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme", { practiced_at: "2026-12-01T00:00:00Z" })]);
+    renderWithQueryClient(<InterviewIndexPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Practiced" }));
+    expect(apiClient.markQuestionPracticed).toHaveBeenCalledWith("q-acme", false);
+    expect(await screen.findByText("0 of 1 practiced")).toBeInTheDocument();
+  });
+
+  it("a question from a set replaced elsewhere says so and fetches the new one", async () => {
+    vi.mocked(apiClient.markQuestionPracticed).mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 404 }));
+    vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme")]);
+    renderWithQueryClient(<InterviewIndexPage />);
+
+    await userEvent.click(await screen.findByRole("button", { name: /Mark as practiced/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("replaced by a newer set");
+    await waitFor(() => expect(apiClient.getMyQuestions).toHaveBeenCalledTimes(2));
+  });
+
   it("asks before regenerating — the cost, and that practice progress is lost", async () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([
       question("acme", { practiced_at: "2026-10-01T00:00:00Z" }),
@@ -357,8 +394,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     renderWithQueryClient(<InterviewIndexPage />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Regenerate" }));
-    const confirm = screen.getAllByRole("button", { name: "Regenerate" }).at(-1)!;
-    await userEvent.click(confirm);
+    await userEvent.click(screen.getByRole("button", { name: /^Regenerate · \d credits$/ }));
 
     expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledWith("jd-acme", undefined, { regenerate: true });
     // The old set stays on screen while the new one is written.
@@ -418,7 +454,7 @@ describe("InterviewIndexPage — making questions from here", () => {
     usePrepQuestionsStore.setState({ pending: { "jd-ready": "Saved, no set" }, errors: {}, offer: null });
     renderWithQueryClient(<InterviewIndexPage />);
 
-    expect(await screen.findByText(/Preparing interview questions for Saved, no set/)).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Making your interview questions" })).toHaveTextContent("Saved, no set");
     expect(screen.queryByRole("region", { name: "Ready for interview questions" })).toBeNull();
     usePrepQuestionsStore.setState({ pending: {}, errors: {}, offer: null });
   });

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import {
   Check,
   CircleNotch,
   Microphone,
+  X,
 } from "@phosphor-icons/react";
 import { toneStyle } from "@/components/ui/EmptyStage";
 import { QuestionCardsScene } from "@/components/ui/empty-scenes";
@@ -22,32 +23,19 @@ import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { usePrepQuestionsStore, startPrepQuestions, offerPrepQuestions } from "@/stores/prep-questions-store";
+import {
+  dismissPrepError, offerPrepQuestions, startPrepQuestions, usePrepQuestionsStore, useWatchPrepQuestions,
+} from "@/stores/prep-questions-store";
 import { Room, Segments, TopicCards } from "@/components/interview/Interviewer";
 import { FOCUS_RING } from "@/lib/focus";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
-import { practiceSaveError, questionSource } from "@/components/interview/QuestionCard";
+import { questionSource } from "@/components/interview/QuestionCard";
+import { QuestionsWriting } from "@/components/interview/QuestionsWriting";
+import { DoneNotice } from "@/components/ui/DoneNotice";
+import { TOPICS, inPracticeOrder, topicOf, usePractice, type Topic } from "@/lib/interview";
+import { PRICING } from "@/lib/pricing";
+import { useNotice } from "@/lib/use-notice";
 import type { PrepQuestionWithJdOut, JobDescription, Subscription } from "@career-copilot/types";
-
-const TABS = ["Technical", "Behavioral", "HR & Culture"] as const;
-type Tab = (typeof TABS)[number];
-
-function classifyTopic(topic: string): Tab {
-  // New sets name one of the tabs exactly. Matching words came first, and
-  // "culture" is a Behavioral word, so every HR & Culture question was filed
-  // under Behavioral and that tab was always empty.
-  const exact = TABS.find((t) => t === topic);
-  if (exact) return exact;
-  // Older sets: a free-form topic name.
-  const l = topic.toLowerCase();
-  if (
-    /algorithm|system design|coding|technical|data structure|database|api|architecture|programming|react|typescript|javascript|python|frontend|backend|cloud|devops|fullstack|node|sql|css|html|git|docker|kubernetes|aws|java|c\+\+|golang|linux|rest|graphql|ci\/cd|framework|testing|security|infrastructure/.test(l)
-  )
-    return "Technical";
-  if (/behavioral|teamwork|leadership|conflict|communication|collaboration|management|culture|situational|career/.test(l)) return "Behavioral";
-  return "HR & Culture";
-}
-
 
 export default function InterviewIndexPage() {
   const router    = useRouter();
@@ -61,9 +49,10 @@ export default function InterviewIndexPage() {
   const pending = usePrepQuestionsStore((s) => s.pending);
   const prepErrors = usePrepQuestionsStore((s) => s.errors);
 
-  const [activeTab, setActiveTab]     = useState<Tab>("Technical");
-  // A "Mark as practiced" that didn't save — shown under that question.
-  const [markError, setMarkError]     = useState<{ id: string; message: string } | null>(null);
+  const [activeTab, setActiveTab]     = useState<Topic>("Technical");
+  // A mark that didn't save is said under its question.
+  const { setPracticed, error: markError } = usePractice();
+  const { notice, say } = useNotice();
   // Each JD's questions are their own page — one JD in view at a time, picked
   // from the switcher. Seeded from ?jd= so a link (or the practice page's
   // back link) lands on the right one; null = the default JD below.
@@ -95,13 +84,14 @@ export default function InterviewIndexPage() {
     queryFn: () => apiClient.getMyQuestions(),
   });
   const myQuestions = myQuestionsQuery.data ?? [];
-  const isLoading = myQuestionsQuery.isLoading;
 
   const jdsQuery = useQuery<JobDescription[]>({
     queryKey: ["jds"],
     queryFn:  () => apiClient.getJds(),
   });
   const jds = jdsQuery.data ?? [];
+  // Sets begun before a refresh or in another tab show as being made here.
+  useWatchPrepQuestions(jds);
   // Only for the prices shown — the server charges what it charges.
   const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
 
@@ -111,9 +101,10 @@ export default function InterviewIndexPage() {
   const ready = usePageReady(
     settled(myQuestionsQuery, jdsQuery) && (storeSessionId !== null || !latestSessionQuery.isPending),
   );
-  const cost = subscription?.costs?.prep_questions ?? 5;
+  const cost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
 
-  const connectionError = myQuestionsQuery.isError || jdsQuery.isError;
+  // Nothing to show for a list, not merely a refresh of one that failed.
+  const connectionError = (myQuestionsQuery.isError && !myQuestionsQuery.data) || (jdsQuery.isError && !jdsQuery.data);
   const isRetrying = myQuestionsQuery.isFetching || jdsQuery.isFetching;
   const retryAll = () => {
     myQuestionsQuery.refetch();
@@ -155,7 +146,20 @@ export default function InterviewIndexPage() {
   // ("they'll appear here"); a new set for a JD that has one shows on its
   // panel when it's selected, or in the banner when it isn't.
   const hasSet = new Set(jdOptions.map((o) => o.jd_id));
-  const preparing = Object.entries(pending).filter(([id]) => !hasSet.has(id)).map(([, title]) => title);
+  const jdTitle = new Map(jds.map((j) => [j.id, j.title]));
+  const firstSets = Object.entries(pending).filter(([id]) => !hasSet.has(id));
+  // A first set that failed (the model was down, say) has no panel to show
+  // its error on, so it used to vanish with the "preparing" banner.
+  const firstSetErrors = Object.entries(prepErrors)
+    .filter(([id]) => !hasSet.has(id) && !(id in pending))
+    .map(([id, message]) => ({ id, title: jdTitle.get(id) ?? "", message }));
+  // The job asked about, or the only thing there is to show: its set being
+  // made (or not made) takes the page. Others are a line above it.
+  const onStage = (id: string) => id === pickedJdId || !selectedJd;
+  const making = firstSets.find(([id]) => onStage(id)) ?? null;
+  const failed = (!making && firstSetErrors.find((e) => onStage(e.id))) || null;
+  const stageId = making?.[0] ?? failed?.id ?? null;
+  const preparing = firstSets.filter(([id]) => id !== stageId).map(([, title]) => title);
   // Jobs with a tailored résumé saved but no set yet: their questions are
   // made here on request too (a "Not now" after the save isn't final).
   // Newest first, like the switcher. A job has at most one set, so a job
@@ -166,23 +170,40 @@ export default function InterviewIndexPage() {
   const askToGenerate = (j: JobDescription) => {
     // Selected now, so its questions are on screen the moment they exist.
     selectJd(j.id);
-    offerPrepQuestions({ jdId: j.id, sessionId: null, title: j.title });
+    offerPrepQuestions({ jdId: j.id, sessionId: null, title: j.title, asked: true });
   };
   // Linked here for a job with no set yet (e.g. "Open interview prep" from
   // the JD page): say so first, rather than show another job's questions.
   // Not while its own "Make interview questions?" is open.
   const offerOpenFor = usePrepQuestionsStore((s) => s.offer?.jdId ?? null);
-  const linkedReady = readyJds.find((j) => j.id === pickedJdId && j.id !== offerOpenFor) ?? null;
+  const linkedReady =
+    readyJds.find((j) => j.id === pickedJdId && j.id !== offerOpenFor && j.id !== stageId) ?? null;
+  // Linked here for a job with nothing to make questions from yet (moved to
+  // Interview without a saved résumé): another job's used to show unexplained.
+  const linkedUnsaved = jds.find((j) => j.id === pickedJdId && !j.tailored_resume_id && !hasSet.has(j.id)) ?? null;
 
-  // A first set that failed (out of credits, say) has no panel to show its
-  // error on, so it used to vanish with the "preparing" banner.
-  const jdTitle = new Map(jds.map((j) => [j.id, j.title]));
-  const firstSetErrors = Object.entries(prepErrors)
-    .filter(([id]) => !hasSet.has(id) && !(id in pending))
-    .map(([id, message]) => ({ id, title: jdTitle.get(id) ?? null, message }));
   const regeneratingElsewhere = Object.entries(pending)
     .filter(([id]) => hasSet.has(id) && id !== selectedJdId)
     .map(([, title]) => title);
+
+  // A set that was being made and now is there: say so, whichever job is open.
+  const wasPending = useRef<Record<string, string>>({});
+  useEffect(() => {
+    for (const [id, title] of Object.entries(wasPending.current)) {
+      if (!(id in pending) && !(id in prepErrors) && hasSet.has(id)) {
+        say(title ? `Questions ready for ${title}` : "Questions ready");
+      }
+    }
+    // One that has gone but isn't in the list yet is kept until it is.
+    wasPending.current = {
+      ...Object.fromEntries(
+        Object.entries(wasPending.current).filter(([id]) => !hasSet.has(id) && !(id in pending) && !(id in prepErrors)),
+      ),
+      ...pending,
+    };
+    // hasSet is worked out from the questions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, prepErrors, myQuestions.length, say]);
 
   function regenerate() {
     if (!selectedJd) return;
@@ -192,12 +213,7 @@ export default function InterviewIndexPage() {
   // The selected JD's questions — everything below the switcher derives
   // from this, not myQuestions directly. In the order they are practised:
   // by tab, then as written.
-  const scopedQuestions = myQuestions
-    .filter((q) => q.jd_id === selectedJdId)
-    .sort(
-      (a, b) =>
-        TABS.indexOf(classifyTopic(a.topic)) - TABS.indexOf(classifyTopic(b.topic)) || a.order_index - b.order_index,
-    );
+  const scopedQuestions = inPracticeOrder(myQuestions.filter((q) => q.jd_id === selectedJdId));
   // The saved résumé was edited after this set was written from it.
   const resumeChanged = scopedQuestions.some((q) => q.resume_changed);
   // Written follow-up answers are paid for, and a new set replaces them.
@@ -215,10 +231,10 @@ export default function InterviewIndexPage() {
   const answeredSet   = new Set(myQuestions.filter((q) => q.practiced_at).map((q) => q.id));
   const answeredCount = answeredSet.size;
 
-  const tabCounts: Record<Tab, number> = {
-    Technical:     scopedQuestions.filter((q) => classifyTopic(q.topic) === "Technical").length,
-    Behavioral:    scopedQuestions.filter((q) => classifyTopic(q.topic) === "Behavioral").length,
-    "HR & Culture": scopedQuestions.filter((q) => classifyTopic(q.topic) === "HR & Culture").length,
+  const tabCounts: Record<Topic, number> = {
+    Technical:     scopedQuestions.filter((q) => topicOf(q.topic) === "Technical").length,
+    Behavioral:    scopedQuestions.filter((q) => topicOf(q.topic) === "Behavioral").length,
+    "HR & Culture": scopedQuestions.filter((q) => topicOf(q.topic) === "HR & Culture").length,
   };
 
   // Focus, for the JD on screen: the résumé skills its deep-dive ("overlap")
@@ -243,36 +259,16 @@ export default function InterviewIndexPage() {
   // The tab picked, unless this job has nothing under it: then its first
   // topic that has questions (a job with no Technical questions used to
   // open on "No Technical questions").
-  const shownTab: Tab = tabCounts[activeTab] > 0 ? activeTab : TABS.find((t) => tabCounts[t] > 0) ?? activeTab;
-  const tabQuestions = scopedQuestions.filter((q) => classifyTopic(q.topic) === shownTab);
-
-  async function handleMarkAnswered(qId: string) {
-    // Optimistic — flip it locally immediately, reconcile with the server's
-    // actual practiced_at once the request resolves. Merge (not replace):
-    // markQuestionPracticed's response has no jd_id/jd_title, so replacing
-    // the whole item would drop it from its JD.
-    setMarkError(null);
-    queryClient.setQueryData<PrepQuestionWithJdOut[]>(["myQuestions"], (list) =>
-      list?.map((q) => (q.id === qId ? { ...q, practiced_at: new Date().toISOString() } : q))
-    );
-    try {
-      const updated = await apiClient.markQuestionPracticed(qId);
-      queryClient.setQueryData<PrepQuestionWithJdOut[]>(["myQuestions"], (list) =>
-        list?.map((q) => (q.id === qId ? { ...q, ...updated } : q))
-      );
-    } catch (err) {
-      console.error("Failed to mark question practiced:", err);
-      queryClient.setQueryData<PrepQuestionWithJdOut[]>(["myQuestions"], (list) =>
-        list?.map((q) => (q.id === qId ? { ...q, practiced_at: null } : q))
-      );
-      setMarkError({ id: qId, message: practiceSaveError() });
-    }
-  }
+  const shownTab: Topic = tabCounts[activeTab] > 0 ? activeTab : TOPICS.find((t) => tabCounts[t] > 0) ?? activeTab;
+  const tabQuestions = scopedQuestions.filter((q) => topicOf(q.topic) === shownTab);
 
   const summary = selectedJd
     ? `${jdOptions.length} job${jdOptions.length !== 1 ? "s" : ""} with questions · ${answeredCount} of ${myQuestions.length} practiced`
     : "Questions for each job you apply to, built from the résumé you saved for it.";
-  const nothingYet = !isLoading && !selectedJd && readyJds.length === 0 && preparing.length === 0;
+  // Both lists have to have loaded: one that failed used to read as "No
+  // interview questions yet", as though they had been lost.
+  const nothingYet =
+    myQuestionsQuery.isSuccess && jdsQuery.isSuccess && !selectedJd && !stageId && readyJds.length === 0;
 
   if (!ready) {
     return (
@@ -293,7 +289,7 @@ export default function InterviewIndexPage() {
         show={connectionError}
         onRetry={retryAll}
         isRetrying={isRetrying}
-        message="Can't reach the server - your generated interview questions aren't loading. Your data is safe."
+        message="Can't reach the server - your interview questions aren't loading. They are safe."
       />
 
       <PageHeader title="Interview Center" description={summary} />
@@ -303,28 +299,74 @@ export default function InterviewIndexPage() {
       {preparing.length > 0 && (
         <Notice tone="working">
           Preparing interview questions
-          {preparing.length === 1 && preparing[0] ? ` for ${preparing[0]}` : ""} - they&apos;ll appear here in a
-          moment.
+          {preparing.length === 1 && preparing[0] ? ` for ${preparing[0]}` : ""} - they&apos;ll be here in about a
+          minute.
         </Notice>
       )}
-      {firstSetErrors.map((e) => (
+      {firstSetErrors.filter((e) => e.id !== stageId).map((e) => (
         <div
           key={e.id}
           role="alert"
-          className="flex flex-col sm:flex-row sm:items-center gap-xs sm:gap-sm rounded-xl border border-error/25 bg-error-container/40 px-md py-sm text-body-sm text-on-surface"
+          className="flex flex-wrap items-center gap-x-sm gap-y-xs rounded-xl border border-error/25 bg-error-container/40 py-sm pl-md pr-sm text-body-sm text-on-surface"
         >
-          <span className="min-w-0 flex-1">
-            Couldn&apos;t make interview questions{e.title ? ` for ${e.title}` : ""}: {e.message}
+          <span className="min-w-0 flex-1 basis-60">
+            No questions made{e.title ? ` for ${e.title}` : ""}: {e.message}
           </span>
-          <Link href={`/jd/${e.id}`} className="shrink-0 inline-flex items-center gap-xs text-label-sm text-primary hover:underline">
-            Open the JD <ArrowRight size={12} />
-          </Link>
+          <button
+            type="button"
+            onClick={() => void startPrepQuestions(queryClient, e.id, { title: e.title })}
+            className={`${BTN_SECONDARY} ${BTN_SM}`}
+          >
+            Try again · {cost} credits
+          </button>
+          <button
+            type="button"
+            onClick={() => dismissPrepError(e.id)}
+            aria-label="Dismiss"
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-on-surface/5 ${FOCUS_RING}`}
+          >
+            <X size={14} />
+          </button>
         </div>
       ))}
       {regeneratingElsewhere.length > 0 && (
         <Notice tone="working">Making a new set of questions for {regeneratingElsewhere.join(", ")}.</Notice>
       )}
-      <PrepQuestionsOffer />
+      <PrepQuestionsOffer here />
+      <DoneNotice text={notice} />
+
+      {stageId && (
+        <QuestionsWriting
+          key={stageId}
+          title={making?.[1] || jdTitle.get(stageId) || "Interview questions"}
+          failure={
+            failed && {
+              message: failed.message,
+              cost,
+              jobHref: `/jd/${failed.id}`,
+              onRetry: () => void startPrepQuestions(queryClient, failed.id, { title: failed.title }),
+            }
+          }
+        />
+      )}
+      {/* The set takes a minute; another job's is there to practice. */}
+      {stageId && selectedJd && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              if (failed) dismissPrepError(failed.id);
+              selectJd(selectedJd.jd_id);
+            }}
+            className={`${BTN_SECONDARY} ${BTN_MD} min-w-0 max-w-full`}
+          >
+            <span className="truncate">
+              {making ? "Meanwhile, practice" : "Practice"} {selectedJd.jd_title}
+            </span>
+            <ArrowRight size={14} className="shrink-0" />
+          </button>
+        </div>
+      )}
 
       {linkedReady && (
         <section
@@ -345,20 +387,28 @@ export default function InterviewIndexPage() {
         </section>
       )}
 
+      {linkedUnsaved && (
+        <section
+          aria-label="No questions for this job yet"
+          className="flex flex-col gap-sm rounded-xl border border-primary/25 bg-primary-fixed/40 px-md py-sm sm:flex-row sm:items-center"
+        >
+          <p className="min-w-0 flex-1 text-body-sm text-on-surface">
+            No interview questions for <span className="font-medium">{linkedUnsaved.title}</span> yet. Tailor a résumé
+            to it and save it to the job first.
+          </p>
+          <Link href={`/jd/${linkedUnsaved.id}`} className={`${BTN_PRIMARY} ${BTN_SM}`}>
+            Open the job
+          </Link>
+        </section>
+      )}
+
       {nothingYet && <EmptyState onStart={() => router.push("/jd")} />}
 
-      {!selectedJd && readyJds.length > 0 && (
+      {!selectedJd && !stageId && readyJds.length > 0 && (
         <ReadyForQuestions jds={readyJds} cost={cost} onGenerate={askToGenerate} />
       )}
 
-      {isLoading && (
-        <div className="flex flex-col gap-md" aria-hidden>
-          <div className="h-36 rounded-2xl bg-surface-container animate-pulse" />
-          <div className="h-64 rounded-2xl bg-surface-container animate-pulse" />
-        </div>
-      )}
-
-      {selectedJd && (
+      {selectedJd && !stageId && (
         <>
           <JobPanel
             key={selectedJd.jd_id}
@@ -389,9 +439,9 @@ export default function InterviewIndexPage() {
 
             <section aria-label="Questions">
               <TopicCards
-                topics={TABS.map((name) => ({
+                topics={TOPICS.map((name) => ({
                   name,
-                  questions: scopedQuestions.filter((q) => classifyTopic(q.topic) === name),
+                  questions: scopedQuestions.filter((q) => topicOf(q.topic) === name),
                 }))}
                 active={shownTab}
                 onPick={setActiveTab}
@@ -429,13 +479,15 @@ export default function InterviewIndexPage() {
                             >
                               Practice
                             </button>
-                            {isPracticed ? (
-                              <span className="px-sm text-label-sm font-medium text-primary">Practiced</span>
-                            ) : (
-                              <button onClick={() => handleMarkAnswered(q.id)} className={`${BTN_QUIET} ${BTN_SM}`}>
-                                Mark as practiced
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => void setPracticed(q, !isPracticed)}
+                              aria-pressed={isPracticed}
+                              title={isPracticed ? "Mark as not practiced" : undefined}
+                              className={`${BTN_QUIET} ${BTN_SM} ${isPracticed ? "text-primary" : ""}`}
+                            >
+                              {isPracticed ? "Practiced" : "Mark as practiced"}
+                            </button>
                           </div>
                         </div>
                       </li>
@@ -749,7 +801,7 @@ function JobPanel({
                 }}
                 className={`${BTN_PRIMARY} ${BTN_MD} flex-1 sm:flex-none`}
               >
-                Regenerate
+                Regenerate · {cost} credits
               </button>
             </div>
           </div>

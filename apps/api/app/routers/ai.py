@@ -13,7 +13,7 @@ from app.core.rate_limit import ai_global_limit, limiter
 from app.core.usage import record_ai_usage
 from app.core.credits import spend_credits, refund_credits
 from app.schemas.ai import (
-    TailorRequest, TailorStartOut, PrepQuestionOut, PrepQuestionWithJdOut, PrepFollowupOut, AnalyzeRequest, AnalyzeOut,
+    TailorRequest, TailorStartOut, PrepQuestionOut, PrepQuestionWithJdOut, PrepFollowupOut, PracticeUpdate, AnalyzeRequest, AnalyzeOut,
     RewriteBulletRequest, RewriteBulletOut,
     RestructureNotesRequest, RestructureNotesOut,
     WriteSummaryRequest, WriteSummaryOut, CheckSummaryRequest, CheckSummaryOut,
@@ -28,7 +28,7 @@ from app.services.tailoring import (
 from app.services.bullet_guard import guard_rewrite, missing_figure
 from app.services.plain_text import plain_deep, plain_text
 from app.services.prep_questions import (
-    answer_followup_for_user, followups_by_question, latest_with_questions_per_jd, resume_fingerprint,
+    answer_followup_for_user, followups_by_question, give_up_lost_answers, latest_with_questions_per_jd, resume_fingerprint,
 )
 from app.services.misc_notes import NOTES_SYSTEM, NotesDraft, clean_points
 from app.services.summary_writer import facts_hold, Rework, rework_request, style_problems, summary_facts, write_summary
@@ -968,6 +968,7 @@ async def get_questions(session_id: uuid.UUID, user=Depends(get_current_user), d
         )
     ).scalars().all()
     chains = await followups_by_question(db, [q.id for q in questions])
+    await give_up_lost_answers(db, uid, chains)
     return [_question_out(q, chains.get(q.id, [])) for q in questions]
 
 
@@ -1047,6 +1048,7 @@ async def get_my_questions(user=Depends(get_current_user), db: AsyncSession = De
         )
     ).scalars().all()
     chains = await followups_by_question(db, [q.id for q in questions])
+    await give_up_lost_answers(db, uid, chains)
     return [
         PrepQuestionWithJdOut(
             **_question_out(q, chains.get(q.id, [])).model_dump(),
@@ -1064,7 +1066,8 @@ async def get_my_questions(user=Depends(get_current_user), db: AsyncSession = De
 
 @router.patch("/questions/{question_id}/practice", response_model=PrepQuestionOut)
 async def mark_question_practiced(
-    question_id: uuid.UUID, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    question_id: uuid.UUID, body: PracticeUpdate | None = None,
+    user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
 ):
     # One statement: the user's own question, marked, or nothing. Read then
     # written, a set replaced in another tab in between (Regenerate) made the
@@ -1078,7 +1081,7 @@ async def mark_question_practiced(
                     select(TailoringSession.id).where(TailoringSession.user_id == uuid.UUID(user["sub"]))
                 ),
             )
-            .values(practiced_at=datetime.now(timezone.utc))
+            .values(practiced_at=None if body and not body.practiced else datetime.now(timezone.utc))
             .returning(PrepQuestion)
             .execution_options(synchronize_session=False)
         )

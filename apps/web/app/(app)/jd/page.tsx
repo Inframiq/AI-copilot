@@ -218,6 +218,8 @@ export default function JDIndexPage() {
     );
     try {
       await apiClient.deleteJd(id);
+      // Its interview questions went with it.
+      void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
     } catch (err) {
       console.error("Failed to delete JD:", err);
       queryClient.invalidateQueries({ queryKey: ["jds"] });

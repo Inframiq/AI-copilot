@@ -9,11 +9,13 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: {
     getSubscription: vi.fn().mockResolvedValue({ costs: { followup_answer: 3 } }),
     answerFollowup: vi.fn(),
+    getQuestions: vi.fn(),
   },
 }));
 
 import { QuestionCard } from "../../components/interview/QuestionCard";
 import { apiClient } from "../../lib/api-client";
+import { useFollowupAnswers } from "../../stores/followup-answers-store";
 
 function question(overrides: Partial<PrepQuestionOut> = {}): PrepQuestionOut {
   return {
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   cleanup();
   localStorage.clear();
+  useFollowupAnswers.setState({ writing: {}, errors: {} });
 });
 
 describe("QuestionCard", () => {
@@ -142,7 +145,45 @@ describe("QuestionCard", () => {
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("Out of credits");
-    expect(screen.getByRole("button", { name: /Write a likely answer/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again · 3 credits" })).toBeTruthy();
+  });
+
+  it("an answer being written stays so after another question is opened and come back to", async () => {
+    localStorage.setItem("kripax-followup-cost-seen", "1");
+    let finish!: (v: unknown) => void;
+    vi.mocked(apiClient.answerFollowup).mockReturnValue(new Promise((r) => (finish = r)) as never);
+    const client = renderCard(question());
+    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
+    cleanup();
+    render(<QueryClientProvider client={client}><FromCache q={question()} /></QueryClientProvider>);
+
+    // Open on it, and nothing to press a second time.
+    expect(screen.getByText("Writing the answer…")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /credits/ })).toBeNull();
+    finish([{ id: "f1", position: 1, question: "How did you catch mismatches?", answer: "Direct answer: nightly diffs." }]);
+    expect(await screen.findByText("nightly diffs.", { exact: false })).toBeTruthy();
+    expect(apiClient.answerFollowup).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer begun before a refresh shows as being written", () => {
+    renderCard(question({ followups: [{ id: "f1", position: 1, question: "How?", answer: null, writing: true }] }));
+    expect(screen.getByText("Writing the answer…")).toBeTruthy();
+  });
+
+  it("a reply lost on the way is looked up, not reported as a failure", async () => {
+    localStorage.setItem("kripax-followup-cost-seen", "1");
+    vi.mocked(apiClient.answerFollowup).mockRejectedValue(Object.assign(new Error("Couldn't reach the server."), { status: 0 }));
+    vi.mocked(apiClient.getQuestions).mockResolvedValue([
+      question({ followups: [{ id: "f1", position: 1, question: "How did you catch mismatches?", answer: "Direct answer: found it." }] }),
+    ]);
+    renderCard(question());
+    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
+
+    expect(await screen.findByText("found it.", { exact: false })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(apiClient.answerFollowup).toHaveBeenCalledTimes(1);
   });
 
   it("older sets keep their answer guide, with the follow-up from the chain", async () => {

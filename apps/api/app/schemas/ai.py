@@ -63,6 +63,8 @@ class PrepFollowupOut(BaseModel):
     question: str
     # Null until the user asks (and pays) for it.
     answer: str | None = None
+    # Its answer is being written right now, by this page or another.
+    writing: bool = False
     model_config = {"from_attributes": True}
 
 
@@ -88,6 +90,11 @@ class PrepQuestionOut(BaseModel):
     order_index: int
     practiced_at: datetime | None = None
     model_config = {"from_attributes": True}
+
+
+class PracticeUpdate(BaseModel):
+    # False: not practiced after all (marked by mistake, or another round).
+    practiced: bool = True
 
 
 class PrepQuestionWithJdOut(PrepQuestionOut):

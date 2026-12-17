@@ -17,7 +17,7 @@ import hashlib
 import json
 import logging
 import uuid
-from datetime import timedelta
+from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy import delete, select, func, update
@@ -26,7 +26,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.credits import refund_credits, spend_credits
 from app.core.usage import record_ai_usage
-from app.db.models import JobDescription, PrepFollowup, PrepQuestion, Resume, TailoringSession, utcnow
+from app.db.models import (
+    PREP_ANSWER_WINDOW, PREP_SET_WINDOW, JobDescription, PrepFollowup, PrepQuestion, Resume, TailoringSession, utcnow,
+)
 from app.services.ai_engine.factory import get_ai_provider
 from app.services.tailoring import (
     JDAnalysis, _agent1_parse_jd, answer_followup, get_or_generate_prep_questions,
@@ -109,6 +111,100 @@ async def set_for_saved_resume(
     )
 
 
+# ── One set at a time per job ───────────────────────────────────────────────
+# A set takes up to a minute to write, long enough for the page to be
+# refreshed or the reply to be lost. The job is claimed in the same commit
+# that takes the credits, so a claim always means "being made, and paid for":
+# asking again meanwhile starts nothing, and a claim left behind by a server
+# restart is given its credits back once (whoever clears it refunds).
+
+async def claim_set(db: AsyncSession, user_id: uuid.UUID, jd_id: uuid.UUID) -> datetime | None:
+    """Claims the job for a new set, or None when one is being made already.
+    Part of the caller's transaction: spend in it too, then commit. A lost
+    set found here is refunded and taken over."""
+    held = (
+        await db.execute(
+            select(JobDescription.prep_claimed_at).where(JobDescription.id == jd_id).with_for_update()
+        )
+    ).scalar_one_or_none()
+    now = utcnow()
+    if held is not None:
+        if held > now - PREP_SET_WINDOW:
+            return None
+        await refund_credits(db, user_id, "prep_questions")
+    await db.execute(
+        update(JobDescription).where(JobDescription.id == jd_id).values(prep_claimed_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    return now
+
+
+async def release_set(db: AsyncSession, jd_id: uuid.UUID, claim: datetime) -> bool:
+    """Ends a claim. False when it was no longer this request's: the set took
+    so long that it was given up on, and refunded then. True for a job that
+    has been deleted meanwhile, whose credits nobody has given back."""
+    mine = (
+        await db.execute(
+            update(JobDescription)
+            .where(JobDescription.id == jd_id, JobDescription.prep_claimed_at == claim)
+            .values(prep_claimed_at=None)
+            .returning(JobDescription.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).scalar_one_or_none()
+    if mine is not None:
+        return True
+    return (
+        await db.execute(select(JobDescription.id).where(JobDescription.id == jd_id))
+    ).scalar_one_or_none() is None
+
+
+async def give_up_lost_sets(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Refunds this user's sets the server lost mid-write. Called by the reads
+    that come across one, after their own queries: it ends the read's
+    transaction (a snapshot can't update a row another read has just cleared)
+    and commits its own."""
+    await db.commit()
+    lost = (
+        await db.execute(
+            update(JobDescription)
+            .where(
+                JobDescription.user_id == user_id,
+                JobDescription.prep_claimed_at <= utcnow() - PREP_SET_WINDOW,
+            )
+            .values(prep_claimed_at=None)
+            .returning(JobDescription.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).scalars().all()
+    for _ in lost:
+        await refund_credits(db, user_id, "prep_questions")
+    await db.commit()
+
+
+async def give_up_lost_answers(
+    db: AsyncSession, user_id: uuid.UUID, chains: dict[uuid.UUID, list[PrepFollowup]],
+) -> None:
+    """The same for follow-up answers, among the chains a read has loaded.
+    Nothing to do, and no query, when none is lost."""
+    ids = [f.id for chain in chains.values() for f in chain if f.lost]
+    if not ids:
+        return
+    await db.commit()
+    lost = (
+        await db.execute(
+            update(PrepFollowup)
+            .where(PrepFollowup.id.in_(ids), PrepFollowup.claimed_at <= utcnow() - PREP_ANSWER_WINDOW)
+            .values(claimed_at=None)
+            .returning(PrepFollowup.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).scalars().all()
+    for _ in lost:
+        await refund_credits(db, user_id, "followup_answer")
+    await db.commit()
+
+
 async def generate_for_session(
     db: AsyncSession, session: TailoringSession, jd: JobDescription, resume_content: dict,
     *, replace: bool = False,
@@ -187,7 +283,12 @@ async def generate_for_session(
     # then adding one used to let both add one (test ATK-038). The JD's row
     # is locked until this commits, so the second waits here, then finds the
     # first's set and keeps it.
-    await db.execute(select(JobDescription.id).where(JobDescription.id == jd.id).with_for_update())
+    job = await db.execute(select(JobDescription.id).where(JobDescription.id == jd.id).with_for_update())
+    if job.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=404,
+            detail="This job was deleted while its questions were being made. No credits were used.",
+        )
     if replace:
         await db.execute(delete(PrepQuestion).where(PrepQuestion.session_id == session.id))
     elif have := await set_for_saved_resume(db, session, jd, written_from):
@@ -273,10 +374,6 @@ async def followups_by_question(
     return out
 
 
-# A claim older than this belongs to a request that died mid-answer.
-_STALE_CLAIM = timedelta(minutes=3)
-
-
 async def answer_followup_for_user(
     db: AsyncSession, user_id: uuid.UUID, email: str | None, followup_id: uuid.UUID,
 ) -> list[PrepFollowup]:
@@ -284,9 +381,10 @@ async def answer_followup_for_user(
     Returns the question's whole chain.
 
     Charged ("followup_answer") only when an answer is written: one already
-    written comes back free. The row is claimed first, in its own commit, so
-    a double click or a second tab can't pay twice for the same answer; a
-    failed answer gives the credits back and releases the claim."""
+    written comes back free. The row is claimed in the commit that takes the
+    credits, so a double click or a second tab can't pay twice for the same
+    answer; a failed answer gives the credits back and releases the claim,
+    and so does one lost mid-write (give_up_lost_answers, or here)."""
     found = (
         await db.execute(
             select(PrepFollowup, PrepQuestion, TailoringSession)
@@ -304,43 +402,43 @@ async def answer_followup_for_user(
     async def chain() -> list[PrepFollowup]:
         return (await followups_by_question(db, [qid])).get(qid, [])
 
-    if followup.answer:
-        return await chain()
-
-    claimed = (
+    now = (
         await db.execute(
-            update(PrepFollowup)
-            .where(
-                PrepFollowup.id == fid,
-                PrepFollowup.answer.is_(None),
-                (PrepFollowup.claimed_at.is_(None)) | (PrepFollowup.claimed_at < utcnow() - _STALE_CLAIM),
-            )
-            .values(claimed_at=utcnow())
-            .returning(PrepFollowup.id)
-            .execution_options(synchronize_session=False)
+            select(PrepFollowup.answer, PrepFollowup.claimed_at).where(PrepFollowup.id == fid).with_for_update()
         )
     ).first()
-    await db.commit()
-    if claimed is None:
-        await db.refresh(followup)
-        if followup.answer:
-            return await chain()
-        raise HTTPException(status_code=409, detail="This answer is already being written.")
-
-    async def release() -> None:
-        await db.execute(
-            update(PrepFollowup).where(PrepFollowup.id == fid).values(claimed_at=None)
-            .execution_options(synchronize_session=False)
-        )
-
+    if now is None:
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    if now.answer:
+        await db.commit()
+        db.expire_all()
+        return await chain()
+    claim = utcnow()
+    if now.claimed_at is not None:
+        if now.claimed_at > claim - PREP_ANSWER_WINDOW:
+            await db.commit()
+            raise HTTPException(status_code=409, detail="This answer is already being written.")
+        await refund_credits(db, user_id, "followup_answer")  # the one that was lost
+    await db.execute(
+        update(PrepFollowup).where(PrepFollowup.id == fid).values(claimed_at=claim)
+        .execution_options(synchronize_session=False)
+    )
     try:
         await spend_credits(db, user_id, "followup_answer", email=email)
     except HTTPException:
-        await db.rollback()
-        await release()
-        await db.commit()
+        await db.rollback()  # the claim goes with it
         raise
     await db.commit()
+
+    async def release() -> bool:
+        """Whether the claim was still this request's, and so its refund."""
+        return (
+            await db.execute(
+                update(PrepFollowup).where(PrepFollowup.id == fid, PrepFollowup.claimed_at == claim)
+                .values(claimed_at=None).returning(PrepFollowup.id)
+                .execution_options(synchronize_session=False)
+            )
+        ).scalar_one_or_none() is not None
 
     try:
         jd = (
@@ -390,8 +488,8 @@ async def answer_followup_for_user(
     except Exception:
         logger.exception("follow-up answer failed (followup=%s)", fid)
         await db.rollback()
-        await refund_credits(db, user_id, "followup_answer")
-        await release()
+        if await release() or utcnow() - claim < PREP_ANSWER_WINDOW:
+            await refund_credits(db, user_id, "followup_answer")
         await db.commit()
         raise HTTPException(
             status_code=502,
@@ -414,14 +512,16 @@ async def answer_followup_for_user(
     ).scalar_one_or_none()
     if not still_there:
         await db.rollback()
-        await refund_credits(db, user_id, "followup_answer")
+        # Past the window it may have been refunded as lost before it went.
+        if utcnow() - claim < PREP_ANSWER_WINDOW:
+            await refund_credits(db, user_id, "followup_answer")
         await db.commit()
         raise HTTPException(
             status_code=409,
             detail="This question was replaced by a new set while the answer was being written. No credits were used.",
         )
     await db.execute(
-        update(PrepFollowup).where(PrepFollowup.id == fid)
+        update(PrepFollowup).where(PrepFollowup.id == fid, PrepFollowup.answer.is_(None))
         .values(answer=answer, claimed_at=None)
         .execution_options(synchronize_session=False)
     )

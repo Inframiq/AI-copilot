@@ -399,6 +399,8 @@
 .ats-stage { background: radial-gradient(85% 135% at 92% 4%, #0b87d6 0%, #1257b5 32%, transparent 72%), #0b1f5c; }
 /* Cover Letters: where a letter is started, and written. */
 .cl-stage { background: radial-gradient(90% 135% at 92% 4%, #d13b78 0%, #8f2767 34%, transparent 74%), #0b1f5c; }
+/* Interview Center: a job's questions being made. */
+.iq-stage { background: radial-gradient(90% 135% at 92% 4%, #c45a12 0%, #86390f 34%, transparent 74%), #0b1f5c; }
 /* Analytics: the search as one stream, poured in from the left. */
 .an-stage { background: radial-gradient(90% 140% at 4% 100%, #16864a 0%, #0d5a35 36%, transparent 76%), #06291d; }
 @keyframes an-pour { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }

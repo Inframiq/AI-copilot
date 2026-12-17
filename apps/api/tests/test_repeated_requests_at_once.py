@@ -149,9 +149,10 @@ def _ten_questions():
 
 
 @contextmanager
-def question_model(n):
+def question_model(n, finish=None):
     """The question model, stood in for: records a model call as the real one
-    does, and holds until all n requests are generating at once."""
+    does, and holds until all n requests are generating at once, and until
+    `finish` is set when one is given."""
     from app.core.usage import record_call
 
     arrived = 0
@@ -165,6 +166,8 @@ def question_model(n):
         if arrived >= n:
             everyone.set()
         await asyncio.wait_for(everyone.wait(), timeout=2.0)
+        if finish is not None:
+            await asyncio.wait_for(finish.wait(), timeout=10)
         return _ten_questions()
 
     usage_db = MagicMock()
@@ -201,28 +204,38 @@ async def _questions(Session, run_id):
         )).scalar_one()
 
 
+async def _one_made_the_rest_told_to_wait(jd_id, *bodies):
+    """Sent together, one request makes the set; the others are told it is
+    being made (202, test_prep_questions_once.py) and run no model. The set
+    is finished only once all the others have been answered."""
+    finish = asyncio.Event()
+    with question_model(1, finish):
+        async with _client() as c:
+            asked = [
+                asyncio.create_task(c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json=body)) for body in bodies
+            ]
+            for done, reply in enumerate(asyncio.as_completed(asked), start=1):
+                await reply
+                if done == len(asked) - 1:
+                    finish.set()
+            replies = [t.result() for t in asked]
+    assert sorted(r.status_code for r in replies) == [200] + [202] * (len(replies) - 1), [r.text for r in replies]
+    made = next(r for r in replies if r.status_code == 200).json()
+    assert made["questions_total"] == 10
+    assert all(r.json()["pending"] for r in replies if r.status_code == 202)
+    return made
+
+
 async def test_questions_asked_for_twice_at_once_are_made_and_charged_once(Session):
     jd_id, run_id = await _saved_jd(Session)
-    with question_model(2):
-        async with _client() as c:
-            a, b = await asyncio.gather(
-                c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json={}),
-                c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json={}),
-            )
-    assert a.status_code == b.status_code == 200, (a.text, b.text)
+    await _one_made_the_rest_told_to_wait(jd_id, {}, {})
     assert await _questions(Session, run_id) == 10  # one set, not two
-    assert a.json()["questions_total"] == b.json()["questions_total"] == 10
-    assert await _credits(Session) == 50 - credits.CREDIT_COSTS["prep_questions"]  # charged once: the second got its credits back
+    assert await _credits(Session) == 50 - credits.CREDIT_COSTS["prep_questions"]  # charged once
 
 
 async def test_five_requests_at_once_still_make_one_set(Session):
     jd_id, run_id = await _saved_jd(Session)
-    with question_model(5):
-        async with _client() as c:
-            replies = await asyncio.gather(*[
-                c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json={}) for _ in range(5)
-            ])
-    assert [r.status_code for r in replies] == [200] * 5
+    await _one_made_the_rest_told_to_wait(jd_id, *[{}] * 5)
     assert await _questions(Session, run_id) == 10
     assert await _credits(Session) == 50 - credits.CREDIT_COSTS["prep_questions"]
 
@@ -265,16 +278,10 @@ async def test_the_studio_and_the_interview_center_at_once_make_one_set(Session)
     saved résumé, so one set, charged once."""
     jd_id, run_id = await _saved_jd(Session)
     later = await _another_run(Session, jd_id)
-    with question_model(2):
-        async with _client() as c:
-            a, b = await asyncio.gather(
-                c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json={"tailoring_session_id": str(run_id)}),
-                c.post(f"/jd/{jd_id}/prep-questions", headers=auth(), json={}),
-            )
-    assert a.status_code == b.status_code == 200, (a.text, b.text)
+    made = await _one_made_the_rest_told_to_wait(jd_id, {"tailoring_session_id": str(run_id)}, {})
     sets = await _jd_questions(Session, jd_id)
     assert list(sets.values()) == [10], sets  # one set, on one run
-    assert a.json()["session_id"] == b.json()["session_id"] in {str(run_id), str(later)}
+    assert made["session_id"] in {str(run_id), str(later)}
     assert await _credits(Session) == 50 - credits.CREDIT_COSTS["prep_questions"]
 
 

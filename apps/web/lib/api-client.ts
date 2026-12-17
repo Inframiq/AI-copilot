@@ -868,14 +868,15 @@ export const apiClient = {
   /** Interview prep questions for a JD whose tailored résumé is saved —
    * called straight after Save to JD (with the run that was reviewed), and
    * from the JD page for a JD saved before that. Returns the existing set if
-   * there is one; 409 for a JD that was only analyzed. */
+   * there is one; 409 for a JD that was only analyzed. `pending`: a set is
+   * being made for it already, and this started (and charged) nothing. */
   // regenerate: replace the JD's existing set with a new one (charged)
   // instead of getting the existing set back.
   generateJdPrepQuestions: (
     jdId: string,
     tailoringSessionId?: string,
     opts: { regenerate?: boolean } = {},
-  ): Promise<{ session_id: string; questions_total: number }> =>
+  ): Promise<{ session_id: string; questions_total: number; pending?: boolean }> =>
     request("POST", `/jd/${jdId}/prep-questions`, {
       ...(tailoringSessionId ? { tailoring_session_id: tailoringSessionId } : {}),
       ...(opts.regenerate ? { regenerate: true } : {}),
@@ -887,8 +888,8 @@ export const apiClient = {
   getMyQuestions: (): Promise<PrepQuestionWithJdOut[]> =>
     request<PrepQuestionWithJdOut[]>("GET", "/ai/questions/mine"),
 
-  markQuestionPracticed: (questionId: string): Promise<PrepQuestionOut> =>
-    request<PrepQuestionOut>("PATCH", `/ai/questions/${questionId}/practice`),
+  markQuestionPracticed: (questionId: string, practiced = true): Promise<PrepQuestionOut> =>
+    request<PrepQuestionOut>("PATCH", `/ai/questions/${questionId}/practice`, { practiced }),
 
   /** The likely answer to one follow-up, written on request (charged once;
    * one already written comes back free), plus the next follow-up. Returns

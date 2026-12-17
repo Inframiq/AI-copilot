@@ -244,6 +244,8 @@ export interface JobDescription {
   tailored_resume_id?: string | null;
   /** The target company saved for this JD, if any. */
   company_name?: string | null;
+  /** A set of interview questions is being made for it right now. */
+  questions_pending?: boolean;
 }
 
 export interface TailorOut {
@@ -274,6 +276,8 @@ export interface JDDetails {
   questions_match_resume?: boolean | null;
   /** A tailored résumé is saved to this JD; questions are made from it. */
   resume_saved?: boolean;
+  /** A set of interview questions is being made right now. */
+  questions_pending?: boolean;
 }
 
 export interface CoverLetter {
@@ -337,6 +341,8 @@ export interface PrepFollowupOut {
   position: number;
   question: string;
   answer: string | null;
+  /** Its answer is being written right now, by this page or another. */
+  writing?: boolean;
 }
 
 export interface PrepQuestionOut {

@@ -1,3 +1,4 @@
+import logging
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
@@ -14,11 +15,12 @@ from app.routers.cover_letters import remove_letter_files
 from app.schemas.jd import JDCompanyUpdate, JDCreate, JDOut, JDStatusUpdate, JDTitleUpdate
 from app.services.plain_text import plain_text
 from app.services.prep_questions import (
-    generate_for_session, latest_session_with_questions, resume_fingerprint, run_for_saved_resume,
-    set_for_saved_resume,
+    claim_set, generate_for_session, give_up_lost_sets, latest_session_with_questions, release_set,
+    resume_fingerprint, run_for_saved_resume, set_for_saved_resume,
 )
 
 router = APIRouter(prefix="/jd", tags=["jd"])
+logger = logging.getLogger("app")
 
 
 @router.post("", response_model=JDOut, status_code=201)
@@ -135,6 +137,9 @@ async def list_jds(user=Depends(get_current_user), db: AsyncSession = Depends(ge
         )
         latest_scores = dict(score_result.all())
 
+    if any(jd.questions_lost for jd in jds):
+        await give_up_lost_sets(db, uid)
+
     return [
         JDOut(
             id=jd.id, user_id=jd.user_id, title=jd.title, raw_text=jd.raw_text,
@@ -142,6 +147,7 @@ async def list_jds(user=Depends(get_current_user), db: AsyncSession = Depends(ge
             ats_score=latest_scores.get(jd.id),
             tailored_resume_id=jd.tailored_resume_id,
             company_name=jd.company_name,
+            questions_pending=jd.questions_pending,
         )
         for jd in jds
     ]
@@ -238,6 +244,7 @@ async def get_jd_details(jd_id: uuid.UUID, user=Depends(get_current_user), db: A
             "questions_practiced": 0,
             "questions_session_id": None,
             "questions_match_resume": None,
+            "questions_pending": False,
             "resume_saved": False,
         }
 
@@ -270,6 +277,8 @@ async def get_jd_details(jd_id: uuid.UUID, user=Depends(get_current_user), db: A
             questions_match_resume = written_from == resume_fingerprint(tailored_resume.content)
 
     resume_for_display = tailored_resume or (session.resume if session else None)
+    if jd.questions_lost:
+        await give_up_lost_sets(db, uid)
 
     return {
         "session_id": str(session.id) if session else None,
@@ -282,6 +291,8 @@ async def get_jd_details(jd_id: uuid.UUID, user=Depends(get_current_user), db: A
         "questions_practiced": questions_practiced,
         "questions_session_id": str(questions_session.id) if questions_session else None,
         "questions_match_resume": questions_match_resume,
+        # A set is being made right now, by this page or another.
+        "questions_pending": jd.questions_pending,
         # Questions are made from the tailored résumé saved to this JD.
         "resume_saved": tailored_resume is not None,
     }
@@ -295,11 +306,19 @@ class PrepQuestionsRequest(BaseModel):
     regenerate: bool = False
 
 
+# Why a set didn't come, by whether it was to replace one.
+_NOT_MADE = {
+    False: "The questions couldn't be made. No credits were used - try again.",
+    True: "A new set couldn't be made. Your current questions are unchanged and no credits were used - try again.",
+}
+
+
 @router.post("/{jd_id}/prep-questions")
 @limiter.limit("10/minute")
 @ai_global_limit
 async def generate_jd_prep_questions(
     request: Request,
+    response: Response,
     jd_id: uuid.UUID,
     body: PrepQuestionsRequest | None = None,
     user=Depends(get_current_user),
@@ -309,6 +328,8 @@ async def generate_jd_prep_questions(
     client calls this right after Save to JD and waits for it; the JD page
     also offers it for a JD saved before that was so. Returns the existing
     set if there is one, unless regenerate asks for a new one in its place.
+    While a set is being made, asking again starts and charges nothing: 202
+    with `pending`, and GET /jd or /jd/{id}/details says when it is done.
     Refuses a JD that was only analyzed: questions are about the résumé you
     are applying with."""
     uid = uuid.UUID(user["sub"])
@@ -346,24 +367,34 @@ async def generate_jd_prep_questions(
     makes_new = regenerate or not have
     email = user.get("email")
     if makes_new:
+        # The claim and the charge are one commit: out of credits (402) or a
+        # crash before it leaves neither.
+        claim = await claim_set(db, uid, jd_id)
+        if claim is None:
+            await db.commit()
+            response.status_code = status.HTTP_202_ACCEPTED
+            return {"session_id": str(session.id), "questions_total": len(have), "pending": True}
         await spend_credits(db, uid, "prep_questions", email=email)
         await db.commit()
     try:
         async with record_ai_usage(uid, "prep_questions") as calls:
             rows, made = await generate_for_session(db, session, jd, saved.content, replace=regenerate)
-    except Exception:
+    except Exception as exc:
         if makes_new:
-            await refund_credits(db, uid, "prep_questions")
+            await db.rollback()
+            if await release_set(db, jd_id, claim):
+                await refund_credits(db, uid, "prep_questions")
             await db.commit()
-        raise
-    if makes_new and (not made or not calls):
-        await refund_credits(db, uid, "prep_questions")
+        if isinstance(exc, HTTPException):
+            raise
+        logger.exception("making interview questions failed (jd=%s)", jd_id)
+        raise HTTPException(status_code=502, detail=_NOT_MADE[regenerate])
+    if makes_new:
+        if await release_set(db, jd_id, claim) and (not made or not calls):
+            await refund_credits(db, uid, "prep_questions")
         await db.commit()
-    if regenerate and not rows:
-        raise HTTPException(
-            status_code=502,
-            detail="Couldn't make a new set of questions - your current questions are unchanged. Try again.",
-        )
+    if not rows:
+        raise HTTPException(status_code=502, detail=_NOT_MADE[regenerate])
     # The run the set hangs off: an existing set may be another run's.
     return {"session_id": str(rows[0].session_id if rows else session.id), "questions_total": len(rows)}
 

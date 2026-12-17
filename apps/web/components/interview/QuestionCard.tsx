@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CaretDown, CheckCircle, CircleNotch } from "@phosphor-icons/react";
-import type { PrepFollowupOut, PrepQuestionOut, PrepQuestionWithJdOut, Subscription } from "@career-copilot/types";
+import type { PrepQuestionOut, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
+import { PRICING } from "@/lib/pricing";
+import { useFollowupAnswers, writeFollowupAnswer } from "@/stores/followup-answers-store";
 import { Room } from "./Interviewer";
 import { Sheet } from "@/components/ui/Sheet";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
@@ -15,13 +17,6 @@ export function questionSource(source: string): { label: string; tone: string } 
   if (source === "gap") return { label: "Bridging a gap", tone: "text-tertiary" };
   if (source === "standard") return { label: "Standard", tone: "text-on-surface-variant" };
   return { label: "From the job", tone: "text-secondary" };
-}
-
-/** What to say when "Mark as practiced" didn't save (the tick is undone). */
-export function practiceSaveError(): string {
-  return typeof navigator !== "undefined" && !navigator.onLine
-    ? "You're offline - this wasn't marked as practiced. Try again once you're back online."
-    : "Couldn't mark this as practiced - it wasn't saved. Try again.";
 }
 
 /** Older sets' answer guide is "what a strong answer covers", then (from the
@@ -94,9 +89,12 @@ export function QuestionCard({
   position: string;
 }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { writing, errors } = useFollowupAnswers();
+  const chain = question.followups ?? [];
+  // Being written from here, or (the server says) from before a refresh.
+  const busy = chain.find((f) => !f.answer && (writing[f.id] || f.writing))?.id ?? null;
+  // Come back to while its follow-up is written, the answer is open on it.
+  const [open, setOpen] = useState(busy !== null);
   const [confirming, setConfirming] = useState<string | null>(null);
 
   // Only for the price shown — the server charges what it charges.
@@ -104,36 +102,19 @@ export function QuestionCard({
     queryKey: ["subscription"],
     queryFn: () => apiClient.getSubscription(),
   });
-  const cost = subscription?.costs?.followup_answer ?? 3;
+  const cost = subscription?.costs?.followup_answer ?? PRICING.costs.followupAnswer;
 
   const likely = (question.likely_answer ?? "").trim();
   const { covers, followUp: legacyFollowUp } = splitGuide(question.answer_framework ?? "");
-  const chain = question.followups ?? [];
   const hasGuide = likely.length > 0 || covers.length > 0 || chain.length > 0 || legacyFollowUp !== null;
 
-  function setChain(next: PrepFollowupOut[]) {
-    const patch = <T extends PrepQuestionOut>(list: T[] | undefined) =>
-      list?.map((q) => (q.id === question.id ? { ...q, followups: next } : q));
-    queryClient.setQueryData<PrepQuestionOut[]>(["questions", question.session_id], patch);
-    queryClient.setQueryData<PrepQuestionWithJdOut[]>(["myQuestions"], patch);
-  }
-
-  async function answer(followupId: string) {
+  function answer(followupId: string) {
     setConfirming(null);
-    setBusy(followupId);
-    setError(null);
-    try {
-      setChain(await apiClient.answerFollowup(followupId));
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Couldn't write this answer. Try again.");
-    } finally {
-      setBusy(null);
-      queryClient.invalidateQueries({ queryKey: ["subscription"] });
-    }
+    void writeFollowupAnswer(queryClient, question, followupId);
   }
 
   function requestAnswer(followupId: string) {
-    if (costSeen()) void answer(followupId);
+    if (costSeen()) answer(followupId);
     else setConfirming(followupId);
   }
 
@@ -209,14 +190,17 @@ export function QuestionCard({
                           Writing the answer…
                         </p>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => requestAnswer(f.id)}
-                          disabled={busy !== null}
-                          className={`${BTN_SECONDARY} ${BTN_SM} mt-xs self-start`}
-                        >
-                          Write a likely answer · {cost} credits
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => requestAnswer(f.id)}
+                            disabled={busy !== null}
+                            className={`${BTN_SECONDARY} ${BTN_SM} mt-xs self-start`}
+                          >
+                            {errors[f.id] ? "Try again" : "Write a likely answer"} · {cost} credits
+                          </button>
+                          {errors[f.id] && <p role="alert" className="text-caption text-error">{errors[f.id]}</p>}
+                        </>
                       )}
                     </li>
                   ))}
@@ -229,7 +213,6 @@ export function QuestionCard({
                   </p>
                 )
               )}
-              {error && <p role="alert" className="text-caption text-error">{error}</p>}
             </div>
           )}
         </div>
@@ -241,7 +224,7 @@ export function QuestionCard({
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
             markCostSeen();
-            void answer(confirming);
+            answer(confirming);
           }}
         />
       )}

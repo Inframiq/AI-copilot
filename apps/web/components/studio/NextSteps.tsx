@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { FOCUS_RING } from "@/lib/focus";
 import type { JDCoverLetter, JDDetails } from "@career-copilot/types";
 import { useLetterCost, useWriteLetter } from "@/lib/cover-letter";
-import { offerPrepQuestions, usePrepQuestionsStore } from "@/stores/prep-questions-store";
+import { offerPrepQuestions, usePrepQuestionsStore, useWatchPrepQuestions } from "@/stores/prep-questions-store";
 import { useTailoringStore } from "@/stores/tailoring-store";
 
 /**
@@ -47,6 +47,7 @@ export function NextSteps({
     queryKey: ["jdDetails", jdId],
     queryFn: () => apiClient.getJdDetails(jdId),
   });
+  useWatchPrepQuestions([{ id: jdId, title: jdTitle ?? "", questions_pending: !!details?.questions_pending }]);
   const preparing = usePrepQuestionsStore((s) => jdId in s.pending);
   const prepError = usePrepQuestionsStore((s) => s.errors[jdId] ?? null);
   const ready = (details?.questions_total ?? 0) > 0;
@@ -62,7 +63,7 @@ export function NextSteps({
       router.push(`/interview?jd=${jdId}`);
       return;
     }
-    offerPrepQuestions({ jdId, sessionId: useTailoringStore.getState().sessionId, title: jdTitle ?? "" });
+    offerPrepQuestions({ jdId, sessionId: useTailoringStore.getState().sessionId, title: jdTitle ?? "", asked: true });
   }
 
   async function handleLetter() {

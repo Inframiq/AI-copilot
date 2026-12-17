@@ -11,7 +11,7 @@ from app.core.credits import CREDIT_COSTS
 from app.main import app
 from app.core.config import settings
 from app.db.session import get_db
-from app.db.models import Resume, JobDescription, TailoringSession, PrepQuestion, Subscription
+from app.db.models import Resume, JobDescription, TailoringSession, PrepQuestion, Subscription, utcnow
 from tests.test_jd_and_tailor_endpoints import no_previous_run, usage_log_offline
 
 TEST_USER_ID = "00000000-0000-0000-0000-000000000001"
@@ -27,6 +27,7 @@ def make_mock_db():
     s = MagicMock()
     s.execute = AsyncMock()
     s.commit = AsyncMock()
+    s.rollback = AsyncMock()
     s.flush = AsyncMock()
     s.refresh = AsyncMock(side_effect=lambda o: setattr(o, "id", uuid.uuid4()))
     s.add = MagicMock()
@@ -417,7 +418,11 @@ async def _post_prep(jd, body=None, *, raise_app_exceptions=True):
     # record_ai_usage writes its rows through its own session — kept off the DB.
     # The JD's existing set for the saved résumé: as many as the helper set up.
     have = [MagicMock()] * getattr(jd, "_test_have", 0)
-    with usage_log_offline(),          patch("app.routers.jd.set_for_saved_resume", new=AsyncMock(return_value=have)):
+    # The claim on the job is real Postgres work: test_prep_questions_once.py.
+    with usage_log_offline(), \
+         patch("app.routers.jd.set_for_saved_resume", new=AsyncMock(return_value=have)), \
+         patch("app.routers.jd.claim_set", new=AsyncMock(return_value=utcnow())), \
+         patch("app.routers.jd.release_set", new=AsyncMock(return_value=True)):
         transport = ASGITransport(app=app, raise_app_exceptions=raise_app_exceptions)
         async with AsyncClient(transport=transport, base_url="http://test") as c:
             return await c.post(f"/jd/{jd.id}/prep-questions", json=body, headers=make_auth_header())
@@ -496,7 +501,8 @@ async def test_regenerate_refunds_when_the_model_call_fails(ledger):
     try:
         with patch("app.routers.jd.generate_for_session", new=AsyncMock(side_effect=RuntimeError("down"))):
             r = await _post_prep(jd, {"regenerate": True}, raise_app_exceptions=False)
-        assert r.status_code == 500
+        assert r.status_code == 502
+        assert "no credits were used" in r.json()["detail"]
         assert ledger.refunded == ["prep_questions"]
         assert ledger.balance(TEST_USER_ID) == 50
     finally:
@@ -578,9 +584,9 @@ async def test_generate_endpoint_returns_an_existing_set_free_even_with_no_credi
 
 @pytest.mark.asyncio
 async def test_a_set_made_by_a_simultaneous_request_is_not_charged_twice(ledger):
-    """Save to JD and the JD page's button at once: both see no set, both
-    reserve, both run the model; the second gets back the set the first
-    made, so its credits come back (test ATK-038)."""
+    """A set finished by another request between this one's check and its
+    claim comes back instead of a new one, so the credits come back too
+    (test ATK-038)."""
     override, db = make_mock_db()
     jd, _ = _saved_jd_db(db)
     app.dependency_overrides[get_db] = override

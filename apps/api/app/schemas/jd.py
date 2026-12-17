@@ -58,6 +58,8 @@ class JDOut(BaseModel):
     tailored_resume_id: uuid.UUID | None = None
     # The target company saved for this JD, if any.
     company_name: str | None = None
+    # A set of interview questions is being made for it right now.
+    questions_pending: bool = False
     model_config = {"from_attributes": True}
 
     @computed_field

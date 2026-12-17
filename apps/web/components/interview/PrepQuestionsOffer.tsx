@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { ArrowClockwise, CircleNotch } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { JDDetails, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
@@ -20,11 +21,20 @@ import {
  *
  * Not shown when the run this résumé came from already has a set: asking
  * again would return that set free and change nothing.
+ *
+ * `here`: the page opens it only from its own buttons, so one left open on
+ * another page doesn't come up, and leaving this one closes it. The Studio
+ * opens it across the move to the saved copy, so there it has to last.
  */
-export function PrepQuestionsOffer() {
+export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
   const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!here) return;
+    clearPrepQuestionsOffer();
+    return clearPrepQuestionsOffer;
+  }, [here]);
   const offer = usePrepQuestionsStore((s) => s.offer);
-  const { data: details } = useQuery<JDDetails>({
+  const { data: details, isError, isFetching, refetch } = useQuery<JDDetails>({
     queryKey: ["jdDetails", offer?.jdId],
     queryFn: () => apiClient.getJdDetails(offer!.jdId),
     enabled: !!offer,
@@ -45,11 +55,22 @@ export function PrepQuestionsOffer() {
   const replaces = !!details && existing > 0 && !hasSet;
   const practiced = details?.questions_practiced ?? 0;
 
+  const asked = !!offer?.asked;
+  const unknown = !details && isError;
   useEffect(() => {
-    if (offer && hasSet) clearPrepQuestionsOffer();
-  }, [offer, hasSet]);
+    if (!offer) return;
+    if (hasSet) {
+      clearPrepQuestionsOffer();
+      // Asked for from a list that doesn't show it yet (made in another tab).
+      if (asked) void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
+    } else if (unknown && !asked) {
+      clearPrepQuestionsOffer(); // not to come up by itself later
+    }
+  }, [offer, hasSet, asked, unknown, queryClient]);
 
-  if (!offer || !details || hasSet) return null;
+  // After a save it waits for something to ask; a press is answered at once,
+  // where it used to do nothing visible until (or unless) the job loaded.
+  if (!offer || hasSet || (!details && !asked)) return null;
 
   // Only for what is shown — the server charges what it charges.
   const cost = subscription?.costs?.prep_questions ?? 5;
@@ -103,6 +124,12 @@ export function PrepQuestionsOffer() {
           </p>
         )}
 
+        {unknown && !isFetching && (
+          <p role="alert" className="text-body-sm text-error">
+            Couldn&apos;t reach the server to check this job. Nothing was charged.
+          </p>
+        )}
+
         {/* The cost, and what it leaves. */}
         <div className="flex items-center justify-between gap-md border-y border-line py-sm">
           <span className="text-body-sm text-on-surface">Costs</span>
@@ -136,14 +163,22 @@ export function PrepQuestionsOffer() {
             >
               Not now
             </button>
-            <button
-              type="button"
-              onClick={accept}
-              data-autofocus
-              className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
-            >
-              Make questions · {cost} credits
-            </button>
+            {unknown && !isFetching ? (
+              <button type="button" onClick={() => void refetch()} className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}>
+                <ArrowClockwise size={16} /> Check again
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={accept}
+                data-autofocus
+                disabled={!details}
+                className={`${BTN_PRIMARY} ${BTN_MD} flex-[1.4]`}
+              >
+                {!details && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" />}
+                Make questions · {cost} credits
+              </button>
+            )}
           </div>
         )}
       </div>

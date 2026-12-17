@@ -151,6 +151,28 @@ describe("PrepQuestionsOffer", () => {
     );
   });
 
+  it("a press is answered at once, and says so when the job can't be loaded", async () => {
+    let fail!: (e: Error) => void;
+    vi.mocked(apiClient.getJdDetails).mockReturnValueOnce(new Promise((_, reject) => (fail = reject)) as never);
+    offerPrepQuestions({ jdId: "jd-1", sessionId: null, title: "Platform Engineer", asked: true });
+    renderOffer();
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Make questions · 5 credits" })).toBeDisabled();
+    fail(new Error("down"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Nothing was charged/);
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Make questions · 5 credits" })).toBeEnabled());
+  });
+
+  it("after a save, a job that can't be loaded isn't asked about later", async () => {
+    vi.mocked(apiClient.getJdDetails).mockRejectedValueOnce(new Error("down"));
+    offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
+    renderOffer();
+    await waitFor(() => expect(usePrepQuestionsStore.getState().offer).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("asks when only an older run has a set", async () => {
     vi.mocked(apiClient.getJdDetails).mockResolvedValue(
       details({ session_id: "run-2", questions_total: 9, questions_session_id: "run-1" }) as never,

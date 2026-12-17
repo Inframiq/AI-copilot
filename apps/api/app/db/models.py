@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import String, Integer, Boolean, Text, ARRAY, ForeignKey, Float, UniqueConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB, TIMESTAMP
@@ -92,6 +92,13 @@ class ResumeDeletionLog(Base):
     deleted_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
 
 
+# How long a set of interview questions, and one follow-up's answer, may take
+# to write. A claim older than this is work the server lost (a restart), never
+# one to wait for: its credits go back (services/prep_questions).
+PREP_SET_WINDOW = timedelta(minutes=5)
+PREP_ANSWER_WINDOW = timedelta(minutes=3)
+
+
 class JobDescription(Base):
     __tablename__ = "job_descriptions"
 
@@ -115,9 +122,20 @@ class JobDescription(Base):
     tailored_resume_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
     )
+    # When the set of interview questions being made for this job was started
+    # (and paid for); null when none is. One at a time per job.
+    prep_claimed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
 
     sessions: Mapped[list["TailoringSession"]] = relationship(back_populates="jd", cascade="all, delete-orphan")
+
+    @property
+    def questions_pending(self) -> bool:
+        return self.prep_claimed_at is not None and self.prep_claimed_at > utcnow() - PREP_SET_WINDOW
+
+    @property
+    def questions_lost(self) -> bool:
+        return self.prep_claimed_at is not None and not self.questions_pending
 
 
 class TailoringSession(Base):
@@ -279,6 +297,14 @@ class PrepFollowup(Base):
     # request died) and may be taken over.
     claimed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
+
+    @property
+    def writing(self) -> bool:
+        return self.claimed_at is not None and self.claimed_at > utcnow() - PREP_ANSWER_WINDOW
+
+    @property
+    def lost(self) -> bool:
+        return self.claimed_at is not None and not self.writing
 
 
 class LearningItem(Base):

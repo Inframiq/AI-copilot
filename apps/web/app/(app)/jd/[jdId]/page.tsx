@@ -13,7 +13,7 @@ import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/cont
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import { useTailoringStore } from "@/stores/tailoring-store";
-import { usePrepQuestionsStore, offerPrepQuestions } from "@/stores/prep-questions-store";
+import { usePrepQuestionsStore, offerPrepQuestions, useWatchPrepQuestions } from "@/stores/prep-questions-store";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import type { CareerProfile } from "@/lib/career-profile-client";
 import { letterSource, useLetterCost, useWriteLetter } from "@/lib/cover-letter";
@@ -173,6 +173,7 @@ export default function JDPage({
   // Studio asks after Save to JD or Export, and "Generate questions" here
   // covers a "Not now", a JD saved before that was so, or a generation that
   // failed. Either way the same in-flight state shows here.
+  useWatchPrepQuestions([{ id: jdId, title: jd?.title ?? "", questions_pending: !!jdDetails?.questions_pending }]);
   const isGeneratingQuestions = usePrepQuestionsStore((s) => jdId in s.pending);
   // Only for the price shown — the server charges what it charges.
   const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
@@ -181,7 +182,7 @@ export default function JDPage({
   // Asks first, with the price and balance — the same sheet as after a
   // save and in the Interview Center (it used to charge on the click).
   function handleGenerateQuestions() {
-    offerPrepQuestions({ jdId, sessionId: null, title: jd?.title ?? "" });
+    offerPrepQuestions({ jdId, sessionId: null, title: jd?.title ?? "", asked: true });
   }
 
   async function handleOpen() {
@@ -353,7 +354,9 @@ export default function JDPage({
                       jdDetails.questions_total > 0 ? (
                         <button
                           onClick={() =>
-                            router.push(`/interview/${jdDetails.questions_session_id ?? jdDetails.session_id}`)
+                            router.push(
+                              `/interview/${jdDetails.questions_session_id ?? jdDetails.session_id}?jd=${encodeURIComponent(jdId)}`,
+                            )
                           }
                           className={`${BTN_SECONDARY} ${BTN_SM}`}
                         >
@@ -439,7 +442,7 @@ export default function JDPage({
         </Panel>
       </div>
 
-      <PrepQuestionsOffer />
+      <PrepQuestionsOffer here />
     </Page>
   );
 }

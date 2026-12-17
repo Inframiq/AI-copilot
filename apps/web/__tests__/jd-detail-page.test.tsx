@@ -210,7 +210,7 @@ describe("JDPage — Interview Practice row", () => {
     await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
     expect(await screen.findByText("3 of 8 questions practiced")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Practice" }));
-    expect(mockPush).toHaveBeenCalledWith("/interview/run-saved");
+    expect(mockPush).toHaveBeenCalledWith("/interview/run-saved?jd=jd-1");
   });
 
   it("only points an unsaved JD at Save to JD — analyzing alone makes no questions", async () => {
