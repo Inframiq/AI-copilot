@@ -121,7 +121,7 @@ function Steps({ steps, opening, note }: { steps: readonly StageStep[]; opening:
                 )}
               </span>
               <span
-                className={`font-display text-[17px] tracking-[-0.015em] sm:whitespace-nowrap sm:text-[19px] lg:text-[22px] ${now ? "font-semibold" : "font-medium"}`}
+                className={`font-display text-[17px] tracking-[-0.015em] md:whitespace-nowrap sm:text-[19px] lg:text-[22px] ${now ? "font-semibold" : "font-medium"}`}
               >
                 {step.label}
                 {now ? "..." : ""}

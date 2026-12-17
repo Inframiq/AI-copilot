@@ -3,16 +3,15 @@
  * for three jobs. Decoration only, so it is hidden from screen readers. The
  * rail runs off the left edge of the screen; AuthScreen clips it there.
  */
-export const INK = "#16181d";
+const INK = "#16181d";
 
-/** The shapes a résumé on a hanger is made of, drawn from where the hook sits
- * on the rail. The tailoring scene (builder/TailorScene) uses them too. */
-export const HANGER = {
+/** The shapes a résumé on a hanger is made of, drawn from where the hook sits on the rail. */
+const HANGER = {
   hook: "M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10",
   shoulders: "M0 48 80 82M0 48-80 82",
 };
-export const SHIRT_NECK = "M-27 58Q0 46 27 58L0 88Z";
-export const SHIRT = "M-27 58-84 82Q-93 86-93 96V310Q-93 320-83 320H83Q93 320 93 310V96Q93 86 84 82L27 58 0 88Z";
+const SHIRT_NECK = "M-27 58Q0 46 27 58L0 88Z";
+const SHIRT = "M-27 58-84 82Q-93 86-93 96V310Q-93 320-83 320H83Q93 320 93 310V96Q93 86 84 82L27 58 0 88Z";
 
 /** One résumé on its hanger. Its own (0,0) is where the hook sits on the rail. */
 function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: {
@@ -61,7 +60,7 @@ function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: 
 }
 
 /** The cloth's shadow and the rail's metal, for whichever drawing is on the page. */
-export function RailDefs() {
+function RailDefs() {
   return (
     <defs>
       <filter id="kx-cloth" x="-30%" y="-15%" width="160%" height="145%">
@@ -75,7 +74,7 @@ export function RailDefs() {
   );
 }
 
-export function Collar({ fill = "#fff" }: { fill?: string }) {
+function Collar({ fill = "#fff" }: { fill?: string }) {
   return (
     <g fill={fill} stroke="#d5d9e1" strokeWidth="1.5" strokeLinejoin="round">
       <path d="M-27 57 0 88-21 108-40 64Z" />
@@ -104,11 +103,13 @@ export function WardrobeArt({ className = "" }: { className?: string }) {
         <path d="M31 145H65" stroke="#fff" strokeOpacity="0.6" strokeWidth="2" strokeDasharray="4 4" />
       </Outfit>
 
-      {/* A nurse: a stethoscope */}
-      <Outfit x={562} delay="-3.4s" colour="#0b8a68" tint="#d9f3ea" job="Nurse" tagWidth={96}>
-        <path d="M-27 58 0 100 27 58" fill="none" stroke="#0b8a68" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
-        <path d="M-36 64C-46 112-34 142 0 144 34 142 46 112 36 64M0 144V158C0 186 44 186 44 164" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-        <circle cx="44" cy="156" r="12" fill="#c9ced8" stroke={INK} strokeWidth="4" />
+      {/* A software engineer: a hoodie with code on it */}
+      <Outfit x={562} delay="-3.4s" colour="#0b7a75" tint="#d8f1ef" job="Software Engineer" tagWidth={224}>
+        <path d="M-27 58-84 82Q-93 86-93 96V184Q-93 192-85 192H85Q93 192 93 184V96Q93 86 84 82L27 58 0 88Z" fill="#232b3d" />
+        <path d="M-85 192Q-93 192-93 184V181H93V184Q93 192 85 192Z" fill="#171d2b" />
+        <path d="M-27 56Q-50 60-46 80-32 116 0 118 32 116 46 80 50 60 27 56 20 90 0 92-20 90-27 56Z" fill="#36415a" />
+        <path d="M-15 112V142M15 112V136" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M-27 148-41 160-27 172M27 148 41 160 27 172M8 145-8 175" fill="none" stroke="#4fe0c8" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
       </Outfit>
 
       {/* An analyst, in front: a shirt and tie */}

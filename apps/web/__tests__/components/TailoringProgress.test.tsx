@@ -4,7 +4,7 @@ import { render, screen, act } from "@testing-library/react";
 import { TailoringProgress, TAILORING_STEPS } from "@/components/builder/TailoringProgress";
 
 const live = () => screen.getByText((_, el) => el?.getAttribute("aria-live") === "polite").textContent;
-const moment = () => document.querySelector("svg[data-moment]")?.getAttribute("data-moment");
+const moment = () => document.querySelector("[data-moment]")?.getAttribute("data-moment");
 
 describe("TailoringProgress", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -32,7 +32,7 @@ describe("TailoringProgress", () => {
   it.each([
     ["check", "Checking the match", "read"],
     ["basics", "Updating skills and headline", "read"],
-    ["new_points", "Writing new points", "measure"],
+    ["new_points", "Writing new points", "match"],
   ] as const)("a %s run says what it is doing", (run, title, first) => {
     render(<TailoringProgress run={run} />);
     expect(screen.getByRole("region", { name: title }).getAttribute("aria-busy")).toBe("true");
