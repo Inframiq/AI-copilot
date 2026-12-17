@@ -1055,6 +1055,19 @@ html:has(.kx-mk)::-webkit-scrollbar {
   }
 }
 
+/* Sign-in: each résumé on the rail swings a little from its own hook. */
+@keyframes kx-sway {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+.kx-sway {
+  transform-origin: 0 0;
+  animation: kx-sway 3.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kx-sway { animation: none; }
+}
+
 /* Landing: open and close a block to its natural height. A grid row going
    from 0fr to 1fr animates without measuring; animating to height "auto"
    in Motion measures by resetting the scroll position, which cuts short the

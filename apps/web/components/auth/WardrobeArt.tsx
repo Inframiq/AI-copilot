@@ -1,0 +1,107 @@
+/**
+ * The drawing beside sign-in: one résumé three times on a clothes rail, dressed
+ * for three jobs. Decoration only, so it is hidden from screen readers. The
+ * rail runs off the left edge of the screen; AuthScreen clips it there.
+ */
+const INK = "#16181d";
+
+/** One résumé on its hanger. Its own (0,0) is where the hook sits on the rail. */
+function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: {
+  x: number;
+  scale?: number;
+  delay: string;
+  colour: string;
+  tint: string;
+  job: string;
+  tagWidth: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <g transform={`translate(${x} 20) scale(${scale})`}>
+      <g className="kx-sway" style={{ animationDelay: delay }}>
+        <path d="M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10" fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
+        <path d="M0 48 80 82M0 48-80 82" stroke="#c99a63" strokeWidth="9" strokeLinecap="round" />
+        {/* The inside of the collar, then the page cut like a shirt */}
+        <path d="M-27 58Q0 46 27 58L0 88Z" fill="#dfe3ea" />
+        <path
+          d="M-27 58-84 82Q-93 86-93 96V310Q-93 320-83 320H83Q93 320 93 310V96Q93 86 84 82L27 58 0 88Z"
+          fill="#fff"
+          stroke="#e3e6ec"
+          filter="url(#kx-cloth)"
+        />
+        {/* The résumé: the same on every hanger but for its colour */}
+        <rect x="-74" y="206" width="52" height="8" rx="4" fill={colour} />
+        <g fill="#d9dde5">
+          <rect x="-74" y="224" width="148" height="6" rx="3" />
+          <rect x="-74" y="238" width="128" height="6" rx="3" />
+          <rect x="-74" y="252" width="140" height="6" rx="3" />
+        </g>
+        <g fill={tint}>
+          <rect x="-74" y="276" width="44" height="20" rx="10" />
+          <rect x="-24" y="276" width="54" height="20" rx="10" />
+          <rect x="36" y="276" width="38" height="20" rx="10" />
+        </g>
+        {children}
+        {/* The label: who it is dressed for */}
+        <path d="M0 312V340" stroke="#9aa1ad" strokeWidth="2" />
+        <rect x={-tagWidth / 2} y="334" width={tagWidth} height="42" rx="10" fill={colour} />
+        <text y="363" textAnchor="middle" fill="#fff" fontSize="23" fontWeight="600" letterSpacing="-0.3">{job}</text>
+      </g>
+    </g>
+  );
+}
+
+function Collar({ fill = "#fff" }: { fill?: string }) {
+  return (
+    <g fill={fill} stroke="#d5d9e1" strokeWidth="1.5" strokeLinejoin="round">
+      <path d="M-27 57 0 88-21 108-40 64Z" />
+      <path d="M27 57 0 88 21 108 40 64Z" />
+    </g>
+  );
+}
+
+export function WardrobeArt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 680 446" aria-hidden="true" focusable="false" className={`overflow-visible ${className}`}>
+      <defs>
+        <filter id="kx-cloth" x="-30%" y="-15%" width="160%" height="145%">
+          <feDropShadow dx="0" dy="14" stdDeviation="13" floodColor="#1b2a5c" floodOpacity="0.14" />
+        </filter>
+        <linearGradient id="kx-rail" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#4a505c" />
+          <stop offset="1" stopColor={INK} />
+        </linearGradient>
+      </defs>
+
+      <rect x="-1400" y="18" width="2062" height="9" rx="4.5" fill="url(#kx-rail)" />
+      <circle cx="664" cy="22.5" r="11" fill={INK} />
+
+      {/* A designer: a pocket of pencils */}
+      <Outfit x={112} delay="-1.6s" colour="#7a4df3" tint="#ebe4ff" job="Designer" tagWidth={128}>
+        <Collar fill="#f4efff" />
+        <g strokeLinecap="round" strokeWidth="7">
+          <path d="M36 150V122" stroke="#ffb020" />
+          <path d="M48 150V114" stroke="#f0548c" />
+          <path d="M60 150V126" stroke="#2952ff" />
+        </g>
+        <path d="M26 138H70V168Q70 178 60 178H36Q26 178 26 168Z" fill="#7a4df3" />
+        <path d="M31 145H65" stroke="#fff" strokeOpacity="0.6" strokeWidth="2" strokeDasharray="4 4" />
+      </Outfit>
+
+      {/* A nurse: a stethoscope */}
+      <Outfit x={562} delay="-3.4s" colour="#0b8a68" tint="#d9f3ea" job="Nurse" tagWidth={96}>
+        <path d="M-27 58 0 100 27 58" fill="none" stroke="#0b8a68" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M-36 64C-46 112-34 142 0 144 34 142 46 112 36 64M0 144V158C0 186 44 186 44 164" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+        <circle cx="44" cy="156" r="12" fill="#c9ced8" stroke={INK} strokeWidth="4" />
+      </Outfit>
+
+      {/* An analyst, in front: a shirt and tie */}
+      <Outfit x={337} scale={1.1} delay="0s" colour="#2952ff" tint="#e0e7ff" job="Analyst" tagWidth={112}>
+        <path d="M-5 100H5L15 172 0 190-15 172Z" fill="#2952ff" />
+        <path d="M-9 122 8 110M-12 144 11 128M-14 166 14 147M-8 180 15 165" stroke="#fff" strokeOpacity="0.45" strokeWidth="3" />
+        <path d="M-10 86H10L6 103H-6Z" fill="#1c3bd1" />
+        <Collar />
+      </Outfit>
+    </svg>
+  );
+}

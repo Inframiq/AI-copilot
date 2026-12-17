@@ -1,27 +1,19 @@
 import Link from "next/link";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
-import { DISPLAY_FONT, EYEBROW } from "@/components/marketing/cta";
+import { DISPLAY_FONT } from "@/components/marketing/cta";
 import { AuthBackLink } from "./AuthBackLink";
+import { WardrobeArt } from "./WardrobeArt";
 
 /**
  * The frame of the sign-in and sign-up screens, in the public site's look
  * (the (auth) layout supplies the faces and palette): the logo and the way
- * home along the top, a headline beside the form on a laptop and above it on
- * a phone. The form itself, and everything it does, stays in each page.
+ * home along the top, the caption and its drawing beside the form on a laptop
+ * and above it on a phone. The form itself, and everything it does, stays in
+ * each page.
  */
-export function AuthScreen({
-  eyebrow,
-  title,
-  lead,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  lead: string;
-  children: React.ReactNode;
-}) {
+export function AuthScreen({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[100svh] flex-col">
+    <div className="flex min-h-[100svh] flex-col overflow-x-clip">
       <header className="mx-auto flex h-[68px] w-full max-w-[var(--page)] items-center justify-between gap-md px-gutter">
         <Link
           href="/"
@@ -34,40 +26,32 @@ export function AuthScreen({
       </header>
 
       <main className="flex flex-1 items-start md:items-center">
-        <div className="mx-auto grid w-full max-w-[var(--page)] items-center gap-xl px-gutter pb-[56px] pt-[24px] md:grid-cols-2 md:gap-[40px] md:py-[56px] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-[88px] lg:py-[72px]">
+        <div className="mx-auto grid w-full max-w-[var(--page)] items-center gap-lg px-gutter pb-[48px] pt-sm md:grid-cols-2 md:gap-[40px] md:py-[40px] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-[72px]">
           <div className="kx-fade">
-            <p className={`${EYEBROW} text-[var(--blue)]`}>{eyebrow}</p>
             <h1
-              className={`${DISPLAY_FONT} mt-md text-[clamp(36px,5.4vw,68px)] font-semibold leading-[1] tracking-[-0.045em] text-[var(--ink)] 3xl:text-[76px]`}
+              className={`${DISPLAY_FONT} text-[clamp(22px,7.9vw,48px)] font-semibold leading-[1.1] tracking-[-0.045em] text-[var(--ink)] md:text-[clamp(26px,3.9vw,72px)]`}
             >
-              {title}
+              Dream job?
+              <br />
+              <span className="whitespace-nowrap bg-[linear-gradient(transparent_60%,color-mix(in_srgb,var(--blue)_20%,transparent)_60%,color-mix(in_srgb,var(--blue)_20%,transparent)_92%,transparent_92%)] text-[var(--blue)]">
+                Dress your résumé for it.
+              </span>
             </h1>
-            <p className="mt-lg max-w-[28rem] text-[16px] leading-[1.6] text-[var(--slate)] 2xs:text-[17px] lg:text-[19px]">{lead}</p>
+            <WardrobeArt className="mx-auto mt-lg block h-auto w-full max-w-[420px] md:mx-0 md:mt-[36px] md:max-w-none" />
           </div>
           <div
             className="kx-fade rounded-[8px] bg-white p-lg shadow-[0_0_0_1px_var(--line),0_40px_80px_-48px_rgba(0,0,0,0.45)] sm:p-xl"
             style={{ animationDelay: "0.1s" }}
           >
+            <h2 className={`${DISPLAY_FONT} text-[26px] font-semibold leading-[1.15] tracking-[-0.035em] text-[var(--ink)] lg:text-[32px]`}>
+              {title}
+            </h2>
+            <p className="mt-xs text-[15px] leading-[1.55] text-[var(--slate)]">{lead}</p>
             {children}
           </div>
         </div>
       </main>
     </div>
-  );
-}
-
-/** The line at the top of the form, its second half marked like a highlighter. */
-export function AuthCaption() {
-  return (
-    <h2
-      className={`${DISPLAY_FONT} text-[clamp(22px,7.1vw,32px)] font-semibold leading-[1.2] tracking-[-0.035em] text-[var(--ink)] md:text-[clamp(25px,2.7vw,36px)]`}
-    >
-      Dream job?
-      <br />
-      <span className="box-decoration-clone bg-[linear-gradient(transparent_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_92%,transparent_92%)] text-[var(--blue)]">
-        Dress your résumé for it.
-      </span>
-    </h2>
   );
 }
 
