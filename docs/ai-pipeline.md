@@ -5,17 +5,19 @@ Reference doc for every LLM call this app makes. Written after auditing
 `apps/api/app/services/ai_engine/*` against this repo's actual `.env`
 configuration (not just the code's hardcoded defaults).
 
-## Models (2026-12-09)
+## Models (2026-12-17)
 
-Every call runs on **`gpt-6-luna`** ($0.10 / $0.50 per 1M input / output
-tokens), the user's choice on 2026-12-09. The models are the defaults in
-`apps/api/app/core/config.py`; no deploy environment sets them.
+Every call runs on **`gpt-6.1-terra`** ($1 / $5 per 1M input / output
+tokens), the user's choice on 2026-12-17 to try its cost and quality, with
+credit prices unchanged. The models are the defaults in
+`apps/api/app/core/config.py`; no deploy environment sets them. To go back,
+set all four to `gpt-6-luna` ($0.10 / $0.50), used from 2026-12-09.
 
 ```
-openai_model_light    = gpt-6-luna   # "fast" and "pro" tiers
-openai_model_main     = gpt-6-luna   # "premium" tier
-openai_model_standard = gpt-6-luna   # "standard" tier
-openai_model_research = gpt-6-luna   # company research with web search
+openai_model_light    = gpt-6.1-terra   # "fast" and "pro" tiers
+openai_model_main     = gpt-6.1-terra   # "premium" tier
+openai_model_standard = gpt-6.1-terra   # "standard" tier
+openai_model_research = gpt-6.1-terra   # company research with web search
 ```
 
 Each can be overridden with `OPENAI_MODEL_LIGHT`, `OPENAI_MODEL_MAIN`,
@@ -24,6 +26,9 @@ an override is deliberate. Every model used must be listed in
 `ai_budget._PRICES_PER_MILLION` (a test checks), and a model change means
 re-timing a tailor, running `evals.runner` and `evals.prep_runner`, and
 repricing `CREDIT_COSTS` in `app/core/credits.py`.
+
+Measured on 2026-12-17, one tailor of a 21-point résumé with a fresh JD read:
+`gpt-6.1-terra` $0.079-0.084 and 98-125s, `gpt-6-luna` $0.008 and 83s.
 
 Measured on 2026-12-09, one tailor of the 23-point `long_backend` résumé
 with a fresh JD read:

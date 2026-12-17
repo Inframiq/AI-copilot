@@ -36,7 +36,10 @@ logger = logging.getLogger("app")
 #              first run for a company adds its web research, cached after.
 #   analyze    ~$0.001.
 #   questions  ~$0.003 a set.
-# Every price below clears its action's cost many times over.
+# Every price below cleared its action's cost many times over on Luna. Since
+# 2026-12-17 every step runs on gpt-6.1-terra ($1 / $5 per 1M, ten times
+# Luna) as a trial, prices unchanged (the user): a long tailor costs ~$0.08,
+# about what its 10 credits are worth. Reprice if Terra stays.
 CREDIT_COSTS: dict[str, int] = {
     # 10 credits = $0.083.
     "tailor": 10,

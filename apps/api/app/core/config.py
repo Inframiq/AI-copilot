@@ -14,8 +14,11 @@ class Settings(BaseSettings):
     migration_database_url: str = ""
     openai_api_key: str = ""
     openai_max_output_tokens: int = 16384
-    # Models, chosen by the user 2026-12-09: gpt-6-luna for every step, with
-    # the credit prices from before 2026-12-07. Measured that day on a
+    # Models, chosen by the user 2026-12-17: gpt-6.1-terra for every step, a
+    # trial of its cost and quality (there is no 6.0 Terra). Credit prices are
+    # unchanged. One tailor of a 21-point résumé that day: gpt-6.1-terra
+    # ~$0.08 / 98-125s, gpt-6-luna $0.008 / 83s. To go back, set all four to
+    # gpt-6-luna, the choice from 2026-12-09. Measured then on a
     # 23-point résumé, one tailor: gpt-6-luna $0.0096 / 46s, gpt-4.1-mini +
     # gpt-4o-mini $0.018 / 51s, gpt-6.2-sol ~$0.19, gpt-5.6-sol $0.54. On the
     # tailoring evals luna kept every concrete detail, padded no more than
@@ -31,15 +34,15 @@ class Settings(BaseSettings):
     # The tiers stay apart so one step can move on its own later.
     # "fast" and "pro" tiers: parsing an uploaded résumé, tidying notes,
     # cover letters, the Builder's generator.
-    openai_model_light: str = "gpt-6-luna"
+    openai_model_light: str = "gpt-6.1-terra"
     # "premium" tier: JD analysis and its semantic check, every tailoring
     # call (planner, writer, gap filler, number questions, summary, point
     # rewrites) and the interview question set.
-    openai_model_main: str = "gpt-6-luna"
+    openai_model_main: str = "gpt-6.1-terra"
     # The "standard" tier: interview answers and follow-ups.
-    openai_model_standard: str = "gpt-6-luna"
+    openai_model_standard: str = "gpt-6.1-terra"
     # Company intel with live web search (Agent 0), cached per company.
-    openai_model_research: str = "gpt-6-luna"
+    openai_model_research: str = "gpt-6.1-terra"
     # Site-wide ceiling on OpenAI spend per UTC day (USD), priced from
     # ai_usage_events — see app.core.ai_budget. AI features pause once it's
     # reached. 0 turns it off. The busiest day so far (2026-10-11) was ~$0.19.
