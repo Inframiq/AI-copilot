@@ -15,6 +15,8 @@ import {
 import type { ResumeContent } from "@career-copilot/types";
 import type { AtsFix, BulletRationale, PointTarget, RevertedBullet } from "@/lib/api-client";
 import type { BulletChange } from "@/stores/tailoring-store";
+import { needsPlace, placeOf } from "@/lib/low-match";
+import type { MiscDestination } from "@/lib/misc-points";
 import { classifyChange } from "@/lib/point-kind";
 import { coveredItems, IMPACT_LABEL, impactTiers, shortLabel, strongestFirst, type Impact } from "@/lib/point-impact";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
@@ -150,6 +152,8 @@ export function PointsLedger({
   aiFixes,
   roles,
   fixExperienceIndex,
+  places,
+  onPlace,
   liveDeltas,
   liveBulletDeltas,
   unchanged = [],
@@ -243,6 +247,11 @@ export function PointsLedger({
   onBulk: (decisions: Record<string, Decision>) => void;
   onFixDecide: (id: string, d: Decision) => void;
   onFixRole: (id: string, experienceIndex: number) => void;
+  /** A run for a job outside the field: where a new point can go, and which
+   * roles and projects have no room left. The list is then the headline and
+   * those points, with no tabs. */
+  places?: { options: { value: MiscDestination; label: string }[]; full: ReadonlySet<MiscDestination> };
+  onPlace?: (id: string, place: MiscDestination) => void;
   onRewrite: (change: BulletChange, mode: "rewrite" | "humanize") => void;
   onEdit: (change: BulletChange, text: string) => void;
   /** Fit the candidate's own figure into a rewrite (a credit). */
@@ -296,6 +305,7 @@ export function PointsLedger({
   const impact = useMemo(() => impactTiers(targets), [targets]);
 
   const total = reworded.length + addsTerms.length + aiFixes.length;
+  if (total === 0 && places) return null;
   if (total === 0) {
     return (
       <div className="flex flex-col gap-md">
@@ -372,6 +382,77 @@ export function PointsLedger({
     />
   );
 
+  const headlineCard = (fix: AtsFix) => (
+    <HeadlineRenameCard
+      key={fix.id}
+      fix={fix}
+      was={original.headline ?? ""}
+      impact={impact[`fix:${fix.id}`]}
+      lowers={(liveDeltas?.[fix.id] ?? 0) < 0}
+      chips={chipsFor(`fix:${fix.id}`)}
+      on={decisions[`fix:${fix.id}`] === "accept"}
+      onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
+    />
+  );
+  const aiCard = (fix: AtsFix) => {
+    const place = needsPlace(fix) ? placeOf(fix) : null;
+    const on = decisions[`fix:${fix.id}`] === "accept";
+    return (
+      <AiCard
+        key={fix.id}
+        fix={fix}
+        impact={impact[`fix:${fix.id}`]}
+        chips={chipsFor(`fix:${fix.id}`)}
+        roles={roles}
+        role={fixExperienceIndex[fix.id] ?? fix.experience_index ?? 0}
+        places={place !== null ? places : undefined}
+        place={place ?? ""}
+        on={on}
+        vouched={isVouched(fix)}
+        onVouch={(yes) => {
+          setLocalVouched((v) => ({ ...v, [fix.id]: yes }));
+          onVouch?.(fix.id, yes);
+          // Confirming is the decision to add it, once it has a place to
+          // go; withdrawing the confirmation withdraws the claim.
+          const room = place === null || (place !== "" && (on || !places?.full.has(place)));
+          onFixDecide(fix.id, yes && room ? "accept" : "reject");
+        }}
+        onToggle={(next) => onFixDecide(fix.id, next ? "accept" : "reject")}
+        onRole={(i) => onFixRole(fix.id, i)}
+        onPlace={(to) => {
+          onPlace?.(fix.id, to);
+          if (isVouched(fix)) onFixDecide(fix.id, "accept");
+        }}
+        question={
+          onFixAddNumber && fix.type === "bullet" ? numberQuestion(fix.text, questions, `fix:${fix.id}`) : undefined
+        }
+        busy={!!fixBusy?.[fix.id]}
+        error={fixErrors?.[fix.id]}
+        flags={fixFlags?.[fix.id]}
+        onAddNumber={(figure, q) => onFixAddNumber?.(fix, figure, q)}
+      />
+    );
+  };
+
+  if (places) {
+    const headlines = aiFixes.filter((f) => f.type === "headline");
+    const points = sortedAi.filter((f) => f.type === "bullet");
+    return (
+      <section aria-label="Suggestions" className="flex flex-col gap-lg">
+        {headlines.length > 0 && (
+          <Group title="Headline" hint="For this job">
+            {headlines.map((f) => (isHeadlineRename(f) ? headlineCard(f) : aiCard(f)))}
+          </Group>
+        )}
+        {points.length > 0 && (
+          <Group title="New points - not in your résumé" hint="Add only what you have actually done; you will be asked about it">
+            {points.map(aiCard)}
+          </Group>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Tailored points" className="flex flex-col gap-lg">
       <div className="flex flex-col gap-sm rounded-2xl border border-line bg-surface-container-low p-xs md:flex-row md:items-center md:justify-between">
@@ -443,18 +524,7 @@ export function PointsLedger({
 
       {show("reworded") && reworded.length + renames.length > 0 && (
         <Group title="Reworded from your résumé" hint="Same facts, new words - safe to accept">
-          {renames.map((fix) => (
-            <HeadlineRenameCard
-              key={fix.id}
-              fix={fix}
-              was={original.headline ?? ""}
-              impact={impact[`fix:${fix.id}`]}
-              lowers={(liveDeltas?.[fix.id] ?? 0) < 0}
-              chips={chipsFor(`fix:${fix.id}`)}
-              on={decisions[`fix:${fix.id}`] === "accept"}
-              onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
-            />
-          ))}
+          {renames.map(headlineCard)}
           {reworded.map((c) => cardFor(c, "reworded"))}
         </Group>
       )}
@@ -474,36 +544,7 @@ export function PointsLedger({
           title="Written by AI - not in your résumé"
           hint="Add only what you have actually done; you will be asked about it"
         >
-          {sortedAi.map((fix) => (
-            <AiCard
-              key={fix.id}
-              fix={fix}
-              impact={impact[`fix:${fix.id}`]}
-              chips={chipsFor(`fix:${fix.id}`)}
-              roles={roles}
-              role={fixExperienceIndex[fix.id] ?? fix.experience_index ?? 0}
-              on={decisions[`fix:${fix.id}`] === "accept"}
-              vouched={isVouched(fix)}
-              onVouch={(yes) => {
-                setLocalVouched((v) => ({ ...v, [fix.id]: yes }));
-                onVouch?.(fix.id, yes);
-                // Confirming is the decision to add it; withdrawing the
-                // confirmation withdraws the claim.
-                onFixDecide(fix.id, yes ? "accept" : "reject");
-              }}
-              onToggle={(on) => onFixDecide(fix.id, on ? "accept" : "reject")}
-              onRole={(i) => onFixRole(fix.id, i)}
-              question={
-                onFixAddNumber && fix.type === "bullet"
-                  ? numberQuestion(fix.text, questions, `fix:${fix.id}`)
-                  : undefined
-              }
-              busy={!!fixBusy?.[fix.id]}
-              error={fixErrors?.[fix.id]}
-              flags={fixFlags?.[fix.id]}
-              onAddNumber={(figure, q) => onFixAddNumber?.(fix, figure, q)}
-            />
-          ))}
+          {sortedAi.map(aiCard)}
         </Group>
         </div>
       )}
@@ -1022,17 +1063,24 @@ function HeadlineRenameCard({
   );
 }
 
+/** The section the run thought it fits best. */
+const suggests = (fix: AtsFix, place: MiscDestination) =>
+  fix.section === "experience" ? place === "exp:0" : fix.section === "project" ? place === "proj:0" : place === fix.section;
+
 function AiCard({
   fix,
   impact,
   chips,
   roles,
   role,
+  places,
+  place = "",
   on,
   vouched,
   onVouch,
   onToggle,
   onRole,
+  onPlace,
   question,
   busy = false,
   error,
@@ -1045,11 +1093,15 @@ function AiCard({
   chips?: React.ReactNode;
   roles: string[];
   role: number;
+  /** Given for a point that goes nowhere until its place is picked. */
+  places?: { options: { value: MiscDestination; label: string }[]; full: ReadonlySet<MiscDestination> };
+  place?: MiscDestination;
   on: boolean;
   vouched: boolean;
   onVouch: (yes: boolean) => void;
   onToggle: (on: boolean) => void;
   onRole: (i: number) => void;
+  onPlace?: (place: MiscDestination) => void;
   /** Asks for the real figure when the point carries none. */
   question?: string;
   busy?: boolean;
@@ -1058,7 +1110,10 @@ function AiCard({
   flags?: string[];
   onAddNumber?: (figure: string, question: string) => void;
 }) {
-  const label = fix.type === "headline" ? "New headline" : "New bullet";
+  const label = fix.type === "headline" ? "New headline" : places ? "New point" : "New bullet";
+  // Its own place counts as full only until it is on it.
+  const noRoom = !on && !!places?.full.has(place);
+  const unplaced = !!places && (place === "" || noRoom);
 
   return (
     <Card on={on} provenance="ai" draft={!vouched}>
@@ -1069,7 +1124,7 @@ function AiCard({
       >
         <Switch
           on={on}
-          disabled={!vouched}
+          disabled={!vouched || unplaced}
           label={`Add this ${label.toLowerCase()}: ${fix.text}`}
           onChange={onToggle}
         />
@@ -1122,7 +1177,28 @@ function AiCard({
           />
           I have actually done this
         </label>
-        {fix.type === "bullet" && roles.length > 0 && (
+        {places && (
+          <select
+            aria-label={`Where should this go: ${fix.text}`}
+            value={noRoom ? "" : place}
+            onChange={(e) => onPlace?.(e.target.value as MiscDestination)}
+            className={`${FIELD} select-field h-10 min-w-0 cursor-pointer pl-3 max-w-[18rem] ${
+              vouched && unplaced ? "border-primary ring-3 ring-primary/15" : ""
+            }`}
+          >
+            {unplaced && <option value="">Where should this go?</option>}
+            {places.options.map((o) => {
+              const full = places.full.has(o.value) && o.value !== place;
+              return (
+                <option key={o.value} value={o.value} disabled={full || (noRoom && o.value === place)}>
+                  {o.label}
+                  {full ? " (full)" : suggests(fix, o.value) ? " (suggested)" : ""}
+                </option>
+              );
+            })}
+          </select>
+        )}
+        {!places && fix.type === "bullet" && roles.length > 0 && (
           <select
             aria-label="Add to role"
             value={role}

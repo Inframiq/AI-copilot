@@ -21,6 +21,8 @@ import { openUpgrade } from "@/stores/upgrade-store";
 // (sub.costs) is the source of truth, these are just its names.
 const ACTION_LABELS: Record<string, string> = {
   tailor: "Tailor a resume to a job description",
+  tailor_basics: "Update skills and headline for a job outside your field",
+  tailor_new_points: "Write new points for a job outside your field",
   generate_resume: "Generate a resume from your profile",
   cover_letter: "Generate a cover letter",
   prep_questions: "Make interview prep questions for a job",
@@ -35,7 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 // Order the cost table so the headline action is first.
 const ACTION_ORDER = [
-  "tailor", "generate_resume", "cover_letter", "prep_questions", "followup_answer",
+  "tailor", "tailor_basics", "tailor_new_points", "generate_resume", "cover_letter", "prep_questions", "followup_answer",
   "rewrite_bullet", "write_summary", "restructure_notes", "analyze", "parse_resume", "ats_check",
 ];
 

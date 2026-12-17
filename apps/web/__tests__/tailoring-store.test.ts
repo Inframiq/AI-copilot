@@ -12,6 +12,7 @@ vi.mock("@/lib/api-client", () => ({
     generatePdf: vi.fn().mockResolvedValue({ signed_url: "https://example.com/tailored.pdf" }),
     createJd: vi.fn(),
     analyzeJd: vi.fn(),
+    getSavedAnalysis: vi.fn(),
     projectScore: vi.fn(),
     writeSummary: vi.fn(),
   },
@@ -63,6 +64,9 @@ describe("useTailoringStore", () => {
       session_id: "session-xyz",
       status: "pending",
     });
+    // The job fits: it is tailored with nothing asked (low-match.test covers
+    // one that doesn't).
+    vi.mocked(apiClient.getSavedAnalysis).mockResolvedValue({ ats_score: 61 } as any);
     vi.mocked(apiClient.getSession).mockResolvedValue(mockCompletedSession);
     vi.mocked(apiClient.updateResume).mockResolvedValue({} as any);
     vi.mocked(apiClient.generatePdf).mockResolvedValue({
@@ -292,7 +296,7 @@ describe("useTailoringStore", () => {
     let finish!: (v: unknown) => void;
     vi.mocked(apiClient.getSession).mockReturnValueOnce(new Promise((r) => { finish = r; }) as any);
     const run = useTailoringStore.getState().runTailoring("resume-abc");
-    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+    await vi.waitFor(() => expect(apiClient.getSession).toHaveBeenCalled());
     useTailoringStore.getState().setJd("jd-b", "Job B");
     expect(useTailoringStore.getState().isLoading).toBe(false);
     finish({ session_id: "run-a", status: "completed", tailored_content: SAMPLE_CONTENT, ats_score: 90 });
@@ -349,6 +353,7 @@ describe("useTailoringStore", () => {
       undefined,
       false,
       true,
+      "full",
     );
 
     const state = useTailoringStore.getState();
@@ -420,6 +425,7 @@ describe("useTailoringStore", () => {
       undefined,
       false,
       true,
+      "full",
     );
     const state = useTailoringStore.getState();
     expect(state.jdId).toBe("jd-created-001");

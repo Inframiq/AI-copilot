@@ -23,6 +23,7 @@ import type {
   CoverLetterStart,
   JDCoverLetter,
   AtsFix,
+  TailorMode,
   Subscription,
   Plan,
   Feedback,
@@ -43,7 +44,7 @@ import type {
   LeftOutText,
 } from "@career-copilot/types";
 
-export type { AtsFix } from "@career-copilot/types";
+export type { AtsFix, TailorMode } from "@career-copilot/types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 if (!BASE && typeof window !== "undefined") {
@@ -699,6 +700,8 @@ export const apiClient = {
     /** False opens the run there already is (undefined when there is none)
      * and never starts one. */
     start = true,
+    /** "basics" and "new_points" are for a job outside the person's field. */
+    mode: TailorMode = "full",
   ): Promise<{ session_id: string; status: string; reused?: boolean } | undefined> =>
     request("POST", "/ai/tailor", {
       resume_id: resumeId,
@@ -707,6 +710,7 @@ export const apiClient = {
       ...(companyName?.trim() ? { company_name: companyName.trim() } : {}),
       ...(fresh ? { fresh: true } : {}),
       ...(start ? {} : { start: false }),
+      ...(mode === "full" ? {} : { mode }),
     }),
 
   rewriteBullet: (payload: {
@@ -785,6 +789,9 @@ export const apiClient = {
     resume_id: string | null;
     jd_id: string;
     status: "pending" | "completed" | "failed";
+    /** What the run made; absent from an older deploy, which only made
+     * full ones. */
+    mode?: TailorMode;
     tailored_content: ResumeContent | null;
     ats_score: number | null;
     matched_skills: string[];

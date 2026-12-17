@@ -55,7 +55,9 @@ export function SourcePanel() {
   const [naming, setNaming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const { tailor: tailorCost } = useJobCosts();
+  const { tailor, tailorUnchecked } = useJobCosts();
+  // A match is only shown here for a job already analyzed.
+  const tailorCost = atsScore !== null ? tailor : tailorUnchecked;
   const jdsQuery = useQuery<JobDescription[]>({
     queryKey: ["jds"],
     queryFn: () => apiClient.getJds(),

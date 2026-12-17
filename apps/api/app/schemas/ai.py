@@ -28,6 +28,10 @@ class TailorRequest(BaseModel):
     # False only opens the run there already is, or answers 204: it never
     # starts one. The review page asks this way when nobody pressed Tailor.
     start: bool = True
+    # What the run makes. "full" rewords the résumé for the job. The other two
+    # are for a job outside the person's field, chosen in the low-match popup
+    # (services/outside_field.py).
+    mode: Literal["full", "basics", "new_points"] = "full"
 
     @field_validator("priority_skills")
     @classmethod

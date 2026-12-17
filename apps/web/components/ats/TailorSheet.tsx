@@ -24,6 +24,7 @@ export function TailorSheet({
   resumeName,
   jds,
   cost,
+  checkCost,
   uploadCost,
   working,
   error,
@@ -34,6 +35,8 @@ export function TailorSheet({
   jds: JobDescription[];
   /** Credits one tailoring run takes. */
   cost: number;
+  /** Credits the match check before it takes. */
+  checkCost: number;
   /** What reading the uploaded file adds, or null when it is saved already. */
   uploadCost: string | null;
   /** What is happening now, or null. */
@@ -138,7 +141,7 @@ export function TailorSheet({
             {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
             <div className="flex items-center justify-between gap-md">
               <p className="min-w-0 text-caption text-on-surface-variant">
-                Tailoring: {cost} credits.{uploadCost && ` ${uploadCost}`}
+                Tailoring: {cost} credits. Match check: {checkCost}.{uploadCost && ` ${uploadCost}`}
               </p>
               <button
                 type="submit"

@@ -736,7 +736,7 @@ export default function JDIndexPage() {
                 {saving === "tailor" ? "Saving…" : sessionId && sameText ? "Re-tailor" : "Tailor"}
               </button>
               <p className="text-center text-caption text-on-surface-variant">{costs.analyze}</p>
-              <p className="text-center text-caption text-on-surface-variant">{costs.tailor}</p>
+              <p className="text-center text-caption text-on-surface-variant">{hasResults && profileAnalysis?.resumeId === activeResumeId ? costs.tailor : costs.tailorUnchecked}</p>
             </div>
           </form>
         </Panel>

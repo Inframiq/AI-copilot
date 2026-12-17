@@ -127,7 +127,7 @@ describe("ATS Checker", () => {
     await checkFile();
     await tailorFromPopup();
     const sheet = screen.getByRole("dialog");
-    expect(sheet.textContent).toContain("Tailoring: 10 credits. Reading: 1 credit. Missing summary: 3 more.");
+    expect(sheet.textContent).toContain("Tailoring: 10 credits. Match check: 1. Reading: 1 credit. Missing summary: 3 more.");
     await userEvent.click(screen.getByLabelText("Job posting"));
     await userEvent.paste("Backend Engineer\nPython and SQL");
     await userEvent.type(screen.getByLabelText(/Target Company/), "Acme");

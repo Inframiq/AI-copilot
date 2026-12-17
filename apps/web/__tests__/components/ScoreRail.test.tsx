@@ -9,6 +9,7 @@ function props(over: Partial<ScoreRailProps> = {}): ScoreRailProps {
     pointsOn: 3, pointsTotal: 5, skillsAdded: 2,
     onAutoSelect: vi.fn(), onClear: vi.fn(), onApply: vi.fn(), canApply: true,
     onTryAnother: vi.fn(), reusedRun: false,
+    again: { label: "Try another version", cost: "10 credits" },
     ...over,
   };
 }

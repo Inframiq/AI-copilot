@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Check } from "@phosphor-icons/react";
+import type { TailorMode } from "@career-copilot/types";
 import { TailoringStar } from "./TailoringStar";
 
 /**
@@ -20,11 +21,38 @@ export const TAILORING_STEPS = [
   { label: "Scoring the result", at: 31 },
 ] as const;
 
+type Step = { label: string; at: number };
+
+/** What the screen says for each kind of run: its stages, its title and how
+ * long it usually takes. "check" is the match check before one. */
+const RUNS: Record<"check" | TailorMode, { title: string; takes: string; steps: readonly Step[] }> = {
+  full: { title: "Tailoring your résumé", takes: "usually 30–90 seconds", steps: TAILORING_STEPS },
+  check: { title: "Checking the match", takes: "usually 10–30 seconds", steps: TAILORING_STEPS.slice(0, 2) },
+  basics: {
+    title: "Updating skills and headline",
+    takes: "usually 5–20 seconds",
+    steps: [
+      { label: "Finding the skills the job asks for", at: 0 },
+      { label: "Writing the headline", at: 3 },
+    ],
+  },
+  new_points: {
+    title: "Writing new points",
+    takes: "usually 15–40 seconds",
+    steps: [
+      { label: "Finding what the résumé doesn't show", at: 0 },
+      { label: "Writing a point for each", at: 4 },
+      { label: "Checking every point", at: 16 },
+    ],
+  },
+};
+
 /** Past this, the open stage says the run is slower than usual. */
 const SLOW_AFTER = 60;
 
-/** While the pipeline runs: the five stages, one after another. */
-export function TailoringProgress() {
+/** While a run is being made: its stages, one after another. */
+export function TailoringProgress({ run = "full" }: { run?: "check" | TailorMode }) {
+  const { title, takes, steps } = RUNS[run];
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -33,19 +61,19 @@ export function TailoringProgress() {
 
   // The stage in progress; everything before it is done, after it not shown.
   let current = 0;
-  TAILORING_STEPS.forEach((s, i) => { if (seconds >= s.at) current = i; });
-  const last = TAILORING_STEPS.length - 1;
+  steps.forEach((s, i) => { if (seconds >= s.at) current = i; });
+  const last = steps.length - 1;
   // Fills one fifth per finished stage, and creeps within the open one.
-  const next = current < last ? TAILORING_STEPS[current + 1].at : TAILORING_STEPS[last].at + 30;
-  const within = Math.min(1, (seconds - TAILORING_STEPS[current].at) / (next - TAILORING_STEPS[current].at));
-  const progress = Math.min(0.96, (current + within * 0.9) / TAILORING_STEPS.length);
+  const next = current < last ? steps[current + 1].at : steps[last].at + 30;
+  const within = Math.min(1, (seconds - steps[current].at) / (next - steps[current].at));
+  const progress = Math.min(0.96, (current + within * 0.9) / steps.length);
 
   return (
     <div className="flex flex-col gap-lg" aria-busy="true">
       <div className="flex flex-col items-center gap-sm rounded-2xl border border-line bg-surface-container-lowest px-lg py-xl">
         <TailoringStar />
-        <p className="text-body-lg font-semibold text-on-surface">Tailoring your résumé</p>
-        <p className="tabular text-caption text-on-surface-variant">{seconds}s · usually 30–90 seconds</p>
+        <p className="text-body-lg font-semibold text-on-surface">{title}</p>
+        <p className="tabular text-caption text-on-surface-variant">{seconds}s · {takes}</p>
 
         <div
           role="progressbar"
@@ -61,10 +89,10 @@ export function TailoringProgress() {
           />
         </div>
 
-        <p className="sr-only" aria-live="polite">{TAILORING_STEPS[current].label}</p>
+        <p className="sr-only" aria-live="polite">{steps[current].label}</p>
 
         <ol className="mt-sm flex w-full max-w-[20rem] flex-col" aria-hidden>
-          {TAILORING_STEPS.slice(0, current + 1).map((step, i) => {
+          {steps.slice(0, current + 1).map((step, i) => {
             const done = i < current;
             return (
               <li key={step.label} className="tp-step relative flex gap-sm pb-md last:pb-0">

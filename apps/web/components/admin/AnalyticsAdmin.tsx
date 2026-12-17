@@ -8,6 +8,8 @@ import { apiClient, ApiError } from "@/lib/api-client";
 /** Every AI action, in the order shown. An action not listed still shows, last. */
 export const ACTION_LABELS: Record<string, string> = {
   tailor: "Résumés tailored",
+  tailor_basics: "Skills and headline only",
+  tailor_new_points: "New points written",
   cover_letter: "Cover letters",
   generate_resume: "Résumés generated",
   analyze: "JD analyses",

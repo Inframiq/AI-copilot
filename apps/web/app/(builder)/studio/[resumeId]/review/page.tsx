@@ -139,7 +139,13 @@ export default function StudioReviewPage({
       <ReviewShell
         onBack={() => router.push(jdId ? analyzerPath(useTailoringStore.getState()) : `/studio/${resumeId}`)}
         onTryAnother={() => useTailoringStore.getState().runTailoring(resumeId, { fresh: true })}
-        onRetry={() => useTailoringStore.getState().runTailoring(resumeId, { start: startRef.current })}
+        onRetry={() => {
+          // The kind of run chosen, or settled by the match check, is not
+          // asked for again.
+          const { tailorMode, runTailoring } = useTailoringStore.getState();
+          void runTailoring(resumeId, tailorMode ? { mode: tailorMode } : { start: startRef.current });
+        }}
+        onChoose={(mode) => useTailoringStore.getState().runTailoring(resumeId, { mode })}
         onApply={() => {
           // commitReview has loaded the merged résumé as an unsaved draft. It
           // is deliberately not saved here: resumeId is the source (usually

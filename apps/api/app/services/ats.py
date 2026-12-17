@@ -440,6 +440,10 @@ class AtsFix(BaseModel):
     grounded: bool
     text: str
     experience_index: int | None = None
+    # Set on a point written for a job outside the person's field: the section
+    # it would fit best. A suggestion only - such a point has no place until
+    # the person picks one, so experience_index stays None.
+    section: str | None = None
     score_delta: int = 0
     default_accept: bool = False
 
@@ -596,6 +600,10 @@ def _without_fix(content: dict, fix: "AtsFix") -> dict:
                 entry["bullets"] = [
                     b for b in (entry.get("bullets") or []) if str(b).strip().lower() != text
                 ]
+        # A point the person placed themselves can be in one of these lists.
+        for section in ("achievements", "awards", "leadership", "volunteer"):
+            if out.get(section):
+                out[section] = [b for b in out[section] if str(b).strip().lower() != text]
     return out
 
 

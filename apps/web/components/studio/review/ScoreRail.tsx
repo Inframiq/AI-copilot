@@ -156,7 +156,11 @@ export function ScoreDial({ before, after, size = 176 }: { before: number; after
 
 /** Spends a credit on click, so the first click arms it and the second
  * fires; it disarms itself after a few seconds. */
-function TryAnotherButton({ onTryAnother, className = "" }: { onTryAnother: () => void; className?: string }) {
+function TryAnotherButton({
+  onTryAnother,
+  again: { label, cost },
+  className = "",
+}: Pick<ScoreRailProps, "onTryAnother" | "again"> & { className?: string }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -179,7 +183,7 @@ function TryAnotherButton({ onTryAnother, className = "" }: { onTryAnother: () =
       } ${className}`}
     >
       <ArrowsClockwise size={14} />
-      {armed ? "Uses a credit - press again to confirm" : "Try another version"}
+      {armed ? `Uses ${cost} - press again to confirm` : label}
     </button>
   );
 }
@@ -199,11 +203,12 @@ function RunNote({ reusedRun }: { reusedRun: boolean }) {
 export function RunAgain({
   onTryAnother,
   reusedRun,
+  again,
   className = "",
-}: Pick<ScoreRailProps, "onTryAnother" | "reusedRun"> & { className?: string }) {
+}: Pick<ScoreRailProps, "onTryAnother" | "reusedRun" | "again"> & { className?: string }) {
   return (
     <div className={`flex flex-col items-center gap-xs ${className}`}>
-      <TryAnotherButton onTryAnother={onTryAnother} />
+      <TryAnotherButton onTryAnother={onTryAnother} again={again} />
       <RunNote reusedRun={reusedRun} />
     </div>
   );
@@ -261,7 +266,9 @@ export interface ScoreRailProps {
   pointsOn: number;
   pointsTotal: number;
   skillsAdded: number;
-  onAutoSelect: () => void;
+  /** Left out for a job outside the field: there, nothing is picked for
+   * the person, and the button with it. */
+  onAutoSelect?: () => void;
   /** AI-written points still waiting for "I have actually done this". */
   unconfirmedAi?: number;
   /** Brings those points into view. */
@@ -270,6 +277,8 @@ export interface ScoreRailProps {
   onApply: () => void;
   canApply: boolean;
   onTryAnother: () => void;
+  /** What that button says, and what it costs in words ("10 credits"). */
+  again: { label: string; cost: string };
   reusedRun: boolean;
 }
 
@@ -476,14 +485,16 @@ export function ScoreRail(props: ScoreRailProps) {
 
         <div data-testid="rail-actions" className="flex shrink-0 flex-col gap-2.5 border-t border-line px-5 pb-sm pt-md [@media(max-height:640px)]:gap-sm [@media(max-height:640px)]:pt-sm">
           <div className="flex gap-sm">
-            <button
-              type="button"
-              onClick={props.onAutoSelect}
-              title={AUTO_SELECT_TITLE}
-              className={`flex h-11 flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
-            >
-              <Checks size={16} weight="bold" /> Auto-select
-            </button>
+            {props.onAutoSelect && (
+              <button
+                type="button"
+                onClick={props.onAutoSelect}
+                title={AUTO_SELECT_TITLE}
+                className={`flex h-11 flex-[1.3] items-center justify-center gap-xs whitespace-nowrap rounded-xl bg-primary/10 px-sm text-label-md font-semibold text-primary hover:bg-primary/15 active:bg-primary/25 ${PRESS} ${FOCUS_RING}`}
+              >
+                <Checks size={16} weight="bold" /> Auto-select
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onClear}
@@ -511,7 +522,7 @@ export function ScoreRail(props: ScoreRailProps) {
             Apply &amp; Preview
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
           </button>
-          <TryAnotherButton onTryAnother={props.onTryAnother} />
+          <TryAnotherButton onTryAnother={props.onTryAnother} again={props.again} />
           {props.reusedRun && <RunNote reusedRun />}
         </div>
       </div>

@@ -98,7 +98,7 @@ describe("ScoreRail", () => {
   const props = (over: Partial<ScoreRailProps> = {}): ScoreRailProps => ({
     before: 41.6, after: 58.3, updating: false, stale: false, onRetryScore: vi.fn(),
     pointsOn: 3, pointsTotal: 5, skillsAdded: 1, onAutoSelect: vi.fn(), onClear: vi.fn(),
-    onApply: vi.fn(), canApply: true, onTryAnother: vi.fn(), reusedRun: false, ...over,
+    onApply: vi.fn(), canApply: true, onTryAnother: vi.fn(), again: { label: "Try another version", cost: "10 credits" }, reusedRun: false, ...over,
   });
 
   it("shows the JD match score and its lift to one decimal", () => {

@@ -40,6 +40,11 @@ logger = logging.getLogger("app")
 CREDIT_COSTS: dict[str, int] = {
     # 10 credits = $0.083.
     "tailor": 10,
+    # A job outside the person's field (JD match under 30%): only skills and
+    # the headline, or those plus new points they place themselves
+    # (services/outside_field.py). Priced by the user, 2026-12-17.
+    "tailor_basics": 3,
+    "tailor_new_points": 10,
     # Three model calls: relevance filter, writer, compressor (light model).
     "generate_resume": 3,
     "cover_letter": 3,
@@ -71,6 +76,8 @@ CREDIT_COSTS: dict[str, int] = {
 # What each action is called in an out-of-credits message.
 ACTION_LABELS: dict[str, str] = {
     "tailor": "Tailoring a résumé",
+    "tailor_basics": "Updating skills and headline",
+    "tailor_new_points": "Writing new points",
     "generate_resume": "Generating a résumé",
     "cover_letter": "A cover letter",
     "prep_questions": "Interview questions",

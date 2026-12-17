@@ -34,6 +34,10 @@ import { WordingChecks } from "@/components/studio/review/WordingChecks";
 import { findRepetition, listBullets, numberGaps, quantifiedShare } from "@/lib/wording-checks";
 import { breakdownTitle, ScoreRail, ScoreDock, RunAgain, ScoreBreakdown, type ScoreRailProps } from "@/components/studio/review/ScoreRail";
 import { SourcePanel } from "@/components/studio/canvas/SourcePanel";
+import { useJobCosts } from "@/lib/use-costs";
+import { fullPlaces } from "@/lib/low-match";
+import { destinationOptions } from "@/lib/misc-points";
+import { LowMatchSheet } from "./LowMatchSheet";
 import { TailoringProgress } from "./TailoringProgress";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
 
@@ -57,6 +61,7 @@ export function ReviewShell({
   onApply,
   onTryAnother,
   onRetry,
+  onChoose,
 }: {
   onBack: () => void;
   onApply: () => void;
@@ -64,6 +69,8 @@ export function ReviewShell({
   onTryAnother: () => void;
   /** Run tailoring again after it failed. */
   onRetry: () => void;
+  /** What to make for a job outside the person's field. */
+  onChoose: (mode: "basics" | "new_points") => void;
 }) {
   const originalContent = useResumeStore((s) => s.content);
 
@@ -114,6 +121,14 @@ export function ReviewShell({
   // Opened without Tailor being pressed, and there is no run to show: the
   // same panel asks for the press, with its cost.
   const noRun = useTailoringStore((s) => s.noRun);
+  const costs = useJobCosts();
+  const tailorMode = useTailoringStore((s) => s.tailorMode);
+  const checkingMatch = useTailoringStore((s) => s.checkingMatch);
+  const lowMatch = useTailoringStore((s) => s.lowMatch);
+  const setFixDestination = useTailoringStore((s) => s.setFixDestination);
+  // Skills and the headline, or those and new points: the résumé's own
+  // points and summary are as written, so nothing here is about them.
+  const outsideField = tailorMode === "basics" || tailorMode === "new_points";
   const error = useTailoringStore((s) => s.error);
   const miscPoints = useTailoringStore((s) => s.miscPoints);
   const miscDestinations = useTailoringStore((s) => s.miscDestinations);
@@ -185,6 +200,16 @@ export function ReviewShell({
   // The skills the résumé will list: a point adding a term already here
   // earns nothing for it, since the score counts each term once.
   const mergedSkills = useMemo(() => merged?.skills ?? [], [merged]);
+  const places = useMemo(
+    () =>
+      outsideField && originalContent && merged
+        ? {
+            options: destinationOptions(originalContent).filter((o) => o.value !== "skills"),
+            full: fullPlaces(merged, MAX_BULLETS_PER_ROLE),
+          }
+        : undefined,
+    [outsideField, originalContent, merged],
+  );
   const repetition = useMemo(() => findRepetition(finalBullets), [finalBullets]);
   // A point with a card above asks for its number there; the panel below
   // keeps only the points tailoring left as they were.
@@ -450,13 +475,19 @@ export function ReviewShell({
       miscIds.filter((id) => bulletDecisions[`misc:${id}`] === "accept").length,
     pointsTotal: bulletChanges.length + aiFixes.length + miscIds.length,
     skillsAdded,
-    onAutoSelect: handleAutoSelect,
-    unconfirmedAi: waitingAi.length,
+    onAutoSelect: outsideField ? undefined : handleAutoSelect,
+    unconfirmedAi: outsideField ? 0 : waitingAi.length,
     onShowUnconfirmed: () => setShowAiRequest((n) => n + 1),
     onClear: () => applyBulletDecisions(clearDecisions(bulletChanges, aiFixes, miscIds)),
     onApply: handleApply,
     canApply: !!pendingContent && !!originalContent,
-    onTryAnother,
+    // The same again in other words or, after skills and headline, the new
+    // points that run left out.
+    onTryAnother: tailorMode === "basics" ? () => onChoose("new_points") : onTryAnother,
+    again: {
+      label: tailorMode === "basics" ? "Write new points" : "Try another version",
+      cost: outsideField ? costs.newPoints : costs.tailor,
+    },
     reusedRun,
   };
   const reviewing = !!pendingContent && !isLoading;
@@ -475,7 +506,13 @@ export function ReviewShell({
         </button>
         <span aria-hidden className="h-4 w-px shrink-0 bg-outline-variant/40" />
         <h1 className="truncate text-body-lg font-semibold text-on-surface sm:text-headline-md">
-          {hasJd ? "Review your tailored résumé" : "Tailor this résumé"}
+          {!hasJd || lowMatch
+            ? "Tailor this résumé"
+            : tailorMode === "basics"
+              ? "Review skills and headline"
+              : tailorMode === "new_points"
+                ? "Review new points"
+                : "Review your tailored résumé"}
         </h1>
       </header>
 
@@ -513,7 +550,9 @@ export function ReviewShell({
                   returns. */}
               {(!hasJd || noRun) && !isLoading && <SourcePanel />}
 
-              {isLoading && <TailoringProgress />}
+              {isLoading && (
+                <TailoringProgress key={checkingMatch ? "check" : "run"} run={checkingMatch ? "check" : tailorMode ?? "full"} />
+              )}
 
               {error && !isLoading && (
                 <div
@@ -580,6 +619,8 @@ export function ReviewShell({
                       onBulk={applyBulletDecisions}
                       onFixDecide={setFixDecision}
                       onFixRole={setFixExperienceIndex}
+                      places={places}
+                      onPlace={setFixDestination}
                       onRewrite={handleRewriteBullet}
                       onAddNumber={handleAddNumber}
                       onFixAddNumber={handleFixAddNumber}
@@ -602,12 +643,14 @@ export function ReviewShell({
                     />
                   )}
 
-                  <WordingChecks
-                    gaps={gaps}
-                    quantified={quantifiedShare(finalBullets)}
-                    repetition={repetition}
-                    onSaveBullet={handleSaveOwnBullet}
-                  />
+                  {!outsideField && (
+                    <WordingChecks
+                      gaps={gaps}
+                      quantified={quantifiedShare(finalBullets)}
+                      repetition={repetition}
+                      onSaveBullet={handleSaveOwnBullet}
+                    />
+                  )}
 
                   <SkillsCard
                     originalSkills={originalContent?.skills ?? []}
@@ -622,18 +665,20 @@ export function ReviewShell({
                     onApply={applyBulletDecisions}
                   />
 
-                  <SummaryCard
-                    original={originalContent?.summary ?? ""}
-                    tailored={pendingContent?.summary ?? ""}
-                    decision={bulletDecisions["summary"] as "accept" | "reject" | undefined}
-                    busy={summaryLoading}
-                    error={summaryError}
-                    prompt={summaryPrompt}
-                    setPrompt={setSummaryPrompt}
-                    onDecide={(d) => setBulletDecision("summary", d)}
-                    onRewrite={handleRewriteSummary}
-                    flags={summaryFlags}
-                  />
+                  {!outsideField && (
+                    <SummaryCard
+                      original={originalContent?.summary ?? ""}
+                      tailored={pendingContent?.summary ?? ""}
+                      decision={bulletDecisions["summary"] as "accept" | "reject" | undefined}
+                      busy={summaryLoading}
+                      error={summaryError}
+                      prompt={summaryPrompt}
+                      setPrompt={setSummaryPrompt}
+                      onDecide={(d) => setBulletDecision("summary", d)}
+                      onRewrite={handleRewriteSummary}
+                      flags={summaryFlags}
+                    />
+                  )}
 
                   {/* Below xl there is no room for a third column, so the notes
                       canvas closes the list; from xl it has its own (below). */}
@@ -641,7 +686,7 @@ export function ReviewShell({
                     <MiscNotesCanvas />
                   </div>
 
-                  <RunAgain onTryAnother={onTryAnother} reusedRun={reusedRun} className="lg:hidden" />
+                  <RunAgain {...rail} className="lg:hidden" />
                 </>
               )}
             </main>
@@ -664,6 +709,8 @@ export function ReviewShell({
           <ScoreDock {...rail} />
         </footer>
       )}
+
+      {lowMatch && <LowMatchSheet score={lowMatch.score} onChoose={onChoose} onClose={onBack} />}
 
       {autoSelectAsk && (
         <AutoSelectDialog

@@ -1350,7 +1350,10 @@ async def _agent_gap_filler(
     jd_analysis: JDAnalysis,
     gaps: list[dict],
     provider: AIProvider,
+    must_answer: bool = False,
 ) -> GapFillerOutput:
+    """A full run goes on without it when the call fails; must_answer raises
+    instead, for a run that has little else to give."""
     if not gaps:
         return GapFillerOutput()
     payload = json.dumps({
@@ -1371,6 +1374,8 @@ async def _agent_gap_filler(
         )
     except Exception:
         logger.warning("gap filler failed", exc_info=True)
+        if must_answer:
+            raise
         return GapFillerOutput()
 
 
@@ -2764,6 +2769,7 @@ def tailor_fingerprint(
     humanize_level: int,
     priority_skills: list[str] | None,
     company_name: str | None,
+    mode: str = "full",
 ) -> str:
     """Identity of a tailoring run's inputs. The model takes no temperature
     or seed, so re-running identical inputs rewords every time; routers/ai.py
@@ -2776,9 +2782,88 @@ def tailor_fingerprint(
         "humanize": humanize_level,
         "priority": sorted({s.strip().lower() for s in (priority_skills or []) if s.strip()}),
         "company": (company_name or "").strip().lower(),
+        # Left out of a full run, so those stored before modes existed match.
+        **({"mode": mode} if mode != "full" else {}),
     }
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def importance_of(jd: JDAnalysis):
+    """How much the job leans on a term: a lookup, rated by rule where the
+    parse gave no rating."""
+    rated = jd.importance or {}
+
+    def of(term: str) -> str:
+        return rated.get(term.strip().lower()) or default_importance(
+            term,
+            titles=jd.target_job_titles or [],
+            hard_tools=jd.exact_technical_tools or [],
+            mediums=(jd.methodologies_and_frameworks or [])
+                + (jd.ats_filter_phrases or [])
+                + (jd.core_responsibilities or []),
+            nice=jd.nice_to_have_skills or [],
+        )
+
+    return of
+
+
+def open_gaps(analysis: JDMatchAnalysis) -> list[dict]:
+    """What the job asks for and the résumé doesn't show: its missing skills,
+    then its responsibilities."""
+    of = importance_of(analysis.jd_analysis)
+    gaps = [{"gap": s, "kind": "skill", "importance": of(s)} for s in analysis.missing_skills]
+    for resp in analysis.jd_analysis.core_responsibilities or []:
+        if analysis.semantic_verdicts.get(resp.strip().lower(), "missing") in ("partial", "missing"):
+            gaps.append({"gap": resp, "kind": "responsibility", "importance": of(resp)})
+    return gaps
+
+
+def skill_fixes(names: list[str], importance, start_on: set[str]) -> list[AtsFix]:
+    return [
+        AtsFix(
+            id=fix_slug("skill", name), type="skill", gap=name,
+            importance=importance(name), grounded=True, text=name,
+            default_accept=name.strip().lower() in start_on,
+        )
+        for name in names
+    ]
+
+
+def headline_fix(
+    resume_content: dict, old_headline: str, gap_out: "GapFillerOutput", jd_titles: list[str], importance: str,
+) -> AtsFix | None:
+    """Headline fix. A rewrite of the candidate's own headline for the same
+    job that passes the code checks claims nothing new: grounded, and on
+    from the start like a reworded point. Anything else (another job, a
+    side term the résumé doesn't show, a raised level) is still offered —
+    the user wants a suggestion even with no relation — but as a new claim,
+    off until the candidate says it is true. Either way honest_headline
+    first takes out a level the candidate doesn't hold and a side term the
+    résumé doesn't show — the model adds both despite the prompt."""
+    evidence, _ = build_resume_text({**resume_content, "headline": None})
+    latest_title = str(((resume_content.get("experience") or [{}])[0] or {}).get("title") or "")
+    raw_headline = gap_out.headline.strip()
+    new_headline = honest_headline(
+        raw_headline, level_from=old_headline or latest_title, evidence=f"{evidence} {old_headline}",
+    ) if raw_headline else ""
+    if new_headline != raw_headline:
+        logger.info("headline tidied: %r -> %r", raw_headline, new_headline)
+    if new_headline and " ".join(new_headline.lower().split()) != " ".join(old_headline.lower().split()):
+        # The model's "same role", or code's: the candidate's own role words
+        # with only Developer / Engineer / Programmer swapped.
+        same_role = gap_out.headline_same_role or same_role_by_wording(old_headline, new_headline)
+        same_job = same_role and headline_rewrite_ok(
+            old_headline, new_headline, jd_titles, evidence,
+        )
+        if same_role and not same_job:
+            logger.info("headline rewrite refused by the checks: %r -> %r", old_headline, new_headline)
+        return AtsFix(
+            id="headline:job-title", type="headline", gap="job title",
+            importance=importance, grounded=same_job,
+            text=new_headline, default_accept=same_job,
+        )
+    return None
 
 
 async def run_tailoring_pipeline(
@@ -2940,25 +3025,9 @@ async def run_tailoring_pipeline(
     )
 
     # ── build the gap → fix list ────────────────────────────────────────────
-    imp = analysis.jd_analysis.importance or {}
+    _imp = importance_of(analysis.jd_analysis)
 
-    def _imp(term: str) -> str:
-        return imp.get(term.strip().lower()) or default_importance(
-            term,
-            titles=analysis.jd_analysis.target_job_titles or [],
-            hard_tools=analysis.jd_analysis.exact_technical_tools or [],
-            mediums=(analysis.jd_analysis.methodologies_and_frameworks or [])
-                + (analysis.jd_analysis.ats_filter_phrases or [])
-                + (analysis.jd_analysis.core_responsibilities or []),
-            nice=analysis.jd_analysis.nice_to_have_skills or [],
-        )
-
-    gap_specs: list[dict] = []
-    for skill in post.missing_skills:
-        gap_specs.append({"gap": skill, "kind": "skill", "importance": _imp(skill)})
-    for resp in (analysis.jd_analysis.core_responsibilities or []):
-        if post.semantic_verdicts.get(resp.strip().lower(), "missing") in ("partial", "missing"):
-            gap_specs.append({"gap": resp, "kind": "responsibility", "importance": _imp(resp)})
+    gap_specs = open_gaps(post)
     jd_titles = [t for t in (analysis.jd_analysis.target_job_titles or []) if t and t.strip()]
     old_headline = str(tailored_content.get("headline") or "").strip()
     # The headline is rewritten for every post that names a role, matched or
@@ -2986,13 +3055,7 @@ async def run_tailoring_pipeline(
         plausible=plausible,
         existing=list(tailored_content.get("skills") or []),
     )
-    for name in skill_names:
-        k = name.strip().lower()
-        fixes.append(AtsFix(
-            id=fix_slug("skill", name), type="skill", gap=name,
-            importance=_imp(name), grounded=True, text=name,
-            default_accept=k in vouched,
-        ))
+    fixes += skill_fixes(skill_names, _imp, vouched)
     # bullet fixes from the gap filler. These are always speculative (new
     # content the résumé lacks) — never a reword of an existing bullet, so
     # accepting one can't duplicate what's already there. Pin it to the
@@ -3040,36 +3103,9 @@ async def run_tailoring_pipeline(
             importance=_imp(b.gap), grounded=False, text=b.bullet_text,
             experience_index=exp_idx, default_accept=False,
         ))
-    # headline fix. A rewrite of the candidate's own headline for the same
-    # job that passes the code checks claims nothing new: grounded, and on
-    # from the start like a reworded point. Anything else (another job, a
-    # side term the résumé doesn't show, a raised level) is still offered —
-    # the user wants a suggestion even with no relation — but as a new claim,
-    # off until the candidate says it is true. Either way honest_headline
-    # first takes out a level the candidate doesn't hold and a side term the
-    # résumé doesn't show — the model adds both despite the prompt.
-    evidence, _ = build_resume_text({**resume_content, "headline": None})
-    latest_title = str(((resume_content.get("experience") or [{}])[0] or {}).get("title") or "")
-    raw_headline = gap_out.headline.strip()
-    new_headline = honest_headline(
-        raw_headline, level_from=old_headline or latest_title, evidence=f"{evidence} {old_headline}",
-    ) if raw_headline else ""
-    if new_headline != raw_headline:
-        logger.info("headline tidied: %r -> %r", raw_headline, new_headline)
-    if new_headline and " ".join(new_headline.lower().split()) != " ".join(old_headline.lower().split()):
-        # The model's "same role", or code's: the candidate's own role words
-        # with only Developer / Engineer / Programmer swapped.
-        same_role = gap_out.headline_same_role or same_role_by_wording(old_headline, new_headline)
-        same_job = same_role and headline_rewrite_ok(
-            old_headline, new_headline, jd_titles, evidence,
-        )
-        if same_role and not same_job:
-            logger.info("headline rewrite refused by the checks: %r -> %r", old_headline, new_headline)
-        fixes.append(AtsFix(
-            id="headline:job-title", type="headline", gap="job title",
-            importance=_imp("job title"), grounded=same_job,
-            text=new_headline, default_accept=same_job,
-        ))
+    headline = headline_fix(resume_content, old_headline, gap_out, jd_titles, _imp("job title"))
+    if headline is not None:
+        fixes.append(headline)
 
     # One question per bullet that still has no number, for the candidate to
     # answer in the review. Asked of the FINAL text, in its own small call.

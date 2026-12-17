@@ -40,6 +40,8 @@ describe("one price everywhere", () => {
     expect(plan?.slice(1).map(Number)).toEqual([PRICING.freeCredits, PRICING.premiumCredits]);
     const cost = (action: string) => Number(credits.match(new RegExp(`"${action}": (\\d+),`))?.[1]);
     expect(cost("tailor")).toBe(PRICING.costs.tailor);
+    expect(cost("tailor_basics")).toBe(PRICING.costs.tailorBasics);
+    expect(cost("tailor_new_points")).toBe(PRICING.costs.tailorNewPoints);
     expect(cost("cover_letter")).toBe(PRICING.costs.coverLetter);
     expect(cost("analyze")).toBe(PRICING.costs.analyze);
     expect(cost("parse_resume")).toBe(PRICING.costs.parseResume);

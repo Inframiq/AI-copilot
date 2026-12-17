@@ -1,7 +1,7 @@
 import { skillKey, uniqueSkills } from "@/lib/skill-identity";
 import { create } from "zustand";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
-import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework, type PointTarget } from "@/lib/api-client";
+import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework, type PointTarget, type TailorMode } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
 import { useResumeStore } from "@/stores/resume-store";
 import type { ResumeContent, WorkProject } from "@career-copilot/types";
@@ -10,6 +10,7 @@ import { plainText } from "@/lib/plain-text";
 import type { ImportanceLevel } from "@/components/resume/ImportanceBadge";
 import { analyzeJob } from "@/lib/analyze";
 import { classifyChange } from "@/lib/point-kind";
+import { LOW_MATCH, checkMatch, needsPlace, placeOf } from "@/lib/low-match";
 import {
   LIST_SECTIONS, defaultDestination, type ListSection, type MiscDestination, type MiscPoint,
 } from "@/lib/misc-points";
@@ -394,7 +395,7 @@ export function buildMergedContent(
       }
     } else if (f.type === "headline") {
       headline = f.text;
-    } else if (f.type === "bullet") {
+    } else if (f.type === "bullet" && !needsPlace(f)) {
       // User's per-fix role pick wins; else the fix's own index; else the
       // most-recent role. A speculative bullet always lands somewhere now,
       // unless it just restates a bullet that role already has.
@@ -420,8 +421,10 @@ export function buildMergedContent(
     skills: skillsWithFixes,
     summary: mergedSummary,
   };
-  // The profile's Miscellaneous points go in last, and only the ones ticked.
-  const withMisc = applyMiscPoints(merged, misc, bulletDecisions);
+  // New points for a job outside the field, where the person put each; then
+  // the profile's Miscellaneous points, and only the ones ticked.
+  const withNew = placePoints(merged, acceptedFixes.filter(needsPlace).map((f) => ({ text: f.text, dest: placeOf(f) })));
+  const withMisc = applyMiscPoints(withNew, misc, bulletDecisions);
   return jd ? orderProjectsForJd(withMisc, jd.terms, jd.text) : withMisc;
 }
 
@@ -434,18 +437,28 @@ export interface MiscMerge {
 const NO_MISC: MiscMerge = { points: [], destinations: {} };
 
 /** Folds the ticked (`misc:<id>` = "accept") Miscellaneous points into
- * `content` where each is headed: a bullet under its role or project (under
- * the per-role cap, and not if that entry already says it), an item in its
- * list section, or a skill (under the skills cap, no duplicates). A point
- * with no destination chosen goes nowhere. Returns `content` itself when
- * nothing is ticked, so a review that ignores them changes nothing. */
+ * `content` where each is headed (placePoints). */
 export function applyMiscPoints(
   content: ResumeContent,
   misc: MiscMerge,
   decisions: Record<string, BulletDecision>,
 ): ResumeContent {
-  const ticked = misc.points.filter((p) => decisions[`misc:${p.id}`] === "accept");
-  if (ticked.length === 0) return content;
+  return placePoints(
+    content,
+    misc.points
+      .filter((p) => decisions[`misc:${p.id}`] === "accept")
+      .map((p) => ({ text: p.text, dest: misc.destinations[p.id] ?? defaultDestination(p, content) })),
+  );
+}
+
+/** `content` with each point where it is headed: a bullet under its role or
+ * project (under the per-role cap, and not if that entry already says it),
+ * an item in its list section, or a skill (under the skills cap, no
+ * duplicates). A point with no destination chosen goes nowhere. Returns
+ * `content` itself when there are none, so a review that ignores them
+ * changes nothing. */
+function placePoints(content: ResumeContent, points: { text: string; dest: MiscDestination }[]): ResumeContent {
+  if (points.length === 0) return content;
   const out: ResumeContent = {
     ...content,
     experience: content.experience.map((e) => ({ ...e, bullets: [...e.bullets] })),
@@ -453,9 +466,8 @@ export function applyMiscPoints(
     skills: [...content.skills],
   };
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  for (const point of ticked) {
-    const text = point.text.trim();
-    const dest = misc.destinations[point.id] ?? defaultDestination(point, content);
+  for (const { text: raw, dest } of points) {
+    const text = raw.trim();
     if (!text || !dest) continue;
     if (dest.startsWith("exp:") || dest.startsWith("proj:")) {
       const [kind, idx] = dest.split(":");
@@ -723,6 +735,14 @@ interface TailoringState {
   tailorAsked: boolean;
   /** The review was opened, and this résumé has no run for this job. */
   noRun: boolean;
+  /** What the run in the review, or the one being made, is. Null until the
+   *  match check has settled it. */
+  tailorMode: TailorMode | null;
+  /** The résumé is being scored against the job before it is tailored. */
+  checkingMatch: boolean;
+  /** The job is outside the person's field (a match under LOW_MATCH), and
+   *  the popup asks what to do: nothing is made until they choose. */
+  lowMatch: { score: number } | null;
 
   // Pending review state — populated after tailoring, cleared after save/discard
   pendingContent: ResumeContent | null;
@@ -770,6 +790,8 @@ interface TailoringState {
   /** Accept/reject a single "gap → fix" item (stored under `fix:${id}`) and
    * kick off a debounced projected-score re-score. */
   setFixDecision: (id: string, decision: BulletDecision) => void;
+  /** Where a new point for a job outside the field goes (needsPlace). */
+  setFixDestination: (id: string, destination: MiscDestination) => void;
   /** Pick which experience entry a bullet fix should be added under. */
   setFixExperienceIndex: (id: string, experienceIndex: number) => void;
   /** Re-run the debounced projected-score re-score for the current accepted
@@ -796,8 +818,11 @@ interface TailoringState {
   runAnalysis: (resumeId: string) => Promise<void>;
   /** fresh skips the server's reuse of an identical earlier run and
    * spends credits on new wording — "Try another version". `start: false`
-   * opens the run there is, and never starts one. */
-  runTailoring: (resumeId: string, opts?: { fresh?: boolean; start?: boolean }) => Promise<void>;
+   * opens the run there is, and never starts one.
+   *
+   * Without a `mode` the résumé is scored against the job first, and a low
+   * match stops there for the person to choose one (`lowMatch`). */
+  runTailoring: (resumeId: string, opts?: { fresh?: boolean; start?: boolean; mode?: TailorMode }) => Promise<void>;
   /** True when the last run was an identical earlier one handed back by the
    * server (same résumé, JD and settings): no credit spent, same wording. */
   reusedRun: boolean;
@@ -869,6 +894,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   posting: null,
   tailorAsked: false,
   noRun: false,
+  tailorMode: null,
+  checkingMatch: false,
+  lowMatch: null,
   pendingContent: null,
   runResumeId: null,
   jobDone: false,
@@ -881,7 +909,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   markJobDone: () => set({ jobDone: true }),
 
   setPosting: (posting) => set({ posting }),
-  askToTailor: () => set({ tailorAsked: true }),
+  askToTailor: () => set({ tailorAsked: true, tailorMode: null, lowMatch: null }),
 
   setJd: (id, text) => {
     const current = get();
@@ -896,6 +924,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       analysisError: null,
       tailorAsked: isDifferentJd ? false : current.tailorAsked,
       noRun: false,
+      tailorMode: isDifferentJd ? null : current.tailorMode,
+      checkingMatch: false,
+      lowMatch: null,
       jdId: id,
       jdText: text,
       // Only a move to another JD clears the company. Typing or pasting into
@@ -1058,6 +1089,14 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     useResumeStore.getState().setPdfSignedUrl(null);
     get().refreshProjectedScore();
   },
+  setFixDestination: (id, destination) => {
+    set((s) => ({
+      atsFixes: s.atsFixes.map((f) => (f.id === id ? { ...f, destination } : f)),
+      previewPdfUrl: null,
+    }));
+    useResumeStore.getState().setPdfSignedUrl(null);
+    if (get().bulletDecisions[`fix:${id}`] === "accept") get().refreshProjectedScore();
+  },
   setFixExperienceIndex: (id, experienceIndex) => {
     set((s) => ({
       fixExperienceIndex: { ...s.fixExperienceIndex, [id]: experienceIndex },
@@ -1186,17 +1225,19 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     }
   },
 
-  runTailoring: async (resumeId: string, opts?: { fresh?: boolean; start?: boolean }) => {
+  runTailoring: async (resumeId: string, opts?: { fresh?: boolean; start?: boolean; mode?: TailorMode }) => {
     // One run at a time, claimed before the first await: a second call while
     // one is starting (a double click, two buttons) would start — and pay
     // 10 credits for — a second run. The button's own `disabled` only
     // catches up after a render.
     if (get().isLoading && tailorRunResumeId === resumeId) return;
-    const start = opts?.start ?? true;
+    let start = opts?.start ?? true;
     const run = ++tailorRun;
     const current = () => run === tailorRun;
     tailorRunResumeId = resumeId;
-    set({ isLoading: true, tailorAsked: false, noRun: false });
+    // Another wording of a run is of the same kind.
+    let mode = opts?.mode ?? (opts?.fresh ? get().tailorMode ?? "full" : null);
+    set({ isLoading: true, tailorAsked: false, noRun: false, tailorMode: mode, checkingMatch: false, lowMatch: null });
 
     let { jdId } = get();
     const { jdText, humanizeLevel, companyName } = get();
@@ -1262,6 +1303,39 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       previewPdfUrl: null,
     });
 
+    // Tailor was pressed: a job outside the person's field isn't reworded
+    // for, so how well it matches comes first.
+    if (start && !mode) {
+      try {
+        const { score, analysis } = await checkMatch(resumeId, jdId, {
+          company: companyName || undefined,
+          humanizeLevel,
+          onPaid: () => { if (current()) set({ checkingMatch: true }); },
+        });
+        if (analysis) refreshJob(jdId);
+        if (!current()) return;
+        if (analysis) {
+          set({ profileAnalysis: {
+            resumeId, atsScore: analysis.ats_score, matchedSkills: analysis.matched_skills, missingSkills: analysis.missing_skills,
+          } });
+        }
+        if (score !== null && score < LOW_MATCH) {
+          set({ lowMatch: { score }, checkingMatch: false, isLoading: false });
+          return;
+        }
+        if (score === null) start = false;
+        else mode = "full";
+        set({ checkingMatch: false, tailorMode: mode });
+      } catch (e: unknown) {
+        if (!current()) return;
+        set({
+          error: e instanceof Error ? e.message : "The match check didn't finish. Try again.",
+          checkingMatch: false, isLoading: false,
+        });
+        return;
+      }
+    }
+
     let started: { session_id: string; status: string; reused?: boolean };
     try {
       const found = await apiClient.tailorResume(
@@ -1271,6 +1345,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         companyName || undefined,
         opts?.fresh ?? false,
         start,
+        mode ?? "full",
       );
       if (!current()) return;
       if (!found) {
@@ -1395,6 +1470,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
 
         set({
           sessionId: session.session_id,
+          tailorMode: session.mode ?? "full",
           atsScore: session.ats_score,
           matchedSkills: session.matched_skills ?? [],
           missingSkills: session.missing_skills ?? [],
@@ -1700,6 +1776,9 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       posting: null,
       tailorAsked: false,
       noRun: false,
+      tailorMode: null,
+      checkingMatch: false,
+      lowMatch: null,
       isApplying: false,
       error: null,
       pendingContent: null,

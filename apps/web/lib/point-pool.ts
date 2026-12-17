@@ -136,7 +136,9 @@ export function pointPool(
   const here = entryAt(content, path)?.entry;
   if (p?.list === "experience" && p.sub === undefined && here) {
     for (const fix of sources.run?.ats_fixes ?? []) {
-      if (fix.type !== "bullet") continue;
+      // One written for a job outside the field names no role: its place is
+      // picked in that run's review.
+      if (fix.type !== "bullet" || fix.section) continue;
       const role = runRoles[fix.experience_index ?? 0];
       if (role && sameRole(role, here) && fresh(fix.text)) ai.push(fix);
     }

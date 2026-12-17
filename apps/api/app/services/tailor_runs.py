@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.credits import refund_credits
 from app.db.models import TailoringSession, utcnow
 
+# The priced action each kind of run is charged as, and refunded as.
+RUN_ACTIONS = {"full": "tailor", "basics": "tailor_basics", "new_points": "tailor_new_points"}
+
 # How long a pending tailor counts as still running: well past the longest
 # run (a long résumé with a company's first research, ~110s), under the
 # time a lost run would hold the button.
@@ -46,11 +49,11 @@ async def give_up_lost_runs(db: AsyncSession, user_id: uuid.UUID) -> bool:
     lost = (
         await db.execute(
             update(TailoringSession).where(*_lost(user_id)).values(status="failed")
-            .returning(TailoringSession.id).execution_options(synchronize_session=False)
+            .returning(TailoringSession.mode).execution_options(synchronize_session=False)
         )
     ).scalars().all()
-    for _ in lost:
-        await refund_credits(db, user_id, "tailor")
+    for mode in lost:
+        await refund_credits(db, user_id, RUN_ACTIONS[mode])
     await db.commit()
     return bool(lost)
 

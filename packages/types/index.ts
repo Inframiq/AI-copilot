@@ -331,7 +331,17 @@ export interface AtsFix {
   experience_index: number | null;
   score_delta: number;
   default_accept: boolean;
+  /** Set on a point written for a job outside the person's field: the
+   * section it would fit best. Such a point has no place until one is
+   * picked in the review, which is `destination` (never sent by the API). */
+  section?: string | null;
+  destination?: string;
 }
+
+/** What a tailoring run makes. "full" rewords the résumé for the job; the
+ * other two are for a job outside the person's field: skills and the
+ * headline, or those plus new points. */
+export type TailorMode = "full" | "basics" | "new_points";
 
 // One step of a question's follow-up chain. The question is shown free; its
 // likely answer is written on request (charged "followup_answer"), which

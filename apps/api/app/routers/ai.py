@@ -41,7 +41,8 @@ from app.services.ats import (
 )
 
 from app.services.job_reading import company_slot, job_company, reading, shown_reading
-from app.services.tailor_runs import RUNNING_WINDOW, fail_run, give_up_lost_runs, one_start_at_a_time
+from app.services.outside_field import run_outside_field
+from app.services.tailor_runs import RUN_ACTIONS, RUNNING_WINDOW, fail_run, give_up_lost_runs, one_start_at_a_time
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 logger = logging.getLogger("app")
@@ -285,6 +286,7 @@ async def _run_tailoring_background(
     priority_skills: list[str],
     cached_jd_analysis: JDAnalysis | None,
     cached_semantic_verdicts: dict[str, str] | None = None,
+    mode: str = "full",
 ) -> None:
     """Runs the AI tailoring pipeline off the request path.
 
@@ -299,26 +301,39 @@ async def _run_tailoring_background(
     routers/resumes.py.
     """
     async with AsyncSessionLocal() as session_db:
+        async def outside_field(new_points: bool):
+            return await run_outside_field(
+                resume_content, jd_text, provider, new_points=new_points, company_name=company_name,
+                cached_jd_analysis=cached_jd_analysis, cached_semantic_verdicts=cached_semantic_verdicts,
+            )
+
         try:
-            async with record_ai_usage(user_id, "tailor"):
-                result = await run_tailoring_pipeline(
-                    resume_content,
-                    jd_text,
-                    humanize_level,
-                    provider,
-                    db=session_db,
-                    company_name=company_name,
-                    priority_skills=priority_skills,
-                    cached_jd_analysis=cached_jd_analysis,
-                    cached_semantic_verdicts=cached_semantic_verdicts,
-                )
+            if mode == "basics":
+                async with record_ai_usage(user_id, "tailor_basics"):
+                    result = await outside_field(new_points=False)
+            elif mode == "new_points":
+                async with record_ai_usage(user_id, "tailor_new_points"):
+                    result = await outside_field(new_points=True)
+            else:
+                async with record_ai_usage(user_id, "tailor"):
+                    result = await run_tailoring_pipeline(
+                        resume_content,
+                        jd_text,
+                        humanize_level,
+                        provider,
+                        db=session_db,
+                        company_name=company_name,
+                        priority_skills=priority_skills,
+                        cached_jd_analysis=cached_jd_analysis,
+                        cached_semantic_verdicts=cached_semantic_verdicts,
+                    )
         except Exception:
             logger.exception("Tailoring pipeline failed for session %s", session_id)
             # spend_credits already charged for this run before the background
             # job started — give it back since the pipeline never delivered a
             # tailored resume.
             if await fail_run(session_db, session_id):
-                await refund_credits(session_db, user_id, "tailor")
+                await refund_credits(session_db, user_id, RUN_ACTIONS[mode])
             await session_db.commit()
             return
 
@@ -413,13 +428,20 @@ async def tailor_resume(
     # identical inputs rewords every time. Hand back the last completed run
     # with the same inputs instead — before the credit gate, so it is free.
     # "Try another version" sends fresh=True to skip this on purpose.
-    fingerprint = tailor_fingerprint(
-        resume_content=resume_row.content,
-        jd_text=jd_row.raw_text,
-        humanize_level=body.humanize_level,
-        priority_skills=body.priority_skills,
-        company_name=company,
-    )
+    def fingerprint_of(mode: str) -> str:
+        return tailor_fingerprint(
+            resume_content=resume_row.content,
+            jd_text=jd_row.raw_text,
+            humanize_level=body.humanize_level,
+            priority_skills=body.priority_skills,
+            company_name=company,
+            mode=mode,
+        )
+
+    fingerprint = fingerprint_of(body.mode)
+    # Opening what there is takes any kind of run, the latest; a press on
+    # Tailor is for the kind it asks for.
+    fingerprints = [fingerprint] if body.start else [fingerprint_of(m) for m in RUN_ACTIONS]
     if body.start:
         await one_start_at_a_time(db, uid)
     # The same run still going (the page stopped waiting, or a second tab):
@@ -430,7 +452,7 @@ async def tailor_resume(
             select(TailoringSession)
             .where(
                 TailoringSession.user_id == uid,
-                TailoringSession.input_fingerprint == fingerprint,
+                TailoringSession.input_fingerprint.in_(fingerprints),
                 TailoringSession.status == "pending",
                 TailoringSession.created_at > datetime.now(timezone.utc) - RUNNING_WINDOW,
             )
@@ -447,7 +469,7 @@ async def tailor_resume(
                 select(TailoringSession)
                 .where(
                     TailoringSession.user_id == uid,
-                    TailoringSession.input_fingerprint == fingerprint,
+                    TailoringSession.input_fingerprint.in_(fingerprints),
                     TailoringSession.status == "completed",
                 )
                 .order_by(TailoringSession.created_at.desc())
@@ -463,10 +485,10 @@ async def tailor_resume(
         return Response(status_code=204)
 
     # Credit gate — the cost guardrail behind a paid plan. Tailoring is by
-    # far the most expensive action; spend_credits deducts CREDIT_COSTS
-    # ["tailor"] here (flushed, committed together with the session row
+    # far the most expensive action; spend_credits deducts this kind of run's
+    # CREDIT_COSTS here (flushed, committed together with the session row
     # below) or raises 402. Free plan = a one-time grant.
-    await spend_credits(db, uid, "tailor", email=user.get("email"))
+    await spend_credits(db, uid, RUN_ACTIONS[body.mode], email=user.get("email"))
 
     provider = get_ai_provider()
 
@@ -496,6 +518,7 @@ async def tailor_resume(
         jd_id=body.jd_id,
         humanize_level=body.humanize_level,
         status="pending",
+        mode=body.mode,
         input_fingerprint=fingerprint,
     )
     db.add(session)
@@ -520,6 +543,7 @@ async def tailor_resume(
         body.priority_skills,
         cached_for_tailor,
         cached_semantic_verdicts=semantic_for_tailor,
+        mode=body.mode,
     )
 
     return TailorStartOut(session_id=session.id, status="pending")
@@ -938,6 +962,7 @@ async def get_latest_session(
         "resume_id": str(session.resume_id) if session.resume_id else None,
         "jd_id": str(session.jd_id),
         "status": session.status,
+        "mode": session.mode or "full",
         "tailored_content": session.tailored_content,
         "ats_score": session.ats_score,
         "ats_score_before": session.ats_score_before,
@@ -980,6 +1005,7 @@ async def get_session(session_id: uuid.UUID, user=Depends(get_current_user), db:
         "resume_id": str(session.resume_id) if session.resume_id else None,
         "jd_id": str(session.jd_id),
         "status": session.status,
+        "mode": session.mode or "full",
         "tailored_content": session.tailored_content,
         "ats_score": session.ats_score,
         "ats_score_before": session.ats_score_before,

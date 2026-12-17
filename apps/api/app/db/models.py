@@ -163,6 +163,9 @@ class TailoringSession(Base):
     tailored_content: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     humanize_level: Mapped[int] = mapped_column(Integer, default=50)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    # What the run makes, and so what it cost: "full" | "basics" |
+    # "new_points" (services/tailor_runs.RUN_ACTIONS).
+    mode: Mapped[str] = mapped_column(String(20), nullable=False, default="full", server_default="full")
     company_keywords: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     suggested_skills: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     ats_fixes: Mapped[list | None] = mapped_column(JSONB, nullable=True)

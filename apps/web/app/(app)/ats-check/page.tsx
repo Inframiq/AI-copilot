@@ -220,7 +220,8 @@ export default function AtsCheckPage() {
         <TailorSheet
           resumeName={checked.name}
           jds={jdsQuery.data ?? []}
-          cost={subscription?.costs?.tailor ?? 10}
+          cost={subscription?.costs?.tailor ?? PRICING.costs.tailor}
+          checkCost={subscription?.costs?.analyze ?? PRICING.costs.analyze}
           uploadCost={uploadCost}
           working={working}
           error={workError}

@@ -41,6 +41,10 @@ export const PRICING = {
   /** Credits each action costs: the "covers up to" lines and How it works. */
   costs: {
     tailor: 10,
+    /** A job outside the person's field: skills and headline, and those plus
+     * new points (the low-match popup). */
+    tailorBasics: 3,
+    tailorNewPoints: 10,
     coverLetter: 3,
     analyze: 1,
     parseResume: 1,

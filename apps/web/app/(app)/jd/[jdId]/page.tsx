@@ -336,7 +336,7 @@ export default function JDPage({
                     belongs beside the résumé it opens, below. */}
                 <button onClick={handleTailor} className={`${BTN_PRIMARY} ${BTN_MD} w-full`}>
                   <Sparkle size={18} />
-                  {`Tailor · ${costs.tailor}`}
+                  {`Tailor · ${analysis ? costs.tailor : costs.tailorUnchecked}`}
                 </button>
               </>
             )}

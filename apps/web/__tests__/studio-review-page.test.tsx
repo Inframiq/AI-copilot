@@ -91,7 +91,7 @@ describe("Studio review page", () => {
   it("asks for the press, with its cost, when there is no run to pick up", async () => {
     useTailoringStore.setState({ noRun: true } as never);
     await renderPage();
-    expect(await screen.findByRole("button", { name: "Tailor Resume · 10 credits" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Tailor Resume · 11 credits" })).toBeEnabled();
   });
 
   it("finds the job again from the address after a refresh", async () => {
@@ -256,7 +256,7 @@ describe("Studio review page", () => {
       vi.mocked(useTailoringStore.getState().runTailoring).mockClear();
       fireEvent.click(button);
       expect(useTailoringStore.getState().runTailoring).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: /uses a credit - press again to confirm/i }));
+      fireEvent.click(screen.getByRole("button", { name: /uses 10 credits - press again to confirm/i }));
       expect(useTailoringStore.getState().runTailoring).toHaveBeenCalledWith("r1", { fresh: true });
     }
   });
