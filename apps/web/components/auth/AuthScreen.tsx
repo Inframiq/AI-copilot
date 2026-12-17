@@ -60,12 +60,12 @@ export function AuthScreen({
 export function AuthCaption() {
   return (
     <h2
-      className={`${DISPLAY_FONT} text-[clamp(25px,7.4vw,32px)] font-semibold leading-[1.2] tracking-[-0.035em] text-[var(--ink)] md:text-[clamp(25px,2.7vw,36px)]`}
+      className={`${DISPLAY_FONT} text-[clamp(22px,7.1vw,32px)] font-semibold leading-[1.2] tracking-[-0.035em] text-[var(--ink)] md:text-[clamp(25px,2.7vw,36px)]`}
     >
-      One résumé.
+      Dream job?
       <br />
       <span className="box-decoration-clone bg-[linear-gradient(transparent_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_92%,transparent_92%)] text-[var(--blue)]">
-        Tailored to every job.
+        Dress your résumé for it.
       </span>
     </h2>
   );
