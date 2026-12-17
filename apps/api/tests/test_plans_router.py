@@ -18,7 +18,7 @@ async def test_plans_returns_free_then_premium_without_auth():
     assert free["price_inr"] == 0
     assert free["period"] is None
     assert free["refills"] is False
-    assert free["credits"] == PLAN_CREDITS["free"]
+    assert free["credits"] == PLAN_CREDITS["free"] == 25  # the user, 2026-12-18
     assert isinstance(free["features"], list) and free["features"]
 
     premium = plans[1]

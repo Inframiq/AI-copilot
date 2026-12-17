@@ -1,7 +1,7 @@
 """The free credit grant is once per email address, not once per account.
 
 Deleting an account and signing up again with the same address used to grant
-the free credits again: delete, re-register, 50 more, repeat. On deletion we
+the free credits again: delete, re-register, 25 more, repeat. On deletion we
 now record the free credits that were left, against a keyed one-way
 fingerprint of the address. A new account with that address starts with that
 balance (0 if it was used up) instead of a fresh grant.

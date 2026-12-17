@@ -4,7 +4,7 @@ import uuid
 import jwt as pyjwt
 import pytest
 
-from app.core.credits import CREDIT_COSTS
+from app.core.credits import CREDIT_COSTS, PLAN_CREDITS
 from unittest.mock import AsyncMock, MagicMock, patch
 from httpx import AsyncClient, ASGITransport
 
@@ -75,7 +75,7 @@ async def test_creates_free_subscription_on_first_call(pg_session):
         assert r.status_code == again.status_code == 200
         body = r.json()
         assert body["plan"] == "free"
-        assert body["credits_remaining"] == 50
+        assert body["credits_remaining"] == PLAN_CREDITS["free"]
         assert body["renews"] is False
         async with pg_session() as s:
             rows = (await s.execute(select(Subscription))).scalars().all()

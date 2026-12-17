@@ -7,7 +7,7 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 from httpx import AsyncClient, ASGITransport
 
-from app.core.credits import CREDIT_COSTS
+from app.core.credits import CREDIT_COSTS, PLAN_CREDITS
 from app.main import app
 from app.core.config import settings
 from app.db.session import get_db
@@ -118,7 +118,7 @@ async def test_tailor_deducts_credits_and_proceeds_when_balance_ok(ledger):
                                  headers=make_auth_header())
         assert r.status_code == 202
         assert ledger.spent == ["tailor"]
-        assert ledger.balance(TEST_USER_ID) == 50 - CREDIT_COSTS["tailor"]
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"] - CREDIT_COSTS["tailor"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 
@@ -143,7 +143,7 @@ async def test_tailor_charges_a_new_user_from_the_free_grant(ledger):
                                  json={"resume_id": str(resume.id), "jd_id": str(jd.id), "humanize_level": 50},
                                  headers=make_auth_header())
         assert r.status_code == 202
-        assert ledger.balance(TEST_USER_ID) == 50 - CREDIT_COSTS["tailor"]  # the free grant
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"] - CREDIT_COSTS["tailor"]  # the free grant
     finally:
         app.dependency_overrides.pop(get_db, None)
 
@@ -542,7 +542,7 @@ async def test_generate_endpoint_makes_questions_for_a_saved_jd(ledger):
         gen.assert_awaited_once()
         assert gen.call_args.args[3] == {"experience": ["saved"]}
         # Making the set is a model call, so it is charged.
-        assert ledger.balance(TEST_USER_ID) == 50 - CREDIT_COSTS["prep_questions"] and ledger.refunded == []
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"] - CREDIT_COSTS["prep_questions"] and ledger.refunded == []
     finally:
         app.dependency_overrides.pop(get_db, None)
 
@@ -596,7 +596,7 @@ async def test_a_set_made_by_a_simultaneous_request_is_not_charged_twice(ledger)
             r = await _post_prep(jd)
         assert r.status_code == 200
         assert ledger.spent == ["prep_questions"] and ledger.refunded == ["prep_questions"]
-        assert ledger.balance(TEST_USER_ID) == 50
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 

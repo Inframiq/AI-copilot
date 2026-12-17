@@ -96,7 +96,9 @@ ACTION_LABELS: dict[str, str] = {
 # Starting balance per plan. "free" is a ONE-TIME grant (current_period_end
 # stays NULL -> never refills). Paid "premium" lasts 30 days and ends
 # (provider "razorpay"); Premium set by hand refills every 30 days.
-PLAN_CREDITS: dict[str, int] = {"free": 50, "premium": 600}
+# Free was 50 until 2026-12-18 (the user); accounts made before keep the
+# balance they had.
+PLAN_CREDITS: dict[str, int] = {"free": 25, "premium": 600}
 
 
 def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:

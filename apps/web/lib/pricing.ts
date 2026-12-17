@@ -37,7 +37,7 @@ export const PRICING = {
   /** Days of Premium one payment buys. */
   premiumDays: 30,
   premiumCredits: 600,
-  freeCredits: 50,
+  freeCredits: 25,
   /** Credits each action costs: the "covers up to" lines and How it works. */
   costs: {
     tailor: 10,

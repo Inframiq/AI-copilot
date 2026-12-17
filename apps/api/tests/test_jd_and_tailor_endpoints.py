@@ -3,7 +3,7 @@ import uuid
 import jwt as pyjwt
 import pytest
 
-from app.core.credits import CREDIT_COSTS
+from app.core.credits import CREDIT_COSTS, PLAN_CREDITS
 from datetime import datetime, timedelta, timezone
 from httpx import AsyncClient, ASGITransport
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -862,7 +862,7 @@ async def test_analyze_refunds_when_the_model_call_fails(ledger):
         assert r.status_code == 502
         assert "No credits were used" in r.json()["detail"]
         assert ledger.spent == ["analyze"] and ledger.refunded == ["analyze"]
-        assert ledger.balance(TEST_USER_ID) == 50
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 
@@ -1622,7 +1622,7 @@ async def test_rewrite_bullet_deducts_one_credit(ledger):
                 )
         assert r.status_code == 200
         assert ledger.spent == ["rewrite_bullet"] and ledger.refunded == []
-        assert ledger.balance(TEST_USER_ID) == 49  # rewrite_bullet costs 1
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"] - 1  # rewrite_bullet costs 1
         mock_session.commit.assert_called()
     finally:
         app.dependency_overrides.pop(get_db, None)
@@ -1645,7 +1645,7 @@ async def test_rewrite_bullet_refunds_credit_when_provider_fails(ledger):
                 )
         assert r.status_code == 500
         assert ledger.spent == ["rewrite_bullet"] and ledger.refunded == ["rewrite_bullet"]
-        assert ledger.balance(TEST_USER_ID) == 50  # charged then refunded — net zero
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"]  # charged then refunded — net zero
     finally:
         app.dependency_overrides.pop(get_db, None)
 

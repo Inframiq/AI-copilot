@@ -183,7 +183,7 @@ résumé). Four changes:
    `spend_credits(db, user_id, "tailor")` at the top of `POST /ai/tailor`
    resolves (lazily creates) the user's `subscriptions` row, deducts
    `CREDIT_COSTS["tailor"]` (10), or returns **402**. Free plan =
-   `PLAN_CREDITS["free"]` (50 = 5 tailors), a one-time grant that never
+   `PLAN_CREDITS["free"]` (25 since 2026-12-18, 50 before), a one-time grant that never
    refills (`current_period_end` NULL); paid plans refill every 30 days once
    billing sets that column. Since 2026-10-09 every action that calls a
    model is priced and enforced: `tailor` 10, `generate_resume` 3,

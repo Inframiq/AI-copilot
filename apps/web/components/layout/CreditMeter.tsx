@@ -12,8 +12,8 @@ import type { Subscription } from "@career-copilot/types";
 const PLACEHOLDER: Subscription = {
   plan: "free",
   status: "active",
-  credits_remaining: 50,
-  credits_allotment: 50,
+  credits_remaining: 25,
+  credits_allotment: 25,
   current_period_end: null,
   renews: false,
   costs: { tailor: 10, cover_letter: 3, rewrite_bullet: 1, analyze: 1 },

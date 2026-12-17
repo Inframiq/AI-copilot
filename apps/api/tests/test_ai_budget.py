@@ -14,6 +14,7 @@ from app.core.ai_budget import (
     jd_for_model, price_of, spent_today,
 )
 from app.core.config import settings
+from app.core.credits import PLAN_CREDITS
 from app.services.ai_engine.base import AIInputTooLargeError, AIPausedError
 from app.services.ai_engine.openai_provider import OpenAIProvider
 
@@ -223,6 +224,6 @@ async def test_paused_or_oversized_says_so_and_refunds(ledger, error, status, wo
         assert words in r.json()["detail"]
         assert "credits weren't used" in r.json()["detail"]
         assert ledger.refunded == ["rewrite_bullet"]
-        assert ledger.balance(TEST_USER_ID) == 50
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"]
     finally:
         app.dependency_overrides.pop(get_db, None)

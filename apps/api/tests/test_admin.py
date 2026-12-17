@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.core.config import settings
+from app.core.credits import PLAN_CREDITS
 from app.db.session import get_db
 from app.db.models import Subscription
 
@@ -109,7 +110,7 @@ async def test_list_users_defaults_to_free_without_subscription_row():
         assert r.status_code == 200
         body = r.json()
         assert body[0]["plan"] == "free"
-        assert body[0]["credits_remaining"] == 50
+        assert body[0]["credits_remaining"] == PLAN_CREDITS["free"]
     finally:
         app.dependency_overrides.pop(get_db, None)
 

@@ -7,6 +7,7 @@ from httpx import AsyncClient, ASGITransport
 from unittest.mock import AsyncMock, MagicMock, patch
 from app.main import app
 from app.core.config import settings
+from app.core.credits import PLAN_CREDITS
 from app.db.session import get_db
 
 TEST_USER_ID = "00000000-0000-0000-0000-000000000001"
@@ -248,7 +249,7 @@ async def test_generate_refunds_credits_when_pipeline_fails(ledger):
         assert r.status_code == 202
         assert created_letter.status == "failed"
         assert ledger.refunded == ["cover_letter"]
-        assert ledger.balance(TEST_USER_ID) == 50  # 47 + the 3-credit cost refunded
+        assert ledger.balance(TEST_USER_ID) == PLAN_CREDITS["free"]  # the 3-credit cost refunded
     finally:
         app.dependency_overrides.pop(get_db, None)
 
