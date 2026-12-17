@@ -110,10 +110,10 @@ const STEPS: Step[] = [
     id: "prepare",
     short: "Prepare",
     title: "Prepare for the questions your résumé invites",
-    text: "Ask for interview questions and KripaX writes them from the job and the résumé you sent, each with a likely answer and the follow-up an interviewer would ask next. Track every job's status as it moves.",
+    text: "Ask for interview questions and KripaX writes them from the job and the résumé you sent, each with how to answer it and the follow-up an interviewer would ask next. Track every job's status as it moves.",
     facts: [
       "Up to 15 questions a set, from where you match and where you have gaps.",
-      "Ask for the answer to any follow-up, and get the next follow-up with it.",
+      "Ask for a follow-up's answer, in words you can say, and get the next follow-up with it.",
       "Skills the job wants that your résumé doesn't show are kept as a Learning Path.",
     ],
     cost: `Questions: ${credits(C.prepQuestions)} a set. A follow-up answer: ${credits(C.followupAnswer)}. Tracking: free.`,

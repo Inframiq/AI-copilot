@@ -191,7 +191,7 @@ export default function FeaturesPage() {
             <DarkFeature
               id="interview"
               name="Interview prep"
-              text="Up to 15 questions a set, written from the job and your résumé: where you match and where you have gaps. Each comes with a likely answer and the follow-up an interviewer would ask next."
+              text="Up to 15 questions a set, written from the job and your résumé: where you match and where you have gaps. Each comes with how to answer it and the follow-up an interviewer would ask next."
             >
               <QuestionCard />
             </DarkFeature>

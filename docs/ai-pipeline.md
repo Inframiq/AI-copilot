@@ -362,7 +362,7 @@ forces or fabricates a weak metric to fit the `[Action Verb] + [Method] +
 | — | Résumé parser (`resume_parser._read`) | Upload | `"fast"` | — | `parse_resume` |
 | — | Notes tidy (`/ai/restructure-notes`) | Notes canvas | `"fast"` | — | 2000 (`restructure_notes`) |
 
-Every tier is `gpt-6-luna` today (see "Models" at the top). `"fast"` and
+Every tier is `gpt-6.1-terra` today (see "Models" at the top). `"fast"` and
 `"pro"` use `openai_model_light`, `"premium"` `openai_model_main`,
 `"standard"` `openai_model_standard` (`openai_provider._model_for`).
 
@@ -371,8 +371,14 @@ semantic verify → Agent 2 → Agent 3 → semantic verify (on the tailored
 résumé) → gap filler, plus optional Agent 0 if a company name was entered.
 That's Agent 2 + Agent 3 (in parallel parts on longer résumés) plus the
 summary, number questions, two semantic checks and the gap filler, all on
-`gpt-6-luna`: about $0.01 a run. Prep questions are no longer part of this — they are made by Save to
+`gpt-6.1-terra`: about $0.03-0.08 a run. Prep questions are no longer part of this — they are made by Save to
 JD.
+
+**How answers read (2026-12-18, the user):** a question carries a short
+guide to answering it (35-60 words, labelled lines, "you"; stored in
+`likely_answer`). A follow-up's answer is the candidate speaking (60-100
+words, "I"), with a `[blank]` for a detail the résumé does not give. Sets and
+answers written before that stay as they are.
 
 **Per question set (2026-10-27):** two calls. Written in one premium call,
 the likely answers stated details the résumé never said as things the

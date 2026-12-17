@@ -362,7 +362,8 @@ export interface PrepQuestionOut {
   question: string;
   // Sets made before likely answers: what a strong answer covers. "" on newer sets.
   answer_framework: string;
-  // "Label: text" lines in a coaching voice; null on older sets.
+  // How to answer it: short "Label: text" lines in a coaching voice; null on
+  // older sets.
   likely_answer?: string | null;
   // What the question tests and at what level; null on older sets.
   interviewer_intent?: string | null;

@@ -11,7 +11,7 @@ import { JOB_STATUSES } from "./site/examples";
  * offer to prepare, as it does in the app.
  */
 const STAGES = [
-  { name: "Interview prep", text: "Questions from the job and your résumé, each with a suggested answer and a likely follow-up.", Panel: Questions },
+  { name: "Interview prep", text: "Questions from the job and your résumé, each with how to answer it and a likely follow-up.", Panel: Questions },
   { name: "Job tracking", text: "Every saved job keeps its status. Move one to Interview and KripaX offers to prepare you.", Panel: Tracking },
   { name: "Learning Path", text: "Skills a job asks for that your résumé does not show, kept as a plan.", Panel: Learning },
 ];
@@ -70,9 +70,9 @@ function Questions() {
           How would you turn a weekly report into a dashboard the team checks every day?
         </p>
         <div className="mt-md rounded-[10px] bg-[var(--mist)] p-md text-[14px] leading-[1.55] text-[var(--ink)] sm:text-[15px]">
-          <p className={`${LABEL} mb-[4px] text-[var(--slate)]`}>Suggested answer</p>
-          I have not built a dashboard yet. I do write the queries behind our weekly delay report, so I would start from those and ask the
-          team which figures they need each day.
+          <p className={`${LABEL} mb-[4px] text-[var(--slate)]`}>How to answer</p>
+          Say you have not built a dashboard yet. Start from the queries behind your weekly delay report, and ask the team which figures
+          they need each day.
         </div>
       </li>
     </ol>

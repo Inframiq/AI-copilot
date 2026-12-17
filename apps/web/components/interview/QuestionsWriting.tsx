@@ -8,7 +8,7 @@ import { ProgressStage, STAGE_OUTLINE, STAGE_WHITE } from "@/components/ui/Progr
 const STEPS = [
   { label: "Reading the job", at: 0 },
   { label: "Writing the questions", at: 5 },
-  { label: "Writing likely answers", at: 16 },
+  { label: "Writing how to answer each", at: 16 },
   { label: "Adding the follow-ups", at: 30 },
 ] as const;
 

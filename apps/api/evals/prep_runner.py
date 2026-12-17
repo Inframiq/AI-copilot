@@ -15,8 +15,9 @@ drives it with a fake provider instead.
     python -m evals.prep_runner run --out evals/results/prep-after.json
     python -m evals.runner compare evals/results/prep-before.json evals/results/prep-after.json
 
-A set passes when answers_with_unmarked_details, multi_ask_questions and
-first_person_answers are all 0. The check catches invented techniques and
+A set passes when answers_with_unmarked_details, multi_ask_questions,
+first_person_answers and the followups_ failures are all 0: the guides coach
+("you"), the follow-up answers are the candidate speaking ("I"). The check catches invented techniques and
 tools, not an invented story ("a junior engineer pushed back") — read a few
 behavioral answers too.
 """
@@ -27,11 +28,21 @@ import pathlib
 from datetime import datetime, timezone
 
 from app.core import usage
-from app.services.eval_metrics import prep_set_report
-from app.services.tailoring import analyze_jd_match, get_or_generate_prep_questions
+from app.services.eval_metrics import followup_answer_report, prep_set_report
+from app.services.tailoring import analyze_jd_match, answer_followup, get_or_generate_prep_questions
 from evals.runner import (
     FIXTURE_DIR, PIN_DIR, Fixture, aggregate, load_fixtures, load_pinned_analysis, token_totals,
 )
+
+
+def _one_per_kind(questions, limit: int = 3) -> list:
+    """The first question of each kind that has a follow-up: a sample whose
+    follow-up answers are written and checked too."""
+    kinds: dict = {}
+    for q in questions:
+        if (q.follow_up or "").strip():
+            kinds.setdefault(q.topic, q)
+    return list(kinds.values())[:limit]
 
 
 async def evaluate_prep_fixture(fixture: Fixture, provider, pin_dir=None, company_name=None) -> dict:
@@ -51,6 +62,14 @@ async def evaluate_prep_fixture(fixture: Fixture, provider, pin_dir=None, compan
             jd_analysis=match.jd_analysis, company_name=company_name,
             matched_skills=match.matched_skills,
         )
+        answered = []
+        for q in _one_per_kind(questions):
+            a = await answer_followup(
+                jd_analysis=match.jd_analysis, jd_text=fixture.jd_text, matched_skills=match.matched_skills,
+                missing_skills=match.missing_skills, resume_content=fixture.resume_content, question=q.question,
+                likely_answer=q.likely_answer, earlier=[], follow_up=q.follow_up, provider=provider,
+            )
+            answered.append({"question": q.question, "follow_up": q.follow_up, "answer": a.likely_answer})
         calls = usage._sink.get() or []
     except Exception as exc:  # noqa: BLE001 — the run reports it per fixture
         row["error"] = f"{type(exc).__name__}: {exc}"
@@ -60,8 +79,10 @@ async def evaluate_prep_fixture(fixture: Fixture, provider, pin_dir=None, compan
     sets = [q.model_dump() for q in questions]
     # The company is known too: "Acme's payment work" invents nothing.
     row.update(prep_set_report(sets, fixture.resume_content, f"{fixture.jd_text} {company_name or ''}"))
+    row.update(followup_answer_report(answered, fixture.resume_content, fixture.jd_text))
     row.update(token_totals(calls))
     row["questions"] = sets
+    row["followup_answers"] = answered
     return row
 
 
@@ -70,7 +91,7 @@ async def run_all(fixtures, provider, pin_dir=None, company_name=None) -> dict:
     # aggregate() averages numbers only; the questions and term lists stay per fixture.
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "aggregate": aggregate([{k: v for k, v in r.items() if k != "questions"} for r in rows]),
+        "aggregate": aggregate([{k: v for k, v in r.items() if k not in ("questions", "followup_answers")} for r in rows]),
         "fixtures": rows,
     }
 
@@ -97,6 +118,9 @@ def _cmd_run(args) -> int:
             f"  unmarked {row['answers_with_unmarked_details']}"
             f"  multi-ask {row['multi_ask_questions']}"
             f"  I/my {row['first_person_answers']}"
+            f"  guide words {row['avg_guide_words']}"
+            f"  follow-ups: coaching {row['followups_coaching']}, blanks {row['followups_over_three_blanks']},"
+            f" unmarked {row['followups_with_unmarked_details']} of {row['followups_total']}"
             f"  {row['unmarked_details'] or ''}"
         )
     return 0

@@ -279,6 +279,35 @@ def unmarked_details(answer: str, known_text: str) -> list[str]:
     return found
 
 
+_BLANK_RE = re.compile(r"\[[^\[\]]+\]")
+_LABELLED_LINE_RE = re.compile(r"^[^:\n]{1,32}:\s", re.M)
+# Coaching where the candidate should be speaking.
+_COACHING_RE = re.compile(
+    r"^(explain|describe|mention|identify|name|state|say|connect|highlight|emphasi[sz]e|draw on)\b|"
+    r"\byou(?:'d| would| could| should| can| might)\b",
+    re.I | re.M,
+)
+
+
+def followup_answer_report(answers: list[dict], resume_content: dict, jd_text: str = "") -> dict:
+    """Follow-up answers as words to say: {follow_up, answer} each. Coaching,
+    labels, more than three blanks or an unmarked detail are all failures."""
+    resume_text = _flatten(resume_content)
+    texts = [a.get("answer", "") for a in answers]
+    blanks = [len(_BLANK_RE.findall(t)) for t in texts]
+    return {
+        "followups_total": len(texts),
+        "followups_coaching": sum(
+            bool(_COACHING_RE.search(t) or _LABELLED_LINE_RE.search(t) or not _FIRST_PERSON_RE.search(t)) for t in texts
+        ),
+        "followups_over_three_blanks": sum(n > 3 for n in blanks),
+        "followups_with_unmarked_details": sum(
+            bool(unmarked_details(_BLANK_RE.sub("", t), f"{resume_text} {a.get('follow_up', '')} {jd_text}"))
+            for t, a in zip(texts, answers)
+        ),
+    }
+
+
 def prep_set_report(questions: list[dict], resume_content: dict, jd_text: str = "") -> dict:
     """One interview prep set's comparable record. questions are dicts with
     question / likely_answer (and optionally follow_up)."""
@@ -292,8 +321,10 @@ def prep_set_report(questions: list[dict], resume_content: dict, jd_text: str = 
             answers_with_unmarked += 1
             flagged.extend(details)
     words = [len(_WORD_RE.findall(q.get("question", ""))) for q in questions]
+    guide_words = [len(q.get("likely_answer", "").split()) for q in questions]
     return {
         "questions_total": total,
+        "avg_guide_words": round(sum(guide_words) / total, 1) if total else 0.0,
         "multi_ask_questions": sum(
             q.get("question", "").count("?") > 1 or n > 40 for q, n in zip(questions, words)
         ),

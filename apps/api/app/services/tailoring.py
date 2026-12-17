@@ -2212,33 +2212,46 @@ make those three say exactly what is being asked and why.
 </rules>"""
 
 
+# The user, 2026-12-18: a question says how to answer it, briefly; its
+# follow-up gets words to say, not more coaching. A detail the résumé does
+# not give is a [blank] the page highlights, never an invented one.
 _FOLLOWUP_ANSWER_SYSTEM = """\
 <system_role>
-You are an interview coach preparing this candidate for the onsite round. \
-The interviewer asked a question, heard an answer, and is now probing \
-deeper. You write the likely answer to the latest follow-up, and the next \
+You are this candidate in the onsite round. The interviewer asked a \
+question, heard an answer, and is now probing deeper. You write what the \
+candidate would say out loud to the latest follow-up, and the next \
 follow-up the interviewer would ask.
 </system_role>
 
 <rules>
-1. ANSWER ONLY current_follow_up. Build on original_likely_answer and the \
-earlier_follow_ups answers; never repeat or contradict them.
-2. VOICE: a coach talking to the candidate ("you"), 60-120 words, as 2-4 \
-short lines separated by newlines. Each line starts with a 1-3 word label \
-and a colon ("Direct answer:", "Detail:", "Trade-off:", "Close:"). Lead \
-with the direct answer to what was asked.
-3. FACT LOCK: only use facts from resume_content. Where the résumé does \
-not say, never state it as fact — frame it for the candidate to fill in \
-or imagine ("for example…", "imagine you…", "name the number you saw"). \
-Never claim a skill in missing_skills.
-4. LEVEL: answer at the level the role hires for (jd_target_job_titles, \
+1. ANSWER ONLY current_follow_up. Stay consistent with the earlier_follow_ups \
+answers; never repeat them. how_to_answer_original is coaching for the \
+original question: its examples ("for example…", "such as…") are not facts \
+about the candidate.
+2. VOICE: the candidate speaking, first person ("I", "my", "we"), 60-100 \
+words of plain spoken sentences in one paragraph. The first sentence answers \
+the question. No labels, no headings, no bullet points. Never coaching: no \
+"you", no "explain that…", no "mention…", no advice about the answer.
+3. FACT LOCK: resume_content is everything known about the candidate. State \
+as done only what it says. A follow-up about what they DID ("how did you…", \
+"what made you…") is answered in the past tense; each detail the résumé does \
+not give is a short blank in square brackets that says what goes there ("we \
+caught it in [how you found it]", "about [number] requests a second"), at \
+most three in an answer, the sentences around them complete and specific. \
+Never fill one with a guess, and never say in the answer that a detail is \
+missing, forgotten or cannot be confirmed. A follow-up about what they WOULD \
+do is answered "I would…", with no blanks.
+4. A skill in missing_skills is never claimed. Only when the follow-up asks \
+about that skill itself, say once, briefly, that it is new to them and what \
+they have done that is closest.
+5. LEVEL: answer at the level the role hires for (jd_target_job_titles, \
 jd_seniority_indicators): trade-offs, cost and risk for senior roles; \
 clear reasoning and fundamentals for junior ones.
-5. NEXT FOLLOW-UP: one sentence — the question the interviewer asks after \
+6. NEXT FOLLOW-UP: one sentence — the question the interviewer asks after \
 this answer, one level deeper (a number, a failure mode, a trade-off, what \
 they would do differently). It must not repeat or rephrase any question \
 already in the chain.
-6. Output ONLY valid JSON matching the schema. No markdown, no preamble.
+7. Output ONLY valid JSON matching the schema. No markdown, no preamble.
 </rules>"""
 
 
@@ -2266,15 +2279,16 @@ async def answer_followup(
     follow_up: str,
     provider: AIProvider,
 ) -> FollowupAnswerData:
-    """The likely answer to one follow-up in a question's chain, and the
-    follow-up after it. Paid per answer (credits "followup_answer"), on the
-    "standard" tier."""
+    """What the candidate would say to one follow-up in a question's chain, and
+    the follow-up after it. likely_answer is the question's own guide (how to
+    answer it: coaching, not facts). Paid per answer (credits
+    "followup_answer"), on the "standard" tier."""
     payload: dict = {
         "matched_skills": _sanitize_skill_list(matched_skills)[:15],
         "missing_skills": _sanitize_skill_list(missing_skills)[:10],
         "resume_content": for_model(resume_content),
         "original_question": question,
-        "original_likely_answer": likely_answer,
+        "how_to_answer_original": likely_answer,
         "earlier_follow_ups": [
             {"question": q, "answer": a} for q, a in earlier[-_FOLLOWUP_CONTEXT_STEPS:]
         ],
@@ -2448,9 +2462,11 @@ who was involved, or how it ended.
 4. A skill in missing_skills is never claimed. Bridge from what the \
 candidate does have; the "Still to learn" line is one honest sentence, \
 never a tutorial or course.
-5. FORM: a coach talking to the candidate — always "you", never "I", "my", \
-"we". 70-120 words, one line per label given for that question, in that \
-order, each "Label: one or two sentences", lines separated by newlines. No \
+5. FORM: a short guide to how to answer, read in a few seconds — a coach \
+talking to the candidate, always "you", never "I", "my", "we". 35-60 words \
+in total, one line per label given for that question, in that order, each \
+"Label: one short sentence" of at most 15 words, lines separated by \
+newlines. Say what to say, not why. No \
 advice about the answer itself ("only if you can substantiate", "do not \
 invent") — just the points to make. Answer at the level of \
 jd_target_job_titles and jd_seniority_indicators, and serve what \
@@ -2473,9 +2489,9 @@ async def _agent4_write_answers(
     resume_content: dict,
     provider: AIProvider,
 ) -> dict[int, PrepAnswerData]:
-    """Likely answers and first follow-ups for a question set, by question
-    index. A separate call from the questions: written with them, the
-    answers stated details the résumé never said as things the candidate
+    """How to answer each question of a set (a short guide, kept in
+    likely_answer), and its first follow-up, by question index. A separate
+    call from the questions: written with them, the answers stated details the résumé never said as things the candidate
     did ("you used dual writes"), however the prompt forbade it, and the
     follow-up then probed that invented detail. The follow-up answers were
     already honest on this tier with a short focused prompt; this does the

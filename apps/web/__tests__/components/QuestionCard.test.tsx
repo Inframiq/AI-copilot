@@ -13,7 +13,7 @@ vi.mock("@/lib/api-client", () => ({
   },
 }));
 
-import { QuestionCard } from "../../components/interview/QuestionCard";
+import { QuestionCard, SpokenAnswer } from "../../components/interview/QuestionCard";
 import { apiClient } from "../../lib/api-client";
 import { useFollowupAnswers } from "../../stores/followup-answers-store";
 
@@ -65,9 +65,9 @@ beforeEach(() => {
 });
 
 describe("QuestionCard", () => {
-  it("shows the likely answer as labelled lines, then the first follow-up", async () => {
+  it("shows how to answer as labelled lines, then the first follow-up", async () => {
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
 
     expect(screen.getByText("Situation:")).toBeTruthy();
     expect(screen.getByText("The billing pipeline at Acme.", { exact: false })).toBeTruthy();
@@ -95,7 +95,7 @@ describe("QuestionCard", () => {
       { id: "f2", position: 2, question: "What broke first?", answer: null },
     ]);
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
 
     const dialog = screen.getByRole("dialog");
@@ -117,7 +117,7 @@ describe("QuestionCard", () => {
       { id: "f1", position: 1, question: "How did you catch mismatches?", answer: "Direct answer: diffs." },
     ]);
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -126,7 +126,7 @@ describe("QuestionCard", () => {
 
   it("cancelling the notice charges nothing", async () => {
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
 
@@ -141,7 +141,7 @@ describe("QuestionCard", () => {
       new Error("Out of credits: A follow-up answer costs 3 credits and you have 1."),
     );
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("Out of credits");
@@ -153,7 +153,7 @@ describe("QuestionCard", () => {
     let finish!: (v: unknown) => void;
     vi.mocked(apiClient.answerFollowup).mockReturnValue(new Promise((r) => (finish = r)) as never);
     const client = renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
     cleanup();
     render(<QueryClientProvider client={client}><FromCache q={question()} /></QueryClientProvider>);
@@ -178,12 +178,32 @@ describe("QuestionCard", () => {
       question({ followups: [{ id: "f1", position: 1, question: "How did you catch mismatches?", answer: "Direct answer: found it." }] }),
     ]);
     renderCard(question());
-    await userEvent.click(screen.getByRole("button", { name: "Show a likely answer" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to answer" }));
     await userEvent.click(screen.getByRole("button", { name: /Write a likely answer/ }));
 
     expect(await screen.findByText("found it.", { exact: false })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(apiClient.answerFollowup).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a follow-up's answer as words to say, with what the résumé does not give marked", () => {
+    const { container } = render(
+      <SpokenAnswer text="I held the change for [the concern that blocked it]. At this point: I checked [the evidence] first." />,
+    );
+    expect([...container.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(
+      ["[the concern that blocked it]", "[the evidence]"],
+    );
+    expect(screen.getByText(/Fill in the highlighted parts/)).toBeTruthy();
+    expect(container.querySelector("li")).toBeNull(); // speech, not a list of points
+  });
+
+  it("says nothing about blanks when an answer has none, and keeps older coaching answers as labelled lines", () => {
+    const { container, rerender } = render(<SpokenAnswer text="I would keep the payment pending and reconcile it." />);
+    expect(container.textContent).toBe("I would keep the payment pending and reconcile it.");
+    rerender(<SpokenAnswer text={"Direct answer: Describe the checks.\nDetail: Compare the totals."} />);
+    expect([...container.querySelectorAll("li")].map((l) => l.textContent)).toEqual(
+      ["Direct answer: Describe the checks.", "Detail: Compare the totals."],
+    );
   });
 
   it("older sets keep their answer guide, with the follow-up from the chain", async () => {

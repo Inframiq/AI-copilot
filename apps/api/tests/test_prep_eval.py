@@ -3,9 +3,9 @@ résumé never said, and the runner's wiring (with a fake provider — the live
 run costs money and is a deliberate command, see evals/prep_runner.py)."""
 import pytest
 
-from app.services.eval_metrics import prep_set_report, unmarked_details
+from app.services.eval_metrics import followup_answer_report, prep_set_report, unmarked_details
 from app.services.tailoring import (
-    InterviewQuestionData, InterviewQuestionsWrapper, JDMatchAnalysis, PrepAnswerData, PrepAnswersWrapper,
+    FollowupAnswerData, InterviewQuestionData, InterviewQuestionsWrapper, JDMatchAnalysis, PrepAnswerData, PrepAnswersWrapper,
 )
 from evals.runner import Fixture
 from tests.test_tailoring import make_jd_analysis, make_provider_dispatching_by_schema
@@ -65,6 +65,34 @@ def test_set_report_counts_each_rule():
     assert report["first_person_answers"] == 1
 
 
+def _followups(*answers):
+    return followup_answer_report([{"follow_up": "How did you check?", "answer": a} for a in answers], RESUME)
+
+
+def test_a_follow_up_answer_is_the_candidate_speaking():
+    good = "I compared the totals in both databases. We caught it in [how you found it], which took [time]."
+    assert _followups(good) == {
+        "followups_total": 1, "followups_coaching": 0, "followups_over_three_blanks": 0,
+        "followups_with_unmarked_details": 0,
+    }
+
+
+@pytest.mark.parametrize("coaching", [
+    "Direct answer: I compared the totals.",           # a label
+    "Explain how I compared the totals.",              # telling, not answering
+    "You could say the totals were compared by my team.",
+    "The totals were compared before the switch.",     # nobody is speaking
+])
+def test_coaching_in_a_follow_up_answer_is_counted(coaching):
+    assert _followups(coaching)["followups_coaching"] == 1
+
+
+def test_too_many_blanks_and_invented_details_are_counted():
+    report = _followups("I used [a], [b], [c] and [d].", "I used dual writes to keep both in sync.")
+    assert report["followups_over_three_blanks"] == 1
+    assert report["followups_with_unmarked_details"] == 1
+
+
 @pytest.mark.asyncio
 async def test_runner_scores_the_set_it_generates(monkeypatch):
     from evals import prep_runner
@@ -82,6 +110,7 @@ async def test_runner_scores_the_set_it_generates(monkeypatch):
         PrepAnswersWrapper: PrepAnswersWrapper(answers=[
             PrepAnswerData(id=0, likely_answer="Context: You used dual writes.", follow_up="How?"),
         ]),
+        FollowupAnswerData: FollowupAnswerData(likely_answer="Detail: Explain it.", next_follow_up="Why?"),
     })
     fixture = Fixture(name="f", description="d", jd_text="Need PostgreSQL.", resume_content=RESUME)
 
@@ -91,3 +120,7 @@ async def test_runner_scores_the_set_it_generates(monkeypatch):
     assert row["questions_total"] == 1
     assert row["unmarked_details"] == ["dual writes"]
     assert out["aggregate"]["answers_with_unmarked_details"] == 1
+    assert row["followup_answers"] == [
+        {"question": "Why zero downtime over a maintenance window?", "follow_up": "How?", "answer": "Detail: Explain it."},
+    ]
+    assert row["followups_coaching"] == 1

@@ -112,7 +112,7 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
             </li>
           ))}
           <li className="pt-xs border-t border-line text-caption text-on-surface-variant">
-            Up to 15 questions, each with a likely answer and the interviewer&apos;s follow-up.
+            Up to 15 questions, each with how to answer it and the interviewer&apos;s follow-up.
           </li>
         </ul>
 

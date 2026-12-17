@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from app.services.tailoring import (
     get_or_generate_prep_questions, PrepQuestionData,
     InterviewQuestionData, InterviewQuestionsWrapper, PrepAnswerData, PrepAnswersWrapper,
-    _answer_labels, _PREP_ANSWERS_SYSTEM, _build_interview_prep_system,
+    _answer_labels, _FOLLOWUP_ANSWER_SYSTEM, _PREP_ANSWERS_SYSTEM, _build_interview_prep_system,
     run_tailoring_pipeline, TailoringResult,
     analyze_jd_match, JDMatchAnalysis,
     JDAnalysis, _JDAnalysisWire, MappingPlan, BulletMapping,
@@ -371,6 +371,17 @@ def test_answer_prompt_keeps_the_candidate_honest():
     assert "clearly marked" in p and "if that's what you did" in p
     assert "never build it on a marked example as if it were fact" in p
     assert 'never "I", "my"' in p
+    # Short enough to read before answering (the user, 2026-12-18).
+    assert "35-60 words" in p
+
+
+def test_follow_up_answer_prompt_speaks_and_never_invents():
+    """The user, 2026-12-18: a follow-up gets the answer itself, not more on
+    how to answer; what the résumé lacks is a blank, never a guess."""
+    p = _FOLLOWUP_ANSWER_SYSTEM
+    assert 'first person ("I", "my", "we")' in p and "Never coaching" in p
+    assert "FACT LOCK" in p and "blank in square brackets" in p and "Never fill one with a guess" in p
+    assert "how_to_answer_original is coaching" in p and "are not facts" in p
 
 
 def test_question_prompt_asks_one_thing_and_leaves_answers_out():

@@ -31,7 +31,7 @@ function splitGuide(text: string): { covers: string; followUp: string | null } {
   };
 }
 
-/** A likely answer is "Label: text" lines; the label is set in bold. */
+/** How to answer, as "Label: text" lines; the label is set in bold. */
 export function AnswerLines({ text }: { text: string }) {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   return (
@@ -51,6 +51,36 @@ export function AnswerLines({ text }: { text: string }) {
         );
       })}
     </ul>
+  );
+}
+
+const BLANK = /(\[[^[\]]+\])/;
+
+/**
+ * A follow-up's answer, as the candidate would say it. What the résumé does
+ * not give is a [blank] in the text, marked so that nobody reads one out.
+ * Answers written before 18 December 2026 are coaching, in labelled lines.
+ */
+export function SpokenAnswer({ text }: { text: string }) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 1 && lines.every((l) => /^[^:]{1,32}:\s/.test(l))) return <AnswerLines text={text} />;
+  return (
+    <div className="flex flex-col gap-sm">
+      {lines.map((line, i) => (
+        <p key={i} className="text-body-md text-on-surface">
+          {line.split(BLANK).map((part, k) =>
+            BLANK.test(part) ? (
+              <mark key={k} className="rounded-sm bg-tertiary-fixed px-1 text-on-tertiary-fixed">{part}</mark>
+            ) : (
+              part
+            ),
+          )}
+        </p>
+      ))}
+      {BLANK.test(text) && (
+        <p className="text-label-sm text-on-surface-variant">Fill in the highlighted parts: the résumé does not say.</p>
+      )}
+    </div>
   );
 }
 
@@ -74,10 +104,11 @@ function markCostSeen() {
 }
 
 /**
- * One question to answer out loud. The question stays on screen; its likely
- * answer opens beneath it on request, followed by the interviewer's next
- * question. A follow-up's answer is written (and charged) only when asked
- * for, and adds the follow-up after it.
+ * One question to answer out loud. The question stays on screen; a short
+ * guide to answering it opens beneath on request, followed by the
+ * interviewer's next question. A follow-up gets the answer itself, in words
+ * to say (the user, 2026-12-18): written, and charged, only when asked for,
+ * and it adds the follow-up after it.
  */
 export function QuestionCard({
   question,
@@ -167,7 +198,7 @@ export function QuestionCard({
           >
             <CaretDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} />
             {likely
-              ? open ? "Hide the likely answer" : "Show a likely answer"
+              ? open ? "Hide how to answer" : "How to answer"
               : open ? "Hide the answer guide" : "What a strong answer covers"}
           </button>
           {open && (
@@ -188,7 +219,7 @@ export function QuestionCard({
                       <p className="text-body-md text-on-surface font-medium">{f.question}</p>
                       {f.answer ? (
                         <div className="pt-xs">
-                          <AnswerLines text={f.answer} />
+                          <SpokenAnswer text={f.answer} />
                         </div>
                       ) : busy === f.id ? (
                         <p role="status" className="inline-flex items-center gap-xs text-body-sm text-on-surface-variant">
@@ -254,7 +285,8 @@ function FollowupCostDialog({
             Follow-up answers use credits
           </h2>
           <p id="followup-cost-help" className="mt-xs text-body-sm text-on-surface-variant">
-            Written from your résumé for this job, with the next follow-up an interviewer is likely to ask.
+            An answer to say in your own voice, from your résumé and this job, with the next follow-up an
+            interviewer is likely to ask.
             Asked only this once.
           </p>
         </div>
