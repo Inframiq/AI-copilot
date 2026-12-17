@@ -23,7 +23,7 @@ import { useTailoringStore } from "@/stores/tailoring-store";
 import {
   dismissPrepError, offerPrepQuestions, startPrepQuestions, usePrepQuestionsStore, useWatchPrepQuestions,
 } from "@/stores/prep-questions-store";
-import { Room, Segments, TopicTabs } from "@/components/interview/Interviewer";
+import { Room, Segments, TopicCards } from "@/components/interview/Interviewer";
 import { FOCUS_RING } from "@/lib/focus";
 import { PrepQuestionsOffer } from "@/components/interview/PrepQuestionsOffer";
 import { QuestionsWriting } from "@/components/interview/QuestionsWriting";
@@ -387,12 +387,13 @@ export default function InterviewIndexPage() {
               practiceSessionId ? practiceHref(practiceSessionId, firstUnpracticed?.id) : null
             }
           />
-          <section aria-label="Questions" className={`${PANEL} overflow-hidden`}>
-            <TopicTabs
+          <section aria-label="Questions">
+            <TopicCards
               topics={TOPICS.map((name) => ({ name, count: tabCounts[name] }))}
               active={shownTab}
               onPick={setActiveTab}
             />
+            <div className={`${PANEL} mt-3 overflow-hidden`}>
             <ol className="divide-y divide-line">
               {tabQuestions.map((q) => {
                 const isPracticed = answeredSet.has(q.id);
@@ -444,6 +445,7 @@ export default function InterviewIndexPage() {
               resumeChanged={resumeChanged}
               answeredFollowups={answeredFollowups}
             />
+            </div>
           </section>
 
           {readyJds.length > 0 && <ReadyForQuestions jds={readyJds} cost={cost} onGenerate={askToGenerate} />}

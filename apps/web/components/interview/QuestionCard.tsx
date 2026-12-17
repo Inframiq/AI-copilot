@@ -6,7 +6,8 @@ import type { PrepQuestionOut, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { PRICING } from "@/lib/pricing";
 import { useFollowupAnswers, writeFollowupAnswer } from "@/stores/followup-answers-store";
-import { Room } from "./Interviewer";
+import { topicOf } from "@/lib/interview";
+import { TOPIC_ART } from "./Interviewer";
 import { Sheet } from "@/components/ui/Sheet";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 
@@ -89,6 +90,7 @@ export function QuestionCard({
   position: string;
 }) {
   const queryClient = useQueryClient();
+  const art = TOPIC_ART[topicOf(question.topic)];
   const { writing, errors } = useFollowupAnswers();
   const chain = question.followups ?? [];
   // Being written from here, or (the server says) from before a refresh.
@@ -120,25 +122,29 @@ export function QuestionCard({
 
   return (
     <article className={`${PANEL} overflow-hidden`}>
-      <Room>
-        <div className="flex flex-col gap-sm p-md pt-36 md:min-h-[300px] md:max-w-[54%] md:justify-center md:p-xl">
-          <p className="tabular flex flex-wrap items-center gap-x-md gap-y-xs text-label-md font-medium text-white/75">
+      <div style={art.tone} className="relative isolate overflow-hidden bg-(--ground) text-on-primary-fixed">
+        <div className="flex flex-col gap-sm p-md md:min-h-[248px] md:max-w-[64%] md:justify-center md:p-xl">
+          <p className="tabular flex flex-wrap items-center gap-x-md gap-y-xs text-label-md font-medium text-on-primary-fixed/75">
             {position}
             {practiced && (
-              <span className="inline-flex items-center gap-xs font-semibold text-white">
+              <span className="inline-flex items-center gap-xs font-semibold text-on-primary-fixed">
                 <CheckCircle size={16} weight="fill" /> Practiced
               </span>
             )}
           </p>
-          <p className="cl-address text-balance font-display text-[25px] font-semibold leading-[1.18] tracking-[-0.025em] sm:text-[32px]">
+          <p className="cl-address text-balance font-display text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] sm:text-[30px]">
             {question.question}
           </p>
-          <p className="text-label-md font-medium text-white/75">
+          {/* On phones the drawing sits beside this line, under the question. */}
+          <p className="text-label-md font-medium text-on-primary-fixed/75 max-md:min-h-[88px] max-md:max-w-[58%]">
             {questionSource(question.source).label}
             {question.basis && `: ${question.basis}`}
           </p>
         </div>
-      </Room>
+        <span className="pointer-events-none absolute -bottom-2 right-1 -z-10 w-[128px] md:right-lg md:w-[30%] md:max-w-[290px]">
+          {art.scene}
+        </span>
+      </div>
       {(hasGuide || question.interviewer_intent?.trim()) && (
       <div className="p-md sm:p-xl">
       <div className="flex max-w-[820px] flex-col gap-md">
