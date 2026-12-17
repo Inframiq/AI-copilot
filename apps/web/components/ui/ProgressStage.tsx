@@ -76,15 +76,22 @@ export function ProgressStage({
   );
 }
 
-function Steps({ steps, opening, note }: { steps: readonly StageStep[]; opening: boolean; note?: string }) {
+/** The seconds since it began, and the step they have reached. */
+export function usePacedStep(steps: readonly StageStep[]): { seconds: number; current: number } {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
   }, []);
-
   let current = 0;
   steps.forEach((s, i) => { if (seconds >= s.at) current = i; });
+  return { seconds, current };
+}
+
+function Steps({ steps, opening, note }: { steps: readonly StageStep[]; opening: boolean; note?: string }) {
+  const paced = usePacedStep(steps);
+  const { seconds } = paced;
+  let { current } = paced;
   if (opening) current = steps.length - 1;
 
   return (

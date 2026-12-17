@@ -506,7 +506,7 @@ export function ReviewShell({
         </button>
         <span aria-hidden className="h-4 w-px shrink-0 bg-outline-variant/40" />
         <h1 className="truncate text-body-lg font-semibold text-on-surface sm:text-headline-md">
-          {!hasJd || lowMatch
+          {!hasJd || lowMatch || isLoading
             ? "Tailor this résumé"
             : tailorMode === "basics"
               ? "Review skills and headline"
@@ -540,7 +540,9 @@ export function ReviewShell({
             className={`grid w-full gap-xl px-md py-lg sm:px-lg lg:py-xl ${
               reviewing
                 ? "mx-auto max-w-6xl lg:mx-0 lg:max-w-[calc(72rem-320px-var(--spacing-lg))] lg:pl-xl xl:max-w-[calc(88rem-320px-var(--spacing-lg))] xl:grid-cols-[minmax(0,1fr)_320px]"
-                : "mx-auto max-w-3xl"
+                : isLoading
+                  ? "mx-auto max-w-6xl"
+                  : "mx-auto max-w-3xl"
             }`}
           >
             <main className="flex min-w-0 flex-col gap-xl">

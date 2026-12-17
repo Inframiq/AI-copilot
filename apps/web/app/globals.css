@@ -401,6 +401,8 @@
 .cl-stage { background: radial-gradient(90% 135% at 92% 4%, #d13b78 0%, #8f2767 34%, transparent 74%), #0b1f5c; }
 /* Interview Center: a job's questions being made. */
 .iq-stage { background: radial-gradient(90% 135% at 92% 4%, #c45a12 0%, #86390f 34%, transparent 74%), #0b1f5c; }
+/* Tailoring: the tailor's rail. */
+.tl-stage { background: radial-gradient(95% 140% at 96% 0%, #5b6dff 0%, #3140d6 34%, transparent 76%), #111a52; }
 /* Analytics: the search as one stream, poured in from the left. */
 .an-stage { background: radial-gradient(90% 140% at 4% 100%, #16864a 0%, #0d5a35 36%, transparent 76%), #06291d; }
 @keyframes an-pour { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
@@ -563,80 +565,69 @@ html:has([data-app-shell]) body {
   }
 }
 
-/* ── Tailoring star ──────────────────────────────────────────────────────────
-   The loader for a 30–90s wait, so it has to bear looking at: a lit star with
-   a flare turning behind it, a gleam crossing its face, and satellites
-   twinkling out of step. Every layer is on its own period — nothing lands on
-   the same beat twice, which is what keeps it from reading as a spinner. */
-.tstar {
-  /* Without fill-box every transform below would pivot on the SVG's origin
-     rather than the shape's own centre, throwing each piece across the canvas. */
-  transform-box: fill-box;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
+/* ── The tailor's scene (builder/TailorScene) ────────────────────────────────
+   One résumé on a rail while it is tailored: the job is read, the résumé
+   measured, its points stitched again, checked, and tagged. The needle and
+   the four seams share one clock, so the thread always ends at its point. */
+@keyframes tl-read { 0% { transform: translateY(0); } 80%, 100% { transform: translateY(190px); } }
+.tl-read { animation: tl-read 2.6s cubic-bezier(0.45, 0, 0.4, 1) infinite; }
+@keyframes tl-mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tl-mark { transform-box: fill-box; transform-origin: left; animation: tl-mark 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-@keyframes tstar-breathe {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.055); }
-}
+@keyframes tl-measure { from { transform: translateY(0); } to { transform: translateY(88px); } }
+.tl-measure { animation: tl-measure 2.6s 0.7s ease-in-out infinite alternate; }
+@keyframes tl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.tl-tape { stroke-dasharray: 1; animation: tl-draw 0.7s cubic-bezier(0.45, 0, 0.2, 1) both; }
+@keyframes tl-fade { from { opacity: 0; } to { opacity: 1; } }
+.tl-ticks { animation: tl-fade 0.3s 0.55s both; }
+@keyframes tl-flow { to { stroke-dashoffset: -22; } }
+.tl-threads { animation: tl-fade 0.5s 0.5s both, tl-flow 0.7s linear infinite; }
 
-@keyframes tstar-bloom {
-  0%, 100% { opacity: 0.42; transform: scale(0.94); }
-  50%      { opacity: 0.8;  transform: scale(1.1); }
+@keyframes tl-seam-0 { 0% { transform: scaleX(0); } 18%, 100% { transform: scaleX(1); } }
+@keyframes tl-seam-1 { 0%, 22% { transform: scaleX(0); } 40%, 100% { transform: scaleX(1); } }
+@keyframes tl-seam-2 { 0%, 44% { transform: scaleX(0); } 62%, 100% { transform: scaleX(1); } }
+@keyframes tl-seam-3 { 0%, 66% { transform: scaleX(0); } 84%, 100% { transform: scaleX(1); } }
+@keyframes tl-needle {
+  0% { transform: translate(-72px, 150px); }
+  18% { transform: translate(40px, 150px); }
+  22% { transform: translate(-72px, 174px); }
+  40% { transform: translate(22px, 174px); }
+  44% { transform: translate(-72px, 198px); }
+  62% { transform: translate(34px, 198px); }
+  66% { transform: translate(-72px, 222px); }
+  84%, 100% { transform: translate(8px, 222px); }
 }
+.tl-seam { transform-box: fill-box; transform-origin: left; animation: tl-seam-0 11s linear infinite; }
+.tl-seam[data-seam="1"] { animation-name: tl-seam-1; }
+.tl-seam[data-seam="2"] { animation-name: tl-seam-2; }
+.tl-seam[data-seam="3"] { animation-name: tl-seam-3; }
+.tl-needle { animation: tl-needle 11s linear infinite; }
+@keyframes tl-bob { from { transform: rotate(0deg) translate(0, 0); } to { transform: rotate(-7deg) translate(5px, -7px); } }
+.tl-bob { animation: tl-bob 0.42s ease-in-out infinite alternate; }
 
-/* Rays reach and settle. They used to rotate; aligned to the star's own axes
-   they read as light coming off it instead of as a shape behind it. */
-@keyframes tstar-reach {
-  0%, 100% { transform: scale(0.9);  opacity: 0.55; }
-  50%      { transform: scale(1.06); opacity: 1; }
+@keyframes tl-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.tl-pop { transform-box: fill-box; transform-origin: center; animation: tl-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes tl-glass {
+  0%, 8%    { transform: translate(-30px, 150px); }
+  25%, 33%  { transform: translate(10px, 174px); }
+  50%, 58%  { transform: translate(-24px, 198px); }
+  75%, 83%  { transform: translate(6px, 222px); }
+  100%      { transform: translate(-30px, 150px); }
 }
-
-/* The shining outline leaving the star. */
-@keyframes tstar-pulse {
-  0%   { transform: scale(1);    opacity: 0.55; }
-  70%  { opacity: 0; }
-  100% { transform: scale(1.55); opacity: 0; }
-}
-
-@keyframes tstar-blink {
-  0%, 100% { opacity: 0.12; transform: scale(0.5); }
-  50%      { opacity: 1;    transform: scale(1); }
-}
-
-/* Sweeps across in the first stretch, then waits offstage — a gleam that
-   never pauses stops reading as a gleam. */
-@keyframes tstar-sweep {
-  0%        { transform: translateX(0); }
-  45%, 100% { transform: translateX(150px); }
-}
-
-.tstar-core       { animation: tstar-breathe 3.6s ease-in-out infinite; }
-.tstar-halo       { animation: tstar-bloom 3.6s ease-in-out infinite; }
-.tstar-flare      { animation: tstar-reach 5.2s ease-in-out infinite; }
-.tstar-flare-slow { animation: tstar-reach 6.8s ease-in-out infinite reverse; }
-.tstar-pulse      { animation: tstar-pulse 3.6s ease-out infinite; }
-.tstar-twinkle    { animation: tstar-blink 2.8s ease-in-out infinite; }
-.tstar-gleam      { animation: tstar-sweep 3.6s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+.tl-glass { animation: tl-glass 5.6s ease-in-out infinite; }
+@keyframes tl-tag { 0% { transform: rotate(0deg) scale(0); } 45% { transform: rotate(16deg) scale(1); } 70% { transform: rotate(-9deg) scale(1); } 100% { transform: rotate(0deg) scale(1); } }
+.tl-tag { transform-origin: 0 0; animation: tl-tag 1s 0.5s ease-out both; }
+@keyframes tl-ring { 0%, 10% { stroke-dashoffset: 1; } 60%, 80% { stroke-dashoffset: 0.12; } 100% { stroke-dashoffset: 1; } }
+.tl-ring { stroke-dasharray: 1; animation: tl-ring 3.4s 1.2s ease-in-out infinite backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tstar-core,
-  .tstar-halo,
-  .tstar-flare,
-  .tstar-flare-slow,
-  .tstar-twinkle,
-  .tstar-pulse,
-  .tstar-gleam {
-    animation: none;
-  }
-  /* Parked mid-sweep it would read as a seam across the star; a frozen
-     outline ring would read as a second, misdrawn star. */
-  .tstar-gleam,
-  .tstar-pulse { opacity: 0; }
-  /* The satellites' resting keyframe is nearly invisible; at rest they should
-     simply be stars. */
-  .tstar-twinkle { opacity: 0.7; }
+  .tl-read, .tl-mark, .tl-measure, .tl-tape, .tl-ticks, .tl-threads, .tl-seam,
+  .tl-needle, .tl-bob, .tl-pop, .tl-glass, .tl-tag, .tl-ring { animation: none; }
+  /* At rest each sits where it would be mid-work, not at the drawing's corner. */
+  .tl-read { opacity: 0; }
+  .tl-needle { transform: translate(8px, 222px); }
+  .tl-glass { transform: translate(6px, 198px); }
+  .tl-ring { stroke-dashoffset: 0.2; }
 }
 
 /* ── Pills: a flat capsule. The chip's own fill or hairline defines it; the
@@ -725,9 +716,8 @@ html:has([data-app-shell]) body {
   .ats-arrive { animation: none; }
 }
 
-/* Tailoring progress (TailoringProgress): each stage slides in, its ring
-   spins while open, a light sweeps its label, and the tick pops in when it
-   is done. The bar carries a slow sheen. */
+/* A waiting screen's steps (ui/ProgressStage): the ring spins while a step is
+   open and the tick pops in when it is done. tp-step: a notice sliding in. */
 @keyframes tp-step-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -743,38 +733,6 @@ html:has([data-app-shell]) body {
   100% { transform: scale(1); }
 }
 .tp-check { animation: tp-check-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-
-@keyframes tp-shimmer {
-  from { background-position: 150% 0; }
-  to   { background-position: -50% 0; }
-}
-.tp-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--color-on-surface) 40%,
-    var(--color-primary) 50%,
-    var(--color-on-surface) 60%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: tp-shimmer 2.2s linear infinite;
-}
-
-@keyframes tp-sheen {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(250%); }
-}
-.tp-bar { position: relative; overflow: hidden; }
-.tp-bar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
-  animation: tp-sheen 1.8s ease-in-out infinite;
-}
 
 /* Cover letter being written (CoverLetterWriting): each line of the page
    draws in from the left in turn, holds, and fades, so the page keeps
@@ -806,14 +764,8 @@ html:has([data-app-shell]) body {
 @media (prefers-reduced-motion: reduce) {
   .tp-step,
   .tp-ring,
-  .tp-check,
-  .tp-bar::after {
+  .tp-check {
     animation: none !important;
-  }
-  .tp-shimmer {
-    animation: none !important;
-    background: none;
-    color: var(--color-on-surface);
   }
 }
 

@@ -60,13 +60,21 @@ describe("global classes", () => {
 
   const ANIMATED = [
     "section-enter",
-    "tstar-halo",
-    "tstar-flare",
-    "tstar-flare-slow",
-    "tstar-pulse",
-    "tstar-twinkle",
-    "tstar-core",
-    "tstar-gleam",
+    "kx-sway",
+    "kx-blink",
+    "tl-read",
+    "tl-mark",
+    "tl-measure",
+    "tl-tape",
+    "tl-ticks",
+    "tl-threads",
+    "tl-seam",
+    "tl-needle",
+    "tl-bob",
+    "tl-pop",
+    "tl-glass",
+    "tl-tag",
+    "tl-ring",
   ];
 
   it.each(ANIMATED)("defines .%s", (name) => {

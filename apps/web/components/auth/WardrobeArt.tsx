@@ -3,7 +3,16 @@
  * for three jobs. Decoration only, so it is hidden from screen readers. The
  * rail runs off the left edge of the screen; AuthScreen clips it there.
  */
-const INK = "#16181d";
+export const INK = "#16181d";
+
+/** The shapes a résumé on a hanger is made of, drawn from where the hook sits
+ * on the rail. The tailoring scene (builder/TailorScene) uses them too. */
+export const HANGER = {
+  hook: "M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10",
+  shoulders: "M0 48 80 82M0 48-80 82",
+};
+export const SHIRT_NECK = "M-27 58Q0 46 27 58L0 88Z";
+export const SHIRT = "M-27 58-84 82Q-93 86-93 96V310Q-93 320-83 320H83Q93 320 93 310V96Q93 86 84 82L27 58 0 88Z";
 
 /** One résumé on its hanger. Its own (0,0) is where the hook sits on the rail. */
 function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: {
@@ -19,12 +28,12 @@ function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: 
   return (
     <g transform={`translate(${x} 20) scale(${scale})`}>
       <g className="kx-sway" style={{ animationDelay: delay }}>
-        <path d="M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10" fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
-        <path d="M0 48 80 82M0 48-80 82" stroke="#c99a63" strokeWidth="9" strokeLinecap="round" />
+        <path d={HANGER.hook} fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
+        <path d={HANGER.shoulders} stroke="#c99a63" strokeWidth="9" strokeLinecap="round" />
         {/* The inside of the collar, then the page cut like a shirt */}
-        <path d="M-27 58Q0 46 27 58L0 88Z" fill="#dfe3ea" />
+        <path d={SHIRT_NECK} fill="#dfe3ea" />
         <path
-          d="M-27 58-84 82Q-93 86-93 96V310Q-93 320-83 320H83Q93 320 93 310V96Q93 86 84 82L27 58 0 88Z"
+          d={SHIRT}
           fill="#fff"
           stroke="#e3e6ec"
           filter="url(#kx-cloth)"
@@ -52,7 +61,7 @@ function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: 
 }
 
 /** The cloth's shadow and the rail's metal, for whichever drawing is on the page. */
-function RailDefs() {
+export function RailDefs() {
   return (
     <defs>
       <filter id="kx-cloth" x="-30%" y="-15%" width="160%" height="145%">
@@ -66,7 +75,7 @@ function RailDefs() {
   );
 }
 
-function Collar({ fill = "#fff" }: { fill?: string }) {
+export function Collar({ fill = "#fff" }: { fill?: string }) {
   return (
     <g fill={fill} stroke="#d5d9e1" strokeWidth="1.5" strokeLinejoin="round">
       <path d="M-27 57 0 88-21 108-40 64Z" />
@@ -123,7 +132,7 @@ export function HangerArt({ art, className = "" }: { art: "empty" | "crooked"; c
       {art === "empty" ? (
         <g transform="translate(150 20) scale(1.25)">
           <g className="kx-sway">
-            <path d="M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10" fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
+            <path d={HANGER.hook} fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
             <path d="M0 48 84 88H-84Z" fill="none" stroke="#c99a63" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
             <path d="M0 88V118" stroke="#9aa1ad" strokeWidth="2" />
             <rect x="-48" y="112" width="96" height="54" rx="12" fill="#2952ff" />
