@@ -545,32 +545,50 @@ export interface CouponUseAdmin {
   code: string | null;
 }
 
-// GET /admin/analytics (admin only): AI runs counted per action, from the
-// day ai_runs shipped (2026-12-09). Delivered = the user got a result;
-// failed = refunded, the model was still paid for. Days are India's calendar.
-export interface AnalyticsActionCount {
+// GET /admin/analytics (admin only). Delivered and failed runs per action are
+// counted from 2026-12-09 (failed = refunded, the model was still paid for);
+// tokens and cost per model call are on record from 2026-09-03, until the
+// account they belong to is deleted. Days are India's calendar.
+export interface AnalyticsUse {
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number; // at list prices, web searches included
+}
+
+export interface AnalyticsActionTotal extends AnalyticsUse {
   action: string;
   delivered: number;
   failed: number;
 }
 
-export interface AnalyticsActionTotal extends AnalyticsActionCount {
-  // USD its runs cost (failed ones included) and how many runs that covers:
-  // runs from before 2026-12-10 have no cost on record.
-  cost_usd: number;
-  priced: number;
+export interface AnalyticsDayCount {
+  day: string; // YYYY-MM-DD
+  action: string;
+  delivered: number;
+  failed: number;
 }
 
-export interface AnalyticsDayCount extends AnalyticsActionCount {
-  day: string; // YYYY-MM-DD
+export interface AnalyticsModelUse extends AnalyticsUse {
+  model: string;
+  searches: number; // for the web-search row, which has no tokens
 }
 
 export interface AnalyticsAdmin {
-  days: number; // 0 = everything on record
-  since: string | null;
+  days: number;
+  since: string | null; // first day with a run counted
+  usage_since: string | null; // first day with tokens on record
+  total: AnalyticsUse;
   actions: AnalyticsActionTotal[];
   by_day: AnalyticsDayCount[];
+  usage_by_day: (AnalyticsUse & { day: string })[];
+  by_model: AnalyticsModelUse[];
+  by_user: (AnalyticsUse & { user_id: string })[];
 }
+
+/** The period asked for: the last hours, the last days counting today
+ *  (0 = everything), or from one Indian day to another, both included. */
+export type AnalyticsPeriod = { hours: number } | { days: number } | { start: string; end: string };
 
 // GET /admin/users (admin only) — every signed-up user joined with their
 // plan/credit state, for the manual plan-override / credit-refresh tools.

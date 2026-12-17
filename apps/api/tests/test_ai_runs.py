@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.core import usage
 from app.core.credits import CREDIT_COSTS, refund_credits
 from app.core.usage import mark_run_failed, record_ai_usage, record_call
-from app.db.models import AiRun
+from app.db.models import AiRun, AiUsageEvent
 from app.db.session import get_db
 from app.main import app
 from tests.test_admin import admin_auth
@@ -184,7 +184,11 @@ async def test_days_are_indias_calendar(Session):
 
 async def test_nothing_recorded_yet(Session):
     body = (await get("/admin/analytics", admin_auth())).json()
-    assert body == {"days": 30, "since": None, "actions": [], "by_day": []}
+    nothing = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0}
+    assert body == {
+        "days": 30, "since": None, "usage_since": None, "total": nothing, "actions": [], "by_day": [],
+        "usage_by_day": [], "by_model": [], "by_user": [],
+    }
 
 
 async def test_a_run_records_what_its_calls_cost(Session):
@@ -205,16 +209,122 @@ async def test_a_run_records_what_its_calls_cost(Session):
     assert b.outcome == "failed" and b.cost_usd > 0
 
 
-async def test_admin_analytics_sums_the_cost_of_the_runs_that_have_one(Session):
-    now = datetime.now(timezone.utc)
+# ── tokens and cost (the user, 2026-12-17: input and output tokens, Luna /
+# Terra / Sol, each account's use, cost, the last hour, a custom period) ──
+
+OTHER = uuid.uuid4()
+
+
+def _event(model, tokens_in, tokens_out, at, *, action="tailor", user=USER):
+    return AiUsageEvent(
+        id=uuid.uuid4(), user_id=user, action=action, call_name="c", model=model, model_tier="premium",
+        input_tokens=tokens_in, output_tokens=tokens_out, reasoning_tokens=0, total_tokens=tokens_in + tokens_out,
+        created_at=at,
+    )
+
+
+async def _seed_events(Session, *events):
     async with Session() as s:
-        s.add_all([
-            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="delivered", calls=1, cost_usd=0.0027, created_at=now),
-            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="failed", calls=1, cost_usd=0.0011, created_at=now),
-            # Recorded before costs were: counted, not priced.
-            AiRun(id=uuid.uuid4(), action="parse_resume", outcome="delivered", calls=1, cost_usd=None, created_at=now),
-        ])
+        s.add_all(events)
         await s.commit()
-    [parse] = (await get("/admin/analytics?days=1", admin_auth())).json()["actions"]
-    assert (parse["delivered"], parse["failed"], parse["priced"]) == (2, 1, 2)
-    assert parse["cost_usd"] == pytest.approx(0.0038)
+
+
+async def analytics(query=""):
+    r = await get(f"/admin/analytics{query}", admin_auth())
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def test_tokens_and_cost_per_model_account_action_and_day(Session):
+    now = datetime.now(timezone.utc)
+    await _seed_events(
+        Session,
+        _event("gpt-6-luna", 1_000_000, 200_000, now),                      # 0.10 + 0.10
+        _event("gpt-6-luna", 500_000, 0, now, action="analyze", user=OTHER),  # 0.05
+        _event("gpt-6.1-terra", 100_000, 10_000, now),                      # 0.10 + 0.05
+        _event("gpt-6.2-sol", 200_000, 10_000, now, user=OTHER),            # 0.40 + 0.10
+    )
+    await _seed(Session, ("tailor", "delivered", now))
+    body = await analytics("?days=1")
+
+    assert body["total"] == {
+        "calls": 4, "input_tokens": 1_800_000, "output_tokens": 220_000, "cost_usd": pytest.approx(0.90),
+    }
+    models = {m["model"]: m for m in body["by_model"]}
+    assert models["gpt-6-luna"]["input_tokens"] == 1_500_000 and models["gpt-6-luna"]["calls"] == 2
+    assert models["gpt-6.1-terra"]["cost_usd"] == pytest.approx(0.15)
+    assert models["gpt-6.2-sol"]["cost_usd"] == pytest.approx(0.50)
+    # Each account's own use, the costliest first.
+    assert [(u["user_id"], u["input_tokens"], u["output_tokens"]) for u in body["by_user"]] == [
+        (str(OTHER), 700_000, 10_000), (str(USER), 1_100_000, 210_000),
+    ]
+    actions = {a["action"]: a for a in body["actions"]}
+    assert (actions["tailor"]["delivered"], actions["tailor"]["calls"]) == (1, 3)
+    assert actions["analyze"]["cost_usd"] == pytest.approx(0.05)
+    # Every breakdown adds up to the total.
+    for part in ("actions", "usage_by_day", "by_model", "by_user"):
+        for figure in ("calls", "input_tokens", "output_tokens", "cost_usd"):
+            assert sum(row[figure] for row in body[part]) == pytest.approx(body["total"][figure]), (part, figure)
+
+
+async def test_a_web_search_costs_money_but_is_no_token(Session):
+    from app.core.ai_budget import WEB_SEARCH_MODEL
+
+    await _seed_events(Session, _event(WEB_SEARCH_MODEL, 3, 0, datetime.now(timezone.utc)))
+    body = await analytics("?days=1")
+    assert (body["total"]["input_tokens"], body["total"]["cost_usd"]) == (0, pytest.approx(0.03))
+    [row] = body["by_model"]
+    assert (row["searches"], row["input_tokens"]) == (3, 0)
+
+
+async def test_the_last_hour_is_sixty_minutes_back_from_now(Session):
+    now = datetime.now(timezone.utc)
+    inside, outside = now - timedelta(minutes=55), now - timedelta(minutes=65)
+    await _seed(Session, ("tailor", "delivered", inside), ("tailor", "delivered", outside))
+    await _seed_events(Session, _event("gpt-6-luna", 10, 5, inside), _event("gpt-6-luna", 1000, 500, outside))
+    body = await analytics("?hours=1")
+    assert body["total"]["input_tokens"] == 10
+    assert body["actions"][0]["delivered"] == 1
+
+
+async def test_a_custom_period_is_indian_days_with_both_ends_included(Session):
+    def ist(day, hour, minute):
+        return datetime(2026, 12, day, hour, minute, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+
+    moments = {"before": ist(9, 23, 59), "first": ist(10, 0, 0), "last": ist(12, 23, 59), "after": ist(13, 0, 0)}
+    await _seed(Session, *(("tailor", "delivered", at) for at in moments.values()))
+    await _seed_events(Session, *(_event("gpt-6-luna", 1, 1, at) for at in moments.values()))
+    body = await analytics("?start=2026-12-10&end=2026-12-12")
+    assert [d["day"] for d in body["usage_by_day"]] == ["2026-12-12", "2026-12-10"]
+    assert [d["day"] for d in body["by_day"]] == ["2026-12-12", "2026-12-10"]
+    assert body["total"]["calls"] == 2
+    assert body["usage_since"] == "2026-12-09"  # all that is on record, whatever the period
+    assert (await analytics("?start=2026-12-12&end=2026-12-12"))["total"]["calls"] == 1
+
+
+@pytest.mark.parametrize("query", [
+    "?start=2026-12-10", "?end=2026-12-10", "?start=2026-12-12&end=2026-12-10",
+    "?start=0001-01-01&end=9999-12-31", "?start=yesterday&end=today", "?hours=0", "?hours=1000",
+])
+async def test_a_period_that_makes_no_sense_is_refused(Session, query):
+    assert (await get(f"/admin/analytics{query}", admin_auth())).status_code == 422
+
+
+async def test_use_from_before_runs_were_counted_still_shows(Session):
+    """Tokens are on record from September, runs only from 9 December."""
+    await _seed_events(Session, _event("gpt-4.1-mini", 1000, 100, datetime(2026, 10, 1, tzinfo=timezone.utc)))
+    body = await analytics("?days=0")
+    [tailor] = body["actions"]
+    assert (tailor["delivered"], tailor["input_tokens"]) == (0, 1000)
+    assert (body["since"], body["usage_since"]) == (None, "2026-10-01")
+
+
+def test_every_model_in_use_has_a_price():
+    """An unlisted model is priced as an expensive one (ai_budget), which
+    would show a cost nobody paid."""
+    from app.core.ai_budget import _PRICES_PER_MILLION
+    from app.core.config import Settings
+
+    for name, field in Settings.model_fields.items():
+        if name.startswith("openai_model_"):
+            assert any(field.default.startswith(k) for k in _PRICES_PER_MILLION), name

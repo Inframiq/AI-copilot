@@ -611,8 +611,8 @@ class AiRun(Base):
     calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # What its model calls cost in USD at list prices (ai_budget.price_of),
     # failed runs included: they were paid for. NULL for runs recorded
-    # before migration 068. Admin shows it for parsing (the user,
-    # 2026-12-10: "money and count for parsing", counts for the rest).
+    # before migration 068. Kept when the account is deleted, unlike
+    # ai_usage_events, which Admin's costs are read from.
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False, index=True)
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -13,7 +13,7 @@ const support = vi.hoisted(() => ({
   checkAdminAccess: vi.fn().mockResolvedValue(true),
   getAdminUsers: vi.fn().mockResolvedValue([]),
   extendUserPremium: vi.fn(),
-  getAnalyticsAdmin: vi.fn().mockResolvedValue({ days: 30, since: null, actions: [], by_day: [] }),
+  getAnalyticsAdmin: vi.fn(),
 }));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 
@@ -159,47 +159,140 @@ describe("Admin page", () => {
     expect(screen.getAllByRole("row")).toHaveLength(4);
   });
 
-  it("counts AI results per action, with failed runs apart, over the period picked", async () => {
-    support.getAnalyticsAdmin.mockImplementation(async (days: number) => ({
-      days,
+  describe("Analytics", () => {
+    const use = (calls: number, input_tokens: number, output_tokens: number, cost_usd: number) =>
+      ({ calls, input_tokens, output_tokens, cost_usd });
+    const figures = (tailored: number) => ({
+      days: 30,
       since: "2026-12-09",
-      actions: days === 1
-        ? [{ action: "tailor", delivered: 2, failed: 1 }]
-        : [
-            { action: "tailor", delivered: 14, failed: 1 },
-            { action: "cover_letter", delivered: 3, failed: 0 },
-            { action: "analyze", delivered: 20, failed: 2 },
-            { action: "parse_resume", delivered: 9, failed: 1, cost_usd: 0.0291, priced: 8 },
-          ],
+      usage_since: "2026-09-03",
+      total: use(60, 1_234_567, 45_600, 1.5),
+      actions: [
+        { action: "tailor", delivered: tailored, failed: 1, ...use(40, 1_000_000, 40_000, 1.2) },
+        { action: "cover_letter", delivered: 3, failed: 0, ...use(5, 100_000, 3_000, 0.2) },
+        { action: "parse_resume", delivered: 9, failed: 1, ...use(15, 134_567, 2_600, 0.0291) },
+      ],
       by_day: [
         { day: "2026-12-10", action: "tailor", delivered: 2, failed: 1 },
-        { day: "2026-12-10", action: "analyze", delivered: 5, failed: 0 },
-        { day: "2026-12-09", action: "tailor", delivered: 12, failed: 0 },
+        { day: "2026-12-10", action: "cover_letter", delivered: 3, failed: 0 },
       ],
-    }));
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <AdminPage />
-      </QueryClientProvider>
-    );
-    await userEvent.click(await screen.findByRole("button", { name: "Analytics" }));
-    expect(await screen.findByText("46")).toBeTruthy(); // all AI results delivered
-    // Parsing alone shows its money, and says when some runs predate costs.
-    expect(screen.getByTestId("parse-cost").textContent).toBe("$0.0291 spent");
-    expect(screen.getByText("1 failed · 2 before costs were recorded")).toBeTruthy();
-    expect(screen.getAllByTestId("parse-cost")).toHaveLength(1);
-    expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith(30);
-    const tailored = screen.getAllByText("Résumés tailored")[0].parentElement!;
-    expect(tailored.textContent).toContain("14");
-    expect(tailored.textContent).toContain("1 failed");
-    // Every action has a row, used or not.
-    expect(screen.getByText("Notes tidied")).toBeTruthy();
-    expect(screen.getByText("Counted from 9 Dec 2026. Days in India time.")).toBeTruthy();
+      usage_by_day: [
+        { day: "2026-12-10", ...use(50, 1_000_000, 40_000, 1.4) },
+        { day: "2026-11-02", ...use(10, 234_567, 5_600, 0.1) },
+      ],
+      by_model: [
+        { model: "gpt-6.2-sol", searches: 0, ...use(4, 300_000, 9_000, 0.69) },
+        { model: "gpt-6-luna", searches: 0, ...use(55, 934_567, 36_600, 0.11) },
+        { model: "web-search-call", searches: 7, ...use(1, 0, 0, 0.07) },
+      ],
+      by_user: [
+        { user_id: "u1", ...use(50, 1_200_000, 44_000, 1.4) },
+        { user_id: "deadbeef-0000", ...use(10, 34_567, 1_600, 0.1) },
+      ],
+    });
+    const cells = (el: HTMLElement) => within(el).getAllByRole("cell").map((c) => c.textContent);
+    const tile = (label: string) => screen.getAllByText(label)[0].parentElement!.textContent;
 
-    await userEvent.click(screen.getByRole("button", { name: "Today" }));
-    await waitFor(() => expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith(1));
-    await waitFor(() => expect(screen.getAllByText("Résumés tailored")[0].parentElement!.textContent).toContain("2"));
+    async function open() {
+      support.getAnalyticsAdmin.mockReset().mockImplementation(async (p: { hours?: number }) => figures(p.hours ? 2 : 14));
+      support.getAdminUsers.mockResolvedValue([
+        { id: "u1", email: "asha@example.com", name: "Asha Rao", plan: "free", status: "active", credits_remaining: 1,
+          credits_allotment: 50, created_at: null, last_sign_in_at: null, current_period_end: null, paid: false },
+      ]);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <AdminPage />
+        </QueryClientProvider>
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "Analytics" }));
+      await screen.findByRole("region", { name: "By model" });
+    }
+
+    it("shows cost, input and output tokens, and results with failed runs apart", async () => {
+      await open();
+      expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ days: 30 });
+      expect(tile("Cost")).toContain("$1.50");
+      expect(tile("Input tokens")).toBe("Input tokens1.23M1,234,567");
+      expect(tile("Output tokens")).toBe("Output tokens45.6K45,600");
+      expect(tile("Résumés tailored")).toBe("Résumés tailored141 failed");
+      expect(tile("All AI results")).toBe("All AI results262 failed");
+      const actions = screen.getByRole("region", { name: "By action" });
+      expect(cells(within(actions).getByText("Uploads parsed").closest("tr")!)).toEqual(
+        ["Uploads parsed", "9", "1", "135K", "2.6K", "$0.0291"],
+      );
+      // Every action has a row, used or not.
+      expect(within(actions).getByText("Notes tidied")).toBeTruthy();
+      // So does a day from before results were counted.
+      const days = screen.getByRole("region", { name: "By day" });
+      expect(cells(within(days).getByText("2 Nov").closest("tr")!)).toEqual(
+        ["2 Nov 2026", "0", "0", "0", "235K", "5.6K", "$0.1000"],
+      );
+    });
+
+    it("lists Luna, Terra and Sol, used or not, and web searches without tokens", async () => {
+      await open();
+      const rows = within(screen.getByRole("region", { name: "By model" })).getAllByRole("row").slice(1);
+      expect(rows.map((r) => cells(r))).toEqual([
+        ["Lunagpt-6-luna", "55", "935K", "36.6K", "$0.1100"],
+        ["TerraNot used", "0", "0", "0", "$0"],
+        ["Solgpt-6.2-sol", "4", "300K", "9K", "$0.6900"],
+        ["Web searches7 made", "1", "0", "0", "$0.0700"],
+      ]);
+    });
+
+    it("shows each account's own tokens and cost by name", async () => {
+      await open();
+      const users = screen.getByRole("region", { name: "By user" });
+      expect(cells((await within(users).findByText("Asha Rao")).closest("tr")!)).toEqual(
+        ["Asha Raoasha@example.com", "50", "1.2M", "44K", "$1.40"],
+      );
+      expect(within(users).getByText("Account deadbeef")).toBeTruthy(); // not in the list of users
+    });
+
+    it("covers the last hour", async () => {
+      await open();
+      await userEvent.click(screen.getByRole("button", { name: "Last hour" }));
+      await waitFor(() => expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ hours: 1 }));
+      await waitFor(() => expect(tile("Résumés tailored")).toBe("Résumés tailored21 failed"));
+      expect(screen.queryByRole("region", { name: "By day" })).toBeNull();
+    });
+
+    it("covers a period picked on the calendar, or one day alone", async () => {
+      // 01:30 on 18 December in India.
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-17T20:00:00Z") });
+      try {
+        await open();
+        await userEvent.click(screen.getByRole("button", { name: "Custom" }));
+        const sheet = within(screen.getByRole("dialog", { name: "Custom period" }));
+        expect(sheet.getByRole("button", { name: "18 Dec 2026" })).toBeEnabled();
+        expect(sheet.getByRole("button", { name: "19 Dec 2026" })).toBeDisabled();
+        expect(sheet.getByRole("button", { name: "Show" })).toBeDisabled();
+        await userEvent.click(sheet.getByRole("button", { name: "5 Dec 2026" }));
+        await userEvent.click(sheet.getByRole("button", { name: "Month before" }));
+        await userEvent.click(sheet.getByRole("button", { name: "28 Nov 2026" })); // earlier: starts over
+        await userEvent.click(sheet.getByRole("button", { name: "Month after" }));
+        await userEvent.click(sheet.getByRole("button", { name: "3 Dec 2026" }));
+        await userEvent.click(sheet.getByRole("button", { name: "Show" }));
+        await waitFor(() =>
+          expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ start: "2026-11-28", end: "2026-12-03" }));
+        await userEvent.click(screen.getByRole("button", { name: "28 Nov 2026 to 3 Dec 2026" }));
+        await userEvent.click(screen.getByRole("button", { name: "1 Dec 2026" }));
+        await userEvent.click(screen.getByRole("button", { name: "Show" }));
+        await waitFor(() =>
+          expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ start: "2026-12-01", end: "2026-12-01" }));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("says when the figures could not be loaded, rather than showing zeros", async () => {
+      await open();
+      support.getAnalyticsAdmin.mockRejectedValue(new Error("down"));
+      await userEvent.click(screen.getByRole("button", { name: "Today" }));
+      expect(await screen.findByText("Analytics could not be loaded.")).toBeTruthy();
+      expect(screen.queryByText("Input tokens")).toBeNull();
+    });
   });
 
   it("warns about a customer charged twice from any tab, with the payment to refund", async () => {
