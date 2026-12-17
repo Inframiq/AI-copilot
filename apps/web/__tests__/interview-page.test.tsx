@@ -185,7 +185,6 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Questions for")).toHaveValue("jd-globex"),
     );
-    expect(screen.getByText("JD 1 of 2")).toBeInTheDocument();
   });
 
   it("switches to another JD's questions from the dropdown and puts it in the URL", async () => {
@@ -199,20 +198,6 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     expect((await list()).getByText("Acme technical question")).toBeInTheDocument();
     expect((await list()).queryByText("Globex technical question")).not.toBeInTheDocument();
     expect(nav.replace).toHaveBeenCalledWith("/interview?jd=jd-acme", { scroll: false });
-  });
-
-  it("steps between JDs with the next/previous arrows", async () => {
-    twoJds();
-    renderWithQueryClient(<InterviewIndexPage />);
-
-    await (await list()).findByText("Globex technical question");
-    await waitFor(() => expect(screen.getByText("JD 1 of 2")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Previous job description" })).toBeDisabled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Next job description" }));
-    expect((await list()).getByText("Acme technical question")).toBeInTheDocument();
-    expect(screen.getByText("JD 2 of 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next job description" })).toBeDisabled();
   });
 
   it("opens the JD named in ?jd=", async () => {
@@ -232,8 +217,8 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     renderWithQueryClient(<InterviewIndexPage />);
 
     expect(await screen.findByText("1 of 2 practiced")).toBeInTheDocument();
-    // One JD — nothing to step between.
-    expect(screen.queryByRole("button", { name: "Next job description" })).not.toBeInTheDocument();
+    // One JD — nothing to switch to.
+    expect(screen.queryByLabelText("Questions for")).not.toBeInTheDocument();
   });
 
   it("says so when Mark as Practiced doesn't save, and undoes the tick", async () => {
@@ -241,10 +226,10 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme")]);
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mark as practiced/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Practiced: / }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't mark this as practiced - it wasn't saved/);
-    expect(screen.getByRole("button", { name: /Mark as practiced/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Practiced: / })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("0 of 1 practiced")).toBeInTheDocument();
   });
 
@@ -253,7 +238,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme", { practiced_at: "2026-12-01T00:00:00Z" })]);
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Practiced" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Practiced: / }));
     expect(apiClient.markQuestionPracticed).toHaveBeenCalledWith("q-acme", false);
     expect(await screen.findByText("0 of 1 practiced")).toBeInTheDocument();
   });
@@ -263,7 +248,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([question("acme")]);
     renderWithQueryClient(<InterviewIndexPage />);
 
-    await userEvent.click(await screen.findByRole("button", { name: /Mark as practiced/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Practiced: / }));
     expect(await screen.findByRole("alert")).toHaveTextContent("replaced by a newer set");
     await waitFor(() => expect(apiClient.getMyQuestions).toHaveBeenCalledTimes(2));
   });
@@ -299,7 +284,7 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     expect(screen.getByText(/This JD's 1 written follow-up answer will be lost\./)).toBeInTheDocument();
   });
 
-  it("shows the first question not practiced yet as the next one, above the list", async () => {
+  it("says each question once, and opens it in practice", async () => {
     vi.mocked(apiClient.getMyQuestions).mockResolvedValue([
       question("acme", { id: "q-1", topic: "Technical", question: "Done already.", practiced_at: "2026-12-01T00:00:00Z" }),
       question("acme", { id: "q-2", topic: "Technical", question: "Still to do.", order_index: 1 }),
@@ -307,13 +292,10 @@ describe("InterviewIndexPage — real questions exist across JDs", () => {
     renderWithQueryClient(<InterviewIndexPage />);
 
     await list();
-    const upNext = (await screen.findByText(/^Up next/)).parentElement!.parentElement!;
-    expect(within(upNext).getByText("Still to do.")).toBeInTheDocument();
-    expect(screen.getAllByText("Done already.")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Continue practice" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("q=q-2"),
-    );
+    expect(screen.getAllByText("Still to do.")).toHaveLength(1);
+    const next = expect.stringContaining("q=q-2");
+    expect(screen.getByRole("link", { name: "Still to do." })).toHaveAttribute("href", next);
+    expect(screen.getByRole("link", { name: "Continue practice" })).toHaveAttribute("href", next);
   });
 
   it("files HR & Culture questions under their own tab, not Behavioral", async () => {

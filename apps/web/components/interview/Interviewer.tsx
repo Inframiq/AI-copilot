@@ -1,12 +1,10 @@
 import Image from "next/image";
-import { BehavioralScene, CultureScene, TechnicalScene } from "@/components/dashboard/scenes";
-import { TONES } from "@/components/dashboard/ActionTile";
-import { CARD_LINK } from "@/components/ui/controls";
+import { FOCUS_RING } from "@/lib/focus";
 
 /**
  * The interview itself: two people at a table by a window, the picture fading
- * into the brand's navy where the words are. The Interview Center sets the
- * next question here; the practice page, the one being answered.
+ * into the brand's navy where the words are. The Interview Center names the
+ * job here; the practice page, the question being answered.
  */
 export function Room({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return (
@@ -53,26 +51,19 @@ export function Segments({
   );
 }
 
-const TOPICS = {
-  Technical: { tone: TONES.cobalt, scene: <TechnicalScene /> },
-  Behavioral: { tone: TONES.violet, scene: <BehavioralScene /> },
-  "HR & Culture": { tone: TONES.amber, scene: <CultureScene /> },
-};
-
-/** The topics as cards: pick one and its questions are listed below. */
-export function TopicCards({
+/** The topics as plain tabs: pick one and its questions are listed below. */
+export function TopicTabs<T extends string>({
   topics,
   active,
   onPick,
 }: {
-  topics: { name: keyof typeof TOPICS; questions: { id: string; practiced_at: string | null }[] }[];
-  active: string;
-  onPick: (name: keyof typeof TOPICS) => void;
+  topics: { name: T; count: number }[];
+  active: T;
+  onPick: (name: T) => void;
 }) {
   return (
-    <div role="tablist" aria-label="Question topics" className="grid grid-cols-3 gap-sm sm:gap-3">
-      {topics.map(({ name, questions }) => {
-        const n = questions.length;
+    <div role="tablist" aria-label="Question topics" className="flex gap-md border-b border-line px-md sm:gap-lg sm:px-lg">
+      {topics.map(({ name, count }) => {
         const on = name === active;
         return (
           <button
@@ -80,24 +71,17 @@ export function TopicCards({
             type="button"
             role="tab"
             aria-selected={on}
-            aria-label={`${name} (${n})`}
-            disabled={n === 0}
+            aria-label={`${name} (${count})`}
+            disabled={count === 0}
             onClick={() => onPick(name)}
-            style={TOPICS[name].tone}
-            className={`group relative isolate flex h-[136px] min-w-0 flex-col items-start overflow-hidden rounded-2xl bg-(--ground) p-3 text-left sm:h-[148px] sm:p-lg ${
-              on ? "ring-2 ring-(--accent) ring-offset-2" : ""
-            } ${n === 0 ? "cursor-not-allowed opacity-45" : CARD_LINK}`}
+            className={`-mb-px flex h-12 items-center gap-xs whitespace-nowrap border-b-2 text-label-md transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS_RING} ${
+              on
+                ? "border-primary font-semibold text-on-surface"
+                : "border-transparent font-medium text-on-surface-variant enabled:hover:text-on-surface"
+            }`}
           >
-            <span className="whitespace-nowrap font-display text-[13px] font-semibold leading-tight tracking-[-0.015em] text-on-primary-fixed sm:text-[17px] xl:text-[18px]">
-              {name}
-            </span>
-            <span className="mt-1 whitespace-nowrap text-caption font-medium text-on-primary-fixed/75 sm:text-label-sm">
-              {n} question{n === 1 ? "" : "s"}
-            </span>
-            {n > 0 && <Segments questions={questions} className="mt-auto max-w-[34%] text-(--accent) max-xl:hidden" />}
-            <span className="pointer-events-none absolute -bottom-2 -right-1 -z-10 w-[88px] sm:w-[128px] xl:w-[160px]">
-              {TOPICS[name].scene}
-            </span>
+            {name}
+            <span className="tabular font-normal text-on-surface-variant">{count}</span>
           </button>
         );
       })}
