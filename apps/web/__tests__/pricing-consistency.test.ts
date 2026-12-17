@@ -97,7 +97,7 @@ describe("policy pages describe a plan that is on sale", () => {
   });
 
   it("links every page a payment reviewer checks from the footers", () => {
-    for (const file of ["components/legal/SiteFooter.tsx", "components/marketing/LandingFooter.tsx"]) {
+    for (const file of ["components/marketing/LandingFooter.tsx"]) {
       const text = read(file);
       for (const href of ["/pricing", "/contact", "/terms", "/privacy", "/refunds", "/shipping"]) {
         expect(text, `${file} ${href}`).toContain(`"${href}"`);

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CTA_PRIMARY } from "@/components/marketing/cta";
 import { ApiError, submitDeletionRequest, type DeletionRequestInput } from "@/lib/api-client";
 
 const CONTACT_EMAIL = "support@inframiq.com";
@@ -13,7 +14,7 @@ const EMPTY: DeletionRequestInput = {
 };
 
 const inputCls =
-  "w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-sm text-body-md text-on-surface outline-none transition-[border-color,box-shadow] hover:border-outline focus:border-primary focus:ring-3 focus:ring-primary/15";
+  "w-full rounded-[8px] border border-[var(--line)] bg-white px-md py-sm text-[16px] text-[var(--ink)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--slate-2)] hover:border-[var(--slate-2)] focus:border-[var(--blue)] focus:ring-3 focus:ring-[var(--blue)]/15";
 
 export function DeletionRequestForm() {
   const [form, setForm] = useState(EMPTY);
@@ -42,10 +43,10 @@ export function DeletionRequestForm() {
 
   if (state === "sent") {
     return (
-      <div role="status" className="rounded-2xl border border-line bg-surface-container-lowest p-lg">
-        <p className="text-body-md text-on-surface font-semibold">Request received.</p>
-        <p className="text-body-md text-on-surface-variant mt-xs">
-          We&apos;ll email <strong className="text-on-surface">{form.email}</strong> from {CONTACT_EMAIL} within
+      <div role="status" className="rounded-[8px] bg-[var(--mist)] p-lg">
+        <p className="font-semibold text-[var(--ink)]">Request received.</p>
+        <p className="mt-xs">
+          We&apos;ll email <strong>{form.email}</strong> from {CONTACT_EMAIL} within
           7 days to confirm the request came from you. Nothing is deleted until you reply.
         </p>
       </div>
@@ -55,10 +56,10 @@ export function DeletionRequestForm() {
   return (
     <form
       onSubmit={submit}
-      className="flex flex-col gap-md rounded-2xl border border-line bg-surface-container-lowest p-lg"
+      className="flex flex-col gap-lg rounded-[8px] bg-white p-md shadow-[0_0_0_1px_var(--line),0_32px_64px_-48px_rgba(0,0,0,0.4)] sm:p-xl"
     >
       <div className="flex flex-col gap-xs">
-        <label htmlFor="dr-email" className="text-label-md text-on-surface font-semibold">
+        <label htmlFor="dr-email" className="text-[15px] font-semibold text-[var(--ink)]">
           Your email address
         </label>
         <input
@@ -71,14 +72,14 @@ export function DeletionRequestForm() {
           onChange={(e) => set("email", e.target.value)}
           className={inputCls}
         />
-        <p className="text-body-sm text-on-surface-variant">
+        <p className="text-[13px] leading-[1.55] text-[var(--slate)]">
           If you have an account, use the email you signed in with. We&apos;ll reply to this address.
         </p>
       </div>
 
       <div className="flex flex-col gap-xs">
-        <label htmlFor="dr-name" className="text-label-md text-on-surface font-semibold">
-          Your name <span className="font-normal text-on-surface-variant">(optional)</span>
+        <label htmlFor="dr-name" className="text-[15px] font-semibold text-[var(--ink)]">
+          Your name <span className="font-normal text-[var(--slate)]">(optional)</span>
         </label>
         <input
           id="dr-name"
@@ -91,32 +92,32 @@ export function DeletionRequestForm() {
       </div>
 
       <fieldset className="flex flex-col gap-xs">
-        <legend className="text-label-md text-on-surface font-semibold mb-xs">Which describes you?</legend>
-        <label className="flex items-start gap-sm text-body-md text-on-surface-variant cursor-pointer">
+        <legend className="text-[15px] font-semibold text-[var(--ink)] mb-xs">Which describes you?</legend>
+        <label className="flex items-start gap-sm text-[15px] leading-[1.55] text-[var(--slate)] cursor-pointer">
           <input
             type="radio"
             name="requester_type"
             checked={form.requester_type === "account_holder"}
             onChange={() => set("requester_type", "account_holder")}
-            className="mt-[5px]"
+            className="mt-[4px] h-4 w-4 shrink-0 accent-[var(--blue)]"
           />
           I have, or had, a KripaX account and can&apos;t delete it myself
         </label>
-        <label className="flex items-start gap-sm text-body-md text-on-surface-variant cursor-pointer">
+        <label className="flex items-start gap-sm text-[15px] leading-[1.55] text-[var(--slate)] cursor-pointer">
           <input
             type="radio"
             name="requester_type"
             checked={form.requester_type === "not_a_user"}
             onChange={() => set("requester_type", "not_a_user")}
-            className="mt-[5px]"
+            className="mt-[4px] h-4 w-4 shrink-0 accent-[var(--blue)]"
           />
           I don&apos;t use KripaX, but I think a user entered my details
         </label>
       </fieldset>
 
       <div className="flex flex-col gap-xs">
-        <label htmlFor="dr-details" className="text-label-md text-on-surface font-semibold">
-          What should we delete? <span className="font-normal text-on-surface-variant">(optional)</span>
+        <label htmlFor="dr-details" className="text-[15px] font-semibold text-[var(--ink)]">
+          What should we delete? <span className="font-normal text-[var(--slate)]">(optional)</span>
         </label>
         <textarea
           id="dr-details"
@@ -127,7 +128,7 @@ export function DeletionRequestForm() {
           placeholder="For example: my whole account, or my details in someone's contact list."
           className={`${inputCls} resize-none`}
         />
-        <p className="text-body-sm text-on-surface-variant">
+        <p className="text-[13px] leading-[1.55] text-[var(--slate)]">
           Please don&apos;t include passwords, ID numbers or other sensitive details. We&apos;ll never ask for them.
         </p>
       </div>
@@ -144,12 +145,12 @@ export function DeletionRequestForm() {
         />
       </div>
 
-      {error && <p role="alert" className="text-body-sm text-error">{error}</p>}
+      {error && <p role="alert" className="text-[14px] text-[#9b1c1c]">{error}</p>}
 
       <button
         type="submit"
         disabled={state === "sending"}
-        className="self-start rounded-xl bg-primary px-lg py-sm text-label-md font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+        className={`${CTA_PRIMARY} h-12 self-start px-[24px] disabled:opacity-50`}
       >
         {state === "sending" ? "Sending…" : "Send deletion request"}
       </button>

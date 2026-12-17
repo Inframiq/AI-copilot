@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 
 vi.mock("next/image", () => ({ default: (props: { alt: string }) => <span>{props.alt}</span> }));
+vi.mock("@/components/marketing/fonts", () => ({ SITE_ROOT: "kx-mk" }));
 vi.mock("@/lib/supabase", () => ({
   createBrowserClient: () => ({ auth: { getSession: () => Promise.resolve({ data: { session: null } }) } }),
 }));
 
 import { COMPANY, ownershipLine } from "@/lib/company";
-import { SiteFooter } from "@/components/legal/SiteFooter";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
@@ -29,17 +29,18 @@ describe("who owns KripaX", () => {
 
   it("is at the foot of the landing page and of every other public page", () => {
     const year = new Date().getFullYear();
-    render(<SiteFooter />);
     render(<LandingFooter />);
-    expect(screen.getAllByText(ownershipLine(year))).toHaveLength(2);
+    expect(screen.getAllByText(ownershipLine(year))).toHaveLength(1);
+    const source = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
+    expect(source("components/legal/LegalPage.tsx")).toContain("<LandingFooter />");
     for (const file of [
       "app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx", "app/cookies/page.tsx",
       "app/shipping/page.tsx", "app/pricing/page.tsx",
       "app/data-deletion/page.tsx", "app/contact/page.tsx", "app/(auth)/layout.tsx",
     ]) {
-      // The legal pages' footer, or (Pricing, sign-in) the landing page's;
-      // both render the ownership line, as checked above.
-      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<SiteFooter \/>|<LandingFooter \/>/);
+      // Their own, or through the frame the policy pages and Contact share,
+      // itself checked above.
+      expect(source(file), file).toMatch(/<LegalPage |<LandingFooter \/>/);
     }
   });
 
@@ -59,7 +60,8 @@ describe("who owns KripaX", () => {
     const files = [...sources("app"), ...sources("components")].filter((file) => file !== "components/ui/ByCompany.tsx");
     const logo = files.filter((file) => readFileSync(join(process.cwd(), file), "utf8").includes("logo-wordmark"));
     const lockup = files.filter((file) => readFileSync(join(process.cwd(), file), "utf8").includes("<WordmarkLockup"));
-    expect(lockup.length).toBeGreaterThanOrEqual(11);
+    // The policy pages and Contact share one frame, the 404 and error pages another.
+    expect(lockup.length).toBeGreaterThanOrEqual(6);
     for (const file of logo) {
       expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<ByCompany/);
     }
@@ -113,7 +115,7 @@ describe("who owns KripaX", () => {
   it("opens the Terms, the Privacy Policy and the Refund Policy", () => {
     for (const file of ["app/terms/page.tsx", "app/privacy/page.tsx", "app/refunds/page.tsx", "app/shipping/page.tsx"]) {
       const source = readFileSync(join(process.cwd(), file), "utf8");
-      const opening = source.slice(source.indexOf("Last updated"), source.indexOf("<section"));
+      const opening = source.slice(source.indexOf("updated={LAST_UPDATED}"), source.indexOf("<section"));
       expect(opening, file).toContain("KripaX is a product and service offered by {ENTITY_NAME}");
     }
   });

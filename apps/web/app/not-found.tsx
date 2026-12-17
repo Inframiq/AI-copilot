@@ -1,23 +1,5 @@
-import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
-import { BetaBadge } from "@/components/ui/BetaBadge";
+import { LostPage } from "@/components/ui/LostPage";
 
 export default function NotFound() {
-  return (
-    <div className="min-h-screen flex items-center justify-center p-gutter bg-background">
-      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant shadow-lg p-xl text-center max-w-[28rem] w-full">
-        <BetaBadge className="mb-md" />
-        <p className="text-headline-xl text-primary font-black mb-sm">404</p>
-        <p className="text-headline-md text-on-surface font-bold mb-sm">Page not found</p>
-        <p className="text-body-md text-on-surface-variant mb-lg">
-          The page you&apos;re looking for doesn&apos;t exist or may have moved.
-        </p>
-        <a
-          href="/dashboard"
-          className={`${BTN_PRIMARY} ${BTN_MD}`}
-        >
-          Go to dashboard
-        </a>
-      </div>
-    </div>
-  );
+  return <LostPage art="empty" title="Page not found" text="The page you're looking for doesn't exist or may have moved." />;
 }

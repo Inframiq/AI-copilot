@@ -51,6 +51,21 @@ function Outfit({ x, scale = 1, delay, colour, tint, job, tagWidth, children }: 
   );
 }
 
+/** The cloth's shadow and the rail's metal, for whichever drawing is on the page. */
+function RailDefs() {
+  return (
+    <defs>
+      <filter id="kx-cloth" x="-30%" y="-15%" width="160%" height="145%">
+        <feDropShadow dx="0" dy="14" stdDeviation="13" floodColor="#1b2a5c" floodOpacity="0.14" />
+      </filter>
+      <linearGradient id="kx-rail" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#4a505c" />
+        <stop offset="1" stopColor={INK} />
+      </linearGradient>
+    </defs>
+  );
+}
+
 function Collar({ fill = "#fff" }: { fill?: string }) {
   return (
     <g fill={fill} stroke="#d5d9e1" strokeWidth="1.5" strokeLinejoin="round">
@@ -63,15 +78,7 @@ function Collar({ fill = "#fff" }: { fill?: string }) {
 export function WardrobeArt({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 680 446" aria-hidden="true" focusable="false" className={`overflow-visible ${className}`}>
-      <defs>
-        <filter id="kx-cloth" x="-30%" y="-15%" width="160%" height="145%">
-          <feDropShadow dx="0" dy="14" stdDeviation="13" floodColor="#1b2a5c" floodOpacity="0.14" />
-        </filter>
-        <linearGradient id="kx-rail" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#4a505c" />
-          <stop offset="1" stopColor={INK} />
-        </linearGradient>
-      </defs>
+      <RailDefs />
 
       <rect x="-1400" y="18" width="2062" height="9" rx="4.5" fill="url(#kx-rail)" />
       <circle cx="664" cy="22.5" r="11" fill={INK} />
@@ -102,6 +109,36 @@ export function WardrobeArt({ className = "" }: { className?: string }) {
         <path d="M-10 86H10L6 103H-6Z" fill="#1c3bd1" />
         <Collar />
       </Outfit>
+    </svg>
+  );
+}
+
+/** The same rail with one hanger: empty for a page that isn't there, or with a
+ * résumé hanging crooked for an error (components/ui/LostPage). */
+export function HangerArt({ art, className = "" }: { art: "empty" | "crooked"; className?: string }) {
+  return (
+    <svg viewBox="0 0 300 250" aria-hidden="true" focusable="false" className={`overflow-visible ${className}`}>
+      <RailDefs />
+      <rect x="-1800" y="18" width="3900" height="9" rx="4.5" fill="url(#kx-rail)" />
+      {art === "empty" ? (
+        <g transform="translate(150 20) scale(1.25)">
+          <g className="kx-sway">
+            <path d="M0 48V34C0 24 12 22 12 10A12 12 0 1 0-12 10" fill="none" stroke="#9aa1ad" strokeWidth="4" strokeLinecap="round" />
+            <path d="M0 48 84 88H-84Z" fill="none" stroke="#c99a63" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
+            <path d="M0 88V118" stroke="#9aa1ad" strokeWidth="2" />
+            <rect x="-48" y="112" width="96" height="54" rx="12" fill="#2952ff" />
+            <text y="150" textAnchor="middle" fill="#fff" fontSize="32" fontWeight="700" letterSpacing="-0.5">404</text>
+          </g>
+        </g>
+      ) : (
+        <g transform="translate(150 20) rotate(13) scale(0.62) translate(0 -20)">
+          <Outfit x={0} delay="0s" colour="#e5484d" tint="#ffe3e4" job="Oops" tagWidth={96}>
+            <path d="M-5 100H5L15 172 0 190-15 172Z" fill="#e5484d" />
+            <path d="M-10 86H10L6 103H-6Z" fill="#b3262c" />
+            <Collar />
+          </Outfit>
+        </g>
+      )}
     </svg>
   );
 }

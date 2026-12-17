@@ -639,119 +639,6 @@ html:has([data-app-shell]) body {
   .tstar-twinkle { opacity: 0.7; }
 }
 
-/* ── Premium ambient backdrop ────────────────────────────────────────────────
-   A luminous sapphire "aurora" filling the whole viewport: five saturated,
-   heavily-blurred colour bodies spread top → bottom that sweep across the
-   page on brisk eased loops, so the motion is felt everywhere, not just up
-   top. Opaque white content (cards, the auth panel) sits cleanly over it;
-   a soft radial mask keeps the very centre calmer for reading. GPU-only
-   (transform). Rendered by LightfallBackground. */
-.ambient-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  isolation: isolate;
-  pointer-events: none;
-  background: var(--color-background);
-}
-
-.ambient-aurora {
-  position: absolute;
-  inset: -35vh -35vw;
-  overflow: hidden;
-  /* gently lift the centre so long-form text stays readable, edges full */
-  -webkit-mask-image: radial-gradient(120% 105% at 50% 44%, rgba(0, 0, 0, 0.8) 0%, #000 55%, #000 100%);
-          mask-image: radial-gradient(120% 105% at 50% 44%, rgba(0, 0, 0, 0.8) 0%, #000 55%, #000 100%);
-}
-
-.ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(52px);
-  will-change: transform;
-  backface-visibility: hidden;
-}
-.ambient-orb--1 {
-  width: 46vw;
-  height: 46vw;
-  top: -4vh;
-  left: 4vw;
-  background: radial-gradient(circle at 50% 50%, rgba(30, 64, 160, 0.62), rgba(30, 64, 160, 0) 66%);
-  animation: ambient-orb-1 15s ease-in-out infinite;
-}
-.ambient-orb--2 {
-  width: 42vw;
-  height: 42vw;
-  top: -6vh;
-  right: 3vw;
-  background: radial-gradient(circle at 50% 50%, rgba(64, 118, 246, 0.52), rgba(64, 118, 246, 0) 68%);
-  animation: ambient-orb-2 19s ease-in-out infinite;
-}
-.ambient-orb--3 {
-  width: 40vw;
-  height: 40vw;
-  top: 34vh;
-  left: 30vw;
-  background: radial-gradient(circle at 50% 50%, rgba(120, 112, 232, 0.46), rgba(120, 112, 232, 0) 70%);
-  animation: ambient-orb-3 13s ease-in-out infinite;
-}
-.ambient-orb--4 {
-  width: 44vw;
-  height: 44vw;
-  bottom: -6vh;
-  left: -2vw;
-  background: radial-gradient(circle at 50% 50%, rgba(46, 96, 220, 0.48), rgba(46, 96, 220, 0) 68%);
-  animation: ambient-orb-4 17s ease-in-out infinite;
-}
-.ambient-orb--5 {
-  width: 40vw;
-  height: 40vw;
-  bottom: -10vh;
-  right: -4vw;
-  background: radial-gradient(circle at 50% 50%, rgba(96, 108, 236, 0.44), rgba(96, 108, 236, 0) 70%);
-  animation: ambient-orb-5 21s ease-in-out infinite;
-}
-
-.ambient-grain {
-  position: absolute;
-  inset: 0;
-  background-repeat: repeat;
-  mix-blend-mode: multiply;
-  opacity: 0.04;
-}
-
-/* wide, asymmetric travel (0/33/66/100) so every band of the page is in
-   constant, brisk motion — the orbs sweep across, never parking */
-@keyframes ambient-orb-1 {
-  0%,  100% { transform: translate3d(0, 0, 0) scale(1); }
-  33%       { transform: translate3d(38vw, 34vh, 0) scale(1.24); }
-  66%       { transform: translate3d(16vw, 62vh, 0) scale(0.84); }
-}
-@keyframes ambient-orb-2 {
-  0%,  100% { transform: translate3d(0, 0, 0) scale(1.08); }
-  33%       { transform: translate3d(-34vw, 40vh, 0) scale(0.85); }
-  66%       { transform: translate3d(-12vw, 8vh, 0) scale(1.22); }
-}
-@keyframes ambient-orb-3 {
-  0%,  100% { transform: translate3d(0, 0, 0) scale(0.9); }
-  33%       { transform: translate3d(30vw, -26vh, 0) scale(1.3); }
-  66%       { transform: translate3d(-26vw, 24vh, 0) scale(1); }
-}
-@keyframes ambient-orb-4 {
-  0%,  100% { transform: translate3d(0, 0, 0) scale(1.05); }
-  33%       { transform: translate3d(34vw, -32vh, 0) scale(0.85); }
-  66%       { transform: translate3d(10vw, -8vh, 0) scale(1.2); }
-}
-@keyframes ambient-orb-5 {
-  0%,  100% { transform: translate3d(0, 0, 0) scale(0.92); }
-  33%       { transform: translate3d(-30vw, -40vh, 0) scale(1.25); }
-  66%       { transform: translate3d(-8vw, -14vh, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ambient-orb { animation: none; }
-}
-
 /* ── Pills: a flat capsule. The chip's own fill or hairline defines it; the
    bevel and cast shadow it used to carry are gone with the cards' shadows. */
 .pill {
@@ -1053,6 +940,40 @@ html:has(.kx-mk)::-webkit-scrollbar {
   .kx-fade {
     animation: none;
   }
+}
+
+/* Policy pages (components/legal/LegalPage): the type of the text itself, so
+   the pages hold only words and plain markup. */
+.kx-legal { color: var(--slate); font-size: 16px; line-height: 1.7; }
+.kx-legal > * + * { margin-top: 24px; }
+.kx-legal > section { scroll-margin-top: 24px; padding-top: 32px; margin-top: 32px; border-top: 1px solid var(--line); }
+.kx-legal > section > * + * { margin-top: 14px; }
+.kx-legal h2 {
+  font-family: var(--font-geist);
+  font-size: clamp(21px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.kx-legal strong { font-weight: 600; color: var(--ink); }
+.kx-legal :is(p, li, td) a { color: var(--blue); text-underline-offset: 3px; overflow-wrap: break-word; }
+.kx-legal :is(p, li, td) a:hover { text-decoration: underline; }
+.kx-legal ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; }
+.kx-legal li::marker { color: var(--blue); }
+.kx-legal table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; line-height: 1.55; }
+.kx-legal :is(th, td) { padding: 12px 16px 12px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+.kx-legal th { font-weight: 600; color: var(--ink); }
+.kx-legal code { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+
+/* The faces on the policy pages' drawings blink now and then. */
+@keyframes kx-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+.kx-blink { transform-origin: 0 0; animation: kx-blink 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .kx-blink { animation: none; }
 }
 
 /* Sign-in: each résumé on the rail swings a little from its own hook. */

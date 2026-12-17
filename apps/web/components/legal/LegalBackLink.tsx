@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "@phosphor-icons/react";
+import { FOCUS_RING } from "@/lib/focus";
 import { createBrowserClient } from "@/lib/supabase";
 
 /**
@@ -27,8 +29,9 @@ export function LegalBackLink() {
   return (
     <Link
       href={signedIn ? "/dashboard" : "/"}
-      className="inline-flex min-h-[40px] shrink-0 items-center text-label-md text-on-surface-variant hover:text-on-surface transition-colors"
+      className={`inline-flex min-h-[40px] shrink-0 items-center gap-xs rounded-lg text-[14px] font-medium text-[var(--slate)] transition-colors hover:text-[var(--ink)] ${FOCUS_RING}`}
     >
+      <ArrowLeft size={16} />
       {signedIn ? "Back to dashboard" : "Back to home"}
     </Link>
   );

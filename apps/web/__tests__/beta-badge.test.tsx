@@ -17,6 +17,7 @@ const SHELLS = [
   "components/builder/BuilderHeader.tsx",
   "components/studio/StudioHeader.tsx",
   "app/admin/page.tsx",
+  "components/legal/LegalPage.tsx",
   "app/terms/page.tsx",
   "app/privacy/page.tsx",
   "app/refunds/page.tsx",
@@ -25,6 +26,7 @@ const SHELLS = [
   "app/cookies/page.tsx",
   "app/data-deletion/page.tsx",
   "app/contact/page.tsx",
+  "components/ui/LostPage.tsx",
   "app/not-found.tsx",
   "app/error.tsx",
 ];
@@ -40,8 +42,9 @@ describe("BetaBadge", () => {
   it("is in every page header", () => {
     for (const file of SHELLS) {
       // Directly, or in the wordmark lockup that carries it (components/ui/ByCompany),
-      // or (Pricing) through the landing page's nav, itself checked above.
-      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<BetaBadge|<WordmarkLockup|<LandingNav \/>/);
+      // or through a shared frame, itself checked above: the landing page's nav
+      // (Pricing), the policy pages' frame, the 404 and error pages' frame.
+      expect(readFileSync(join(process.cwd(), file), "utf8"), file).toMatch(/<BetaBadge|<WordmarkLockup|<LandingNav \/>|<LegalPage |<LostPage/);
     }
   });
 

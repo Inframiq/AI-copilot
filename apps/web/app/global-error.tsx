@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { HangerArt } from "@/components/auth/WardrobeArt";
 
 // Only fires when the ROOT layout itself throws — must render its own
 // <html>/<body> since it replaces the root layout entirely while active.
@@ -17,49 +18,44 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body style={{ background: "#ffffff", color: "#0a0a0b", fontFamily: "sans-serif" }}>
+      <body style={{ margin: 0, background: "#f5f5f5", color: "#000000", fontFamily: "Inter, system-ui, sans-serif" }}>
         <div
           style={{
             minHeight: "100vh",
+            boxSizing: "border-box",
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
-            padding: "24px",
+            padding: "12vh 24px 48px",
+            textAlign: "center",
+            overflow: "hidden",
           }}
         >
-          <div
+          <div style={{ width: "240px" }}>
+            <HangerArt art="crooked" />
+          </div>
+          <h1 style={{ margin: "40px 0 0", fontSize: "36px", fontWeight: 600, lineHeight: 1.1, letterSpacing: "-0.04em" }}>
+            Something went wrong
+          </h1>
+          <p style={{ margin: "16px 0 32px", color: "#5c5c5c", lineHeight: 1.6 }}>
+            The application failed to load. Please try again.
+          </p>
+          <button
+            onClick={reset}
             style={{
-              background: "#ffffff",
-              borderRadius: "16px",
-              border: "1px solid #c3c6d7",
-              boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
-              padding: "32px",
-              textAlign: "center",
-              maxWidth: "28rem",
-              width: "100%",
+              height: "56px",
+              padding: "0 28px",
+              borderRadius: "999px",
+              background: "#2952ff",
+              color: "#ffffff",
+              fontSize: "15px",
+              fontWeight: 600,
+              border: "none",
+              cursor: "pointer",
             }}
           >
-            <p style={{ fontSize: "20px", fontWeight: 700, marginBottom: "8px" }}>
-              Something went wrong
-            </p>
-            <p style={{ color: "#434655", marginBottom: "24px" }}>
-              The application failed to load. Please try again.
-            </p>
-            <button
-              onClick={reset}
-              style={{
-                padding: "12px 24px",
-                borderRadius: "8px",
-                background: "#2952ff",
-                color: "#ffffff",
-                fontWeight: 600,
-                border: "none",
-                cursor: "pointer",
-              }}
-            >
-              Try again
-            </button>
-          </div>
+            Try again
+          </button>
         </div>
       </body>
     </html>
