@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { readdirSync, readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockPush = vi.fn();
@@ -74,6 +75,26 @@ const JD = {
   status: "not_applied" as const,
   created_at: new Date().toISOString(),
 };
+
+describe("JDPage — Back", () => {
+  // It went back in history, and the Studio's and the review's Back come
+  // here: from them, Back led to the Studio and this page in turn, for good.
+  it("goes to the analyzer, wherever the page was opened from", async () => {
+    vi.mocked(apiClient.getJd).mockResolvedValue(JD as any);
+    vi.mocked(apiClient.getResumes).mockResolvedValue([RESUME] as any);
+    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
+    expect(await screen.findByRole("heading", { name: /Senior Backend Engineer/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Analyzer" }).getAttribute("href")).toBe("/jd");
+  });
+
+  it("no page's own Back goes by history", () => {
+    const pages = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? pages(`${dir}/${e.name}`) : /\.tsx$/.test(e.name) ? [`${dir}/${e.name}`] : []);
+    const byHistory = [...pages("app"), ...pages("components")].filter((f) => /router\.back\(|history\.back\(/.test(readFileSync(f, "utf8")));
+    expect(byHistory).toEqual([]);
+  });
+});
 
 describe("JDPage — Open (handleOpen)", () => {
   beforeEach(() => {

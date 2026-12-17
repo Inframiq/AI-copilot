@@ -217,7 +217,9 @@ export default function JDPage({
     setIsOpening(false);
   }
 
-  const back = { label: "Back", onClick: () => router.back() };
+  // To a fixed place, never "wherever you were": the Studio's and the review's
+  // own Back come here, so going back in history led round to them again.
+  const back = { label: "Back to Analyzer", href: "/jd" };
 
   if (!ready) {
     return (
