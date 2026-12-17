@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AuthScreen, CONSENT_BOX, CONSENT_ROW, CONSENT_TEXT, GOOGLE_BUTTON, GoogleMark, TEXT_LINK } from "@/components/auth/AuthScreen";
+import { AuthCaption, AuthScreen, CONSENT_BOX, CONSENT_ROW, CONSENT_TEXT, GOOGLE_BUTTON, GoogleMark, TEXT_LINK } from "@/components/auth/AuthScreen";
 import { createBrowserClient } from "@/lib/supabase";
 import { DEVICES_AT_A_TIME } from "@/lib/devices";
 import { markPolicyConsent } from "@/lib/legal-versions";
@@ -43,7 +43,7 @@ export default function LoginPage() {
       title="Welcome back."
       lead="Your profile, saved jobs and tailored résumés are where you left them."
     >
-      <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Sign in</h2>
+      <AuthCaption />
 
       {ended && !error && (
         <div role="status" className="mt-md rounded-[6px] bg-[var(--mist)] p-md text-[14px] leading-[1.55] text-[var(--ink)]">

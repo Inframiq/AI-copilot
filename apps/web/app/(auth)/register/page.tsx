@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AuthScreen, CONSENT_BOX, CONSENT_ROW, CONSENT_TEXT, GOOGLE_BUTTON, GoogleMark, TEXT_LINK } from "@/components/auth/AuthScreen";
+import { AuthCaption, AuthScreen, CONSENT_BOX, CONSENT_ROW, CONSENT_TEXT, GOOGLE_BUTTON, GoogleMark, TEXT_LINK } from "@/components/auth/AuthScreen";
 import { createBrowserClient } from "@/lib/supabase";
 import { markPolicyConsent } from "@/lib/legal-versions";
 
@@ -36,7 +36,7 @@ export default function RegisterPage() {
       title="Start with the résumé you have."
       lead="Free to start. Bring your résumé and a job description, and review every change before it is saved."
     >
-      <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--ink)]">Create account</h2>
+      <AuthCaption />
 
       {error && (
         <div role="alert" className="mt-md rounded-[6px] bg-[#fdecec] p-md text-[14px] leading-[1.55] text-[#9b1c1c]">

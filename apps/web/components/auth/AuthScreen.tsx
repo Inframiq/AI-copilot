@@ -56,6 +56,21 @@ export function AuthScreen({
   );
 }
 
+/** The line at the top of the form, its second half marked like a highlighter. */
+export function AuthCaption() {
+  return (
+    <h2
+      className={`${DISPLAY_FONT} text-[clamp(25px,7.4vw,32px)] font-semibold leading-[1.2] tracking-[-0.035em] text-[var(--ink)] md:text-[clamp(25px,2.7vw,36px)]`}
+    >
+      One résumé.
+      <br />
+      <span className="box-decoration-clone bg-[linear-gradient(transparent_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_58%,color-mix(in_srgb,var(--blue)_22%,transparent)_92%,transparent_92%)] text-[var(--blue)]">
+        Tailored to every job.
+      </span>
+    </h2>
+  );
+}
+
 /** The Google sign-in button, shared by both screens. */
 export const GOOGLE_BUTTON =
   "flex h-12 w-full items-center justify-center gap-sm rounded-full bg-white text-[15px] font-semibold text-[var(--ink)] " +
