@@ -75,7 +75,10 @@ export function TopNav() {
       <nav
         aria-label="Main"
         inert={locked}
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line grid grid-cols-5 px-xs pt-1 pb-[max(4px,env(safe-area-inset-bottom))] ${locked ? "*:opacity-40" : ""}`}
+        // A bar that floats over the page, clear of the screen's edges, with
+        // the page it is on held in a soft pill of its own colour (mobile
+        // redesign, the user, 2026-12-18).
+        className={`md:hidden fixed inset-x-3 bottom-[max(10px,env(safe-area-inset-bottom))] z-40 grid h-[62px] grid-cols-5 gap-0.5 rounded-[22px] border border-line/80 bg-surface-container-lowest/90 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.28),0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-xl ${locked ? "*:opacity-40" : ""}`}
       >
         {TABS.map(({ href, icon: Icon, label, short, color }) => {
           const active = isActive(pathname, href);
@@ -84,9 +87,9 @@ export function TopNav() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              style={{ "--nav-accent": color, color: active ? color : undefined } as CSSProperties}
-              className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors ${
-                active ? "" : "text-on-surface-variant active:text-on-surface"
+              style={{ "--nav-accent": color, color: active ? color : undefined, backgroundColor: active ? `color-mix(in srgb, ${color} 11%, transparent)` : undefined } as CSSProperties}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
+                active ? "" : "text-on-surface-variant active:bg-surface-container"
               }`}
             >
               <Icon size={22} weight={active ? "fill" : "regular"} />
@@ -99,10 +102,11 @@ export function TopNav() {
           onClick={() => setMoreOpen((o) => !o)}
           aria-expanded={moreOpen}
           aria-controls="more-sheet"
-          className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
-            moreActive || moreOpen ? "text-primary" : "text-on-surface-variant active:text-on-surface"
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
+            moreActive || moreOpen ? "bg-primary-fixed text-primary" : "text-on-surface-variant active:bg-surface-container"
           }`}
         >
+
           <DotsThreeOutline size={22} weight={moreActive || moreOpen ? "fill" : "regular"} />
           <span className="text-[10px] font-semibold leading-tight">More</span>
         </button>

@@ -24,10 +24,19 @@ export function ReviewSteps() {
           </div>
         </Reveal>
         <Reveal delay={0.08} className="flex flex-col">
-          <ol className="flex flex-1 flex-col border-b border-[var(--line)]">
+          {/* Phones: a timeline, each step a numbered stop on one line. */}
+          <ol className="flex flex-1 flex-col sm:border-b sm:border-[var(--line)]">
             {REVIEW_STEPS.map((s, i) => (
-              <li key={s.title} className="grid flex-1 grid-cols-[32px_minmax(0,1fr)] content-center border-t border-[var(--line)] py-[16px] sm:grid-cols-[40px_minmax(0,1fr)] sm:py-[20px] lg:grid-cols-[56px_minmax(0,1fr)] lg:py-[24px]">
-                <span className={`${FIGURE} text-[18px] font-semibold leading-[1.3] text-[var(--blue)] lg:text-[22px]`}>{i + 1}</span>
+              <li
+                key={s.title}
+                className="relative grid flex-1 grid-cols-[48px_minmax(0,1fr)] content-center py-[14px] max-sm:items-center before:absolute before:bottom-[-14px] before:left-[17px] before:top-[50px] before:w-[2px] before:bg-[var(--blue-soft)] last:before:hidden sm:grid-cols-[40px_minmax(0,1fr)] sm:border-t sm:border-[var(--line)] sm:py-[20px] sm:before:hidden lg:grid-cols-[56px_minmax(0,1fr)] lg:py-[24px]"
+              >
+                <span
+                  className={`${FIGURE} text-[18px] font-semibold leading-[1.3] text-[var(--blue)] max-sm:grid max-sm:h-[36px] max-sm:w-[36px] max-sm:place-items-center max-sm:rounded-full max-sm:bg-[var(--blue-soft)] max-sm:text-[16px] lg:text-[22px]`}
+                >
+                  {i + 1}
+                </span>
+
                 <span>
                   <span className="block text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--ink)] lg:text-[22px]">{s.title}</span>
                   {/* Phones: the four steps by name; How it works has each in full. */}

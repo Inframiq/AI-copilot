@@ -35,8 +35,19 @@ export function TemplatePicker() {
           onChange={(label) => setId(setFor(label) === "professional" ? "ats_standard" : "student_clean")}
           className="mt-lg max-w-[400px]"
         />
+        {/* Phones: the real pages themselves, one swipe at a time. */}
+        <ul aria-label="Templates" className="-mx-gutter mt-lg flex snap-x snap-mandatory scroll-px-gutter gap-md overflow-x-auto px-gutter pb-md scrollbar-none sm:hidden">
+          {templatesInSet(chosen.set).map((t) => (
+            <li key={t.id} className="w-[64%] shrink-0 snap-start">
+              <div className="relative aspect-[834/1179] overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_18px_36px_-22px_rgba(0,0,0,0.35)]">
+                <Image src={`/resume-templates/${t.id}.png`} alt={`${t.label} résumé template`} fill sizes="64vw" className="object-cover object-top" />
+              </div>
+              <p className="mt-sm text-[14px] font-semibold text-[var(--ink)]">{t.label}</p>
+            </li>
+          ))}
+        </ul>
         {/* Tall enough for the larger set, so the page does not move when the sets change. */}
-        <div className="mt-md lg:min-h-[210px]">
+        <div className="mt-md max-sm:hidden lg:min-h-[210px]">
           {/* Phones: one row that scrolls sideways, not four rows of chips. */}
           <div
             role="group"
@@ -64,7 +75,8 @@ export function TemplatePicker() {
         </div>
       </div>
 
-      <div className="@container relative aspect-[5/4] overflow-hidden rounded-[18px] bg-[var(--mist)] md:aspect-[10/11] lg:aspect-auto lg:h-[536px] 3xl:h-[620px]">
+      <div className="@container relative aspect-[5/4] overflow-hidden rounded-[18px] bg-[var(--mist)] max-sm:hidden md:aspect-[10/11]
+ lg:aspect-auto lg:h-[536px] 3xl:h-[620px]">
         {/* A desk behind the two pages; its leaves show above the letter */}
         <Image src="/photos/desk-with-leaves.jpg" alt="" fill sizes="(min-width: 1680px) 730px, (min-width: 1240px) 612px, (min-width: 768px) 50vw, 100vw" className="object-cover object-right-top" />
         {/* The letter, behind and to the right */}

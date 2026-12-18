@@ -6,6 +6,8 @@ import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
 import { LandingNav } from "../LandingNav";
 import { LandingFooter } from "../LandingFooter";
 import { MotionPrefs } from "../MotionPrefs";
+import { MobileCta } from "../MobileCta";
+
 import { Reveal } from "../Reveal";
 import { CTA_PRIMARY, CTA_SECONDARY, CTA_SIZE_LG, DISPLAY_FONT, EXAMPLE_TAG, EYEBROW, H2, LABEL } from "../cta";
 
@@ -25,6 +27,7 @@ export function SitePage({ children }: { children: ReactNode }) {
         <main className="flex-1">{children}</main>
       </MotionPrefs>
       <LandingFooter />
+      <MobileCta />
     </div>
   );
 }

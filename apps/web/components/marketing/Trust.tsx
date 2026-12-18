@@ -51,9 +51,14 @@ export function Trust() {
 
         </div>
 
-        <ul className="mt-[40px] grid grid-cols-1 gap-x-md gap-y-lg sm:grid-cols-2 sm:gap-x-xl md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">
+        {/* Phones: four cards in a row that swipes, the next one showing at the edge. */}
+        <ul className="-mx-gutter mt-[40px] flex snap-x snap-mandatory scroll-px-gutter gap-sm overflow-x-auto px-gutter pb-[2px] scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-xl sm:gap-y-lg sm:overflow-visible sm:px-0 sm:pb-0 md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">
           {RULES.map((r) => (
-            <li key={r.title} className="border-t border-[var(--ink)] pt-md">
+            <li
+              key={r.title}
+              className="w-[74%] shrink-0 snap-start rounded-[14px] bg-[var(--mist)] p-lg sm:w-auto sm:rounded-none sm:border-t sm:border-[var(--ink)] sm:bg-transparent sm:p-0 sm:pt-md"
+            >
+
               <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)] sm:text-[18px]">{r.title}</h3>
               <p className="mt-[6px] text-[14px] leading-[1.55] text-[var(--slate)] sm:text-[15px]">{r.text}</p>
             </li>

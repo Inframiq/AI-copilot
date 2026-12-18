@@ -10,6 +10,8 @@ import { FinalCta } from "@/components/marketing/FinalCta";
 import { FromTheBlog } from "@/components/marketing/FromTheBlog";
 import { LandingFooter } from "@/components/marketing/LandingFooter";
 import { MotionPrefs } from "@/components/marketing/MotionPrefs";
+import { MobileCta } from "@/components/marketing/MobileCta";
+
 import { COMPANY } from "@/lib/company";
 import { PRICING, money } from "@/lib/pricing";
 
@@ -83,6 +85,7 @@ export default function LandingPage() {
         </main>
       </MotionPrefs>
       <LandingFooter />
+      <MobileCta />
     </div>
   );
 }

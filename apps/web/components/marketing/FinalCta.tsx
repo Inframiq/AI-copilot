@@ -20,7 +20,7 @@ export function FinalCta() {
   const x = useTransform(scrollYProgress, [0, 1], ["6%", "-6%"]);
 
   return (
-    <section ref={ref} className="relative overflow-hidden bg-[var(--ink)] text-white">
+    <section ref={ref} data-cta-end className="relative overflow-hidden bg-[var(--ink)] text-white">
       <motion.div
         aria-hidden
         style={reduce ? undefined : { x }}

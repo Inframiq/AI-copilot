@@ -308,7 +308,11 @@
 
 @media (max-width: 639px) {
   :root:has([data-app-ui]) {
-    --text-headline-xl: 23px;
+    /* A page's title is the one large thing at its top, as in a phone's own
+       apps (mobile redesign, the user, 2026-12-18). */
+    --text-headline-xl: 28px;
+    --text-headline-xl--line-height: 1.15;
+
     --text-headline-lg: 19px;
     --text-headline-md: 16px;
     --text-body-lg: 15px;

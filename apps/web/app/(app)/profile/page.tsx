@@ -1718,7 +1718,7 @@ export default function ProfilePage() {
 
       {/* Floating save — above the phone's bottom tab bar, which otherwise
           covered it and left the profile with no way to save. */}
-      <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-xl right-gutter left-gutter z-50 pointer-events-none flex flex-col items-end gap-xs">
+      <div className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-xl right-gutter left-gutter z-50 pointer-events-none flex flex-col items-end gap-xs">
         {!saving && summaryWillBeWritten("profile", summarySource()) && (
           <SummaryCostNote
             action="Saving"
