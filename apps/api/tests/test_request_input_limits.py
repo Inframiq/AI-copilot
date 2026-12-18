@@ -60,6 +60,8 @@ KNOWN_VALUES = {
     "code": "LAUNCH20",
     # POST /support: at least 10 characters after trimming.
     "message": "A question about credits.",
+    # POST /support/{id}/reopen: the same.
+    "reason": "The reply did not settle it.",
 }
 # The same for a field of type dict only: a résumé with something in it.
 # /ai/write-summary refuses an empty one before charging (there is nothing

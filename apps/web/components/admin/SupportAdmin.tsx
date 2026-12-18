@@ -54,7 +54,9 @@ export function SupportRequestsTab({ denied }: { denied: React.ReactNode }) {
         {isLoading ? "Loading..." : `${open} waiting for a reply, of ${data?.length ?? 0}.`}
       </p>
       {data && data.length === 0 && <p className="text-body-sm text-on-surface-variant">No support requests yet.</p>}
-      {data?.map((r) => <SupportCard key={r.id} item={r} />)}
+      {/* Keyed by the thread's length too: a customer's reopening clears the
+          reply, and the reply box starts empty for the new one. */}
+      {data?.map((r) => <SupportCard key={`${r.id}:${r.thread?.length ?? 0}`} item={r} />)}
     </div>
   );
 }
@@ -89,6 +91,22 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
         {item.page && <> · sent from {item.page}</>}
       </div>
       <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{item.message}</p>
+      {/* `?.`: the web app can deploy before the API that sends it. */}
+      {item.thread?.length > 0 && (
+        <ol className="flex flex-col gap-xs border-l-2 border-line pl-sm">
+          {item.thread.map((entry, i) => (
+            <li key={i} className="flex flex-col gap-0.5">
+              <span
+                className={`text-label-sm font-semibold ${entry.by === "support" ? "text-primary" : "text-error"}`}
+              >
+                {entry.by === "support" ? "Reply sent" : "Customer reopened"}
+                <span className="font-normal text-on-surface-variant">, {when(entry.at)}</span>
+              </span>
+              <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{entry.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {item.account && (
         <p className="text-label-sm text-on-surface-variant">

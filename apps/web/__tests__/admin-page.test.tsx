@@ -343,6 +343,32 @@ describe("Admin page", () => {
     await waitFor(() => expect(support.updateSupportRequest).toHaveBeenCalledWith("s1", "answered", "Refunded today."));
   });
 
+  it("shows a reopened request's earlier reply and the customer's reason, with an empty reply box", async () => {
+    support.getDuplicatePayments.mockResolvedValue([]);
+    support.getSupportRequestsAdmin.mockResolvedValue([
+      {
+        id: "s2", user_id: "u1", email: "buyer@example.com", category: "bug",
+        message: "Export does nothing.", page: "/studio", status: "open", reply: null, replied_at: null,
+        thread: [
+          { by: "support", text: "Fixed today, try again.", at: "2026-12-10T10:00:00Z" },
+          { by: "customer", text: "Still nothing on Chrome.", at: "2026-12-11T10:00:00Z" },
+        ],
+        created_at: "2026-12-09T10:00:00Z", account: null, payments: [],
+      },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /^Support/ }));
+    expect(screen.getByText("Fixed today, try again.")).toBeInTheDocument();
+    expect(screen.getByText("Still nothing on Chrome.")).toBeInTheDocument();
+    expect(screen.getByText("Customer reopened")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("The customer reads this in the app.")).toHaveValue("");
+  });
+
   it("shows only 403 Forbidden to anyone the API doesn't call an admin, and asks for nothing else", async () => {
     const { ApiError } = await import("@/lib/api-client");
     support.checkAdminAccess.mockRejectedValueOnce(new (ApiError as unknown as new (s: number, m: string) => Error)(403, "Admin access required"));

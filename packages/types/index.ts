@@ -435,11 +435,19 @@ export interface DeletionRequestAdmin {
 // A customer's question or issue, raised from "Need help?" (POST/GET /support).
 export type SupportCategory = "payment" | "account" | "credits" | "bug" | "other";
 export type SupportStatus = "open" | "answered" | "closed";
+/** An earlier reply, or the customer's reason for reopening, oldest first. */
+export interface SupportThreadEntry {
+  by: "support" | "customer";
+  text: string;
+  at: string | null;
+}
 export interface SupportRequest {
   id: string;
   category: SupportCategory;
   message: string;
   status: SupportStatus;
+  /** Earlier rounds; `reply` is the latest reply after them. */
+  thread: SupportThreadEntry[];
   reply: string | null;
   replied_at: string | null;
   created_at: string;
@@ -469,6 +477,7 @@ export interface SupportRequestAdmin {
   message: string;
   page: string | null;
   status: SupportStatus;
+  thread: SupportThreadEntry[];
   reply: string | null;
   replied_at: string | null;
   created_at: string;

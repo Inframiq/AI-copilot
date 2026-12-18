@@ -5,11 +5,15 @@ if there are any queries or issues", like feedback).
   POST  /support                        raise a request
   GET   /support                        the account's own requests and replies
   POST  /support/seen                   the replies have been read
+  POST  /support/{id}/reopen            reopen with a reason (customer)
   GET   /admin/support-requests         every request, open first (admin)
   PATCH /admin/support-requests/{id}    reply, close or reopen (admin)
 
 The customer reads the reply in the same "Need help?" panel they wrote
-from. For payment and credit requests, Admin also shows the account's plan
+from. A reply that did not settle it, or a request closed too early, is
+reopened there with a reason (the user, 2026-12-18: "currently if closed,
+user had to raise a new request"): the reply so far and the reason join the
+request's thread, and it waits for a new reply. For payment and credit requests, Admin also shows the account's plan
 and recent payments, which is usually what the answer depends on.
 """
 import logging
@@ -36,6 +40,8 @@ Category = Literal["payment", "account", "credits", "bug", "other"]
 # A customer can have this many requests waiting for a reply at once.
 MAX_OPEN = 5
 MESSAGE_MAX = 4000
+# A request reopened this many times is long enough: past it, a new request.
+MAX_REOPENS = 10
 
 
 def _clean(value: str) -> str:
@@ -58,11 +64,32 @@ class SupportIn(BaseModel):
         return value
 
 
+class ReopenIn(BaseModel):
+    reason: str = Field(max_length=MESSAGE_MAX)
+
+    @field_validator("reason")
+    @classmethod
+    def _reason(cls, value: str) -> str:
+        value = _clean(value)
+        if len(value) < 10:
+            raise ValueError("Say why in at least 10 characters.")
+        return value
+
+
+class ThreadEntry(BaseModel):
+    by: Literal["support", "customer"]
+    text: str
+    at: datetime | None
+
+
 class SupportOut(BaseModel):
     id: uuid.UUID
     category: str
     message: str
     status: str
+    # Earlier replies and the customer's follow-ups, oldest first; `reply`
+    # is the latest reply after them.
+    thread: list[ThreadEntry]
     reply: str | None
     replied_at: datetime | None
     created_at: datetime
@@ -73,7 +100,7 @@ class SupportOut(BaseModel):
 def _out(item: SupportRequest) -> SupportOut:
     return SupportOut(
         id=item.id, category=item.category, message=item.message, status=item.status,
-        reply=item.reply, replied_at=item.replied_at, created_at=item.created_at,
+        thread=item.thread or [], reply=item.reply, replied_at=item.replied_at, created_at=item.created_at,
         unread=item.replied_at is not None and (item.reply_seen_at is None or item.reply_seen_at < item.replied_at),
     )
 
@@ -84,6 +111,21 @@ async def raise_request(
     request: Request, body: SupportIn, user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
 ):
     uid = uuid.UUID(user["sub"])
+    await _check_waiting(db, uid)
+    now = utcnow()
+    item = SupportRequest(
+        user_id=uid, email=user.get("email"), category=body.category, message=body.message,
+        page=(body.page or "").strip()[:255] or None, status="open", created_at=now, updated_at=now,
+    )
+    db.add(item)
+    await db.commit()
+    await db.refresh(item)
+    logger.info("support_request_raised id=%s category=%s", item.id, item.category)
+    return _out(item)
+
+
+async def _check_waiting(db: AsyncSession, uid: uuid.UUID) -> None:
+    """At most MAX_OPEN requests wait for a reply at once."""
     waiting = (
         await db.execute(
             select(func.count()).select_from(SupportRequest)
@@ -95,15 +137,53 @@ async def raise_request(
             status_code=429,
             detail=f"{MAX_OPEN} requests are already waiting for a reply. Add to one of those after it is answered.",
         )
+
+
+async def _locked(db: AsyncSession, request_id: uuid.UUID, user_id: uuid.UUID | None = None) -> SupportRequest | None:
+    """The request, locked until commit, so a customer's reopening and an
+    admin's reply never act on each other's stale copy. With user_id, only
+    that account's request."""
+    query = select(SupportRequest).where(SupportRequest.id == request_id)
+    if user_id is not None:
+        query = query.where(SupportRequest.user_id == user_id)
+    return (await db.execute(query.with_for_update())).scalar_one_or_none()
+
+
+@router.post("/{request_id}/reopen", response_model=SupportOut)
+@limiter.limit("10/hour")
+async def reopen_request(
+    request: Request, request_id: uuid.UUID, body: ReopenIn,
+    user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    """Reopen an answered or closed request with the reason it is not
+    settled. The reply so far and the reason join the thread; the request
+    waits for a new reply, as a new one would."""
+    uid = uuid.UUID(user["sub"])
+    item = await _locked(db, request_id, uid)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Request not found.")
+    if item.status == "open":
+        raise HTTPException(status_code=409, detail="This request is already waiting for a reply.")
+    thread = list(item.thread or [])
+    if sum(1 for entry in thread if entry.get("by") == "customer") >= MAX_REOPENS:
+        raise HTTPException(
+            status_code=409, detail="This request has been reopened too many times. Raise a new request.",
+        )
+    await _check_waiting(db, uid)
     now = utcnow()
-    item = SupportRequest(
-        user_id=uid, email=user.get("email"), category=body.category, message=body.message,
-        page=(body.page or "").strip()[:255] or None, status="open", created_at=now, updated_at=now,
-    )
-    db.add(item)
+    if item.reply:
+        at = item.replied_at or item.updated_at
+        thread.append({"by": "support", "text": item.reply, "at": at.isoformat() if at else None})
+    thread.append({"by": "customer", "text": body.reason, "at": now.isoformat()})
+    item.thread = thread
+    item.reply = None
+    item.replied_at = None
+    item.reply_seen_at = None
+    item.status = "open"
+    item.updated_at = now
     await db.commit()
     await db.refresh(item)
-    logger.info("support_request_raised id=%s category=%s", item.id, item.category)
+    logger.info("support_request_reopened id=%s", item.id)
     return _out(item)
 
 
@@ -171,6 +251,7 @@ class SupportAdminOut(BaseModel):
     message: str
     page: str | None
     status: str
+    thread: list[ThreadEntry]
     reply: str | None
     replied_at: datetime | None
     created_at: datetime
@@ -188,7 +269,7 @@ class SupportUpdate(BaseModel):
 async def _admin_out(db: AsyncSession, item: SupportRequest) -> SupportAdminOut:
     out = SupportAdminOut(
         id=item.id, user_id=item.user_id, email=item.email, category=item.category, message=item.message,
-        page=item.page, status=item.status, reply=item.reply, replied_at=item.replied_at, created_at=item.created_at,
+        page=item.page, status=item.status, thread=item.thread or [], reply=item.reply, replied_at=item.replied_at, created_at=item.created_at,
     )
     if item.category in ("payment", "credits"):
         sub = (
@@ -231,7 +312,7 @@ async def update_support_request(
     request_id: uuid.UUID, body: SupportUpdate, user=Depends(require_admin), db: AsyncSession = Depends(get_db),
 ):
     """Reply, close or reopen. A new reply is shown to the customer as unread."""
-    item = await db.get(SupportRequest, request_id)
+    item = await _locked(db, request_id)
     if item is None:
         raise HTTPException(status_code=404, detail="Request not found.")
     reply = _clean(body.reply) if body.reply is not None else None

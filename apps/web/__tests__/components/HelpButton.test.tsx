@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   getSupportRequests: vi.fn(),
   raiseSupportRequest: vi.fn(),
   markSupportRepliesSeen: vi.fn(),
+  reopenSupportRequest: vi.fn(),
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: api }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/plans" }));
@@ -29,6 +30,7 @@ const request = (over: Partial<SupportRequest> = {}): SupportRequest => ({
   category: "payment",
   message: "I paid but Premium did not show up.",
   status: "open",
+  thread: [],
   reply: null,
   replied_at: null,
   created_at: "2026-12-09T10:00:00Z",
@@ -40,6 +42,7 @@ beforeEach(() => {
   api.getSupportRequests.mockReset().mockResolvedValue([]);
   api.raiseSupportRequest.mockReset();
   api.markSupportRepliesSeen.mockReset().mockResolvedValue(undefined);
+  api.reopenSupportRequest.mockReset();
 });
 
 async function open() {
@@ -130,6 +133,64 @@ describe("HelpButton", () => {
     expect(screen.getByText("Waiting for a reply")).toBeInTheDocument();
     expect(screen.queryByTestId("support-unread-dot")).toBeNull();
     expect(api.markSupportRepliesSeen).not.toHaveBeenCalled();
+  });
+
+  it("reopens a closed request with a reason instead of a new request (the user, 2026-12-18)", async () => {
+    const closed = request({ status: "closed", reply: "Premium is on your account now.", replied_at: "2026-12-09T12:00:00Z" });
+    const reopened = request({
+      status: "open",
+      thread: [
+        { by: "support", text: "Premium is on your account now.", at: "2026-12-09T12:00:00Z" },
+        { by: "customer", text: "It still says Free on my account.", at: "2026-12-10T09:00:00Z" },
+      ],
+    });
+    api.getSupportRequests.mockResolvedValueOnce([closed]).mockResolvedValue([reopened]);
+    api.reopenSupportRequest.mockResolvedValue(reopened);
+    renderButton();
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: /your requests/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    const submit = screen.getByRole("button", { name: "Reopen request" });
+    expect(submit).toBeDisabled();
+    await userEvent.type(screen.getByRole("textbox", { name: /reason for reopening/i }), "It still says Free on my account.");
+    await userEvent.click(submit);
+    expect(api.reopenSupportRequest).toHaveBeenCalledWith("r1", "It still says Free on my account.");
+    expect(await screen.findByText("Waiting for a reply")).toBeInTheDocument();
+    expect(screen.getByText("Premium is on your account now.")).toBeInTheDocument();
+    expect(screen.getByText("It still says Free on my account.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull(); // open again: nothing to reopen
+  });
+
+  it("an answered request can be reopened too; an open one cannot", async () => {
+    api.getSupportRequests.mockResolvedValue([
+      request({ id: "a", status: "answered", reply: "Done.", replied_at: "2026-12-09T12:00:00Z" }),
+      request({ id: "b", status: "open", message: "Another question about credits." }),
+    ]);
+    renderButton();
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: /your requests/i }));
+    expect(screen.getAllByRole("button", { name: "Reopen" })).toHaveLength(1);
+  });
+
+  it("shows why a reopening was refused", async () => {
+    api.getSupportRequests.mockResolvedValue([request({ status: "closed" })]);
+    api.reopenSupportRequest.mockRejectedValue(new Error("5 requests are already waiting for a reply."));
+    renderButton();
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: /your requests/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    await userEvent.type(screen.getByRole("textbox", { name: /reason for reopening/i }), "Still not settled at all.");
+    await userEvent.click(screen.getByRole("button", { name: "Reopen request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already waiting for a reply");
+  });
+
+  it("still lists requests from an API that does not send a thread yet (web deploys first)", async () => {
+    api.getSupportRequests.mockResolvedValue([{ ...request({ status: "closed", reply: "Done." }), thread: undefined }]);
+    renderButton();
+    await open();
+    await userEvent.click(screen.getByRole("tab", { name: /your requests/i }));
+    expect(screen.getByText("Done.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
   });
 
   it("is a labelled button anyone can find, not a bare icon (the user, 2026-12-11)", async () => {

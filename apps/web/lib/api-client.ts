@@ -1015,6 +1015,10 @@ export const apiClient = {
   /** Every reply so far has been read. */
   markSupportRepliesSeen: (): Promise<void> => request<void>("POST", "/support/seen"),
 
+  /** Reopen an answered or closed request with the reason it is not settled. */
+  reopenSupportRequest: (id: string, reason: string): Promise<SupportRequest> =>
+    request<SupportRequest>("POST", `/support/${id}/reopen`, { reason }),
+
   /** Admin only. */
   getSupportRequestsAdmin: (): Promise<SupportRequestAdmin[]> =>
     request<SupportRequestAdmin[]>("GET", "/admin/support-requests"),

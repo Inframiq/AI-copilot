@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, Check, Copy, EnvelopeSimple, Question, X } from "@phosphor-icons/react";
-import type { SupportCategory, SupportRequest } from "@career-copilot/types";
+import { ArrowCounterClockwise, CheckCircle, Check, Copy, EnvelopeSimple, Question, X } from "@phosphor-icons/react";
+import type { SupportCategory, SupportRequest, SupportThreadEntry } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 
 export const SUPPORT_EMAIL = "support@inframiq.com";
@@ -39,7 +39,8 @@ const formatDate = (iso: string) =>
  * "Need help?" in the top bar, beside "Send feedback", on every page and at
  * every width. A customer raises a request here (a topic and a message) and
  * reads the reply under "Your requests"; a dot on the button marks a reply
- * not yet read. The support address stays at the foot for anyone who
+ * not yet read. An answered or closed request is reopened there with a
+ * reason, so the conversation stays on one request. The support address stays at the foot for anyone who
  * prefers email.
  */
 export function HelpButton() {
@@ -284,31 +285,136 @@ function YourRequests({ requests }: { requests: SupportRequest[] | undefined }) 
   return (
     <ul className="flex flex-col gap-sm">
       {requests.map((r) => (
-        <li key={r.id} className="rounded-xl border border-line p-md flex flex-col gap-xs">
-          <div className="flex items-center justify-between gap-sm">
-            <span className="text-label-sm font-semibold text-on-surface">{categoryLabel(r.category)}</span>
-            <span
-              className={`text-label-sm font-semibold ${
-                r.status === "answered" ? "text-primary" : r.status === "open" ? "text-on-surface-variant" : "text-outline"
-              }`}
-            >
-              {STATUS_LABEL[r.status]}
-            </span>
-          </div>
-          <span className="text-label-sm text-on-surface-variant">Sent {formatDate(r.created_at)}</span>
-          <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{r.message}</p>
-          {r.reply && (
-            <div className="mt-xs rounded-lg bg-primary/5 border border-primary/15 p-sm flex flex-col gap-xs">
-              <span className="text-label-sm font-semibold text-primary">
-                Reply{r.replied_at ? `, ${formatDate(r.replied_at)}` : ""}
-                {r.unread && <span className="ml-xs text-error">New</span>}
-              </span>
-              <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{r.reply}</p>
-            </div>
-          )}
-        </li>
+        <RequestCard key={r.id} request={r} />
       ))}
     </ul>
+  );
+}
+
+function RequestCard({ request: r }: { request: SupportRequest }) {
+  return (
+    <li className="rounded-xl border border-line p-md flex flex-col gap-xs">
+      <div className="flex items-center justify-between gap-sm">
+        <span className="text-label-sm font-semibold text-on-surface">{categoryLabel(r.category)}</span>
+        <span
+          className={`text-label-sm font-semibold ${
+            r.status === "answered" ? "text-primary" : r.status === "open" ? "text-on-surface-variant" : "text-outline"
+          }`}
+        >
+          {STATUS_LABEL[r.status]}
+        </span>
+      </div>
+      <span className="text-label-sm text-on-surface-variant">Sent {formatDate(r.created_at)}</span>
+      <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{r.message}</p>
+      {/* `?? []`: the web app can deploy before the API that sends it. */}
+      {(r.thread ?? []).map((entry, i) => (
+        <ThreadMessage key={i} entry={entry} />
+      ))}
+      {r.reply && <ThreadMessage entry={{ by: "support", text: r.reply, at: r.replied_at }} unread={r.unread} />}
+      {r.status !== "open" && <Reopen request={r} />}
+    </li>
+  );
+}
+
+/** A reply from support (tinted), or the customer's own follow-up. */
+function ThreadMessage({ entry, unread = false }: { entry: SupportThreadEntry; unread?: boolean }) {
+  const support = entry.by === "support";
+  return (
+    <div
+      className={`mt-xs rounded-lg p-sm flex flex-col gap-xs ${
+        support ? "bg-primary/5 border border-primary/15" : "bg-surface-container border border-line"
+      }`}
+    >
+      <span className={`text-label-sm font-semibold ${support ? "text-primary" : "text-on-surface-variant"}`}>
+        {support ? "Reply" : "You reopened it"}
+        {entry.at ? `, ${formatDate(entry.at)}` : ""}
+        {unread && <span className="ml-xs text-error">New</span>}
+      </span>
+      <p className="text-body-sm text-on-surface whitespace-pre-wrap break-words">{entry.text}</p>
+    </div>
+  );
+}
+
+/**
+ * An answered or closed request that is not settled goes back to support
+ * with a reason, instead of a new request (the user, 2026-12-18).
+ */
+function Reopen({ request }: { request: SupportRequest }) {
+  const queryClient = useQueryClient();
+  const [writing, setWriting] = useState(false);
+  const [reason, setReason] = useState("");
+  const trimmed = reason.trim();
+  const ready = trimmed.length >= MIN_LENGTH;
+
+  const reopen = useMutation({
+    mutationFn: () => apiClient.reopenSupportRequest(request.id, trimmed),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<SupportRequest[]>(QUERY_KEY, (old) =>
+        old?.map((r) => (r.id === updated.id ? updated : r)),
+      );
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      setWriting(false);
+      setReason("");
+    },
+  });
+
+  if (!writing) {
+    return (
+      <div className="flex justify-end pt-xs">
+        <button type="button" onClick={() => setWriting(true)} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+          <ArrowCounterClockwise size={16} />
+          Reopen
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-xs pt-xs"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready && !reopen.isPending) reopen.mutate();
+      }}
+    >
+      <label className="flex flex-col gap-xs">
+        <span className="text-label-sm text-on-surface-variant font-semibold">Reason for reopening</span>
+        <textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="What is still not settled."
+          rows={3}
+          maxLength={MAX_LENGTH}
+          autoFocus
+          className={`${FIELD} px-3 py-sm w-full resize-none`}
+        />
+      </label>
+      {reopen.isError && (
+        <p role="alert" className="text-label-sm text-error">
+          {reopen.error instanceof Error ? reopen.error.message : "The request could not be reopened. Try again."}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-sm">
+        <span className="text-label-sm text-on-surface-variant">
+          {trimmed.length > 0 && !ready ? `At least ${MIN_LENGTH} characters` : ""}
+        </span>
+        <div className="flex gap-sm">
+          <button
+            type="button"
+            onClick={() => {
+              setWriting(false);
+              reopen.reset();
+            }}
+            className={`${BTN_SECONDARY} ${BTN_SM}`}
+          >
+            Cancel
+          </button>
+          <button type="submit" disabled={!ready || reopen.isPending} className={`${BTN_PRIMARY} ${BTN_SM}`}>
+            {reopen.isPending ? "Reopening..." : "Reopen request"}
+          </button>
+        </div>
+      </div>
+    </form>
   );
 }
 

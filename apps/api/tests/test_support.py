@@ -7,6 +7,7 @@ payment or credits request; the account's deletion takes them with it.
 """
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import select, text
@@ -140,3 +141,140 @@ async def test_open_requests_come_first_for_admin(Session):
 def test_account_deletion_deletes_support_requests():
     me = (APP / "routers/me.py").read_text(encoding="utf-8")
     assert "SupportRequest," in me
+
+
+# ── reopening (the user, 2026-12-18: "a user can be able to reopen it with a
+#    reason; currently if closed, user had to raise a new request") ─────────
+
+async def _answer(rid, reply, status="answered"):
+    r = await call("PATCH", f"/admin/support-requests/{rid}", headers=admin_auth(), json={"status": status, "reply": reply})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def test_a_customer_reopens_a_closed_request_with_a_reason(Session):
+    rid = (await raise_one()).json()["id"]
+    await _answer(rid, "Premium is on your account now.", status="closed")
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "Premium still does not show on my account."})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["status"], body["reply"], body["replied_at"], body["unread"]) == ("open", None, None, False)
+    assert [(e["by"], e["text"]) for e in body["thread"]] == [
+        ("support", "Premium is on your account now."),
+        ("customer", "Premium still does not show on my account."),
+    ]
+    # Admin sees the same thread, and has to write a new reply to answer it.
+    [item] = (await call("GET", "/admin/support-requests", headers=admin_auth())).json()
+    assert (item["status"], len(item["thread"])) == ("open", 2)
+    r = await call("PATCH", f"/admin/support-requests/{rid}", headers=admin_auth(), json={"status": "answered"})
+    assert r.status_code == 422
+    await _answer(rid, "Fixed: sign out and in again.")
+    [item] = (await call("GET", "/support")).json()
+    assert (item["status"], item["reply"], item["unread"], len(item["thread"])) == (
+        "answered", "Fixed: sign out and in again.", True, 2,
+    )
+
+
+async def test_an_answered_request_can_be_reopened_too(Session):
+    rid = (await raise_one()).json()["id"]
+    await _answer(rid, "Premium is on your account now.")
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "That did not help, it still says Free."})
+    assert r.status_code == 200 and r.json()["status"] == "open"
+
+
+async def test_a_request_closed_without_a_reply_keeps_only_the_reason(Session):
+    rid = (await raise_one()).json()["id"]
+    await call("PATCH", f"/admin/support-requests/{rid}", headers=admin_auth(), json={"status": "closed"})
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "Closed before anyone replied."})
+    assert [e["by"] for e in r.json()["thread"]] == ["customer"]
+
+
+async def test_an_open_request_is_not_reopened(Session):
+    rid = (await raise_one()).json()["id"]
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "Still waiting for anything at all."})
+    assert r.status_code == 409
+
+
+@pytest.mark.parametrize("reason", ["short", "   \n   ", "x" * 4001])
+async def test_reopening_needs_a_reason(Session, reason):
+    rid = (await raise_one()).json()["id"]
+    await _answer(rid, "Done.", status="closed")
+    assert (await call("POST", f"/support/{rid}/reopen", json={"reason": reason})).status_code == 422
+    assert (await call("POST", f"/support/{rid}/reopen", json={})).status_code == 422
+
+
+async def test_another_accounts_request_cannot_be_reopened(Session):
+    rid = (await raise_one(OTHER, message="Someone else's question about credits.")).json()["id"]
+    await _answer(rid, "Done.", status="closed")
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "Trying to reopen someone else's."})
+    assert r.status_code == 404
+    async with Session() as s:
+        row = await s.get(SupportRequest, uuid.UUID(rid))
+    assert (row.status, row.thread) == ("closed", [])
+
+
+async def test_reopening_counts_toward_the_waiting_limit(Session):
+    closed = (await raise_one(message="An older question about credits.")).json()["id"]
+    await _answer(closed, "Done.", status="closed")
+    for i in range(5):
+        assert (await raise_one(message=f"Question number {i} about credits.")).status_code == 201
+    r = await call("POST", f"/support/{closed}/reopen", json={"reason": "This one is not settled either."})
+    assert r.status_code == 429
+
+
+async def test_a_request_is_reopened_at_most_ten_times(Session):
+    rid = (await raise_one()).json()["id"]
+    for i in range(10):
+        await _answer(rid, f"Reply {i}.", status="closed")
+        limiter.reset()
+        r = await call("POST", f"/support/{rid}/reopen", json={"reason": f"Not settled, round {i}."})
+        assert r.status_code == 200, r.text
+    await _answer(rid, "Reply 10.", status="closed")
+    limiter.reset()
+    r = await call("POST", f"/support/{rid}/reopen", json={"reason": "Not settled, one more time."})
+    assert r.status_code == 409 and "new request" in r.json()["detail"]
+
+
+async def test_two_tabs_reopening_at_once_add_one_reason(Session):
+    """Write skew: both tabs saw it closed, both added their reason."""
+    import asyncio
+    from app.routers import support as support_router
+    from tests.test_repeated_requests_at_once import held_until_all_arrive
+
+    rid = (await raise_one()).json()["id"]
+    await _answer(rid, "Done.", status="closed")
+    with held_until_all_arrive(support_router, "_locked", 2):
+        replies = await asyncio.gather(*[
+            call("POST", f"/support/{rid}/reopen", json={"reason": f"Not settled, from tab {i}."}) for i in range(2)
+        ])
+    assert sorted(r.status_code for r in replies) == [200, 409], [r.text for r in replies]
+    async with Session() as s:
+        row = await s.get(SupportRequest, uuid.UUID(rid))
+    assert [e["by"] for e in row.thread] == ["support", "customer"]
+
+
+async def test_a_reply_sent_while_the_customer_reopens_is_not_lost(Session):
+    """Lost update: the reopening read the old reply, Admin wrote a new one,
+    and the reopening then cleared it."""
+    import asyncio
+    from app.routers import support as support_router
+    from tests.test_repeated_requests_at_once import held_until_all_arrive
+
+    rid = (await raise_one()).json()["id"]
+    await _answer(rid, "First reply.")
+    real_check = support_router._check_waiting
+
+    async def slow_check(*args):  # only the reopening calls it: it writes last
+        await asyncio.sleep(0.3)
+        return await real_check(*args)
+
+    with held_until_all_arrive(support_router, "_locked", 2), patch.object(support_router, "_check_waiting", slow_check):
+        await asyncio.gather(
+            call("POST", f"/support/{rid}/reopen", json={"reason": "The first reply did not help."}),
+            call("PATCH", f"/admin/support-requests/{rid}", headers=admin_auth(),
+                 json={"status": "answered", "reply": "Second reply."}),
+        )
+    async with Session() as s:
+        row = await s.get(SupportRequest, uuid.UUID(rid))
+    said = [e["text"] for e in row.thread] + ([row.reply] if row.reply else [])
+    assert "Second reply." in said, said

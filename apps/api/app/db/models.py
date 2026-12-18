@@ -466,9 +466,15 @@ class SupportRequest(Base):
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     page: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # "open" -> "answered" (a reply was sent) -> "closed"; reopened as "open".
+    # "open" -> "answered" (a reply was sent) -> "closed"; reopened as "open"
+    # by Admin, or by the customer with a reason (POST /support/{id}/reopen).
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open", index=True)
+    # The latest reply. Earlier ones sit in `thread`.
     reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Earlier rounds, oldest first: {"by": "support" | "customer", "text",
+    # "at"}. A customer's reopening moves the reply so far here, then their
+    # reason, and the request waits for a new reply.
+    thread: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     replied_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     # When the customer last opened their requests after a reply.
     reply_seen_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
