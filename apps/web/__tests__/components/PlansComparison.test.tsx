@@ -20,7 +20,7 @@ const CATALOG: { plans: Plan[] } = {
       features: ["Includes:", "Résumé tailoring with an ATS match score",
         "Cover letters, interview questions and bullet rewrites",
         "Credits cover up to:", "5 résumé tailoring runs", "16 cover letters", "50 job description analyses"] },
-    { id: "premium", name: "Premium", tagline: "For an active, ongoing job search.", price_usd: 5, price_inr: 499, period: "month",
+    { id: "premium", name: "Premium", tagline: "For an active, ongoing job search.", price_usd: 6.99, price_inr: 499, was_usd: 11.99, was_inr: 799, period: "month",
       credits: 600, refills: true,
       features: ["Everything in Free, plus:", "Credits refresh every 30 days", "Priority support",
         "Monthly credits cover up to:", "60 résumé tailoring runs", "200 cover letters", "600 job description analyses"] },
@@ -50,6 +50,9 @@ describe("PlansComparison", () => {
     expect(await screen.findByRole("heading", { name: "Free" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Premium" })).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
+    // Struck through above it (the user, 2026-12-19).
+    expect(screen.getByText("₹799").closest("s")).toBeInTheDocument();
+    expect(screen.getByText("37% off")).toBeInTheDocument();
     expect(screen.getByText("INR, + 18% GST and 2% processing fee, added at checkout")).toBeInTheDocument();
     expect(screen.getByText("Priority support")).toBeInTheDocument();
   });
@@ -58,7 +61,9 @@ describe("PlansComparison", () => {
     located.value = { dollars: true, ready: true };
     vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
     renderIt();
-    expect(await screen.findByText("$5")).toBeInTheDocument();
+    expect(await screen.findByText("$6.99")).toBeInTheDocument();
+    expect(screen.getByText("$11.99").closest("s")).toBeInTheDocument();
+    expect(screen.getByText("41% off")).toBeInTheDocument();
     expect(screen.getByText("USD, + 3% international processing fee, added at checkout")).toBeInTheDocument();
     expect(screen.queryByText("₹499")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /India|International/ })).not.toBeInTheDocument();
@@ -70,7 +75,7 @@ describe("PlansComparison", () => {
     renderIt();
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText("₹499")).not.toBeInTheDocument();
-    expect(screen.queryByText("$5")).not.toBeInTheDocument();
+    expect(screen.queryByText("$6.99")).not.toBeInTheDocument();
   });
 
   it("fires onChoosePlan with the plan id", async () => {

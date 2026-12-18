@@ -232,7 +232,8 @@ export interface PremiumPrice {
   currency: "INR" | "USD";
   /** Dollar checkout is on: cards issued abroad are taken. */
   dollars_open?: boolean;
-
+  /** The struck-through price shown beside it; never charged. */
+  was_base: number;
   list_base: number;
   discount: number;
   base: number;
@@ -245,6 +246,7 @@ export interface PremiumPrice {
 export interface CouponQuote {
   currency?: "INR" | "USD";
   code: string;
+  was_base?: number;
   list_base: number;
   discount: number;
   base: number;

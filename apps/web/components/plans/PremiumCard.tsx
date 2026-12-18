@@ -5,7 +5,8 @@ import type { Subscription } from "@career-copilot/types";
 import { subscriptionQuery, useShellRevealed } from "@/lib/reveal";
 import { BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { formatDate } from "@/lib/format-date";
-import { INR_PRICE, PRICING } from "@/lib/pricing";
+import { PRICING } from "@/lib/pricing";
+import { PremiumPriceTag } from "@/components/plans/PremiumPriceTag";
 import { openUpgrade, upgradeOffer } from "@/stores/upgrade-store";
 
 /**
@@ -48,7 +49,7 @@ export function PremiumCard() {
       <div className="flex flex-wrap items-center justify-between gap-x-md gap-y-sm">
         {offer === "upgrade" && (
           <p className="text-caption font-normal text-on-surface-variant">
-            <span className="text-label-md font-semibold text-on-surface">{INR_PRICE}</span> + GST and fees, <br />
+            <PremiumPriceTag priceClassName="text-label-md font-semibold text-on-surface" />, <br />
             no automatic renewal.
           </p>
         )}

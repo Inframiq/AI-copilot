@@ -23,6 +23,7 @@ const NO_REGION: RegionInfo = { country: null, state: null, token: null };
 /** Rupees, as the API prices a visitor it can't place. */
 export const RUPEE_PRICE: PremiumPrice = {
   currency: "INR",
+  was_base: PRICING.inrWas,
   list_base: PRICING.inr.base,
   discount: 0,
   base: PRICING.inr.base,

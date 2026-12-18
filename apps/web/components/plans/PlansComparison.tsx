@@ -4,10 +4,10 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
-import { INR_ADDED, USD_ADDED } from "@/lib/pricing";
+import { INR_ADDED, USD_ADDED, percentOff } from "@/lib/pricing";
 import { usePremiumPrice } from "@/lib/premium-price";
 
-/** A price as it is written: "499", "5.15", "0". */
+/** A price as it is written: "499", "6.99", "0". */
 export function amount(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
@@ -66,6 +66,10 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
         // A feature ending in ":" heads a section. The compact cards (the
         // onboarding step) show the first section only.
         const isHeading = (f: string) => f.trim().endsWith(":");
+        // The struck-through price above Premium's (never charged).
+        const now = india ? plan.price_inr : plan.price_usd;
+        const was = (india ? plan.was_inr : plan.was_usd) ?? 0;
+        const off = was > now ? percentOff(Math.round(was * 100), Math.round(now * 100)) : 0;
         const secondHeading = listed.findIndex((f, i) => i > 0 && isHeading(f));
         const features = compact && secondHeading > 0 ? listed.slice(0, secondHeading) : listed;
         // Premium is renewable from its own card: a fresh allowance now, or
@@ -108,7 +112,23 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
               <p className="text-body-sm text-on-surface-variant mt-xs leading-snug">{plan.tagline}</p>
             )}
 
-            <div className="mt-xs sm:mt-sm flex flex-wrap items-baseline gap-x-xs">
+            {was > now ? (
+              <p className="mt-sm flex h-5 items-center gap-sm">
+                <s className="text-body-md leading-none tabular-nums text-on-surface-variant decoration-outline decoration-[1.5px]">
+                  <span className="sr-only">Was </span>
+                  {india ? `₹${amount(was)}` : `$${amount(was)}`}
+                </s>
+                {off > 0 && (
+                  <span className="rounded-full bg-success-container px-sm py-[3px] text-label-sm font-semibold leading-none text-on-success-container">
+                    {off}% off
+                  </span>
+                )}
+              </p>
+            ) : (
+              // Keeps the two prices level when the cards sit side by side.
+              <div aria-hidden className="mt-sm hidden h-5 sm:block" />
+            )}
+            <div className="mt-xs flex flex-wrap items-baseline gap-x-xs">
               <span className="font-display text-headline-xl text-on-surface">
                 {plan.price_usd === 0 ? "Free" : india ? `₹${amount(plan.price_inr)}` : `$${amount(plan.price_usd)}`}
               </span>

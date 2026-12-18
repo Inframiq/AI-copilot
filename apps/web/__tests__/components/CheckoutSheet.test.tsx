@@ -21,8 +21,10 @@ vi.mock("@/lib/razorpay-checkout", () => ({ openCheckout: vi.fn() }));
 
 // Where the buyer is (lib/premium-price): Andhra Pradesh, in rupees, unless
 // a test says otherwise.
-const RUPEES = { currency: "INR" as const, list_base: 49900, discount: 0, base: 49900, fee: 998, gst: 9162, total: 60060 };
-const DOLLARS = { currency: "USD" as const, dollars_open: true, list_base: 500, discount: 0, base: 500, fee: 15, gst: 0, total: 515 };
+const RUPEES = { currency: "INR" as const, was_base: 79900, list_base: 49900, discount: 0, base: 49900, fee: 998, gst: 9162, total: 60060 };
+const DOLLARS = {
+  currency: "USD" as const, dollars_open: true, was_base: 1199, list_base: 699, discount: 0, base: 699, fee: 21, gst: 0, total: 720,
+};
 const IN_AP = { country: "IN", state: "37", token: "tok-in" };
 const located = vi.hoisted(() => ({ value: null as unknown as Record<string, unknown> }));
 vi.mock("@/lib/premium-price", () => ({
@@ -80,7 +82,8 @@ describe("CheckoutSheet", () => {
   it("shows the total and what makes it up", () => {
     setup();
     expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
-    expect(screen.getByText("₹499")).toBeInTheDocument();
+    // The price with the struck one before it (the user, 2026-12-19).
+    expect(screen.getByText("Premium, 30 days").nextElementSibling?.textContent).toBe("Was ₹799, now ₹499");
     expect(screen.getByText("₹9.98")).toBeInTheDocument();
     // Andhra Pradesh: CGST and SGST, half each.
     expect(screen.getByText("CGST (9%)")).toBeInTheDocument();
@@ -313,18 +316,19 @@ describe("CheckoutSheet", () => {
 
   it("outside India: US dollars, no GST, no state and no business GST details", async () => {
     at(DOLLARS, { country: "US", state: null, token: "tok-us" });
-    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 515, currency: "USD" });
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 720, currency: "USD" });
     setup();
-    expect(screen.getByText("US$5")).toBeInTheDocument();
+    // The price with the struck one before it (the user, 2026-12-19).
+    expect(screen.getByText("Premium, 30 days").nextElementSibling?.textContent).toBe("Was US$11.99, now US$6.99");
     expect(screen.getByText("International processing (3%)")).toBeInTheDocument();
-    expect(screen.getByText("US$0.15")).toBeInTheDocument();
+    expect(screen.getByText("US$0.21")).toBeInTheDocument();
     expect(screen.queryByText(/GST \(|CGST|IGST/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^State/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Add GST details/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Paid in US dollars through Razorpay, with a card issued outside India/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Pay US$5.15" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pay US$7.20" }));
     expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ region_token: "tok-us" });
-    expect(checkout).toMatchObject({ amount: 515, currency: "USD" });
+    expect(checkout).toMatchObject({ amount: 720, currency: "USD" });
   });
 
   it("never opens Checkout in a currency other than the one shown", async () => {
@@ -337,10 +341,10 @@ describe("CheckoutSheet", () => {
 
   it("a card issued in India on a dollar order says to pay in rupees, and adds nothing", async () => {
     at(DOLLARS, { country: "US", state: null, token: "tok-us" });
-    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 515, currency: "USD" });
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 720, currency: "USD" });
     vi.mocked(apiClient.verifyPremiumPayment).mockResolvedValue({ status: "indian_card", subscription: free as never });
     const { onPaid } = setup();
-    await userEvent.click(screen.getByRole("button", { name: "Pay US$5.15" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pay US$7.20" }));
     await act(async () => { checkout.onSuccess(SUCCESS); });
     expect(await screen.findByRole("alert")).toHaveTextContent(/Cards issued in India pay in Indian rupees/);
     expect(apiClient.getPremiumOrder).not.toHaveBeenCalled();

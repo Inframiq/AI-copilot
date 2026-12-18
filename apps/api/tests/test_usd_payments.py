@@ -115,9 +115,9 @@ async def test_india_no_token_or_a_bad_one_pays_rupees(Session, rp, usd_on, tok)
 
 async def test_outside_india_pays_dollars_and_the_country_is_kept(Session, rp, usd_on):
     body = await make_order({"region_token": token("US")})
-    assert (body["amount"], body["currency"]) == (PREMIUM_USD_CENTS, "USD") == (515, "USD")
+    assert (body["amount"], body["currency"]) == (PREMIUM_USD_CENTS, "USD") == (720, "USD")
     row = await payment(Session, body["order_id"])
-    assert (row.amount, row.currency, row.country) == (515, "USD", "US")
+    assert (row.amount, row.currency, row.country) == (720, "USD", "US")
 
 
 async def test_outside_india_pays_rupees_while_dollars_are_off(Session, rp, usd_on, monkeypatch):
@@ -131,7 +131,8 @@ async def test_the_public_price_follows_the_location(Session, usd_on):
     r = await call("GET", "/billing/price", headers={})
     assert r.status_code == 200 and r.json()["currency"] == "INR" and r.json()["total"] == PREMIUM_INR_PAISE
     r = await call("GET", "/billing/price", headers={}, params={"region_token": token("GB")})
-    assert r.json() == {"currency": "USD", "dollars_open": True, "list_base": 500, "discount": 0, "base": 500, "fee": 15, "gst": 0, "total": 515}
+    assert r.json() == {"currency": "USD", "dollars_open": True, "was_base": 1199, "list_base": 699, "discount": 0,
+                        "base": 699, "fee": 21, "gst": 0, "total": 720}
 
 
 async def test_gst_details_are_refused_on_a_dollar_order(Session, rp, usd_on):
@@ -146,50 +147,50 @@ async def test_a_percentage_coupon_comes_off_dollars_and_a_flat_one_is_refused(S
                  {"name": "Flat", "code": "FLAT100", "discount_type": "flat", "discount_value": 10000}):
         assert (await call("POST", "/admin/coupons", headers=admin_auth(), json=body)).status_code == 201
     r = await call("POST", "/billing/coupon", json={"code": "PCT20", "region_token": token("US")})
-    assert r.json() == {"currency": "USD", "code": "PCT20", "list_base": 500, "discount": 100,
-                        "base": 400, "fee": 12, "gst": 0, "total": 412}
+    assert r.json() == {"currency": "USD", "code": "PCT20", "was_base": 1199, "list_base": 699, "discount": 140,
+                        "base": 559, "fee": 17, "gst": 0, "total": 576}
     r = await call("POST", "/billing/coupon", json={"code": "FLAT100", "region_token": token("US")})
     assert r.status_code == 422 and r.json()["detail"] == coupons.RUPEES_ONLY
     r = await call("POST", "/billing/orders", json={"coupon_code": "FLAT100", "region_token": token("US")})
     assert r.status_code == 422
     body = await make_order({"coupon_code": "PCT20", "region_token": token("US")})
-    assert (body["amount"], body["currency"], body["discount"]) == (412, "USD", 100)
+    assert (body["amount"], body["currency"], body["discount"]) == (576, "USD", 140)
 
 
 # ── nobody in India pays in dollars ──────────────────────────────────────────
 
 async def test_a_card_from_abroad_pays_dollars_and_gets_an_export_invoice(Session, rp, usd_on):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    pid = card(rp, oid, 515, "USD", True, base_amount=44_812)
+    pid = card(rp, oid, 720, "USD", True, base_amount=44_812)
     assert (await verify(oid, pid)).json()["status"] == "paid"
     assert is_premium(await sub(Session))
     assert (await payment(Session, oid)).inr_value == 44_812
     (inv,) = await docs(Session)
     assert re.fullmatch(r"TEX/\d\d-\d\d/00001", inv.number)
     assert (inv.currency, inv.supply_state_code, inv.customer_country, inv.lut_arn) == ("USD", "96", "US", ARN)
-    assert (inv.base, inv.fee, inv.taxable, inv.cgst, inv.sgst, inv.igst, inv.total) == (500, 15, 515, 0, 0, 0, 515)
+    assert (inv.base, inv.fee, inv.taxable, inv.cgst, inv.sgst, inv.igst, inv.total) == (699, 21, 720, 0, 0, 0, 720)
     assert inv.inr_value == 44_812
     html = invoicing.render_html(inv, await payment(Session, oid))
     assert invoicing.LUT_NOTE in html and ARN in html and "United States" in html
-    assert "US$5.15" in html and "US Dollars Five and Fifteen Cents Only" in html
+    assert "US$7.20" in html and "US Dollars Seven and Twenty Cents Only" in html
     assert "CGST" not in html and "SGST" not in html
 
 
 async def test_a_dollar_refund_gets_an_export_credit_note(Session, rp, usd_on):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    pid = card(rp, oid, 515, "USD", True, base_amount=44_812)
+    pid = card(rp, oid, 720, "USD", True, base_amount=44_812)
     await verify(oid, pid)
-    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 515})
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 720})
     inv, note = sorted(await docs(Session), key=lambda d: d.kind != "invoice")
     assert re.fullmatch(r"TEXC/\d\d-\d\d/00001", note.number) and note.refers_to == inv.number
-    assert (note.total, note.currency, note.igst, note.inr_value, note.lut_arn) == (515, "USD", 0, 44_812, ARN)
+    assert (note.total, note.currency, note.igst, note.inr_value, note.lut_arn) == (720, "USD", 0, 44_812, ARN)
 
 
 @pytest.mark.parametrize("flag", [False, None])
 async def test_a_card_issued_in_india_is_never_captured_on_a_dollar_order(Session, rp, usd_on, flag):
     """None: Razorpay's flag missing is not proof of a card from abroad."""
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    pid = card(rp, oid, 515, "USD", flag, status="authorized")
+    pid = card(rp, oid, 720, "USD", flag, status="authorized")
     r = await verify(oid, pid)
     assert r.status_code == 200 and r.json()["status"] == "indian_card"
     assert rp.captured_with == []  # left for Razorpay to release
@@ -203,26 +204,26 @@ async def test_a_card_issued_in_india_is_never_captured_on_a_dollar_order(Sessio
 
 async def test_one_razorpay_captured_waits_on_admin_for_a_refund(Session, rp, usd_on):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    pid = card(rp, oid, 515, "USD", False)
+    pid = card(rp, oid, 720, "USD", False)
     for _ in range(2):  # the handler, then the webhook: recorded once
         assert (await verify(oid, pid)).json()["status"] == "indian_card"
         await hook("payment.captured", rp.payments[pid])
     assert not is_premium(await sub(Session)) and await docs(Session) == []
     (dup,) = await held(Session)
-    assert (dup.payment_id, dup.amount, dup.currency, dup.reason, dup.resolved_at) == (pid, 515, "USD", "indian_card", None)
+    assert (dup.payment_id, dup.amount, dup.currency, dup.reason, dup.resolved_at) == (pid, 720, "USD", "indian_card", None)
     listed = (await call("GET", "/admin/duplicate-payments", headers=admin_auth())).json()
     assert [(d["payment_id"], d["reason"]) for d in listed] == [(pid, "indian_card")]
     # The owner refunds it from the Dashboard; the webhook closes it.
-    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 515})
+    await hook("refund.processed", {**rp.payments[pid], "amount_refunded": 720})
     (dup,) = await held(Session)
-    assert dup.resolved_at is not None and dup.refunded_amount == 515
+    assert dup.resolved_at is not None and dup.refunded_amount == 720
     assert not is_premium(await sub(Session))
 
 
 async def test_a_card_from_abroad_can_still_pay_the_same_order(Session, rp, usd_on):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    await verify(oid, card(rp, oid, 515, "USD", False, status="authorized"))
-    pid = card(rp, oid, 515, "USD", True)
+    await verify(oid, card(rp, oid, 720, "USD", False, status="authorized"))
+    pid = card(rp, oid, 720, "USD", True)
     assert (await verify(oid, pid)).json()["status"] == "paid"
     assert is_premium(await sub(Session))
 
@@ -235,7 +236,7 @@ async def test_a_rupee_order_is_not_asked_where_the_card_is_from(Session, rp):
 
 async def test_an_export_invoice_waits_for_the_lut(Session, rp, usd_on, monkeypatch):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
-    pid = card(rp, oid, 515, "USD", True)
+    pid = card(rp, oid, 720, "USD", True)
     monkeypatch.setattr(settings, "export_lut_arn", "")  # removed after the order was made
     assert (await verify(oid, pid)).json()["status"] == "paid"
     assert await docs(Session) == []

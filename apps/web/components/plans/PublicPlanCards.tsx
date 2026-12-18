@@ -2,13 +2,16 @@
 import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { rememberUpgradeIntent } from "@/stores/upgrade-store";
-import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
+import { INR_ADDED, INR_PRICE, INR_WAS, PRICING, USD_ADDED, USD_PRICE, USD_WAS, percentOff } from "@/lib/pricing";
 import { usePremiumPrice } from "@/lib/premium-price";
 import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE } from "@/components/marketing/cta";
 
 interface Tier {
   name: string;
   price: string;
+  /** The struck-through price above it, and how much lower the price is. */
+  was: string | null;
+  off: number;
   per: string;
   /** What checkout adds to the price, under it. */
   includes: string | null;
@@ -24,6 +27,8 @@ function tiers(india: boolean): Tier[] {
     {
       name: "Free",
       price: india ? "₹0" : "US$0",
+      was: null,
+      off: 0,
       per: india ? "INR" : "USD",
       includes: null,
       tagline: "Get started with résumé tailoring.",
@@ -40,6 +45,8 @@ function tiers(india: boolean): Tier[] {
     {
       name: "Premium",
       price: india ? INR_PRICE : USD_PRICE,
+      was: india ? INR_WAS : USD_WAS,
+      off: india ? percentOff(PRICING.inrWas, PRICING.inr.base) : percentOff(PRICING.usdWas, PRICING.usd.base),
       per: `${india ? "INR" : "USD"} / ${PRICING.premiumDays} days`,
       includes: india ? INR_ADDED : USD_ADDED,
       tagline: "For an active, ongoing job search.",
@@ -88,7 +95,28 @@ export function PublicPlanCards() {
                 {tier.name}
               </h2>
               <p className={`mt-sm text-[13px] leading-snug sm:text-[15px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.tagline}</p>
-              <p className={`mt-md flex flex-wrap items-baseline gap-x-xs transition-opacity ${ready ? "" : "opacity-0"}`}>
+              {tier.was ? (
+                <p className={`mt-md flex h-5 items-center gap-sm transition-opacity ${ready ? "" : "opacity-0"}`}>
+                  <s
+                    data-testid={`was-${tier.name}`}
+                    className={`${FIGURE} text-[15px] leading-none text-[var(--slate-2)] decoration-[1.5px] sm:text-[18px] ${
+                      dark ? "decoration-[#b5b5b5]" : "decoration-[var(--slate)]"
+                    }`}
+                  >
+                    <span className="sr-only">Was </span>
+                    {tier.was}
+                  </s>
+                  {tier.off > 0 && (
+                    <span className="rounded-full bg-[var(--blue)] px-[8px] py-[3px] text-[11px] font-semibold leading-none text-white sm:text-[12px]">
+                      {tier.off}% off
+                    </span>
+                  )}
+                </p>
+              ) : (
+                // Keeps the two prices level when the cards sit side by side.
+                <div aria-hidden className="mt-md hidden h-5 sm:block" />
+              )}
+              <p className={`${tier.was ? "mt-xs" : "mt-xs max-sm:mt-md"} flex flex-wrap items-baseline gap-x-xs transition-opacity ${ready ? "" : "opacity-0"}`}>
                 <span
                   data-testid={`price-${tier.name}`}
                   className={`${DISPLAY_FONT} text-[clamp(28px,5vw,52px)] font-semibold leading-none tracking-[-0.04em]`}

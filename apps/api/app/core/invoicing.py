@@ -332,7 +332,7 @@ def _indian_words(n: int) -> str:
 
 def amount_in_words(paise: int, currency: str = "INR") -> str:
     """60060 -> "Indian Rupees Six Hundred and Sixty Paise Only";
-    515 cents in USD -> "US Dollars Five and Fifteen Cents Only"."""
+    720 cents in USD -> "US Dollars Seven and Twenty Cents Only"."""
     whole, rest = divmod(paise, 100)
     if currency == "USD":
         words = f"US Dollars {_indian_words(whole) if whole < 100_000 else str(whole)}"

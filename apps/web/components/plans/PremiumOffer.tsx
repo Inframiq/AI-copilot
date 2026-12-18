@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Sparkle } from "@phosphor-icons/react";
 import type { Plan, Subscription } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
-import { amount } from "@/components/plans/PlansComparison";
 import { formatDate } from "@/lib/format-date";
 import { openUpgrade } from "@/stores/upgrade-store";
+import { PremiumPriceTag } from "@/components/plans/PremiumPriceTag";
 
 /** A plan from the server's catalog, by id. */
 function usePlan(id: "free" | "premium"): Plan | null {
@@ -49,7 +49,12 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
   const ended = path === "renew" && subscription?.status !== "active";
   const when = path === "renew" && !ended ? refillDate(subscription) : null;
   const ends = path === "renew" && !ended ? endDate(subscription) : null;
-  const price = premium ? ` · ₹${amount(premium.price_inr)} + GST and fees, for ${premium.period ?? "30 days"}` : "";
+  const price = premium ? (
+    <>
+      {" · "}
+      <PremiumPriceTag />, for {premium.period ?? "30 days"}
+    </>
+  ) : null;
   const allowance = premium ? `${premium.credits} credits` : "More credits";
 
   return (
@@ -58,7 +63,7 @@ export function PremiumOffer({ subscription, onNavigate }: { subscription?: Subs
         <Sparkle size={18} weight="fill" className="shrink-0 mt-0.5 text-primary" />
         <div className="min-w-0">
           <p className="text-label-md text-on-surface">
-            {path === "upgrade" ? `Premium${price}` : ended ? "Premium has ended" : `Renew Premium${price}`}
+            {path === "upgrade" ? <>Premium{price}</> : ended ? "Premium has ended" : <>Renew Premium{price}</>}
           </p>
           <p className="text-body-sm text-on-surface-variant">
             {path === "upgrade"

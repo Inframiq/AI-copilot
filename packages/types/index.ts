@@ -644,6 +644,9 @@ export interface Plan {
   price_usd: number;
   /** The price in India, in Indian rupees. */
   price_inr: number;
+  /** The struck-through prices shown beside them (Premium only); never charged. */
+  was_usd?: number;
+  was_inr?: number;
   period: string | null; // "30 days" for Premium (paid once, no renewal)
   credits: number;
   refills: boolean;

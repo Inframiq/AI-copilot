@@ -251,9 +251,13 @@ export function CheckoutSheet({
   const price = quote
     ? {
         currency: quote.currency ?? "INR",
+        was: quote.was_base ?? shown.was_base,
         list: quote.list_base, discount: quote.discount, fee: quote.fee, gst: quote.gst, total: quote.total,
       }
-    : { currency: shown.currency, list: shown.list_base, discount: 0, fee: shown.fee, gst: shown.gst, total: shown.total };
+    : {
+        currency: shown.currency, was: shown.was_base, list: shown.list_base,
+        discount: 0, fee: shown.fee, gst: shown.gst, total: shown.total,
+      };
   const sym = price.currency === "USD" ? "US$" : "₹";
   const totalText = `${sym}${money(price.total)}`;
   const taxRows = price.currency === "USD" ? [] : taxState ? gstLines(price.gst, taxState) : [
@@ -325,7 +329,11 @@ export function CheckoutSheet({
             </SheetHeader>
 
             <dl className="rounded-xl border border-line divide-y divide-line text-body-sm">
-              <Row label="Premium, 30 days" value={`${sym}${money(price.list)}`} />
+              <Row
+                label="Premium, 30 days"
+                value={`${sym}${money(price.list)}`}
+                was={price.was > price.list ? `${sym}${money(price.was)}` : undefined}
+              />
               {quote && <Row label={`Coupon ${quote.code}`} value={`-${sym}${money(price.discount)}`} accent />}
               <Row
                 label={
@@ -538,7 +546,9 @@ const secondaryBtn = `${BTN_SECONDARY} ${BTN_MD} w-full`;
 
 const inputCls = `${FIELD} h-10 w-full px-3`;
 
-function Row({ label, value, strong = false, accent = false }: { label: string; value: string; strong?: boolean; accent?: boolean }) {
+function Row({
+  label, value, was, strong = false, accent = false,
+}: { label: string; value: string; was?: string; strong?: boolean; accent?: boolean }) {
   return (
     <div
       className={`flex items-center justify-between gap-sm px-md py-xs ${
@@ -546,7 +556,16 @@ function Row({ label, value, strong = false, accent = false }: { label: string; 
       }`}
     >
       <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
+      <dd className="tabular-nums">
+        {was && (
+          <s className="mr-sm text-outline decoration-outline">
+            <span className="sr-only">Was </span>
+            {was}
+          </s>
+        )}
+        {was && <span className="sr-only">, now </span>}
+        {value}
+      </dd>
     </div>
   );
 }

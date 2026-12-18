@@ -11,7 +11,7 @@ vi.mock("@/lib/api-client", () => ({
     getPlans: vi.fn(async () => ({
       plans: [
         { id: "free", name: "Free", price_usd: 0, price_inr: 0, period: null, credits: 50, refills: false, features: [] },
-        { id: "premium", name: "Premium", price_usd: 5, price_inr: 499, period: "30 days", credits: 600, refills: false, features: [] },
+        { id: "premium", name: "Premium", price_usd: 6.99, price_inr: 499, was_usd: 11.99, was_inr: 799, period: "30 days", credits: 600, refills: false, features: [] },
       ],
     })),
   },
@@ -94,7 +94,7 @@ describe("OutOfCreditsDialog", () => {
     expect(dialog).toHaveTextContent("10 credits");
     expect(dialog).toHaveTextContent("You have 4");
     expect(dialog).toHaveTextContent("Nothing was charged");
-    expect(await screen.findByText("Premium · ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(await screen.findByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Renew/ })).toBeNull();
@@ -108,7 +108,7 @@ describe("OutOfCreditsDialog", () => {
     reportCreditRefusal(REFUSAL);
     renderDialog();
 
-    expect(await screen.findByText("Renew Premium · ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Renew Premium · Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to the ones left and 30 more days of Premium \(credits otherwise refill on/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Renew Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();

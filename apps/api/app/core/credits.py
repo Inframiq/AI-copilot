@@ -28,7 +28,7 @@ logger = logging.getLogger("app")
 
 
 # Credits charged per user-initiated action - every action that calls a
-# model is metered (2026-10-09). One credit is worth ~$0.0083 on the US$5 /
+# model is metered (2026-10-09). One credit is worth ~$0.0083 on the old US$5 /
 # 600-credit plan. Back to the prices from before 2026-12-07 with gpt-6-luna
 # on every step (the user, 2026-12-09), measured that day at $0.10 / $0.50
 # per 1M tokens (see app.core.ai_budget):
@@ -113,19 +113,29 @@ def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:
 # the base and say what is added; apps/web/lib/pricing.ts must agree - a
 # test checks).
 # India: Rs 499 + 2% processing (Rs 9.98) + 18% GST (Rs 91.62) = Rs 600.60.
-# Outside India: US$5 + 3% international processing (US$0.15) = US$5.15.
+# Outside India: US$6.99 + 3% international processing (US$0.21) = US$7.20.
 # What makes up the INR price: the base, the processing fee on it, and GST
 # on both (app.core.invoicing prints each line).
 PREMIUM_INR_BASE_PAISE = 49_900
 PREMIUM_INR_FEE_PERCENT = 2
 GST_PERCENT = 18
 PREMIUM_INR_PAISE = _all_in(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT)
-PREMIUM_USD_BASE_CENTS = 500
+PREMIUM_USD_BASE_CENTS = 699
 # app.core.invoicing reads the fee percentages too.
 PREMIUM_USD_FEE_PERCENT = 3
 # No GST: a sale to a customer outside India is an export of services,
 # zero-rated under a Letter of Undertaking (the user, 2026-12-18).
 PREMIUM_USD_CENTS = _all_in(PREMIUM_USD_BASE_CENTS, PREMIUM_USD_FEE_PERCENT, 0)
+# The struck-through price the plan cards and checkout show beside the price
+# (the user, 2026-12-19: Rs 799 struck, Rs 499; US$11.99 struck, US$6.99).
+# Display only: nothing is ever charged at it, and invoices never print it.
+PREMIUM_INR_WAS_PAISE = 79_900
+PREMIUM_USD_WAS_CENTS = 1_199
+
+
+def was_base(currency: str) -> int:
+    """The struck-through price in *currency*, in the smallest unit."""
+    return PREMIUM_USD_WAS_CENTS if currency == "USD" else PREMIUM_INR_WAS_PAISE
 
 
 def inr_breakdown(base: int) -> dict[str, int]:
@@ -190,6 +200,9 @@ PLANS: list[dict] = [
         # everyone else in US dollars.
         "price_usd": PREMIUM_USD_BASE_CENTS / 100,
         "price_inr": PREMIUM_INR_BASE_PAISE / 100,
+        # Struck through beside the price; never charged.
+        "was_usd": PREMIUM_USD_WAS_CENTS / 100,
+        "was_inr": PREMIUM_INR_WAS_PAISE / 100,
         # One payment buys 30 days; it doesn't renew.
         "period": "30 days",
         "credits": PLAN_CREDITS["premium"],

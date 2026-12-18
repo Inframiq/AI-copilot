@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { INR_ADDED, INR_PRICE, INR_TOTAL, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, USD_PRICE } from "@/lib/pricing";
+import { INR_ADDED, INR_PRICE, INR_TOTAL, INR_WAS, PREMIUM_PRICE, PRICE_BREAKDOWN, PRICING, USD_PRICE, USD_WAS, percentOff } from "@/lib/pricing";
 
 // The public pages (Pricing, Refunds, Shipping, Terms) state the price from
 // lib/pricing.ts; the signed-in Plans page reads it from the API's catalog.
@@ -32,6 +32,10 @@ describe("one price everywhere", () => {
     expect(credits).toMatch(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, PREMIUM_USD_FEE_PERCENT, 0\)/);
     expect(constant("PREMIUM_USD_FEE_PERCENT")).toBe(PRICING.usdFeePercent);
     expect(constant("PREMIUM_USD_BASE_CENTS")).toBe(PRICING.usd.base);
+    // The struck-through prices (the user, 2026-12-19), the same both sides.
+    expect([constant("PREMIUM_INR_WAS_PAISE"), constant("PREMIUM_USD_WAS_CENTS")]).toEqual([PRICING.inrWas, PRICING.usdWas]);
+    expect(catalogEntry("premium")).toMatch(/"was_usd": PREMIUM_USD_WAS_CENTS \/ 100,/);
+    expect(catalogEntry("premium")).toMatch(/"was_inr": PREMIUM_INR_WAS_PAISE \/ 100,/);
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
     expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);
   });
@@ -62,15 +66,18 @@ describe("all-in prices", () => {
   it("adds the processing fee, then GST on the whole", () => {
     // ₹499 + 2% (₹9.98) = ₹508.98, + 18% GST (₹91.62) = ₹600.60.
     expect(PRICING.inr).toEqual({ base: 49_900, fee: 998, gst: 9_162, total: 60_060 });
-    // US$5 + 3% (US$0.15) = US$5.15, no GST.
-    expect(PRICING.usd).toEqual({ base: 500, fee: 15, gst: 0, total: 515 });
+    // US$6.99 + 3% (US$0.21) = US$7.20, no GST.
+    expect(PRICING.usd).toEqual({ base: 699, fee: 21, gst: 0, total: 720 });
   });
 });
 
 describe("prices are shown before taxes (the user, 2026-12-11)", () => {
-  it("shows ₹499 and US$5, and always says what checkout adds", () => {
-    expect([INR_PRICE, USD_PRICE, INR_TOTAL]).toEqual(["₹499", "US$5", "₹600.60"]);
-    expect(PREMIUM_PRICE).toBe("₹499 (in India) or US$5 (outside India), plus taxes and fees,");
+  it("shows ₹499 and US$6.99, and always says what checkout adds", () => {
+    expect([INR_PRICE, USD_PRICE, INR_TOTAL]).toEqual(["₹499", "US$6.99", "₹600.60"]);
+    expect(PREMIUM_PRICE).toBe("₹499 (in India) or US$6.99 (outside India), plus taxes and fees,");
+    // Struck through beside them, with the saving rounded down.
+    expect([INR_WAS, USD_WAS]).toEqual(["₹799", "US$11.99"]);
+    expect([percentOff(PRICING.inrWas, PRICING.inr.base), percentOff(PRICING.usdWas, PRICING.usd.base)]).toEqual([37, 41]);
     expect(INR_ADDED).toBe("+ 18% GST and 2% processing fee, added at checkout");
     expect(PRICE_BREAKDOWN).toContain("so checkout charges ₹600.60");
   });

@@ -103,7 +103,7 @@ def quote(coupon: Coupon | None, currency: str = "INR") -> dict[str, int]:
     nothing would be left to pay (a flat coupon after the price came down).
 
     A dollar payment (the user, 2026-12-18) takes a percentage coupon off
-    US$5; a flat coupon is an amount in rupees and has no dollar value, so
+    US$6.99; a flat coupon is an amount in rupees and has no dollar value, so
     it is refused there rather than converted at a rate of our choosing."""
     usd = currency == "USD"
     base = PREMIUM_USD_BASE_CENTS if usd else PREMIUM_INR_BASE_PAISE

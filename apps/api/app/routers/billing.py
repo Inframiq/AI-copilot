@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import billing, coupons, invoicing, region
 from app.core.config import settings
-from app.core.credits import PAUSED, PAUSED_DETAIL, PLAN_CREDITS, resolve_subscription, subscription_public
+from app.core.credits import PAUSED, PAUSED_DETAIL, PLAN_CREDITS, resolve_subscription, subscription_public, was_base
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user
 from app.db.models import Invoice, Payment, Subscription, utcnow
@@ -121,9 +121,11 @@ class CouponIn(BaseModel):
 class PriceOut(BaseModel):
     """Premium's price where the visitor is, in the smallest unit (paise or
     cents): what checkout and the plan cards show. dollars_open: dollar
-    checkout is on, so cards from abroad are taken."""
+    checkout is on, so cards from abroad are taken. was_base: the
+    struck-through price shown beside it, never charged."""
     currency: str
     dollars_open: bool = False
+    was_base: int
     list_base: int
     discount: int
     base: int
@@ -136,6 +138,7 @@ class CouponQuoteOut(BaseModel):
     """Checkout's lines with the coupon, in the smallest unit."""
     currency: str = "INR"
     code: str
+    was_base: int
     list_base: int
     discount: int
     base: int
@@ -232,7 +235,9 @@ async def price(request: Request, region_token: str | None = None):
     location; rupees without one. No sign-in: the public plan cards show
     it, and it says nothing about anyone."""
     currency, _ = region.currency_for((region_token or "")[:120] or None)
-    return PriceOut(currency=currency, dollars_open=region.usd_on(), **coupons.quote(None, currency))
+    return PriceOut(
+        currency=currency, dollars_open=region.usd_on(), was_base=was_base(currency), **coupons.quote(None, currency),
+    )
 
 
 
@@ -247,7 +252,9 @@ async def quote_coupon(
     currency, _ = region.currency_for(body.region_token)
     try:
         coupon = await coupons.check(db, body.code, uuid.UUID(user["sub"]), currency=currency)
-        out = CouponQuoteOut(currency=currency, code=coupon.code, **coupons.quote(coupon, currency))
+        out = CouponQuoteOut(
+            currency=currency, code=coupon.code, was_base=was_base(currency), **coupons.quote(coupon, currency),
+        )
     except coupons.CouponError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     finally:
