@@ -55,8 +55,36 @@ describe("HelpButton", () => {
     await open();
     expect(screen.getByRole("dialog", { name: "Need help?" })).toBeInTheDocument();
     expect(screen.getByText(SUPPORT_EMAIL)).toBeInTheDocument();
-    const email = screen.getByRole("link", { name: /email support/i });
+    const email = screen.getByRole("link", { name: /email app/i });
     expect(email.getAttribute("href")).toMatch(/^mailto:support@inframiq\.com\?subject=/);
+  });
+
+  it("offers Gmail and Outlook on the web, which work without an email app (the user, 2026-12-18)", async () => {
+    renderButton();
+    await open();
+    const gmail = new URL(screen.getByRole("link", { name: "Gmail" }).getAttribute("href")!);
+    expect(gmail.origin).toBe("https://mail.google.com");
+    expect(gmail.searchParams.get("to")).toBe(SUPPORT_EMAIL);
+    expect(gmail.searchParams.get("su")).toBe("KripaX support request");
+    const outlook = new URL(screen.getByRole("link", { name: "Outlook" }).getAttribute("href")!);
+    expect(outlook.origin).toBe("https://outlook.live.com");
+    expect(outlook.searchParams.get("to")).toBe(SUPPORT_EMAIL);
+    expect(outlook.searchParams.get("subject")).toBe("KripaX support request");
+    for (const name of ["Gmail", "Outlook"]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+  });
+
+  it("after the email app link, points to the ways that always work", async () => {
+    renderButton();
+    await open();
+    expect(screen.queryByText(/no email app opened/i)).toBeNull();
+    const app = screen.getByRole("link", { name: /email app/i });
+    app.addEventListener("click", (e) => e.preventDefault()); // jsdom cannot follow mailto
+    await userEvent.click(app);
+    expect(screen.getByRole("status")).toHaveTextContent("No email app opened? Use Gmail, Outlook or Copy address.");
   });
 
   it("copies the address", async () => {

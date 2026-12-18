@@ -5,13 +5,29 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowCounterClockwise, CheckCircle, Check, Copy, EnvelopeSimple, Question, X } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  ArrowSquareOut,
+  CheckCircle,
+  Check,
+  Copy,
+  EnvelopeSimple,
+  Question,
+  X,
+} from "@phosphor-icons/react";
 import type { SupportCategory, SupportRequest, SupportThreadEntry } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 
 export const SUPPORT_EMAIL = "support@inframiq.com";
-/** A mail link with the subject filled in, so requests arrive labelled. */
-export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("KripaX support request")}`;
+const SUBJECT = encodeURIComponent("KripaX support request");
+/** A mail link with the subject filled in, so requests arrive labelled. It
+ *  opens the computer's email app, and does nothing where none is set up
+ *  (most Windows laptops, anyone who reads mail in a browser): the user,
+ *  2026-12-18, "support via email is not working". So the panel also offers
+ *  Gmail and Outlook on the web, which open a new message in any browser. */
+export const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${SUBJECT}`;
+export const SUPPORT_GMAIL = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SUPPORT_EMAIL)}&su=${SUBJECT}`;
+export const SUPPORT_OUTLOOK = `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(SUPPORT_EMAIL)}&subject=${SUBJECT}`;
 
 export const SUPPORT_CATEGORIES: { value: SupportCategory; label: string }[] = [
   { value: "payment", label: "Payment or invoice" },
@@ -420,6 +436,9 @@ function Reopen({ request }: { request: SupportRequest }) {
 
 function EmailFooter() {
   const [copied, setCopied] = useState(false);
+  // The email app opens outside the browser, so the page cannot tell whether
+  // one did: after a click, point to the ways that always work.
+  const [triedApp, setTriedApp] = useState(false);
 
   async function copy() {
     try {
@@ -431,28 +450,35 @@ function EmailFooter() {
     }
   }
 
+  const web = `${BTN_SECONDARY} ${BTN_SM}`;
   return (
     <div className="border-t border-line pt-md flex flex-col gap-sm">
       <p className="text-label-sm text-on-surface-variant">
-        Or email <span className="font-semibold text-on-surface">{SUPPORT_EMAIL}</span>
+        Or email <span className="font-semibold text-on-surface select-all">{SUPPORT_EMAIL}</span>
       </p>
       <div className="grid grid-cols-2 gap-sm">
-        <a
-          href={SUPPORT_MAILTO}
-          className={`${BTN_SECONDARY} ${BTN_SM}`}
-        >
-          <EnvelopeSimple size={16} />
-          Email support
+        <a href={SUPPORT_GMAIL} target="_blank" rel="noopener noreferrer" className={web}>
+          <ArrowSquareOut size={16} />
+          Gmail
         </a>
-        <button
-          type="button"
-          onClick={copy}
-          className={`${BTN_SECONDARY} ${BTN_SM}`}
-        >
+        <a href={SUPPORT_OUTLOOK} target="_blank" rel="noopener noreferrer" className={web}>
+          <ArrowSquareOut size={16} />
+          Outlook
+        </a>
+        <a href={SUPPORT_MAILTO} onClick={() => setTriedApp(true)} className={web}>
+          <EnvelopeSimple size={16} />
+          Email app
+        </a>
+        <button type="button" onClick={copy} className={web}>
           {copied ? <Check size={16} /> : <Copy size={16} />}
           {copied ? "Copied" : "Copy address"}
         </button>
       </div>
+      {triedApp && (
+        <p role="status" className="text-label-sm text-on-surface-variant">
+          No email app opened? Use Gmail, Outlook or Copy address.
+        </p>
+      )}
     </div>
   );
 }
