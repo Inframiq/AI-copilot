@@ -742,9 +742,11 @@ export default function JDIndexPage() {
         </Panel>
 
         <Panel
-          className="lg:col-span-2"
+          // Phones: no empty placeholder under the form; the panel arrives with the analysis.
+          className={`lg:col-span-2 ${!hasResults && !isSubmitting ? "max-sm:hidden" : ""}`}
           bodyClassName="gap-lg"
           title={<>Profile match &amp; keywords</>}
+
           info="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill."
         >
           {!hasResults ? (

@@ -11,7 +11,7 @@ export function ReviewSteps() {
       <div className="mx-auto grid max-w-[var(--page)] gap-[32px] px-gutter py-[var(--section-sm)] md:grid-cols-2 md:gap-[calc(var(--columns)*0.9)]">
         <Reveal className="flex flex-col">
           <h2 className={`${H2} text-balance text-[var(--ink)]`}>From job description to a résumé that speaks its language.</h2>
-          <MoreLink href="/how-it-works" className="mt-lg">See every step</MoreLink>
+          <MoreLink href="/how-it-works" className="mt-lg max-sm:hidden">See every step</MoreLink>
           {/* Fills the column beside the steps, so both end on the same line. */}
           <div className="relative mt-lg aspect-[3/2] overflow-hidden rounded-[18px] bg-[var(--mist)] sm:mt-xl md:aspect-auto md:min-h-[280px] md:flex-1 lg:min-h-[340px]">
             <Image
@@ -26,15 +26,18 @@ export function ReviewSteps() {
         <Reveal delay={0.08} className="flex flex-col">
           <ol className="flex flex-1 flex-col border-b border-[var(--line)]">
             {REVIEW_STEPS.map((s, i) => (
-              <li key={s.title} className="grid flex-1 grid-cols-[32px_minmax(0,1fr)] content-center border-t border-[var(--line)] py-[18px] sm:grid-cols-[40px_minmax(0,1fr)] sm:py-[20px] lg:grid-cols-[56px_minmax(0,1fr)] lg:py-[24px]">
+              <li key={s.title} className="grid flex-1 grid-cols-[32px_minmax(0,1fr)] content-center border-t border-[var(--line)] py-[16px] sm:grid-cols-[40px_minmax(0,1fr)] sm:py-[20px] lg:grid-cols-[56px_minmax(0,1fr)] lg:py-[24px]">
                 <span className={`${FIGURE} text-[18px] font-semibold leading-[1.3] text-[var(--blue)] lg:text-[22px]`}>{i + 1}</span>
                 <span>
                   <span className="block text-[18px] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--ink)] lg:text-[22px]">{s.title}</span>
-                  <span className="mt-[6px] block text-[15px] leading-[1.55] text-[var(--slate)] sm:text-[16px]">{s.text}</span>
+                  {/* Phones: the four steps by name; How it works has each in full. */}
+                  <span className="mt-[6px] block text-[15px] leading-[1.55] text-[var(--slate)] max-sm:hidden sm:text-[16px]">{s.text}</span>
                 </span>
               </li>
             ))}
           </ol>
+          <MoreLink href="/how-it-works" className="mt-lg sm:hidden">See every step</MoreLink>
+
         </Reveal>
       </div>
     </section>

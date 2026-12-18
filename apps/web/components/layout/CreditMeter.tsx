@@ -90,11 +90,11 @@ export function CreditMeter({
       <MeterBox
         ghost={ghost}
         summary={summary}
-        className={`tap shrink-0 whitespace-nowrap flex items-center gap-0.5 min-[380px]:gap-xs h-7 px-1.5 min-[380px]:px-2 rounded-lg border text-label-sm font-semibold transition-colors ${
-          low
-            ? "border-error/40 text-error bg-error/5 hover:bg-error/10"
-            : "border-outline-variant text-on-surface-variant hover:bg-surface-container-high/50"
+        className={`tap shrink-0 whitespace-nowrap flex items-center gap-0.5 min-[380px]:gap-xs h-8 px-1.5 min-[380px]:px-2.5 rounded-full
+ text-label-sm font-semibold transition-colors ${
+          low ? "text-error bg-error/10 hover:bg-error/15" : "text-primary bg-primary-fixed hover:bg-primary-fixed-dim/50"
         }`}
+
       >
         <Lightning size={16} weight="fill" className={low ? "text-error" : "text-primary"} />
         {/* A phone's top bar also holds search, help, feedback and the

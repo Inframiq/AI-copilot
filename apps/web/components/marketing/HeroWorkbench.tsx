@@ -177,7 +177,8 @@ export function HeroWorkbench() {
 
           <ul className="mt-md flex flex-col gap-[10px] sm:mt-lg">
             {job.points.map((p, i) => (
-              <li key={i} className={`rounded-[12px] p-md ring-1 ring-inset transition-shadow duration-300 sm:p-[18px] md:max-lg:p-[14px] ${on[i] ? "ring-[var(--blue)]" : "ring-[var(--line)]"}`}>
+              // Phones show the first point only: one edit says it.
+              <li key={i} className={`rounded-[12px] p-md ring-1 ring-inset transition-shadow duration-300 sm:p-[18px] md:max-lg:p-[14px] ${i > 0 ? "max-sm:hidden" : ""} ${on[i] ? "ring-[var(--blue)]" : "ring-[var(--line)]"}`}>
                 <div className="flex items-start justify-between gap-md">
                   <p className="text-[13px] leading-[1.45] sm:text-[14px]">
                     <span data-on={on[i]} className={`kx-strike transition-colors duration-500 ${on[i] ? "text-[#757575]" : "text-[var(--ink)]"}`}>{ORIGINALS[i]}</span>
@@ -227,13 +228,14 @@ export function HeroWorkbench() {
             </li>
           </ul>
 
-          <p className="mt-md text-[13px] leading-[1.5] text-[var(--slate)] sm:text-[14px] md:mt-auto md:pt-md">
+          <p className="mt-md text-[13px] leading-[1.5] text-[var(--slate)] max-sm:hidden sm:text-[14px] md:mt-auto md:pt-md">
             <span className="font-semibold text-[var(--ink)]">Left out:</span> {job.held}. The job asks, but the résumé does not show it.
           </p>
         </div>
 
         {/* The résumé, a whole page as the app exports it */}
-        <div className="border-[var(--line)] relative bg-[#f3f4f6] px-md pt-md max-md:border-t sm:px-xl sm:pt-xl md:border-l md:px-[20px] md:py-[24px] lg:px-[36px] lg:py-[36px] 3xl:px-[48px] 3xl:py-[44px]">
+        <div className="border-[var(--line)] relative bg-[#f3f4f6] px-md pt-md max-sm:hidden max-md:border-t
+ sm:px-xl sm:pt-xl md:border-l md:px-[20px] md:py-[24px] lg:px-[36px] lg:py-[36px] 3xl:px-[48px] 3xl:py-[44px]">
           <div className="mx-auto h-[320px] max-w-[560px] overflow-hidden bg-white px-[7%] pt-[7.5%] font-[Arial,Helvetica,sans-serif] text-[11px] leading-[1.45] text-[#1c1c1c] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_12px_28px_-14px_rgba(0,0,0,0.25)] sm:h-[460px] sm:text-[12px] md:h-full md:min-h-[460px] md:max-w-none md:text-[10.5px] lg:min-h-[520px] lg:text-[11.5px] 3xl:text-[13.5px]">
             <p className="text-[19px] font-bold leading-[1.2] text-black sm:text-[21px] md:max-lg:text-[18px] 3xl:text-[25px]">Priya Sharma</p>
             <p className="mt-[2px] text-[#444]">priya@example.com | Hyderabad, India</p>

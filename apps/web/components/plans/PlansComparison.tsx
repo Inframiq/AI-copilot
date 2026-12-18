@@ -36,7 +36,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
 
   if (!data) {
     return (
-      <div className="grid grid-cols-2 gap-sm sm:gap-3">
+      <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-3">
         <div className="h-72 rounded-2xl border border-line bg-surface-container-lowest animate-pulse" />
         <div className="h-72 rounded-2xl border border-line bg-surface-container-lowest animate-pulse" />
       </div>
@@ -48,7 +48,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
   return (
     <div className="flex flex-col gap-md">
     <RegionToggle value={region} onChange={setRegion} />
-    <div className="grid grid-cols-2 gap-sm sm:gap-3">
+    <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-3">
       {data.plans.map((plan) => {
         const isCurrent = currentPlan === plan.id;
         const isSelected = selected === plan.id && !isCurrent;

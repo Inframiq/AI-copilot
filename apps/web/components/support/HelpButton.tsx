@@ -106,7 +106,8 @@ export function HelpButton() {
         onClick={show}
         aria-label={unread ? "Help and support: a reply is waiting" : "Help and support"}
         title="Raise a request or read replies"
-        className={`tap relative shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-1.5 min-[380px]:px-2 sm:px-3 h-7 sm:h-9 text-label-sm font-medium text-on-surface hover:bg-surface-container-low hover:border-outline transition-colors ${FOCUS_RING}`}
+        className={`tap relative shrink-0 inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest max-md:border-transparent max-md:bg-transparent px-1.5
+ min-[380px]:px-2 sm:px-3 h-7 sm:h-9 text-label-sm font-medium text-on-surface hover:bg-surface-container-low hover:border-outline transition-colors ${FOCUS_RING}`}
       >
         <Question size={16} className="text-on-surface-variant shrink-0" />
         <span className="xl:hidden">Help</span>

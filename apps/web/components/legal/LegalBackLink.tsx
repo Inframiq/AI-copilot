@@ -29,10 +29,14 @@ export function LegalBackLink() {
   return (
     <Link
       href={signedIn ? "/dashboard" : "/"}
+      aria-label={signedIn ? "Back to dashboard" : "Back to home"}
       className={`inline-flex min-h-[40px] shrink-0 items-center gap-xs rounded-lg text-[14px] font-medium text-[var(--slate)] transition-colors hover:text-[var(--ink)] ${FOCUS_RING}`}
     >
       <ArrowLeft size={16} />
-      {signedIn ? "Back to dashboard" : "Back to home"}
+      {/* The narrowest phones: "Back", beside the full logo. */}
+      Back
+      <span className="-ml-xs max-[379px]:hidden">&nbsp;{signedIn ? "to dashboard" : "to home"}</span>
+
     </Link>
   );
 }

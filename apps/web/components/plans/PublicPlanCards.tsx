@@ -61,15 +61,15 @@ function tiers(region: PriceRegion): Tier[] {
 
 /**
  * The Pricing page's two plan cards, with the India / International switch,
- * in the public site's palette (the page sits inside .kx-mk). Side by side
- * at every width; Premium is the ink card.
+ * in the public site's palette (the page sits inside .kx-mk). One above the other
+ * on a phone, side by side from 640px; Premium is the ink card.
  */
 export function PublicPlanCards() {
   const [region, setRegion] = useState<PriceRegion>("india");
   return (
     <div className="flex flex-col gap-lg">
       <RegionToggle value={region} onChange={setRegion} tone="site" />
-      <div className="grid grid-cols-2 gap-sm sm:gap-lg">
+      <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
         {tiers(region).map((tier) => {
           const dark = tier.featured;
           return (

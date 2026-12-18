@@ -67,12 +67,13 @@ export function RecentResumes({
           </EmptyStage>
         ) : (
           <ul className="divide-y divide-line">
-            {resumes.slice(0, 5).map((r) => {
+            {resumes.slice(0, 5).map((r, i) => {
               // Which job a résumé was tailored for, where one is saved to it.
               const job = jds.find((jd) => jd.tailored_resume_id === r.id);
               const about = r.is_master ? "Master résumé" : job ? `Tailored to ${job.title}` : null;
               return (
-                <li key={r.id}>
+                // Phones: the three most recent; View all has the rest.
+                <li key={r.id} className={i > 2 ? "max-sm:hidden" : undefined}>
                   <Link
                     href={`/studio/${r.id}`}
                     className={`group flex min-h-[76px] items-center gap-3 px-4 py-3 sm:gap-md sm:px-lg sm:py-sm ${ROW}`}
@@ -80,13 +81,14 @@ export function RecentResumes({
                     <PageThumb accent={r.is_master} />
                     <span className="min-w-0 flex-1">
                       {/* Phones: up to two lines, so a long title is read, not cut. */}
-                      <span title={r.title} className="block text-label-md font-semibold text-on-surface max-sm:line-clamp-2 sm:truncate">
+                      <span title={r.title} className="block truncate text-label-md font-semibold text-on-surface">
                         {r.title}
                       </span>
                       {/* What it is gives way before when it changed does; on the
                           narrowest phones each has its own line. */}
                       <span className="mt-0.5 flex min-w-0 text-label-sm max-2xs:flex-col font-normal text-on-surface-variant">
                         {about && (
+
                           <>
                             <span className="truncate">{about}</span>
                             <span aria-hidden className="shrink-0 px-1.5 text-outline max-2xs:hidden">

@@ -44,7 +44,11 @@ export function Trust() {
             <p className={`${LEAD} mt-lg text-[var(--slate)]`}>Tailoring rewords what you did. You stay the author.</p>
             <MoreLink href="/accuracy" className="mt-md">The rules KripaX keeps</MoreLink>
           </div>
-          <FlaggedDemo />
+          {/* Phones: the rules below say it; the worked example joins from 768px. */}
+          <div className="max-md:hidden">
+            <FlaggedDemo />
+          </div>
+
         </div>
 
         <ul className="mt-[40px] grid grid-cols-1 gap-x-md gap-y-lg sm:grid-cols-2 sm:gap-x-xl md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">

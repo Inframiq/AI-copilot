@@ -40,7 +40,9 @@ export function TopNav() {
       {/* Four things on the right: search, Help, credits, the account.
           Feedback is in the More sheet (mobile redesign, the user,
           2026-12-18: the bar was too crowded). */}
-      <header className="md:hidden shrink-0 flex justify-between items-center gap-xs w-full px-sm min-[380px]:px-md h-14 bg-surface/90 backdrop-blur-md sticky top-0 z-40 border-b border-line">
+      <header className="md:hidden shrink-0 flex justify-between items-center gap-xs w-full px-2.5 min-[380px]:px-4 h-14
+
+ bg-surface/90 backdrop-blur-md sticky top-0 z-40 border-b border-line">
         <Link href="/dashboard" className="shrink-0 flex items-center gap-xs max-[359px]:[zoom:0.9]">
           <WordmarkLockup width={100} height={22} priority />
         </Link>

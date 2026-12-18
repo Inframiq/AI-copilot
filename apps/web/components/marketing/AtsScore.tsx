@@ -11,12 +11,14 @@ export function AtsScore() {
   return (
     <section id="ats-checker" className="scroll-mt-[68px] bg-[var(--ink)] text-white">
       <div className="mx-auto grid max-w-[var(--page)] gap-[40px] px-gutter py-[var(--section-sm)] md:grid-cols-2 md:items-center md:gap-[calc(var(--columns)*0.9)]">
-        <Reveal className="max-md:order-last">
+        {/* Phones: the score is the picture; the scan joins it from 640px. */}
+        <Reveal className="max-md:order-last max-sm:hidden">
           <AtsScan />
         </Reveal>
         <Reveal delay={0.08}>
           <h2 className={`${H2} text-balance lg:text-[clamp(34px,3.9vw,54px)]`}>First, can software read your résumé?</h2>
-          <p className={`${LEAD} mt-md text-[#b5b5b5]`}>
+          <p className={`${LEAD} mt-md text-[#b5b5b5] sm:hidden`}>Upload your résumé and see its score in five areas. Premium adds what to fix first.</p>
+          <p className={`${LEAD} mt-md text-[#b5b5b5] max-sm:hidden`}>
             Upload the one you have to the ATS Checker and see its score in five areas. Premium adds the full report: what to
             fix first, and the exact text a parser gets. Then tailor it to a job from there.
           </p>
@@ -41,7 +43,8 @@ export function AtsScore() {
             </ul>
           </div>
 
-          <p className="mt-lg text-[14px] leading-[1.6] text-[#b5b5b5]">
+          <p className="mt-lg text-[13px] leading-[1.6] text-[#b5b5b5] sm:text-[14px]">
+
             {PRICING.costs.atsCheck} of the Free plan&apos;s {PRICING.freeCredits} credits a check, and the file isn&apos;t stored. This is
             KripaX&apos;s own score. Employers don&apos;t see it.
           </p>

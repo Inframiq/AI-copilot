@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
+
 import { LandingNav } from "../LandingNav";
 import { LandingFooter } from "../LandingFooter";
 import { MotionPrefs } from "../MotionPrefs";
@@ -154,10 +155,34 @@ export function SectionHead({
   );
 }
 
-/** A short list of facts with a blue tick rule, for the text side of a feature. */
+/**
+ * A short list of facts with a blue tick rule, for the text side of a feature.
+ * Phones (mobile redesign, the user, 2026-12-18: "too much information
+ * together"): folded under "Details", so a step reads as its heading, one
+ * paragraph and its picture; nothing is taken away. From 640px, the list.
+ */
 export function Facts({ items, dark = false }: { items: readonly ReactNode[]; dark?: boolean }) {
   return (
-    <ul className="mt-lg flex flex-col">
+    <>
+      <details className={`group mt-lg border-t sm:hidden ${dark ? "border-[var(--ink-line)]" : "border-[var(--line)]"}`}>
+        <summary
+          className={`flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-md text-[15px] font-semibold [&::-webkit-details-marker]:hidden ${
+            dark ? "text-white" : "text-[var(--ink)]"
+          }`}
+        >
+          Details
+          <CaretDown size={16} weight="bold" aria-hidden className="transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <FactList items={items} dark={dark} />
+      </details>
+      <FactList items={items} dark={dark} className="mt-lg max-sm:hidden" />
+    </>
+  );
+}
+
+function FactList({ items, dark, className = "" }: { items: readonly ReactNode[]; dark: boolean; className?: string }) {
+  return (
+    <ul className={`flex flex-col ${className}`}>
       {items.map((item, i) => (
         <li
           key={i}

@@ -28,7 +28,9 @@ export function Capabilities() {
         <div className="mx-auto max-w-[var(--page)] px-gutter py-[var(--section-sm)]">
           <Reveal>
             <h3 className={`${H2} text-[var(--ink)]`}>From application to interview.</h3>
-            <div className="relative mt-[28px] aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] sm:aspect-[21/9] lg:mt-[48px]">
+            {/* Phones: the example below is the picture. */}
+            <div className="relative mt-[28px] aspect-[3/2] overflow-hidden rounded-[18px] bg-[#e6e6e6] max-sm:hidden sm:aspect-[21/9] lg:mt-[48px]">
+
               <Image
                 src="/photos/interview-by-window.jpg"
                 alt="Two people talking across a small round table in a sunlit office"

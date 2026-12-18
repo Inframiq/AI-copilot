@@ -242,16 +242,19 @@
     --text-body-sm--line-height: 1.4;
     --text-label-md: 13px;
     --text-label-md--line-height: 1.35;
-    --text-label-sm: 11px;
+    --text-label-sm: 12px;
     --text-label-caps: 10px;
 
-    --spacing-sm: 6px;
-    --spacing-md: 12px;
-    --spacing-lg: 14px;
-    --spacing-xl: 20px;
-    --spacing-xxl: 28px;
-    --spacing-gutter: 12px;
-    --spacing-section: 20px;
+    /* Mobile redesign round 2 (the user, 2026-12-18: "too cluttered", wants
+       room to breathe): the base steps are the laptop's again (8, 16), and
+       only the large ones are scaled for a phone. */
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 20px;
+    --spacing-xl: 28px;
+    --spacing-xxl: 40px;
+    --spacing-gutter: 20px;
+    --spacing-section: 32px;
   }
 
   /* Fields you type in only: a <select> opens the phone's own picker, and at
@@ -313,11 +316,13 @@
     --text-label-sm: 12px;
     --text-caption: 11.5px;
     --text-label-caps: 12px;
-    --spacing-lg: 14px;
-    --spacing-gutter: 16px;
-    /* Sections keep the tablet's 24px apart: at 16px a phone page read as
-       one crowded block (mobile redesign, the user, 2026-12-18). */
+    --spacing-lg: 18px;
+    --spacing-gutter: 20px;
+    /* Sections sit well apart: at 16px, then 24px, a phone page read as one
+       crowded block (mobile redesign, the user, 2026-12-18). */
+    --spacing-section: 36px;
     --pinned-title: 92px;
+
   }
 }
 

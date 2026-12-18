@@ -50,7 +50,8 @@ export function FromTheBlog() {
             >
               {lead.title}
             </h3>
-            <p className="mt-md text-[15px] leading-[1.6] text-[var(--slate)] lg:text-[16px]">{lead.description}</p>
+            <p className="mt-md text-[15px] leading-[1.6] text-[var(--slate)] max-sm:hidden lg:text-[16px]">{lead.description}</p>
+
             <span className="mt-lg inline-flex items-center gap-xs text-[15px] font-semibold text-[var(--ink)]">
               Read the article, {lead.readMinutes} min
               <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />

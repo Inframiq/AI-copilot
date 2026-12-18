@@ -40,8 +40,9 @@ const LINK =
 export function LandingFooter() {
   return (
     <footer className="border-t border-[var(--line)] bg-white">
-      <div className="mx-auto grid max-w-[var(--page)] grid-cols-3 gap-x-md gap-y-xl px-gutter py-[48px] md:grid-cols-[minmax(0,2.4fr)_repeat(3,minmax(0,1fr))] md:gap-x-lg md:py-[64px] lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] lg:gap-x-xl">
-        <div className="col-span-3 flex flex-col gap-md md:col-span-1">
+      <div className="mx-auto grid max-w-[var(--page)] grid-cols-2 gap-x-md gap-y-xl px-gutter py-[48px] sm:grid-cols-3 md:grid-cols-[minmax(0,2.4fr)_repeat(3,minmax(0,1fr))] md:gap-x-lg md:py-[64px] lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] lg:gap-x-xl">
+        <div className="col-span-2 flex flex-col gap-md sm:col-span-3 md:col-span-1">
+
           <WordmarkLockup width={118} height={26} />
           <p className="max-w-[22rem] text-[14px] leading-[1.6] text-[var(--slate)]">
             Résumé tailoring and interview preparation, built on your real experience.

@@ -20,7 +20,10 @@ export function TemplatePicker() {
     <div className="grid grid-cols-1 gap-[36px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[calc(var(--columns)*0.9)]">
       <div>
         <h3 className={`${H3} text-[var(--ink)]`}>Build the résumé. Then the letter.</h3>
-        <p className={`${LEAD} mt-md text-[var(--slate)]`}>
+        <p className={`${LEAD} mt-md text-[var(--slate)] sm:hidden`}>
+          {RESUME_TEMPLATES.length} templates, exported to PDF, and a cover letter to go with each.
+        </p>
+        <p className={`${LEAD} mt-md text-[var(--slate)] max-sm:hidden`}>
           {RESUME_TEMPLATES.length} templates for students and working professionals, exported to PDF. Cover letters are drafted from your
           résumé and the job, and kept with it.
         </p>
@@ -54,7 +57,8 @@ export function TemplatePicker() {
               </button>
             ))}
           </div>
-          <p aria-live="polite" className="mt-md min-h-[3em] text-[14px] leading-[1.5] text-[var(--slate)]">
+          <p aria-live="polite" className="mt-md min-h-[3em] text-[14px] leading-[1.5] text-[var(--slate)] max-sm:sr-only">
+
             <span className="font-semibold text-[var(--ink)]">{chosen.label}.</span> {chosen.description}
           </p>
         </div>

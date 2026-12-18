@@ -134,7 +134,7 @@ export function WorkProjects({ entryId, projects, startOpen, onChange }: {
               </button>
             </div>
             {expanded && (
-              <div id={`${id}-body`} className="grid grid-cols-2 gap-sm px-sm sm:px-md pb-sm sm:pb-md">
+              <div id={`${id}-body`} className="grid grid-cols-2 max-sm:flex max-sm:flex-col gap-sm px-sm sm:px-md pb-sm sm:pb-md">
                 <div className="flex flex-col gap-xs">
                   <label htmlFor={`${id}-client`} className={labelCls}>Client</label>
                   <input id={`${id}-client`} value={p.client} onChange={(e) => set(p.id, { client: e.target.value })}

@@ -1007,7 +1007,7 @@ export default function ProfilePage() {
                       {/* Fields */}
                       {!collapsed && (
                         <div className="p-sm sm:p-lg flex flex-col gap-sm bg-surface-container-lowest">
-                          <div className="grid grid-cols-2 gap-sm">
+                          <div className="grid grid-cols-2 max-sm:flex max-sm:flex-col gap-sm">
                             <div className="flex flex-col gap-xs">
                               <label className="text-caption text-on-surface-variant">Company *</label>
                               <input value={exp.company ?? ""} onChange={e => updateExp(exp.id, "company", e.target.value)}
@@ -1174,7 +1174,7 @@ export default function ProfilePage() {
                           </div>
                           {/* Fields */}
                           <div className="p-sm sm:p-lg flex flex-col gap-sm bg-surface-container-lowest">
-                            <div className="grid grid-cols-2 gap-sm">
+                            <div className="grid grid-cols-2 max-sm:flex max-sm:flex-col gap-sm">
                               <div className="flex flex-col gap-xs">
                                 <label className="text-caption text-on-surface-variant">Project Name *</label>
                                 <input value={proj.name ?? ""} onChange={e => updateProj(proj.id, "name", e.target.value)}
@@ -1556,7 +1556,7 @@ export default function ProfilePage() {
           }}
           onDismiss={() => setContactOffers([])}
         />
-        <div className="grid grid-cols-2 gap-x-sm sm:gap-x-lg gap-y-sm sm:gap-y-md">
+        <div className="grid grid-cols-2 max-sm:flex max-sm:flex-col gap-x-sm sm:gap-x-lg gap-y-sm sm:gap-y-md">
           <div className="flex flex-col gap-xs">
             <label htmlFor="profile-name" className={fieldLabelCls}><User size={14} className="text-on-surface-variant" /> Full Name</label>
             {savedName ? (
@@ -1620,7 +1620,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex flex-col gap-sm col-span-2 mt-xs">
             <label className={fieldLabelCls}><LinkIcon size={14} className="text-on-surface-variant" /> Social Links</label>
-            <div className="grid grid-cols-2 gap-sm sm:gap-md items-start">
+            <div className="grid grid-cols-2 max-sm:flex max-sm:flex-col gap-sm sm:gap-md items-start">
               {([
                 ["linkedin", LinkedinLogo, "LinkedIn", "linkedin.com/in/you"],
                 ["github", GithubLogo, "GitHub", "github.com/you"],

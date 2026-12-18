@@ -30,8 +30,12 @@ export default function PricingPage() {
               Start free. Upgrade when you need more.
             </h1>
             <p className="mt-lg text-[15px] leading-[1.6] text-[var(--slate)] sm:text-[19px]">
-              Premium adds credits for an active job search and opens the full ATS Checker report. {CURRENCY_RULE} Prices are shown
-              before taxes and fees, which checkout adds, and the total shown at checkout is the full amount charged.
+              Premium adds credits for an active job search and opens the full ATS Checker report.{" "}
+              {/* Phones: the currency and tax notes are in "How payment works" below. */}
+              <span className="max-sm:hidden">
+                {CURRENCY_RULE} Prices are shown before taxes and fees, which checkout adds, and the total shown at checkout is the full
+                amount charged.
+              </span>
             </p>
           </header>
 

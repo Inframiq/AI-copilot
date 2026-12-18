@@ -22,7 +22,7 @@ export default function PlansPage() {
     return (
       <Page width="read">
         {header}
-        <div aria-hidden className="grid grid-cols-2 gap-3">
+        <div aria-hidden className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="skeleton h-72 rounded-2xl" />
           <div className="skeleton h-72 rounded-2xl" />
         </div>

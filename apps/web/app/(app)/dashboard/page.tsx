@@ -15,6 +15,7 @@ import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { LearningPath } from "@/components/dashboard/LearningPath";
 import { QuickActions } from "@/components/dashboard/QuickActions";
+import { ProgressList } from "@/components/dashboard/ProgressList";
 import { RecentResumes } from "@/components/dashboard/RecentResumes";
 import { StageBar } from "@/components/dashboard/StageBar";
 import { Completion, Count, Made, Readiness, StatusCard } from "@/components/dashboard/StatusCard";
@@ -248,6 +249,34 @@ export default function DashboardPage() {
           )}
 
           <QuickActions />
+          {/* Phones: the four progress cards as one list (from 640px, the cards). */}
+          <ProgressList
+            ready={ready}
+            items={[
+              ...(showHealth
+                ? [{
+                    label: "Profile health",
+                    value: hasProfile ? `${profileScore}%` : "-",
+                    detail: hasProfile ? profileLabel : "Complete profile",
+                    href: "/profile",
+                    share: hasProfile ? profileScore : 0,
+                  }]
+                : []),
+              { label: "Interview readiness", value: `${interviewReadiness}%`, detail: interviewDetail, href: "/interview", share: interviewReadiness },
+              {
+                label: "Active applications",
+                value: String(jds.filter(isActive).length),
+                detail: jds.length > 0 ? `of ${jds.length} saved ${jds.length === 1 ? "job" : "jobs"}` : "Track your JDs",
+                href: "/jd",
+              },
+              {
+                label: "Resumes made",
+                value: String(made?.total ?? 0),
+                detail: made?.total ? `${made.built} built · ${made.tailored} tailored` : "Build or tailor one",
+                href: made?.total ? "/studio" : "/jd",
+              },
+            ]}
+          />
           <RecentResumes resumes={resumes} jds={jds} ready={ready} />
           {ready && learningItems.length > 0 && (
             <div className="min-w-0 max-lg:order-1">
@@ -257,7 +286,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
-          <section aria-label="Your progress" className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+          <section aria-label="Your progress" className="grid grid-cols-2 gap-3 max-sm:hidden lg:grid-cols-1">
+
             {/* Gone once the profile is complete, back when it isn't (the
                 user, 2026-12-16): at 100% it had nothing left to say. */}
             {showHealth && (
