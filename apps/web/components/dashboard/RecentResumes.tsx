@@ -75,11 +75,12 @@ export function RecentResumes({
                 <li key={r.id}>
                   <Link
                     href={`/studio/${r.id}`}
-                    className={`group flex min-h-[76px] items-center gap-3 px-3 py-sm sm:gap-md sm:px-lg ${ROW}`}
+                    className={`group flex min-h-[76px] items-center gap-3 px-4 py-3 sm:gap-md sm:px-lg sm:py-sm ${ROW}`}
                   >
                     <PageThumb accent={r.is_master} />
                     <span className="min-w-0 flex-1">
-                      <span title={r.title} className="block truncate text-label-md font-semibold text-on-surface">
+                      {/* Phones: up to two lines, so a long title is read, not cut. */}
+                      <span title={r.title} className="block text-label-md font-semibold text-on-surface max-sm:line-clamp-2 sm:truncate">
                         {r.title}
                       </span>
                       {/* What it is gives way before when it changed does; on the

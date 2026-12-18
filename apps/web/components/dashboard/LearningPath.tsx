@@ -46,11 +46,11 @@ export function LearningPath({
           {(all ? items : items.slice(0, SHOWN)).map((item) => {
             const { label, icon: Icon, tone } = STATUS[item.status];
             return (
-              <li key={item.id} className="flex min-h-[60px] items-center gap-xs pl-3 pr-sm sm:pl-lg sm:pr-3">
+              <li key={item.id} className="flex min-h-[60px] items-center gap-xs py-2 pl-4 pr-sm sm:py-0 sm:pl-lg sm:pr-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-label-md font-normal text-on-surface">{item.skill}</span>
                   {item.source_jd_title && (
-                    <span className="block truncate text-caption font-normal text-on-surface-variant">
+                    <span className="block text-caption font-normal text-on-surface-variant max-sm:line-clamp-2 sm:truncate">
                       From: {item.source_jd_title}
                     </span>
                   )}

@@ -315,7 +315,8 @@
     --text-label-caps: 12px;
     --spacing-lg: 14px;
     --spacing-gutter: 16px;
-    --spacing-section: 16px;
+    /* Sections keep the tablet's 24px apart: at 16px a phone page read as
+       one crowded block (mobile redesign, the user, 2026-12-18). */
     --pinned-title: 92px;
   }
 }
@@ -817,6 +818,11 @@ html:has(.kx-mk)::-webkit-scrollbar {
 }
 @media (min-width: 2300px) {
   .kx-mk { --page: 1640px; }
+}
+/* Phones (mobile redesign, the user, 2026-12-18): the public pages get room
+   at the sides. The 12px of the old compressed scale above read as cramped. */
+@media (max-width: 639px) {
+  .kx-mk { --spacing-gutter: 20px; }
 }
 /* No heading ends on a single stray word, and no paragraph on a scrap. */
 .kx-mk :is(h1, h2, h3) { text-wrap: pretty; }

@@ -85,21 +85,30 @@ export function Problem() {
           />
         </div>
 
-        <div ref={ref} className="mt-md grid grid-cols-3 divide-x divide-[var(--line)] overflow-hidden rounded-[14px] bg-white ring-1 ring-[var(--line)]">
+        {/* Phones: one card per job in a row that swipes, the next one
+            showing at the edge, instead of three columns of 12px text. From
+            640px, the one table. */}
+        <div
+          ref={ref}
+          className="-mx-gutter mt-md flex snap-x snap-mandatory scroll-px-gutter gap-sm overflow-x-auto px-gutter pb-[2px] scrollbar-none sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[var(--line)] sm:overflow-hidden sm:rounded-[14px] sm:bg-white sm:px-0 sm:pb-0 sm:ring-1 sm:ring-[var(--line)]"
+        >
           {JOBS.map((job) => {
             const counted = job.terms.filter((t) => t.standing === "stated" || (tailored && t.standing === "reworded")).length;
             return (
-              <article key={job.title} className="flex min-w-0 flex-col p-[10px] max-[359px]:px-[7px] sm:p-lg lg:p-xl">
-                <h3 className="text-[14px] font-semibold leading-[1.25] tracking-[-0.01em] text-[var(--ink)] sm:text-[18px] lg:text-[20px]">{job.title}</h3>
+              <article
+                key={job.title}
+                className="flex w-[78%] min-w-0 shrink-0 snap-start flex-col rounded-[14px] bg-white p-lg ring-1 ring-inset ring-[var(--line)] sm:w-auto sm:rounded-none sm:bg-transparent sm:ring-0 lg:p-xl"
+              >
+                <h3 className="text-[18px] font-semibold leading-[1.25] tracking-[-0.01em] text-[var(--ink)] lg:text-[20px]">{job.title}</h3>
                 <ul className="mt-sm flex flex-col sm:mt-md">
                   {job.terms.map((t) => {
                     const on = t.standing === "stated" || (tailored && t.standing === "reworded");
                     const written = tailored && t.standing === "reworded";
                     return (
-                      <li key={t.term} className="flex min-h-[46px] items-center gap-[6px] border-t border-[var(--line)] py-[8px] text-[12px] leading-[1.3] max-[359px]:gap-[4px] max-[359px]:text-[11px] sm:gap-sm sm:text-[15px]">
+                      <li key={t.term} className="flex min-h-[46px] items-center gap-sm border-t border-[var(--line)] py-[8px] text-[15px] leading-[1.3]">
                         <span
                           aria-hidden
-                          className={`flex h-[16px] w-[16px] shrink-0 items-center max-[359px]:h-[14px] max-[359px]:w-[14px] justify-center rounded-full transition-colors duration-300 sm:h-[18px] sm:w-[18px] ${
+                          className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${
                             written ? "bg-[var(--blue)] text-white" : on ? "bg-[var(--ink)] text-white" : "border border-dashed border-[var(--slate-2)]"
                           }`}
                         >
@@ -113,8 +122,8 @@ export function Problem() {
                     );
                   })}
                 </ul>
-                <p className="mt-auto border-t border-[var(--line)] pt-sm text-[12px] leading-[1.4] text-[var(--slate)] sm:pt-md sm:text-[14px]">
-                  <span className={`${FIGURE} block text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--ink)] sm:text-[32px]`}>
+                <p className="mt-auto border-t border-[var(--line)] pt-md text-[14px] leading-[1.4] text-[var(--slate)]">
+                  <span className={`${FIGURE} block text-[28px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--ink)] sm:text-[32px]`}>
                     {counted} of {job.terms.length}
                   </span>
                   in the job&apos;s words

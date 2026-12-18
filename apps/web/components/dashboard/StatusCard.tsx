@@ -44,7 +44,7 @@ export function StatusCard({
           onOpen();
         }
       }}
-      className={`group flex min-w-0 cursor-pointer flex-col gap-3 p-3 sm:gap-md sm:p-lg ${PANEL} ${CARD_LINK} ${wide ? "max-lg:col-span-2" : ""}`}
+      className={`group flex min-w-0 cursor-pointer flex-col gap-3 p-4 sm:gap-md sm:p-lg ${PANEL} ${CARD_LINK} ${wide ? "max-lg:col-span-2" : ""}`}
     >
       <div className="@container flex min-w-0 items-center justify-between gap-sm">
         <span className="flex min-w-0 items-center gap-xs text-label-md font-semibold text-on-surface sm:whitespace-nowrap">

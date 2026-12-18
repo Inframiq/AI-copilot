@@ -4,8 +4,9 @@ import { CTA_PRIMARY, CTA_SECONDARY, LEAD } from "./cta";
 import { HeroHeadline } from "./HeroHeadline";
 import { HeroWorkbench } from "./HeroWorkbench";
 
-/** Phone: two buttons side by side, so a shorter pill; laptop: the large one. */
-const CTA_SIZE = "h-12 px-[18px] text-[14px] max-[359px]:px-[12px] max-[359px]:text-[13px] sm:h-[52px] sm:px-[26px] sm:text-[15px]";
+/** Phone: full-width buttons, one above the other; from 640px side by side,
+ *  the large ones on a laptop. */
+const CTA_SIZE = "h-12 w-full px-[18px] text-[15px] sm:w-auto sm:h-[52px] sm:px-[26px]";
 
 /** The headline, edited as it is read; then the product making the same kind of edit. */
 export function Hero() {
@@ -22,7 +23,7 @@ export function Hero() {
             that follows.
           </p>
           <div style={delay(0.55)} className="kx-fade shrink-0">
-            <div className="flex items-center gap-sm">
+            <div className="flex flex-col gap-sm sm:flex-row sm:items-center">
               <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE} group`}>
                 Get started free
                 <ArrowRight size={16} weight="bold" className="transition-transform duration-300 group-hover:translate-x-1" />

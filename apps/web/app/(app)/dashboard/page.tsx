@@ -257,7 +257,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
-          <section aria-label="Your progress" className="grid grid-cols-2 gap-sm sm:gap-3 lg:grid-cols-1">
+          <section aria-label="Your progress" className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             {/* Gone once the profile is complete, back when it isn't (the
                 user, 2026-12-16): at 100% it had nothing left to say. */}
             {showHealth && (

@@ -86,9 +86,11 @@ export function LandingNav() {
           <Link href="/login" className={`mr-md hidden text-[14px] font-medium text-[var(--ink)] sm:inline-block ${UNDERLINE}`}>
             Sign in
           </Link>
-          <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM} max-[379px]:px-[12px] max-[379px]:text-[13px]`}>
+          {/* Phones: the bar holds the logo and the menu only, and the menu
+              carries this button (mobile redesign, the user, 2026-12-18). */}
+          <Link href="/register" className={`${CTA_PRIMARY} ${CTA_SIZE_SM} max-sm:hidden`}>
             {/* One line of text, so the button's gap never falls between the words. */}
-            <span>Get started<span className="max-[359px]:hidden"> free</span></span>
+            <span>Get started<span> free</span></span>
           </Link>
           <button
             type="button"
@@ -128,6 +130,13 @@ export function LandingNav() {
                 </li>
               ))}
             </ul>
+            <Link
+              href="/register"
+              onClick={() => setOpen(false)}
+              className={`${CTA_PRIMARY} mt-lg h-12 w-full sm:hidden`}
+            >
+              Get started free
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>

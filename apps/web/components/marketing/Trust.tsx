@@ -35,7 +35,7 @@ export function Trust() {
           <div>
             <h2
               ref={ref}
-              className={`${DISPLAY_FONT} text-[clamp(38px,11.4vw,72px)] md:text-[clamp(40px,5vw,72px)] 3xl:text-[84px] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
+              className={`${DISPLAY_FONT} text-[clamp(34px,9.6vw,72px)] md:text-[clamp(40px,5vw,72px)] 3xl:text-[84px] font-semibold leading-[0.98] tracking-[-0.045em] text-[var(--ink)]`}
             >
               {PHRASES.map((p, i) => (
                 <Phrase key={p} text={p} index={i} progress={scrollYProgress} still={!!reduce} />
@@ -47,7 +47,7 @@ export function Trust() {
           <FlaggedDemo />
         </div>
 
-        <ul className="mt-[40px] grid grid-cols-2 gap-x-md gap-y-lg sm:gap-x-xl md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">
+        <ul className="mt-[40px] grid grid-cols-1 gap-x-md gap-y-lg sm:grid-cols-2 sm:gap-x-xl md:mt-[56px] lg:mt-[80px] lg:grid-cols-4">
           {RULES.map((r) => (
             <li key={r.title} className="border-t border-[var(--ink)] pt-md">
               <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)] sm:text-[18px]">{r.title}</h3>

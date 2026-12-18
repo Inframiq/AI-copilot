@@ -17,7 +17,7 @@ export function TemplatePicker() {
   const chosen = RESUME_TEMPLATES.find((t) => t.id === id)!;
 
   return (
-    <div className="grid gap-[36px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[calc(var(--columns)*0.9)]">
+    <div className="grid grid-cols-1 gap-[36px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-[calc(var(--columns)*0.9)]">
       <div>
         <h3 className={`${H3} text-[var(--ink)]`}>Build the résumé. Then the letter.</h3>
         <p className={`${LEAD} mt-md text-[var(--slate)]`}>
@@ -34,14 +34,19 @@ export function TemplatePicker() {
         />
         {/* Tall enough for the larger set, so the page does not move when the sets change. */}
         <div className="mt-md lg:min-h-[210px]">
-          <div role="group" aria-label="Template" className="flex flex-wrap gap-[6px]">
+          {/* Phones: one row that scrolls sideways, not four rows of chips. */}
+          <div
+            role="group"
+            aria-label="Template"
+            className="-mx-gutter flex gap-[6px] overflow-x-auto scroll-px-gutter px-gutter pb-[2px] scrollbar-none sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+          >
             {templatesInSet(chosen.set).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 aria-pressed={t.id === id}
                 onClick={() => setId(t.id)}
-                className={`min-h-[40px] rounded-[8px] px-[13px] text-[13px] font-medium ring-1 ring-inset transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:text-[14px] ${
+                className={`min-h-[40px] shrink-0 rounded-[8px] px-[13px] text-[13px] font-medium ring-1 ring-inset transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue)] sm:text-[14px] ${
                   t.id === id ? "bg-[var(--ink)] text-white ring-[var(--ink)]" : "text-[var(--ink)] ring-[var(--line)] hover:ring-[var(--ink)]"
                 }`}
               >

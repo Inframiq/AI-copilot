@@ -98,17 +98,15 @@ describe("TopNav", () => {
   });
 
   // The user, 2026-12-11: as a bare icon nobody knew what it was.
-  it("labels Feedback in the laptop bar, and opens one dialog from either header", () => {
+  it("labels Feedback in the laptop bar only; phones reach it from More (the user, 2026-12-18: phone bar too crowded)", () => {
     renderTopNav();
     const buttons = screen.getAllByRole("button", { name: "Send feedback" });
-    expect(buttons).toHaveLength(2); // phone header icon + laptop pill
-    expect(buttons.some((b) => b.textContent === "Feedback")).toBe(true);
-    for (const button of buttons) {
-      fireEvent.click(button);
-      expect(screen.getAllByText("How's KripaX working for you?")).toHaveLength(1);
-      fireEvent.keyDown(window, { key: "Escape" });
-      expect(screen.queryByText("How's KripaX working for you?")).toBeNull();
-    }
+    expect(buttons).toHaveLength(1); // the laptop pill; no icon in the phone header
+    expect(buttons[0].textContent).toBe("Feedback");
+    fireEvent.click(buttons[0]);
+    expect(screen.getAllByText("How's KripaX working for you?")).toHaveLength(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText("How's KripaX working for you?")).toBeNull();
   });
 
   it("phones get a labelled Feedback tile in More", () => {
