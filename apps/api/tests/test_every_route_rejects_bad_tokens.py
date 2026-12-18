@@ -25,7 +25,7 @@ from tests.test_admin_routes_guarded import _calls, _flatten
 # list, the deletion-request form for people who can't sign in, and
 # Razorpay's webhook (signed by Razorpay instead: test_billing proves an
 # unsigned call, a sign-in token in its place included, changes nothing).
-PUBLIC = {("GET", "/health"), ("GET", "/plans"), ("POST", "/data-requests/deletion"), ("POST", "/billing/webhook")}
+PUBLIC = {("GET", "/health"), ("GET", "/plans"), ("GET", "/billing/price"), ("POST", "/data-requests/deletion"), ("POST", "/billing/webhook")}
 
 ROUTES = [
     (method, path, route, deps)

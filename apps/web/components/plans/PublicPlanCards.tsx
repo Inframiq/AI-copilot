@@ -1,10 +1,9 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { rememberUpgradeIntent } from "@/stores/upgrade-store";
 import { INR_ADDED, INR_PRICE, PRICING, USD_ADDED, USD_PRICE } from "@/lib/pricing";
-import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
+import { usePremiumPrice } from "@/lib/premium-price";
 import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE } from "@/components/marketing/cta";
 
 interface Tier {
@@ -20,8 +19,7 @@ interface Tier {
   featured: boolean;
 }
 
-function tiers(region: PriceRegion): Tier[] {
-  const india = region === "india";
+function tiers(india: boolean): Tier[] {
   return [
     {
       name: "Free",
@@ -60,17 +58,18 @@ function tiers(region: PriceRegion): Tier[] {
 }
 
 /**
- * The Pricing page's two plan cards, with the India / International switch,
- * in the public site's palette (the page sits inside .kx-mk). One above the other
- * on a phone, side by side from 640px; Premium is the ink card.
+ * The Pricing page's two plan cards in the public site's palette (the page
+ * sits inside .kx-mk), priced for where the visitor is: rupees in India,
+ * US dollars elsewhere (lib/premium-price; no toggle, the user 2026-12-18).
+ * One above the other on a phone, side by side from 640px; Premium is the
+ * ink card.
  */
 export function PublicPlanCards() {
-  const [region, setRegion] = useState<PriceRegion>("india");
+  const { dollars, ready } = usePremiumPrice();
   return (
     <div className="flex flex-col gap-lg">
-      <RegionToggle value={region} onChange={setRegion} tone="site" />
-      <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
-        {tiers(region).map((tier) => {
+      <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg" aria-busy={!ready}>
+        {tiers(!dollars).map((tier) => {
           const dark = tier.featured;
           return (
             <section
@@ -89,7 +88,7 @@ export function PublicPlanCards() {
                 {tier.name}
               </h2>
               <p className={`mt-sm text-[13px] leading-snug sm:text-[15px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.tagline}</p>
-              <p className="mt-md flex flex-wrap items-baseline gap-x-xs">
+              <p className={`mt-md flex flex-wrap items-baseline gap-x-xs transition-opacity ${ready ? "" : "opacity-0"}`}>
                 <span
                   data-testid={`price-${tier.name}`}
                   className={`${DISPLAY_FONT} text-[clamp(28px,5vw,52px)] font-semibold leading-none tracking-[-0.04em]`}
@@ -98,7 +97,7 @@ export function PublicPlanCards() {
                 </span>
                 <span className={`${FIGURE} text-[12px] sm:text-[14px] ${dark ? "text-[var(--slate-2)]" : "text-[var(--slate-2)]"}`}>{tier.per}</span>
               </p>
-              {tier.includes && <p className={`mt-xs text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
+              {tier.includes && <p className={`mt-xs ${ready ? "" : "opacity-0"} text-[12px] leading-snug sm:text-[13px] ${dark ? "text-[#b5b5b5]" : "text-[var(--slate)]"}`}>{tier.includes}</p>}
               <p className={`mt-sm flex items-start gap-xs text-[12px] leading-tight sm:text-[14px] ${dark ? "text-white" : "text-[var(--ink)]"}`}>
                 <Lightning size={14} weight="fill" className={`mt-[1px] shrink-0 ${dark ? "text-[var(--blue-on-dark)]" : "text-[var(--blue)]"}`} />
                 {tier.credits}

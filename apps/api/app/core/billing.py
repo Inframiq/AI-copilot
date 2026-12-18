@@ -19,6 +19,13 @@ added (revoke_for_refund).
 
 Both are single UPDATEs computed by Postgres from the row as it stands, so
 a credit being spent at the same moment is never overwritten.
+
+Nobody in India pays in dollars (the user, 2026-12-18). Location picks the
+currency (app.core.region), and a dollar payment must also come from a
+card issued outside India (Razorpay's `international`). One that doesn't
+is never captured, so the bank releases the hold; if Razorpay captured it
+anyway, it waits on Admin for a refund like a double payment. Either way
+it adds nothing, and nothing here moves money.
 """
 from __future__ import annotations
 
@@ -39,6 +46,22 @@ from app.services import razorpay
 logger = logging.getLogger("app")
 
 PAID = "paid"
+# A dollar order a card issued in India tried to pay (refuse_indian_card).
+INDIAN_CARD = "indian_card"
+
+
+def _indian_card_on_dollars(row: Payment, rp: dict) -> bool:
+    """A dollar payment not from a card issued abroad. Anything but an
+    explicit True counts as India: a missing flag never sells in dollars."""
+    return row.currency == "USD" and rp.get("international") is not True
+
+
+def _inr_value(row: Payment, rp: dict) -> int | None:
+    """The rupees Razorpay converted a foreign-currency payment at."""
+    value = rp.get("base_amount")
+    if row.currency != "INR" and rp.get("base_currency") == "INR" and isinstance(value, int) and value > 0:
+        return value
+    return None
 
 
 def test_purchase_allowed(email: str | None) -> bool:
@@ -61,14 +84,14 @@ def _matches(row: Payment, rp: dict) -> bool:
     )
 
 
-async def grant_premium(db: AsyncSession, row: Payment, payment_id: str) -> bool:
+async def grant_premium(db: AsyncSession, row: Payment, payment_id: str, inr_value: int | None = None) -> bool:
     """Premium for *row*, once. True if this call granted it. Commits."""
     now = utcnow()
     won = (
         await db.execute(
             update(Payment)
             .where(Payment.id == row.id, Payment.granted_at.is_(None))
-            .values(status=PAID, payment_id=payment_id, granted_at=now, updated_at=now)
+            .values(status=PAID, payment_id=payment_id, granted_at=now, updated_at=now, inr_value=inr_value)
             .returning(Payment.id)
             .execution_options(synchronize_session=False)
         )
@@ -122,6 +145,10 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
         logger.warning("payment_mismatch payment=%s", row.id)
         return row.status
     status = rp.get("status")
+    if status in ("authorized", "captured") and _indian_card_on_dollars(row, rp):
+        # Checked before capturing: an authorized one is never taken.
+        await refuse_indian_card(db, row, rp)
+        return row.status
     if status == "authorized":
         # Auto-capture is the Dashboard setting to use; without it, capture
         # here for exactly the order's amount, then read the result.
@@ -134,7 +161,7 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
             return row.status
         status = rp.get("status")
     if status == "captured":
-        if await grant_premium(db, row, rp["id"]):
+        if await grant_premium(db, row, rp["id"], _inr_value(row, rp)):
             # The tax invoice, once Premium is safely granted; a failure
             # there never undoes the grant (the next listing issues it).
             await invoicing.settle_documents(db, row.id)
@@ -148,6 +175,44 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
     if status == "failed":
         await mark_failed(db, row)
     return row.status
+
+
+async def refuse_indian_card(db: AsyncSession, row: Payment, rp: dict) -> None:
+    """A card issued in India paid *row*'s dollar order: nothing is added.
+    Authorized only, it is left uncaptured and Razorpay returns it on its
+    own. Captured (auto-capture on in the Dashboard), it is recorded for
+    the owner to refund from the Razorpay Dashboard, once per payment. The
+    order is marked so the customer is told to pay in rupees; a card from
+    abroad can still pay it while Razorpay keeps it open. Commits."""
+    pid = str(rp.get("id", ""))
+    if rp.get("status") == "captured":
+        added = (
+            await db.execute(
+                pg_insert(DuplicatePayment)
+                .values(
+                    id=uuid.uuid4(), order_row_id=row.id, user_id=row.user_id, order_id=row.order_id,
+                    payment_id=pid, amount=row.amount, currency=row.currency, mode=row.mode,
+                    detected_at=utcnow(), reason=INDIAN_CARD,
+                )
+                .on_conflict_do_nothing(index_elements=[DuplicatePayment.payment_id])
+                .returning(DuplicatePayment.id)
+            )
+        ).first()
+        if added is not None:
+            logger.error(
+                "indian_card_on_dollars_captured duplicate=%s payment=%s user_id=%s: refund it from the Razorpay Dashboard",
+                added[0], row.id, row.user_id,
+            )
+    else:
+        logger.warning("indian_card_on_dollars_not_captured payment=%s", row.id)
+    await db.execute(
+        update(Payment)
+        .where(Payment.id == row.id, Payment.granted_at.is_(None), Payment.status.in_(("created", "failed")))
+        .values(status=INDIAN_CARD, updated_at=utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    await db.commit()
+    await db.refresh(row)
 
 
 async def note_duplicate(db: AsyncSession, row: Payment, rp: dict) -> bool:

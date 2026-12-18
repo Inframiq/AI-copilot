@@ -121,7 +121,11 @@ PREMIUM_INR_FEE_PERCENT = 2
 GST_PERCENT = 18
 PREMIUM_INR_PAISE = _all_in(PREMIUM_INR_BASE_PAISE, PREMIUM_INR_FEE_PERCENT, GST_PERCENT)
 PREMIUM_USD_BASE_CENTS = 500
-PREMIUM_USD_CENTS = _all_in(PREMIUM_USD_BASE_CENTS, 3, 0)
+# app.core.invoicing reads the fee percentages too.
+PREMIUM_USD_FEE_PERCENT = 3
+# No GST: a sale to a customer outside India is an export of services,
+# zero-rated under a Letter of Undertaking (the user, 2026-12-18).
+PREMIUM_USD_CENTS = _all_in(PREMIUM_USD_BASE_CENTS, PREMIUM_USD_FEE_PERCENT, 0)
 
 
 def inr_breakdown(base: int) -> dict[str, int]:
@@ -131,6 +135,17 @@ def inr_breakdown(base: int) -> dict[str, int]:
     fee = (base * PREMIUM_INR_FEE_PERCENT + 50) // 100
     gst = ((base + fee) * GST_PERCENT + 50) // 100
     return {"base": base, "fee": fee, "gst": gst, "total": base + fee + gst}
+
+
+def usd_breakdown(base: int) -> dict[str, int]:
+    """The same for a US dollar price, in cents: the base, the processing
+    fee on it, no GST, and the total."""
+    fee = (base * PREMIUM_USD_FEE_PERCENT + 50) // 100
+    return {"base": base, "fee": fee, "gst": 0, "total": base + fee}
+
+
+def breakdown(base: int, currency: str) -> dict[str, int]:
+    return usd_breakdown(base) if currency == "USD" else inr_breakdown(base)
 
 
 def _covers(credits: int) -> list[str]:

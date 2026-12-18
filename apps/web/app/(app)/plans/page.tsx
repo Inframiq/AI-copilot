@@ -7,12 +7,15 @@ import { PlansComparison, plansQuery } from "@/components/plans/PlansComparison"
 import { Page, PageHeader } from "@/components/ui/Page";
 import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
 import { CheckoutSheet } from "@/components/plans/CheckoutSheet";
+import { usePremiumPrice } from "@/lib/premium-price";
 
 export default function PlansPage() {
   const [showUpgrade, setShowUpgrade] = useState(false);
   const subQuery = useQuery<Subscription>(subscriptionQuery);
   const sub = subQuery.data;
   const plans = useQuery<{ plans: Plan[] }>(plansQuery);
+  // Dollars open (the API says so): the note says who pays in which currency.
+  const dollarsOpen = usePremiumPrice().price.dollars_open === true;
   // The plans, which one is yours, and the shell appear together (lib/reveal).
   const ready = usePageReady(settled(subQuery, plans));
 
@@ -43,8 +46,10 @@ export default function PlansPage() {
       />
 
       <p className="text-caption font-normal text-on-surface-variant">
-        Customers in India pay in Indian rupees (INR); payment in US dollars (USD) from outside India
-        opens later. Prices are shown before taxes and fees, which are added at checkout: 18% GST and a 2%
+        {dollarsOpen
+          ? "Customers in India pay in Indian rupees (INR) and customers outside India in US dollars (USD), set by the country you connect from. Cards issued in India pay in rupees only."
+          : "Customers in India pay in Indian rupees (INR); payment in US dollars (USD) from outside India opens later."}{" "}
+        Prices are shown before taxes and fees, which are added at checkout: 18% GST and a 2%
         payment processing fee in India, and a 3% payment processing fee outside India. Premium is paid once for 30 days and does not renew
         automatically.
         Payments are processed by Razorpay. See the{" "}

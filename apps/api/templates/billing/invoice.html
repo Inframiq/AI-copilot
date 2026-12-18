@@ -70,6 +70,9 @@
         {% endif %}
         <tr><td>Place of supply</td><td>{{ supply_state }} (Code {{ doc.supply_state_code }})</td></tr>
         <tr><td>Reverse charge</td><td>No</td></tr>
+        {% if export %}
+        <tr><td>LUT ARN</td><td>{{ doc.lut_arn }}</td></tr>
+        {% endif %}
         <tr><td>Payment</td><td>Razorpay{% if payment.payment_id %}, {{ payment.payment_id }}{% endif %}</td></tr>
         <tr><td>Order</td><td>{{ payment.order_id }}</td></tr>
       </table>
@@ -82,16 +85,20 @@
       {% if doc.customer_business_name %}<p class="strong">{{ doc.customer_business_name }}</p>{% endif %}
       {% if doc.customer_name %}<p class="{{ '' if doc.customer_business_name else 'strong' }}">{{ doc.customer_name }}</p>{% endif %}
       {% if doc.customer_email %}<p>{{ doc.customer_email }}</p>{% endif %}
+      {% if export and customer_country %}<p>Country: {{ customer_country }}</p>{% endif %}
       {% if doc.customer_gstin %}
       <p>State: {{ customer_state }} (Code {{ doc.customer_gstin[:2] }})</p>
       <p class="gstin">GSTIN: <span class="strong">{{ doc.customer_gstin }}</span></p>
+      {% elif payment.billing_state and not export %}
+      <p>State: {{ supply_state }} (Code {{ doc.supply_state_code }})</p>
       {% endif %}
+
     </div>
   </div>
 
   <table class="items">
     <thead>
-      <tr><th style="width:6%">#</th><th>Description</th>{% if doc.sac %}<th style="width:12%">SAC</th>{% endif %}<th class="num" style="width:8%">Qty</th><th class="num" style="width:18%">Amount (&#8377;)</th></tr>
+      <tr><th style="width:6%">#</th><th>Description</th>{% if doc.sac %}<th style="width:12%">SAC</th>{% endif %}<th class="num" style="width:8%">Qty</th><th class="num" style="width:18%">Amount ({{ symbol }})</th></tr>
     </thead>
     <tbody>
       {% if doc.discount %}
@@ -106,21 +113,31 @@
 
   <table class="sum">
     <tr><td>Taxable value</td><td class="num">{{ doc.taxable | money }}</td></tr>
-    {% if doc.igst %}
+    {% if export %}
+    <tr><td>IGST @ 0% (zero-rated export)</td><td class="num">{{ 0 | money }}</td></tr>
+    {% elif doc.igst %}
     <tr><td>IGST @ {{ gst_percent }}%</td><td class="num">{{ doc.igst | money }}</td></tr>
     {% else %}
     <tr><td>CGST @ {{ half_gst }}%</td><td class="num">{{ doc.cgst | money }}</td></tr>
     <tr><td>SGST @ {{ half_gst }}%</td><td class="num">{{ doc.sgst | money }}</td></tr>
     {% endif %}
-    <tr class="total"><td>{{ "Total" if doc.kind == "invoice" else "Total credited" }}</td><td class="num">&#8377;{{ doc.total | money }}</td></tr>
+    <tr class="total"><td>{{ "Total" if doc.kind == "invoice" else "Total credited" }}</td><td class="num">{{ symbol }}{{ doc.total | money }}</td></tr>
+    {% if export and doc.inr_value is not none %}
+    <tr><td>Value in Indian rupees</td><td class="num">&#8377;{{ doc.inr_value | money }}</td></tr>
+    {% endif %}
   </table>
 
   <div class="words"><span class="label">Amount in words</span><br>{{ words }}</div>
 
   <div class="foot">
     <div class="notes">
+      {% if export %}
+      <p class="strong">{{ lut_note }} (LUT ARN {{ doc.lut_arn }}).</p>
+      {% if doc.inr_value is not none %}<p>Rupee value at the rate Razorpay converted the payment at.</p>{% endif %}
+      {% endif %}
       {% if doc.kind == "invoice" %}
       <p>Paid in full through Razorpay. Premium does not renew automatically.</p>
+
       {% else %}
       <p>Refunded through Razorpay to the original payment method.</p>
       {% endif %}

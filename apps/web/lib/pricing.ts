@@ -106,8 +106,11 @@ export const COUPON_RULE =
 
 /** Which of the two prices a customer pays. */
 export const CURRENCY_RULE =
-  "Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars (USD). " +
-  "Checkout shows the price that applies to you before you pay.";
+  "Customers in India pay in Indian rupees (INR) and customers outside India pay in US dollars (USD), " +
+  "decided by the country your connection comes from; checkout shows the price that applies to you before " +
+  "you pay. Payments in US dollars must be made with a card issued outside India. A card issued in India " +
+  "used for a payment in US dollars is not charged, or, if the amount was taken, it is refunded in full, " +
+  "and Premium is not added.";
 
 /** What an allowance covers if spent on one action alone. */
 export function covers(credits: number): string[] {

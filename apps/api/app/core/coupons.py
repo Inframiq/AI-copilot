@@ -36,12 +36,14 @@ from datetime import date, datetime, time, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.credits import PREMIUM_INR_BASE_PAISE, inr_breakdown
+from app.core.credits import PREMIUM_INR_BASE_PAISE, PREMIUM_USD_BASE_CENTS, breakdown
 from app.db.models import Coupon, Payment, utcnow
 from app.services import razorpay
 
 # Rs 1 of the base is always paid (the user: "something must be paid").
 MIN_BASE_PAISE = 100
+# US$1 of the base, in a dollar payment.
+MIN_BASE_CENTS = 100
 MAX_PERCENT = 99
 # How long an open order with a coupon holds one of its places.
 HOLD = timedelta(minutes=30)
@@ -56,6 +58,7 @@ EXPIRED = "This coupon has expired."
 USED_UP = "This coupon has been fully used."
 ALREADY_USED = "This coupon has already been used on this account."
 NOT_NOW = "This coupon can't be used right now."
+RUPEES_ONLY = "This coupon is for payments in rupees."
 
 
 class CouponError(Exception):
@@ -94,14 +97,22 @@ def discount_for(coupon: Coupon, base: int = PREMIUM_INR_BASE_PAISE) -> int:
     return max(0, min(off, base))
 
 
-def quote(coupon: Coupon | None, base: int = PREMIUM_INR_BASE_PAISE) -> dict[str, int]:
-    """The price with *coupon*: list_base, discount, then the lowered base,
-    its fee, GST and total. Raises CouponError if nothing would be left to
-    pay (a flat coupon after the price came down)."""
+def quote(coupon: Coupon | None, currency: str = "INR") -> dict[str, int]:
+    """Premium's price in *currency* with *coupon*: list_base, discount,
+    then the lowered base, its fee, GST and total. Raises CouponError if
+    nothing would be left to pay (a flat coupon after the price came down).
+
+    A dollar payment (the user, 2026-12-18) takes a percentage coupon off
+    US$5; a flat coupon is an amount in rupees and has no dollar value, so
+    it is refused there rather than converted at a rate of our choosing."""
+    usd = currency == "USD"
+    base = PREMIUM_USD_BASE_CENTS if usd else PREMIUM_INR_BASE_PAISE
+    if usd and coupon is not None and coupon.discount_type != "percent":
+        raise CouponError(RUPEES_ONLY)
     off = discount_for(coupon, base) if coupon is not None else 0
-    if base - off < MIN_BASE_PAISE:
+    if base - off < (MIN_BASE_CENTS if usd else MIN_BASE_PAISE):
         raise CouponError(NOT_NOW)
-    return {"list_base": base, "discount": off, **inr_breakdown(base - off)}
+    return {"list_base": base, "discount": off, **breakdown(base - off, currency)}
 
 
 def current_mode() -> str:
@@ -143,7 +154,9 @@ async def times_used(db: AsyncSession, coupon_id: uuid.UUID, mode: str | None = 
     ).scalar_one()
 
 
-async def check(db: AsyncSession, code: str, user_id: uuid.UUID, *, lock: bool = False) -> Coupon:
+async def check(
+    db: AsyncSession, code: str, user_id: uuid.UUID, *, lock: bool = False, currency: str = "INR"
+) -> Coupon:
     """The coupon *code* names, if this account may use it now. With
     *lock*, its row stays locked until the caller's transaction ends (the
     order is made under it). Raises CouponError."""
@@ -184,5 +197,5 @@ async def check(db: AsyncSession, code: str, user_id: uuid.UUID, *, lock: bool =
         ).scalar_one()
         if used + held >= coupon.max_uses:
             raise CouponError(USED_UP)
-    quote(coupon)  # something must be left to pay
+    quote(coupon, currency)  # something must be left to pay, in this currency
     return coupon

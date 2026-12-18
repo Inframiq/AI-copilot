@@ -19,6 +19,21 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("@/lib/razorpay-checkout", () => ({ openCheckout: vi.fn() }));
 
+// Where the buyer is (lib/premium-price): Andhra Pradesh, in rupees, unless
+// a test says otherwise.
+const RUPEES = { currency: "INR" as const, list_base: 49900, discount: 0, base: 49900, fee: 998, gst: 9162, total: 60060 };
+const DOLLARS = { currency: "USD" as const, dollars_open: true, list_base: 500, discount: 0, base: 500, fee: 15, gst: 0, total: 515 };
+const IN_AP = { country: "IN", state: "37", token: "tok-in" };
+const located = vi.hoisted(() => ({ value: null as unknown as Record<string, unknown> }));
+vi.mock("@/lib/premium-price", () => ({
+  usePremiumPrice: () => located.value,
+  fetchRegion: vi.fn(async () => (located.value as { region: unknown }).region),
+  premiumPriceQuery: { queryKey: ["premium-price"] },
+}));
+const at = (price: typeof RUPEES | typeof DOLLARS, region: { country: string | null; state: string | null; token: string | null }) => {
+  located.value = { price, region, dollars: price.currency === "USD", ready: true };
+};
+
 import { CheckoutSheet } from "../../components/plans/CheckoutSheet";
 import { apiClient, ApiError } from "../../lib/api-client";
 import { openCheckout, type OpenCheckout } from "../../lib/razorpay-checkout";
@@ -57,6 +72,7 @@ function setup(props: Partial<Parameters<typeof CheckoutSheet>[0]> = {}) {
 describe("CheckoutSheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    at(RUPEES, IN_AP);
     vi.mocked(apiClient.createPremiumOrder).mockResolvedValue(ORDER);
     vi.mocked(openCheckout).mockImplementation(async (o) => { checkout = o; });
   });
@@ -66,7 +82,11 @@ describe("CheckoutSheet", () => {
     expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
     expect(screen.getByText("₹499")).toBeInTheDocument();
     expect(screen.getByText("₹9.98")).toBeInTheDocument();
-    expect(screen.getByText("₹91.62")).toBeInTheDocument();
+    // Andhra Pradesh: CGST and SGST, half each.
+    expect(screen.getByText("CGST (9%)")).toBeInTheDocument();
+    expect(screen.getByText("SGST (9%)")).toBeInTheDocument();
+    expect(screen.getAllByText("₹45.81")).toHaveLength(2);
+    expect(screen.queryByText("IGST (18%)")).not.toBeInTheDocument();
     expect(screen.getByText(/no automatic renewal/i)).toBeInTheDocument();
   });
 
@@ -163,7 +183,7 @@ describe("CheckoutSheet", () => {
   it("sends no business details unless both are given", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
-    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith(undefined);
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ region_token: "tok-in", state_code: "37" });
   });
 
   it("puts a business's GSTIN on the order, and holds Pay until it checks out", async () => {
@@ -179,7 +199,7 @@ describe("CheckoutSheet", () => {
     expect(pay).toBeEnabled();
     await userEvent.click(pay);
     expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({
-      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme Talent",
+      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme Talent", region_token: "tok-in", state_code: "37",
     });
   });
 
@@ -196,11 +216,13 @@ describe("CheckoutSheet", () => {
     vi.mocked(apiClient.quoteCoupon).mockResolvedValue(QUOTE);
     setup();
     await applyCode();
-    expect(apiClient.quoteCoupon).toHaveBeenCalledWith("LAUNCH20");
+    expect(apiClient.quoteCoupon).toHaveBeenCalledWith("LAUNCH20", "tok-in");
     expect(await screen.findByText("Coupon LAUNCH20")).toBeInTheDocument();
     expect(screen.getByText("-₹99.80")).toBeInTheDocument();
     expect(screen.getByText("₹7.98")).toBeInTheDocument();
-    expect(screen.getByText("₹73.29")).toBeInTheDocument();
+    // GST on the lowered price, split in Andhra Pradesh.
+    expect(screen.getByText("₹36.64")).toBeInTheDocument();
+    expect(screen.getByText("₹36.65")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pay ₹480.47" })).toBeInTheDocument();
   });
 
@@ -210,7 +232,7 @@ describe("CheckoutSheet", () => {
     setup();
     await applyCode();
     await userEvent.click(await screen.findByRole("button", { name: "Pay ₹480.47" }));
-    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ coupon_code: "LAUNCH20" });
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ coupon_code: "LAUNCH20", region_token: "tok-in", state_code: "37" });
     expect(checkout).toMatchObject({ amount: 48047 });
   });
 
@@ -241,7 +263,7 @@ describe("CheckoutSheet", () => {
     await applyCode();
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
     await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
-    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith(undefined);
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ region_token: "tok-in", state_code: "37" });
   });
 
   it("sends the coupon and the business details together", async () => {
@@ -254,8 +276,76 @@ describe("CheckoutSheet", () => {
     await userEvent.type(screen.getByLabelText("Business name"), "Acme");
     await userEvent.click(screen.getByRole("button", { name: "Pay ₹480.47" }));
     expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({
-      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme", coupon_code: "LAUNCH20",
+      business_gstin: "29AAGCB7383J1Z4", business_name: "Acme", coupon_code: "LAUNCH20", region_token: "tok-in", state_code: "37",
     });
+  });
+
+  // ── where the buyer is (the user, 2026-12-18) ──
+  it("another state pays IGST, and the state chosen goes on the order", async () => {
+    setup();
+    await userEvent.selectOptions(screen.getByLabelText(/^State/), "36");
+    expect(screen.getByText("IGST (18%)")).toBeInTheDocument();
+    expect(screen.getByText("₹91.62")).toBeInTheDocument();
+    expect(screen.queryByText("CGST (9%)")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ region_token: "tok-in", state_code: "36" });
+  });
+
+  it("holds Pay until a state is chosen when the location doesn't name one", async () => {
+    at(RUPEES, { country: null, state: null, token: null });
+    setup();
+    const pay = screen.getByRole("button", { name: "Pay ₹600.60" });
+    expect(pay).toBeDisabled();
+    expect(screen.getByText("GST (18%)")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText(/^State/), "37");
+    expect(pay).toBeEnabled();
+    await userEvent.click(pay);
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ state_code: "37" });
+  });
+
+  it("a business's GSTIN sets the tax state, so no state is asked", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: /Add GST details for a business/ }));
+    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1z4");
+    expect(screen.queryByLabelText(/^State/)).not.toBeInTheDocument();
+    expect(screen.getByText("IGST (18%)")).toBeInTheDocument();
+  });
+
+  it("outside India: US dollars, no GST, no state and no business GST details", async () => {
+    at(DOLLARS, { country: "US", state: null, token: "tok-us" });
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 515, currency: "USD" });
+    setup();
+    expect(screen.getByText("US$5")).toBeInTheDocument();
+    expect(screen.getByText("International processing (3%)")).toBeInTheDocument();
+    expect(screen.getByText("US$0.15")).toBeInTheDocument();
+    expect(screen.queryByText(/GST \(|CGST|IGST/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^State/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add GST details/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Paid in US dollars through Razorpay, with a card issued outside India/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pay US$5.15" }));
+    expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({ region_token: "tok-us" });
+    expect(checkout).toMatchObject({ amount: 515, currency: "USD" });
+  });
+
+  it("never opens Checkout in a currency other than the one shown", async () => {
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 60060, currency: "USD" });
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Pay ₹600.60" }));
+    expect(openCheckout).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/price changed/i);
+  });
+
+  it("a card issued in India on a dollar order says to pay in rupees, and adds nothing", async () => {
+    at(DOLLARS, { country: "US", state: null, token: "tok-us" });
+    vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 515, currency: "USD" });
+    vi.mocked(apiClient.verifyPremiumPayment).mockResolvedValue({ status: "indian_card", subscription: free as never });
+    const { onPaid } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Pay US$5.15" }));
+    await act(async () => { checkout.onSuccess(SUCCESS); });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Cards issued in India pay in Indian rupees/);
+    expect(apiClient.getPremiumOrder).not.toHaveBeenCalled();
+    expect(onPaid).not.toHaveBeenCalled();
+    expect(screen.queryByText("Premium is active")).not.toBeInTheDocument();
   });
 
   it("downloads this payment's tax invoice from the confirmation", async () => {

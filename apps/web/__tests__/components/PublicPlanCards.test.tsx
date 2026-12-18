@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+// The public plan cards price by location, never a toggle (the user,
+// 2026-12-18): rupees in India, US dollars elsewhere.
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+
+const located = vi.hoisted(() => ({ value: { dollars: false, ready: true } }));
+vi.mock("@/lib/premium-price", () => ({ usePremiumPrice: () => located.value }));
+
 import { PublicPlanCards } from "@/components/plans/PublicPlanCards";
 
 describe("PublicPlanCards", () => {
-  it("leads with the India price before taxes, says what checkout adds, and switches to the international one", async () => {
+  it("in India: the rupee price before taxes, and what checkout adds", () => {
+    located.value = { dollars: false, ready: true };
     render(<PublicPlanCards />);
     expect(screen.getByTestId("price-Premium").textContent).toBe("₹499");
     expect(screen.getByText("+ 18% GST and 2% processing fee, added at checkout")).toBeTruthy();
     expect(screen.getByTestId("price-Free").textContent).toBe("₹0");
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "International ($)" }));
+  it("outside India: the dollar price, and no way to switch", () => {
+    located.value = { dollars: true, ready: true };
+    render(<PublicPlanCards />);
     expect(screen.getByTestId("price-Premium").textContent).toBe("US$5");
     expect(screen.getByText("+ 3% international processing fee, added at checkout")).toBeTruthy();
     expect(screen.getByTestId("price-Free").textContent).toBe("US$0");
-    expect(screen.getByRole("button", { name: "International ($)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("group", { name: "Show prices for" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /India|International/ })).toBeNull();
   });
 });

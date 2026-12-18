@@ -1,5 +1,6 @@
 """Premium payments through Razorpay Standard Checkout.
 
+  GET  /billing/price             Premium's price where the visitor is (public)
   POST /billing/coupon            the price with a coupon code, before paying
   POST /billing/orders            an order for Premium, at the server's price
   POST /billing/verify            the checkout's success handler reports back
@@ -15,9 +16,10 @@ amount and currency. The checkout's signature is checked first, against the
 order id stored here; a bad signature is refused outright and delivers
 nothing. The browser never chooses the price, the currency or the plan.
 
-Payments are in Indian rupees for now; international cards come later
-(the user, 2026-12-08), and Razorpay declines them on this account until
-then.
+Buyers in India pay in rupees, everyone else in US dollars, by location
+and never a toggle (app.core.region, the user 2026-12-18); dollars stay
+off until settings.usd_checkout and the LUT's ARN are set. A card issued
+in India never pays a dollar order (app.core.billing.refuse_indian_card).
 """
 import json
 import logging
@@ -30,11 +32,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import billing, coupons, invoicing
+from app.core import billing, coupons, invoicing, region
 from app.core.config import settings
-from app.core.credits import (
-    PAUSED, PAUSED_DETAIL, PLAN_CREDITS, PREMIUM_INR_PAISE, resolve_subscription, subscription_public,
-)
+from app.core.credits import PAUSED, PAUSED_DETAIL, PLAN_CREDITS, resolve_subscription, subscription_public
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user
 from app.db.models import Invoice, Payment, Subscription, utcnow
@@ -44,7 +44,6 @@ from app.services import razorpay
 logger = logging.getLogger("app")
 router = APIRouter(prefix="/billing", tags=["billing"])
 
-CURRENCY = "INR"
 BUSINESS_NAME = "KripaX"
 DESCRIPTION = f"Premium - 30 days, {PLAN_CREDITS['premium']} credits"
 
@@ -54,15 +53,30 @@ def _require_configured() -> None:
         raise HTTPException(status_code=503, detail="Payments are not available right now. Please try again later.")
 
 
+REGION_TOKEN = Field(default=None, max_length=120)
+
+
 class OrderIn(BaseModel):
     """Optional: a business's GST details, printed on the tax invoice so it
     can claim the GST back. Both or neither. Optional: a coupon code; the
-    price is worked out here from the coupon as it stands now."""
+    price is worked out here from the coupon as it stands now. Optional:
+    the web app's signed location (app.core.region), which picks the
+    currency. Optional: the buyer's state in India (its GST code), which
+    decides CGST + SGST or IGST; a business's GSTIN says it instead."""
     business_gstin: str | None = Field(default=None, max_length=15)
     business_name: str | None = Field(default=None, max_length=200)
     coupon_code: str | None = Field(default=None, max_length=64)
+    region_token: str | None = REGION_TOKEN
+    state_code: str | None = Field(default=None, max_length=2)
 
-    @field_validator("business_gstin", "business_name", "coupon_code", mode="before")
+    @field_validator("state_code")
+    @classmethod
+    def _state(cls, value):
+        if value is not None and value not in invoicing.STATES:
+            raise ValueError("Choose a state from the list.")
+        return value
+
+    @field_validator("business_gstin", "business_name", "coupon_code", "region_token", "state_code", mode="before")
     @classmethod
     def _blank_is_none(cls, value):
         if isinstance(value, str):
@@ -101,10 +115,26 @@ class OrderOut(BaseModel):
 
 class CouponIn(BaseModel):
     code: str = Field(min_length=1, max_length=64)
+    region_token: str | None = REGION_TOKEN
+
+
+class PriceOut(BaseModel):
+    """Premium's price where the visitor is, in the smallest unit (paise or
+    cents): what checkout and the plan cards show. dollars_open: dollar
+    checkout is on, so cards from abroad are taken."""
+    currency: str
+    dollars_open: bool = False
+    list_base: int
+    discount: int
+    base: int
+    fee: int
+    gst: int
+    total: int
 
 
 class CouponQuoteOut(BaseModel):
-    """Checkout's lines with the coupon, in paise."""
+    """Checkout's lines with the coupon, in the smallest unit."""
+    currency: str = "INR"
     code: str
     list_base: int
     discount: int
@@ -154,42 +184,56 @@ async def create_order(
     if paused == PAUSED:
         # A payment would not lift the pause (core/billing.grant_premium).
         raise HTTPException(status_code=409, detail=f"{PAUSED_DETAIL} Contact support to resolve it.")
+    currency, country = region.currency_for(body.region_token)
+    if currency == "USD" and body.business_gstin:
+        raise HTTPException(status_code=422, detail="GST details apply to payments in Indian rupees.")
     coupon = None
-    amount, discount = PREMIUM_INR_PAISE, 0
     if body.coupon_code:
         # Locked until this order is saved, so the coupon's last place
         # can't go to two checkouts at once (app.core.coupons).
         try:
-            coupon = await coupons.check(db, body.coupon_code, uid, lock=True)
+            coupon = await coupons.check(db, body.coupon_code, uid, lock=True, currency=currency)
         except coupons.CouponError as exc:
             await db.rollback()
             raise HTTPException(status_code=422, detail=str(exc)) from None
-        price = coupons.quote(coupon)
-        amount, discount = price["total"], price["discount"]
+    price = coupons.quote(coupon, currency)
+    amount, discount = price["total"], price["discount"]
     row_id = uuid.uuid4()
     notes = {"user_id": str(uid), "plan": "premium"}
     if coupon is not None:
         notes["coupon"] = coupon.code
     try:
-        order = await razorpay.create_order(amount, CURRENCY, receipt=row_id.hex, notes=notes)
+        order = await razorpay.create_order(amount, currency, receipt=row_id.hex, notes=notes)
     except razorpay.RazorpayError as exc:
         logger.warning("order_create_failed user_id=%s: %s", uid, exc)
         await db.rollback()
         raise HTTPException(status_code=502, detail="Could not start the payment. Please try again.") from None
     db.add(Payment(
         id=row_id, user_id=uid, provider="razorpay",
-        amount=amount, currency=CURRENCY, order_id=order["id"], status="created",
+        amount=amount, currency=currency, order_id=order["id"], status="created",
         mode="live" if razorpay.live_mode() else "test",
         billing_name=_person_name(user), billing_email=user.get("email"),
         billing_gstin=body.business_gstin, billing_business_name=body.business_name,
         coupon_id=coupon.id if coupon else None, coupon_code=coupon.code if coupon else None, discount=discount,
+        country=country, billing_state=None if currency == "USD" else body.state_code,
     ))
     await db.commit()
     return OrderOut(
         key_id=settings.razorpay_key_id, order_id=order["id"], amount=amount,
-        currency=CURRENCY, name=BUSINESS_NAME, description=DESCRIPTION, email=user.get("email"),
+        currency=currency, name=BUSINESS_NAME, description=DESCRIPTION, email=user.get("email"),
         discount=discount, coupon_code=coupon.code if coupon else None,
     )
+
+
+@router.get("/price", response_model=PriceOut)
+@limiter.limit("60/minute")
+async def price(request: Request, region_token: str | None = None):
+    """Premium's price for where the visitor is, from the web app's signed
+    location; rupees without one. No sign-in: the public plan cards show
+    it, and it says nothing about anyone."""
+    currency, _ = region.currency_for((region_token or "")[:120] or None)
+    return PriceOut(currency=currency, dollars_open=region.usd_on(), **coupons.quote(None, currency))
+
 
 
 @router.post("/coupon", response_model=CouponQuoteOut)
@@ -200,9 +244,10 @@ async def quote_coupon(
     """What Premium costs with this coupon, for checkout to show before
     paying. Nothing is held: the order checks the coupon again. Limited per
     minute, so codes can't be guessed by trying many."""
+    currency, _ = region.currency_for(body.region_token)
     try:
-        coupon = await coupons.check(db, body.code, uuid.UUID(user["sub"]))
-        out = CouponQuoteOut(code=coupon.code, **coupons.quote(coupon))
+        coupon = await coupons.check(db, body.code, uuid.UUID(user["sub"]), currency=currency)
+        out = CouponQuoteOut(currency=currency, code=coupon.code, **coupons.quote(coupon, currency))
     except coupons.CouponError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
     finally:
@@ -302,7 +347,8 @@ async def reconcile(request: Request, user=Depends(get_current_user), db: AsyncS
             .where(
                 Payment.user_id == uid,
                 Payment.granted_at.is_(None),
-                Payment.status.in_(("created", "failed")),
+                Payment.status.in_(("created", "failed", billing.INDIAN_CARD)),
+
                 Payment.created_at > utcnow() - RECONCILE_FOR,
             )
             .order_by(Payment.created_at.desc())

@@ -501,6 +501,9 @@ export interface DuplicatePaymentAdmin {
   refunded_amount: number;
   resolved_at: string | null;
   resolution_note: string | null;
+  /** "duplicate": paid twice for one order. "indian_card": a card issued
+   * in India paid a dollar order, which Razorpay captured. */
+  reason?: "duplicate" | "indian_card";
 }
 
 // GET /admin/coupons (admin only): discount codes customers enter at

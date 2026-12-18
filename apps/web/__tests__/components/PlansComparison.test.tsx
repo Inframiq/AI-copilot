@@ -5,6 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("@/lib/api-client", () => ({ apiClient: { getPlans: vi.fn() } }));
+// Where the visitor is (lib/premium-price): India unless a test says otherwise.
+const located = vi.hoisted(() => ({ value: { dollars: false, ready: true } }));
+vi.mock("@/lib/premium-price", () => ({ usePremiumPrice: () => located.value }));
 
 import { PlansComparison } from "../../components/plans/PlansComparison";
 import { apiClient } from "../../lib/api-client";
@@ -36,7 +39,10 @@ function renderIt(extra: { currentPlan?: string; onChoosePlan?: (id: string) => 
 }
 
 describe("PlansComparison", () => {
-  beforeEach(() => vi.mocked(apiClient.getPlans).mockReset());
+  beforeEach(() => {
+    vi.mocked(apiClient.getPlans).mockReset();
+    located.value = { dollars: false, ready: true };
+  });
 
   it("renders both plans from the catalog", async () => {
     vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
@@ -48,17 +54,23 @@ describe("PlansComparison", () => {
     expect(screen.getByText("Priority support")).toBeInTheDocument();
   });
 
-  it("switches between the India and international prices", async () => {
+  it("prices by location: US dollars outside India, with no switch", async () => {
+    located.value = { dollars: true, ready: true };
     vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
     renderIt();
-    const india = await screen.findByRole("button", { name: "India (₹)" });
-    expect(india.getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "International ($)" }));
-    expect(screen.getByText("$5")).toBeInTheDocument();
+    expect(await screen.findByText("$5")).toBeInTheDocument();
     expect(screen.getByText("USD, + 3% international processing fee, added at checkout")).toBeInTheDocument();
     expect(screen.queryByText("₹499")).not.toBeInTheDocument();
-    await userEvent.click(india);
-    expect(screen.getByText("₹499")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /India|International/ })).not.toBeInTheDocument();
+  });
+
+  it("waits for the location before showing any price", async () => {
+    located.value = { dollars: false, ready: false };
+    vi.mocked(apiClient.getPlans).mockResolvedValue(CATALOG);
+    renderIt();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("₹499")).not.toBeInTheDocument();
+    expect(screen.queryByText("$5")).not.toBeInTheDocument();
   });
 
   it("fires onChoosePlan with the plan id", async () => {

@@ -226,8 +226,24 @@ export interface PremiumOrder {
   coupon_code?: string | null;
 }
 
-/** Checkout's lines with a coupon, in paise (POST /billing/coupon). */
+/** Premium's price where the visitor is (GET /billing/price), in the
+ * smallest unit: paise in rupees, cents in US dollars. */
+export interface PremiumPrice {
+  currency: "INR" | "USD";
+  /** Dollar checkout is on: cards issued abroad are taken. */
+  dollars_open?: boolean;
+
+  list_base: number;
+  discount: number;
+  base: number;
+  fee: number;
+  gst: number;
+  total: number;
+}
+
+/** Checkout's lines with a coupon, in the smallest unit (POST /billing/coupon). */
 export interface CouponQuote {
+  currency?: "INR" | "USD";
   code: string;
   list_base: number;
   discount: number;
@@ -243,6 +259,10 @@ export interface OrderDetails {
   business_gstin?: string;
   business_name?: string;
   coupon_code?: string;
+  /** The signed location from /price-region: it picks the currency. */
+  region_token?: string;
+  /** The buyer's state in India, as its GST code. */
+  state_code?: string;
 }
 
 /** A business's GST details for the tax invoice: both or neither. */
@@ -265,7 +285,8 @@ export interface BillingDocument {
 }
 
 export interface PaymentStatus {
-  /** "paid" | "created" (not confirmed yet) | "failed" | "refunded" */
+  /** "paid" | "created" (not confirmed yet) | "failed" | "refunded" |
+   * "indian_card" (a card issued in India tried to pay in US dollars) */
   status: string;
   subscription: Subscription;
 }
@@ -328,8 +349,9 @@ export const apiClient = {
 
   /** The price with a coupon code, before paying. 422 with the reason when
    * the code can't be used. */
-  quoteCoupon: (code: string): Promise<CouponQuote> =>
-    request<CouponQuote>("POST", "/billing/coupon", { code }),
+  quoteCoupon: (code: string, regionToken?: string | null): Promise<CouponQuote> =>
+    request<CouponQuote>("POST", "/billing/coupon", regionToken ? { code, region_token: regionToken } : { code }),
+
 
   /** The account's tax invoices and credit notes, newest first. */
   listInvoices: (): Promise<BillingDocument[]> => request<BillingDocument[]>("GET", "/billing/invoices"),

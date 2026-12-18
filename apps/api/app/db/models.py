@@ -390,6 +390,9 @@ class Payment(Base):
     billing_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     billing_gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
     billing_business_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # The buyer's state in India, as its GST code, given at checkout: the
+    # place of supply when there is no GSTIN (app.core.invoicing).
+    billing_state: Mapped[str | None] = mapped_column(String(2), nullable=True)
     # A chargeback against this payment (app.core.billing.settle_dispute):
     # None, "open", "won", "lost" (final) or "closed".
     dispute_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -400,6 +403,11 @@ class Payment(Base):
     coupon_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     coupon_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     discount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # A dollar order (app.core.region): the buyer's country, as the web app
+    # signed it, for the export invoice; and, once paid, the rupee value
+    # Razorpay converted the payment at (its base_amount, in paise).
+    country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    inr_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Coupon(Base):
@@ -449,6 +457,10 @@ class DuplicatePayment(Base):
     # Set when refunded in full (webhook) or closed by hand on Admin.
     resolved_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # "duplicate": a second payment on an order already paid. "indian_card":
+    # a card issued in India paid a dollar order, which Razorpay captured
+    # before this server could decline it (app.core.billing.settle).
+    reason: Mapped[str] = mapped_column(String(20), nullable=False, default="duplicate", server_default="duplicate")
 
 
 class SupportRequest(Base):
@@ -517,6 +529,11 @@ class Invoice(Base):
     # base is after it, so the list price printed is base + discount.
     discount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     coupon_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Export invoices (app.core.invoicing, payments in US dollars): the
+    # buyer's country, the rupee value, and the LUT they were issued under.
+    customer_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    inr_value: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    lut_arn: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     __table_args__ = (
         Index("uq_invoices_one_per_payment", "payment_id", unique=True, postgresql_where=text("kind = 'invoice'")),

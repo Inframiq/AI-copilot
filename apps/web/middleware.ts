@@ -172,6 +172,9 @@ export async function middleware(request: NextRequest) {
     "/features",
     "/ats-checker",
     "/accuracy",
+    // The visitor's country, signed, for Premium's price (no page).
+    "/price-region",
+
     // The blog index and each published post, from the post list itself.
     ...BLOG_PATHS,
   ];

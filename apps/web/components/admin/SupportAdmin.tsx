@@ -188,9 +188,11 @@ function SupportCard({ item }: { item: SupportRequestAdmin }) {
 }
 
 /**
- * Customers charged twice for one order (a second payment Razorpay captured
- * after another had already added Premium). Each is refunded by hand in the
- * Razorpay Dashboard; a full refund there closes it here on its own.
+ * Payments to refund: customers charged twice for one order (a second
+ * payment Razorpay captured after another had already added Premium), and
+ * cards issued in India that paid a US dollar order, which add nothing
+ * (the user, 2026-12-18). Each is refunded by hand in the Razorpay
+ * Dashboard; a full refund there closes it here on its own.
  */
 export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
   const queryClient = useQueryClient();
@@ -216,7 +218,7 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
           ? "Loading..."
           : `${open} to refund, of ${data?.length ?? 0}. Refund each payment ID in full from the Razorpay Dashboard; a full refund closes it here automatically.`}
       </p>
-      {data && data.length === 0 && <p className="text-body-sm text-on-surface-variant">No customer has been charged twice.</p>}
+      {data && data.length === 0 && <p className="text-body-sm text-on-surface-variant">No payment to refund.</p>}
       {data?.map((d) => (
         <article
           key={d.id}
@@ -232,6 +234,11 @@ export function DuplicatePaymentsTab({ denied }: { denied: React.ReactNode }) {
             <span className={`shrink-0 text-label-sm font-semibold ${d.resolved_at ? "text-on-surface-variant" : "text-error"}`}>
               {d.resolved_at ? "Settled" : "To refund"}
             </span>
+          </div>
+          <div className="text-label-sm font-semibold text-on-surface">
+            {d.reason === "indian_card"
+              ? "Card issued in India paid in US dollars. Premium was not added."
+              : "Paid twice for one order. Premium was added once."}
           </div>
           <div className="text-body-sm text-on-surface">
             {amount(d.amount, d.currency)}

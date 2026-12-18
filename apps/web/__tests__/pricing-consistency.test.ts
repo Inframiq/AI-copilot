@@ -28,8 +28,9 @@ describe("one price everywhere", () => {
       PRICING.inrFeePercent,
       PRICING.gstPercent,
     ]);
-    expect(credits).toMatch(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, (\d+), 0\)/);
-    expect(Number(credits.match(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, (\d+), 0\)/)?.[1])).toBe(PRICING.usdFeePercent);
+    // No GST in dollars: an export, zero-rated under a LUT (the user, 2026-12-18).
+    expect(credits).toMatch(/PREMIUM_USD_CENTS = _all_in\(PREMIUM_USD_BASE_CENTS, PREMIUM_USD_FEE_PERCENT, 0\)/);
+    expect(constant("PREMIUM_USD_FEE_PERCENT")).toBe(PRICING.usdFeePercent);
     expect(constant("PREMIUM_USD_BASE_CENTS")).toBe(PRICING.usd.base);
     expect(catalogEntry("free")).toMatch(/"price_usd": 0,/);
     expect(catalogEntry("free")).toMatch(/"price_inr": 0,/);

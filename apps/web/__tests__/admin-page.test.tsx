@@ -309,12 +309,31 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent("1 customer was charged twice for one order.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 payment to refund");
     await userEvent.click(screen.getByRole("button", { name: "View" }));
     expect(screen.getByText("pay_Late000001")).toBeInTheDocument();
     expect(screen.getByText("₹600.60")).toBeInTheDocument();
     expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull(); // the tab itself is open
+  });
+
+  it("says when a card issued in India paid in US dollars, so Premium was not added", async () => {
+    support.getDuplicatePayments.mockResolvedValue([
+      {
+        id: "d2", user_id: "u2", email: "vpn@example.com", order_id: "order_Usd123456", payment_id: "pay_Usd0000001",
+        amount: 515, currency: "USD", mode: "live", detected_at: "2026-12-19T10:00:00Z", refunded_amount: 0,
+        resolved_at: null, resolution_note: null, reason: "indian_card",
+      },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "View" }));
+    expect(screen.getByText("Card issued in India paid in US dollars. Premium was not added.")).toBeInTheDocument();
+    expect(screen.getByText("USD 5.15")).toBeInTheDocument();
   });
 
   it("replies to a support request", async () => {

@@ -9,6 +9,8 @@ import { FOCUS_RING } from "@/lib/focus";
 import { apiClient, ApiError, type CouponQuote, type OrderDetails, type PaymentStatus } from "@/lib/api-client";
 import { openCheckout } from "@/lib/razorpay-checkout";
 import { PRICING, money } from "@/lib/pricing";
+import { fetchRegion, premiumPriceQuery, usePremiumPrice } from "@/lib/premium-price";
+import { GST_STATES, gstLines } from "@/lib/gst-states";
 import type { Subscription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
 import { gstinValid, normalizeGstin } from "@/lib/gstin";
@@ -26,6 +28,11 @@ type Step =
 // being confirmed. The API asks Razorpay on every poll.
 const POLL_MS = 3000;
 const POLL_FOR_MS = 60_000;
+
+/** A card issued in India paid a dollar order (the API never takes it). */
+const INDIAN_CARD_MESSAGE =
+  "Cards issued in India pay in Indian rupees, so this payment was not taken and Premium was not added. " +
+  "Any amount held on the card is returned to it. If a VPN is on, turn it off and open checkout again to pay in rupees.";
 
 const dateOf = (sub: Subscription) =>
   sub.current_period_end
@@ -75,6 +82,10 @@ export function CheckoutSheet({
     queryClient.setQueryData(["subscription"], result.subscription);
     void queryClient.invalidateQueries({ queryKey: ["subscription"] });
     void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    if (result.status === "indian_card") {
+      setStep({ kind: "failed", message: INDIAN_CARD_MESSAGE });
+      return true;
+    }
     if (result.status === "paid" && result.subscription.plan === "premium") {
       setStep({
         kind: "done",
@@ -103,9 +114,24 @@ export function CheckoutSheet({
     if (alive.current) setStep({ kind: "waiting" });
   }
 
+  // The price where the buyer is: rupees in India, US dollars elsewhere
+  // (lib/premium-price). The API decides again when the order is made.
+  const located = usePremiumPrice();
+  const dollars = located.dollars;
+  // The buyer's state in India decides CGST + SGST or IGST (the user,
+  // 2026-12-18); pre-filled from the location, theirs to change.
+  const [stateCode, setStateCode] = useState("");
+  const prefill_state = located.region.state;
+  useEffect(() => {
+    if (prefill_state) setStateCode((s) => s || prefill_state);
+  }, [prefill_state]);
+
   const gstin = normalizeGstin(business.gstin);
   const businessName = business.name.trim().replace(/\s+/g, " ");
-  const wantsBusiness = business.open && (gstin !== "" || businessName !== "");
+  const wantsBusiness = !dollars && business.open && (gstin !== "" || businessName !== "");
+  // A business's GSTIN names its state; a person picks theirs.
+  const taxState = wantsBusiness && gstinValid(gstin) ? gstin.slice(0, 2) : stateCode;
+  const needsState = !dollars && !taxState;
   const businessError = !wantsBusiness
     ? null
     : !gstinValid(gstin)
@@ -131,7 +157,7 @@ export function CheckoutSheet({
     if (!code || coupon.checking) return;
     setCoupon((c) => ({ ...c, checking: true, error: null }));
     try {
-      const quote = await apiClient.quoteCoupon(code);
+      const quote = await apiClient.quoteCoupon(code, (await fetchRegion()).token);
       if (alive.current) setCoupon((c) => ({ ...c, checking: false, applied: quote, code: quote.code }));
     } catch (err) {
       const message =
@@ -149,12 +175,16 @@ export function CheckoutSheet({
   }
 
   async function pay() {
-    if (businessError) return;
+    if (businessError || needsState) return;
     failureRef.current = null;
     setStep({ kind: "starting" });
+    // A fresh signed location: the one the price was shown with may be old.
+    const region = await fetchRegion();
     const details: OrderDetails = {
       ...(wantsBusiness ? { business_gstin: gstin, business_name: businessName } : {}),
       ...(coupon.applied ? { coupon_code: coupon.applied.code } : {}),
+      ...(region.token ? { region_token: region.token } : {}),
+      ...(!dollars && stateCode ? { state_code: stateCode } : {}),
     };
     let order;
     try {
@@ -163,10 +193,11 @@ export function CheckoutSheet({
       setStep({ kind: "failed", message: err instanceof Error ? err.message : "Could not start the payment." });
       return;
     }
-    if (order.amount !== price.total) {
-      // The coupon changed between applying it and paying: never open
-      // Checkout at a price the customer hasn't seen.
+    if (order.amount !== price.total || order.currency !== price.currency) {
+      // The coupon or the location changed between showing the price and
+      // paying: never open Checkout at a price the customer hasn't seen.
       setCoupon((c) => ({ ...c, applied: null }));
+      void queryClient.invalidateQueries({ queryKey: premiumPriceQuery.queryKey });
       setStep({
         kind: "failed",
         message: "The price changed since the coupon was applied. Check the total and pay again.",
@@ -216,10 +247,18 @@ export function CheckoutSheet({
   }
 
   const quote = coupon.applied;
+  const shown = located.price;
   const price = quote
-    ? { list: quote.list_base, discount: quote.discount, fee: quote.fee, gst: quote.gst, total: quote.total }
-    : { list: PRICING.inr.base, discount: 0, fee: PRICING.inr.fee, gst: PRICING.inr.gst, total: PRICING.inr.total };
-  const totalText = `₹${money(price.total)}`;
+    ? {
+        currency: quote.currency ?? "INR",
+        list: quote.list_base, discount: quote.discount, fee: quote.fee, gst: quote.gst, total: quote.total,
+      }
+    : { currency: shown.currency, list: shown.list_base, discount: 0, fee: shown.fee, gst: shown.gst, total: shown.total };
+  const sym = price.currency === "USD" ? "US$" : "₹";
+  const totalText = `${sym}${money(price.total)}`;
+  const taxRows = price.currency === "USD" ? [] : taxState ? gstLines(price.gst, taxState) : [
+    { label: `GST (${PRICING.gstPercent}%)`, amount: price.gst },
+  ];
   return (
     <Sheet labelledBy="checkout-title" describedBy="checkout-help" onClose={onClose} dismissible={!busy}>
       <SheetBody>
@@ -286,12 +325,45 @@ export function CheckoutSheet({
             </SheetHeader>
 
             <dl className="rounded-xl border border-line divide-y divide-line text-body-sm">
-              <Row label="Premium, 30 days" value={`₹${money(price.list)}`} />
-              {quote && <Row label={`Coupon ${quote.code}`} value={`-₹${money(price.discount)}`} accent />}
-              <Row label={`Payment processing (${PRICING.inrFeePercent}%)`} value={`₹${money(price.fee)}`} />
-              <Row label={`GST (${PRICING.gstPercent}%)`} value={`₹${money(price.gst)}`} />
+              <Row label="Premium, 30 days" value={`${sym}${money(price.list)}`} />
+              {quote && <Row label={`Coupon ${quote.code}`} value={`-${sym}${money(price.discount)}`} accent />}
+              <Row
+                label={
+                  price.currency === "USD"
+                    ? `International processing (${PRICING.usdFeePercent}%)`
+                    : `Payment processing (${PRICING.inrFeePercent}%)`
+                }
+                value={`${sym}${money(price.fee)}`}
+              />
+              {taxRows.map((row) => (
+                <Row key={row.label} label={row.label} value={`${sym}${money(row.amount)}`} />
+              ))}
               <Row label="Total" value={totalText} strong />
             </dl>
+
+            {!dollars && !(wantsBusiness && gstinValid(gstin)) && (
+              <label className="flex flex-col gap-1 text-caption text-on-surface-variant">
+                State
+                <select
+                  value={stateCode}
+                  onChange={(e) => setStateCode(e.target.value)}
+                  disabled={busy}
+                  required
+                  autoComplete="address-level1"
+                  className={inputCls}
+                >
+                  <option value="" disabled>
+                    Choose your state
+                  </option>
+                  {GST_STATES.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <span>Printed on the tax invoice. It decides whether CGST and SGST or IGST applies.</span>
+              </label>
+            )}
 
             <div className="rounded-xl border border-line">
               <button
@@ -310,7 +382,11 @@ export function CheckoutSheet({
                   {quote ? (
                     <div className="flex items-center justify-between gap-sm">
                       <p className="text-caption text-on-surface-variant">
-                        ₹{money(price.discount)} off the price. GST and the processing fee are on the reduced price.
+                        {sym}
+                        {money(price.discount)} off the price.{" "}
+                        {price.currency === "USD"
+                          ? "The processing fee is on the reduced price."
+                          : "GST and the processing fee are on the reduced price."}
                       </p>
                       <button
                         type="button"
@@ -362,13 +438,18 @@ export function CheckoutSheet({
               Credits left when Premium ends expire.
             </p>
             <p className="text-caption text-on-surface-variant">
-              Paid in Indian rupees through Razorpay. Card details are not saved. Cards issued outside India
-              can&apos;t be used yet. By paying, you
+              {price.currency === "USD"
+                ? "Paid in US dollars through Razorpay, with a card issued outside India."
+                : shown.dollars_open
+                  ? "Paid in Indian rupees through Razorpay."
+                  : "Paid in Indian rupees through Razorpay. Cards issued outside India can't be used yet."}{" "}
+              Card details are not saved. By paying, you
               agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}
               <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.{" "}
               <Link href="/plans" onClick={onClose} className="text-primary hover:underline">Compare plans</Link>
             </p>
 
+            {!dollars && (
             <div className="rounded-xl border border-line">
               <button
                 type="button"
@@ -416,6 +497,7 @@ export function CheckoutSheet({
                 </div>
               )}
             </div>
+            )}
 
             {step.kind === "failed" && (
               <p role="alert" className="flex items-start gap-xs text-body-sm text-error">
@@ -427,7 +509,8 @@ export function CheckoutSheet({
             <button
               type="button"
               onClick={pay}
-              disabled={busy || businessError !== null}
+              disabled={busy || businessError !== null || needsState || !located.ready}
+
               data-autofocus
               className={primaryBtn}
             >

@@ -1,12 +1,11 @@
 "use client";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
-import { RegionToggle, type PriceRegion } from "@/components/plans/RegionToggle";
 import { INR_ADDED, USD_ADDED } from "@/lib/pricing";
+import { usePremiumPrice } from "@/lib/premium-price";
 
 /** A price as it is written: "499", "5.15", "0". */
 export function amount(n: number): string {
@@ -31,10 +30,11 @@ export const plansQuery = {
 
 export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", selected }: Props) {
   const { data } = useQuery<{ plans: Plan[] }>(plansQuery);
-  const [region, setRegion] = useState<PriceRegion>("india");
-  const india = region === "india";
+  // Rupees in India, US dollars elsewhere, by location (no toggle).
+  const { dollars, ready } = usePremiumPrice();
+  const india = !dollars;
 
-  if (!data) {
+  if (!data || !ready) {
     return (
       <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-3">
         <div className="h-72 rounded-2xl border border-line bg-surface-container-lowest animate-pulse" />
@@ -47,7 +47,6 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
 
   return (
     <div className="flex flex-col gap-md">
-    <RegionToggle value={region} onChange={setRegion} />
     <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-3">
       {data.plans.map((plan) => {
         const isCurrent = currentPlan === plan.id;

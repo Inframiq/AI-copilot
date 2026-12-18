@@ -23,7 +23,7 @@ const TAB_LABELS: Record<Tab, string> = {
   users: "Users",
   analytics: "Analytics",
   support: "Support",
-  "charged-twice": "Charged twice",
+  "charged-twice": "Refunds due",
   coupons: "Coupons",
   feedback: "Feedback",
   deletion: "Deletion requests",
@@ -99,9 +99,9 @@ function AdminDashboard() {
         <div role="alert" className="flex flex-wrap items-center justify-between gap-sm rounded-xl border border-error/30 bg-error-container px-md py-sm">
           <span className="text-body-sm text-on-surface">
             {waiting["charged-twice"] === 1
-              ? "1 customer was charged twice for one order."
-              : `${waiting["charged-twice"]} customers were charged twice for one order.`}{" "}
-            Refund the second payment from the Razorpay Dashboard.
+              ? "1 payment to refund: a double charge, or a card issued in India paying in US dollars."
+              : `${waiting["charged-twice"]} payments to refund: double charges, or cards issued in India paying in US dollars.`}{" "}
+            Refund each in full from the Razorpay Dashboard.
           </span>
           <button
             onClick={() => setTab("charged-twice")}

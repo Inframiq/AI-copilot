@@ -171,6 +171,8 @@ class DuplicatePaymentOut(BaseModel):
     refunded_amount: int
     resolved_at: datetime | None
     resolution_note: str | None
+    # "duplicate" or "indian_card" (a card issued in India paid a dollar order).
+    reason: str = "duplicate"
 
 
 class DuplicatePaymentUpdate(BaseModel):
@@ -186,7 +188,9 @@ async def _duplicate_out(db: AsyncSession, dup: DuplicatePayment) -> DuplicatePa
         id=dup.id, user_id=dup.user_id, email=email, order_id=dup.order_id, payment_id=dup.payment_id,
         amount=dup.amount, currency=dup.currency, mode=dup.mode, detected_at=dup.detected_at,
         refunded_amount=dup.refunded_amount, resolved_at=dup.resolved_at, resolution_note=dup.resolution_note,
+        reason=dup.reason or "duplicate",
     )
+
 
 
 @router.get("/duplicate-payments", response_model=list[DuplicatePaymentOut])

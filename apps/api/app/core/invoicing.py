@@ -12,6 +12,13 @@ the document it numbers, so a document that isn't saved gives its number
 back. Test-mode payments use their own series ("TKX/...", "TKXC/..."), so
 testing never takes a live number.
 
+Payments in US dollars, from buyers outside India (app.core.region), are
+exports of services, zero-rated under a Letter of Undertaking (the user,
+2026-12-18): their invoices carry no GST, say so with the LUT's ARN, show
+the amounts in dollars and the rupee value Razorpay converted the payment
+at, and run in a series of their own ("EX/26-27/00001", credit notes
+"EXC/..."; test "TEX", "TEXC").
+
 Issuing locks the payment's row first, so the checkout's report, the
 webhook and a retry can't issue the same invoice or credit note twice.
 """
@@ -30,7 +37,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.credits import GST_PERCENT, PLAN_CREDITS, PREMIUM_INR_FEE_PERCENT
+from app.core.countries import COUNTRIES
+from app.core.credits import GST_PERCENT, PLAN_CREDITS, PREMIUM_INR_FEE_PERCENT, PREMIUM_USD_FEE_PERCENT
 from app.db.models import Invoice, Payment, utcnow
 
 logger = logging.getLogger("app")
@@ -69,6 +77,17 @@ STATES = {
     "97": "Other Territory",
 }
 
+# The place of supply on an export invoice: the GST code for a buyer
+# outside India.
+EXPORT_STATE = "96"
+EXPORT_PLACE = "Other Countries"
+LUT_NOTE = "Supply meant for export under Letter of Undertaking without payment of integrated tax"
+
+
+def is_export(currency: str) -> bool:
+    return currency == "USD"
+
+
 DESCRIPTION = f"KripaX Premium - 30 days, {PLAN_CREDITS['premium']} credits"
 
 _GSTIN = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
@@ -86,23 +105,30 @@ def gstin_valid(gstin: str) -> bool:
     return _CHARS[(36 - total % 36) % 36] == gstin[14]
 
 
-def place_of_supply(customer_gstin: str | None) -> str:
+def place_of_supply(customer_gstin: str | None, customer_state: str | None = None) -> str:
     """The state code GST is due in - THE rule, in one place.
 
-    A business customer's GSTIN says its state. For a person, KripaX holds
-    no address, so the place of supply is the supplier's own state (IGST Act
-    s.12(2)(b)). The user may later ask customers for their state
-    (2026-12-08: "later i will tell"); this is the line that changes.
+    A business customer's GSTIN says its state. A person names their state
+    at checkout (the user, 2026-12-18: Andhra Pradesh pays CGST + SGST, other
+    states IGST); the address on record is the place of supply (IGST Act
+    s.12(2)(b)). With neither, it is the supplier's own state.
     """
     if customer_gstin and gstin_valid(customer_gstin):
         return customer_gstin[:2]
+    if customer_state in STATES:
+        return customer_state
     return SUPPLIER["state_code"]
 
 
 def tax_lines(total: int, state_code: str) -> dict[str, int]:
     """Split an all-in amount (paise) into what it is made of: the base,
     the processing fee, the taxable value, and CGST + SGST within the
-    supplier's state or IGST outside it. The parts always add up to total."""
+    supplier's state or IGST outside it. The parts always add up to total.
+    An export (EXPORT_STATE, in cents) has no GST: the taxable value is the
+    whole amount, the dollar processing fee inside it."""
+    if state_code == EXPORT_STATE:
+        base = round(total * 100 / (100 + PREMIUM_USD_FEE_PERCENT))
+        return {"base": base, "fee": total - base, "taxable": total, "cgst": 0, "sgst": 0, "igst": 0, "total": total}
     taxable = round(total * 100 / (100 + GST_PERCENT))
     tax = total - taxable
     base = round(taxable * 100 / (100 + PREMIUM_INR_FEE_PERCENT))
@@ -121,8 +147,11 @@ def financial_year(when: datetime) -> str:
     return f"{start % 100:02d}-{(start + 1) % 100:02d}"
 
 
-def series(kind: str, mode: str, when: datetime) -> str:
-    prefix = "KX" if kind == "invoice" else "KXC"
+def series(kind: str, mode: str, when: datetime, export: bool = False) -> str:
+    if export:
+        prefix = "EX" if kind == "invoice" else "EXC"
+    else:
+        prefix = "KX" if kind == "invoice" else "KXC"
     if mode != "live":
         prefix = "T" + prefix
     return f"{prefix}/{financial_year(when)}"
@@ -169,13 +198,20 @@ async def issue_invoice(db: AsyncSession, payment_id: uuid.UUID) -> Invoice | No
         await db.commit()
         return existing
     now = utcnow()
-    state = place_of_supply(payment.billing_gstin)
+    export = is_export(payment.currency)
+    if export and not settings.export_lut_arn.strip():
+        # Never an export invoice without the LUT it is issued under; the
+        # next listing issues it once the ARN is set.
+        await db.rollback()
+        logger.error("export_invoice_waits_for_lut payment=%s", payment.id)
+        return None
+    state = EXPORT_STATE if export else place_of_supply(payment.billing_gstin, payment.billing_state)
     invoice = Invoice(
         id=uuid.uuid4(),
         user_id=payment.user_id,
         payment_id=payment.id,
         kind="invoice",
-        number=await _next_number(db, series("invoice", payment.mode, now)),
+        number=await _next_number(db, series("invoice", payment.mode, now, export)),
         issued_at=now,
         customer_name=payment.billing_name,
         customer_email=payment.billing_email,
@@ -190,6 +226,9 @@ async def issue_invoice(db: AsyncSession, payment_id: uuid.UUID) -> Invoice | No
         # price less the discount is the base below.
         discount=payment.discount or 0,
         coupon_code=payment.coupon_code if payment.discount else None,
+        customer_country=payment.country if export else None,
+        inr_value=payment.inr_value if export else None,
+        lut_arn=settings.export_lut_arn.strip() if export else None,
         **tax_lines(payment.amount, state),
     )
     db.add(invoice)
@@ -223,7 +262,9 @@ async def issue_credit_notes(db: AsyncSession, payment_id: uuid.UUID) -> list[In
         user_id=payment.user_id,
         payment_id=payment.id,
         kind="credit_note",
-        number=await _next_number(db, series("credit_note", payment.mode, now)),
+        number=await _next_number(
+            db, series("credit_note", payment.mode, now, invoice.supply_state_code == EXPORT_STATE)
+        ),
         refers_to=invoice.number,
         issued_at=now,
         customer_name=invoice.customer_name,
@@ -234,6 +275,13 @@ async def issue_credit_notes(db: AsyncSession, payment_id: uuid.UUID) -> list[In
         description=invoice.description,
         sac=invoice.sac,
         currency=invoice.currency,
+        customer_country=invoice.customer_country,
+        # A dollar refund is debited in rupees at the payment's own rate
+        # (Razorpay), so the share of the rupee value refunded.
+        inr_value=(
+            round(invoice.inr_value * owed / payment.amount) if invoice.inr_value is not None else None
+        ),
+        lut_arn=invoice.lut_arn,
         **tax_lines(owed, invoice.supply_state_code),
     )
     db.add(note)
@@ -282,10 +330,14 @@ def _indian_words(n: int) -> str:
     return " ".join(parts)
 
 
-def amount_in_words(paise: int) -> str:
-    """60060 -> "Indian Rupees Six Hundred and Sixty Paise Only"."""
-    rupees, rest = divmod(paise, 100)
-    words = f"Indian Rupees {_indian_words(rupees)}"
+def amount_in_words(paise: int, currency: str = "INR") -> str:
+    """60060 -> "Indian Rupees Six Hundred and Sixty Paise Only";
+    515 cents in USD -> "US Dollars Five and Fifteen Cents Only"."""
+    whole, rest = divmod(paise, 100)
+    if currency == "USD":
+        words = f"US Dollars {_indian_words(whole) if whole < 100_000 else str(whole)}"
+        return words + (f" and {_below_100(rest)} Cents" if rest else "") + " Only"
+    words = f"Indian Rupees {_indian_words(whole)}"
     if rest:
         words += f" and {_below_100(rest)} Paise"
     return words + " Only"
@@ -326,20 +378,26 @@ _WATERMARK = base64.b64encode(
 
 
 def render_html(doc: Invoice, payment: Payment, original: Invoice | None = None) -> str:
+    export = doc.supply_state_code == EXPORT_STATE
     return _env.get_template("invoice.html").render(
         doc=doc,
         payment=payment,
         original=original,
         supplier=SUPPLIER,
         supplier_state=STATES[SUPPLIER["state_code"]],
-        supply_state=STATES.get(doc.supply_state_code, doc.supply_state_code),
+        supply_state=EXPORT_PLACE if export else STATES.get(doc.supply_state_code, doc.supply_state_code),
         customer_state=STATES.get((doc.customer_gstin or "")[:2]) if doc.customer_gstin else None,
+        customer_country=COUNTRIES.get(doc.customer_country or "", doc.customer_country),
+        export=export,
+        lut_note=LUT_NOTE,
+        symbol="US$" if doc.currency == "USD" else "\u20b9",
         gst_percent=GST_PERCENT,
         half_gst=f"{GST_PERCENT / 2:g}",
-        fee_percent=PREMIUM_INR_FEE_PERCENT,
-        words=amount_in_words(doc.total),
+        fee_percent=PREMIUM_USD_FEE_PERCENT if export else PREMIUM_INR_FEE_PERCENT,
+        words=amount_in_words(doc.total, doc.currency),
         watermark=_WATERMARK,
     )
+
 
 
 async def render_pdf(doc: Invoice, payment: Payment, original: Invoice | None = None) -> bytes:

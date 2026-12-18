@@ -82,6 +82,17 @@ class Settings(BaseSettings):
     # SAC code printed on GST invoices (app.core.invoicing); left off the
     # invoice until set. The user is confirming it with their CA (2026-12-08).
     invoice_sac: str = ""
+    # Payments in US dollars for customers outside India (the user,
+    # 2026-12-18). Off until BOTH are set: USD_CHECKOUT=true, once Razorpay
+    # has approved international payments on the account, and the ARN of
+    # the Letter of Undertaking filed on the GST portal, under which these
+    # exports are zero-rated (printed on every export invoice).
+    usd_checkout: bool = False
+    export_lut_arn: str = ""
+    # Signs the visitor's country on the web app (app/price-region, as
+    # REGION_SIGNING_SECRET on Vercel) so this server can trust it. Unset,
+    # everyone pays in rupees.
+    region_signing_secret: str = ""
     admin_emails: str = "bharathrockz.k@gmail.com,tanishqkundrapu@gmail.com"  # comma-separated emails allowed to access admin endpoints
     # Subset of admin_emails with NO normal app access at all — see
     # app.main's admin_only_restriction_middleware. Both current admins are

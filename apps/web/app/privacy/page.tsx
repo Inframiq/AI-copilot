@@ -79,8 +79,12 @@ export default function PrivacyPolicyPage() {
             you enter at checkout (such as your card or bank details, name, email address, and phone
             number) under its own privacy policy. We receive and store a payment reference, the plan, the
             amount, the currency, and the payment status, never your full card number, CVV, or bank
-            credentials. The checkout does not offer to save your card for later payments. For each payment we issue a GST tax invoice (and a credit note for any refund)
-            showing your name and email address, and, if you add them at checkout, your business&apos;s
+            credentials. Razorpay also tells us whether the card was issued in India, and, for a payment in
+            US dollars, its value in Indian rupees. The checkout does not offer to save your card for later payments. The country your
+            connection comes from decides the currency you pay in; it is read when prices are shown and
+            at checkout, and kept with a payment in US dollars. For each payment we issue a GST tax invoice (and a credit note for any refund)
+            showing your name and email address, the state you choose at checkout for a payment in rupees, or your
+            country for a payment in US dollars, and, if you add them at checkout, your business&apos;s
             GSTIN and registered name.
           </li>
           <li>
