@@ -4,7 +4,7 @@ import { Check, Lightning } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client";
 import type { Plan } from "@career-copilot/types";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
-import { INR_ADDED, USD_ADDED, percentOff } from "@/lib/pricing";
+import { INR_ADDED, OFFER_LABEL, USD_ADDED, percentOff } from "@/lib/pricing";
 import { usePremiumPrice } from "@/lib/premium-price";
 
 /** A price as it is written: "499", "6.99", "0". */
@@ -120,7 +120,7 @@ export function PlansComparison({ currentPlan, onChoosePlan, variant = "full", s
                 </s>
                 {off > 0 && (
                   <span className="rounded-full bg-success-container px-sm py-[3px] text-label-sm font-semibold leading-none text-on-success-container">
-                    {off}% off
+                    {OFFER_LABEL} · {off}% off
                   </span>
                 )}
               </p>

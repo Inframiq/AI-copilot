@@ -1,5 +1,5 @@
 "use client";
-import { money } from "@/lib/pricing";
+import { OFFER_LABEL, money } from "@/lib/pricing";
 import { usePremiumPrice } from "@/lib/premium-price";
 
 /**
@@ -16,6 +16,7 @@ export function PremiumPriceTag({ priceClassName = "" }: { priceClassName?: stri
     <>
       {price.was_base > price.base && (
         <>
+          {OFFER_LABEL}:{" "}
           <s className="text-outline decoration-outline tabular-nums">
             <span className="sr-only">Was </span>
             {sym}

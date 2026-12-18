@@ -8,7 +8,7 @@ import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FOCUS_RING } from "@/lib/focus";
 import { apiClient, ApiError, type CouponQuote, type OrderDetails, type PaymentStatus } from "@/lib/api-client";
 import { openCheckout } from "@/lib/razorpay-checkout";
-import { PRICING, money } from "@/lib/pricing";
+import { OFFER_LABEL, PRICING, money, percentOff } from "@/lib/pricing";
 import { fetchRegion, premiumPriceQuery, usePremiumPrice } from "@/lib/premium-price";
 import { GST_STATES, gstLines } from "@/lib/gst-states";
 import type { Subscription } from "@career-copilot/types";
@@ -333,6 +333,7 @@ export function CheckoutSheet({
                 label="Premium, 30 days"
                 value={`${sym}${money(price.list)}`}
                 was={price.was > price.list ? `${sym}${money(price.was)}` : undefined}
+                note={price.was > price.list ? `${OFFER_LABEL} · ${percentOff(price.was, price.list)}% off` : undefined}
               />
               {quote && <Row label={`Coupon ${quote.code}`} value={`-${sym}${money(price.discount)}`} accent />}
               <Row
@@ -547,15 +548,24 @@ const secondaryBtn = `${BTN_SECONDARY} ${BTN_MD} w-full`;
 const inputCls = `${FIELD} h-10 w-full px-3`;
 
 function Row({
-  label, value, was, strong = false, accent = false,
-}: { label: string; value: string; was?: string; strong?: boolean; accent?: boolean }) {
+  label, value, was, note, strong = false, accent = false,
+}: { label: string; value: string; was?: string; note?: string; strong?: boolean; accent?: boolean }) {
   return (
     <div
       className={`flex items-center justify-between gap-sm px-md py-xs ${
         strong ? "font-semibold text-on-surface" : accent ? "text-success-accent" : "text-on-surface-variant"
       }`}
     >
-      <dt>{label}</dt>
+      <dt>
+        {note ? (
+          <>
+            <span>{label}</span>
+            <span className="block text-caption font-medium text-success">{note}</span>
+          </>
+        ) : (
+          label
+        )}
+      </dt>
       <dd className="tabular-nums">
         {was && (
           <s className="mr-sm text-outline decoration-outline">

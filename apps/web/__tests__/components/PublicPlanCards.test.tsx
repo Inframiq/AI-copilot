@@ -16,7 +16,7 @@ describe("PublicPlanCards", () => {
     expect(screen.getByTestId("price-Premium").textContent).toBe("₹499");
     // Struck through above it (the user, 2026-12-19); Free has none.
     expect(screen.getByTestId("was-Premium").textContent).toBe("Was ₹799");
-    expect(screen.getByText("37% off")).toBeTruthy();
+    expect(screen.getByText("Launch offer · 37% off")).toBeTruthy();
     expect(screen.queryByTestId("was-Free")).toBeNull();
     expect(screen.getByText("+ 18% GST and 2% processing fee, added at checkout")).toBeTruthy();
     expect(screen.getByTestId("price-Free").textContent).toBe("₹0");
@@ -27,7 +27,7 @@ describe("PublicPlanCards", () => {
     render(<PublicPlanCards />);
     expect(screen.getByTestId("price-Premium").textContent).toBe("US$6.99");
     expect(screen.getByTestId("was-Premium").textContent).toBe("Was US$11.99");
-    expect(screen.getByText("41% off")).toBeTruthy();
+    expect(screen.getByText("Launch offer · 41% off")).toBeTruthy();
     expect(screen.getByText("+ 3% international processing fee, added at checkout")).toBeTruthy();
     expect(screen.getByTestId("price-Free").textContent).toBe("US$0");
     expect(screen.queryByRole("group", { name: "Show prices for" })).toBeNull();

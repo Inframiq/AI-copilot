@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Check, Lightning } from "@phosphor-icons/react";
 import { rememberUpgradeIntent } from "@/stores/upgrade-store";
-import { INR_ADDED, INR_PRICE, INR_WAS, PRICING, USD_ADDED, USD_PRICE, USD_WAS, percentOff } from "@/lib/pricing";
+import { INR_ADDED, INR_PRICE, INR_WAS, PRICING, USD_ADDED, USD_PRICE, USD_WAS, percentOff, OFFER_LABEL } from "@/lib/pricing";
 import { usePremiumPrice } from "@/lib/premium-price";
 import { CTA_PRIMARY, CTA_SECONDARY, DISPLAY_FONT, FIGURE } from "@/components/marketing/cta";
 
@@ -108,7 +108,7 @@ export function PublicPlanCards() {
                   </s>
                   {tier.off > 0 && (
                     <span className="rounded-full bg-[var(--blue)] px-[8px] py-[3px] text-[11px] font-semibold leading-none text-white sm:text-[12px]">
-                      {tier.off}% off
+                      {OFFER_LABEL} · {tier.off}% off
                     </span>
                   )}
                 </p>

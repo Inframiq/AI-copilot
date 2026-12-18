@@ -94,7 +94,7 @@ describe("OutOfCreditsDialog", () => {
     expect(dialog).toHaveTextContent("10 credits");
     expect(dialog).toHaveTextContent("You have 4");
     expect(dialog).toHaveTextContent("Nothing was charged");
-    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Launch offer: Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(await screen.findByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Renew/ })).toBeNull();
@@ -108,7 +108,7 @@ describe("OutOfCreditsDialog", () => {
     reportCreditRefusal(REFUSAL);
     renderDialog();
 
-    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Renew Premium · Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Renew Premium · Launch offer: Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to the ones left and 30 more days of Premium \(credits otherwise refill on/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Renew Premium/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Upgrade/ })).toBeNull();

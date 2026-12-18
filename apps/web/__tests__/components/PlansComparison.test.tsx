@@ -52,7 +52,7 @@ describe("PlansComparison", () => {
     expect(screen.getByText("₹499")).toBeInTheDocument();
     // Struck through above it (the user, 2026-12-19).
     expect(screen.getByText("₹799").closest("s")).toBeInTheDocument();
-    expect(screen.getByText("37% off")).toBeInTheDocument();
+    expect(screen.getByText("Launch offer · 37% off")).toBeInTheDocument();
     expect(screen.getByText("INR, + 18% GST and 2% processing fee, added at checkout")).toBeInTheDocument();
     expect(screen.getByText("Priority support")).toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe("PlansComparison", () => {
     renderIt();
     expect(await screen.findByText("$6.99")).toBeInTheDocument();
     expect(screen.getByText("$11.99").closest("s")).toBeInTheDocument();
-    expect(screen.getByText("41% off")).toBeInTheDocument();
+    expect(screen.getByText("Launch offer · 41% off")).toBeInTheDocument();
     expect(screen.getByText("USD, + 3% international processing fee, added at checkout")).toBeInTheDocument();
     expect(screen.queryByText("₹499")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /India|International/ })).not.toBeInTheDocument();

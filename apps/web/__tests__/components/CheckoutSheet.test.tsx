@@ -83,7 +83,8 @@ describe("CheckoutSheet", () => {
     setup();
     expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
     // The price with the struck one before it (the user, 2026-12-19).
-    expect(screen.getByText("Premium, 30 days").nextElementSibling?.textContent).toBe("Was ₹799, now ₹499");
+    expect(screen.getByText("Premium, 30 days").closest("div")?.querySelector("dd")?.textContent).toBe("Was ₹799, now ₹499");
+    expect(screen.getByText("Launch offer · 37% off")).toBeInTheDocument();
     expect(screen.getByText("₹9.98")).toBeInTheDocument();
     // Andhra Pradesh: CGST and SGST, half each.
     expect(screen.getByText("CGST (9%)")).toBeInTheDocument();
@@ -319,7 +320,8 @@ describe("CheckoutSheet", () => {
     vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 720, currency: "USD" });
     setup();
     // The price with the struck one before it (the user, 2026-12-19).
-    expect(screen.getByText("Premium, 30 days").nextElementSibling?.textContent).toBe("Was US$11.99, now US$6.99");
+    expect(screen.getByText("Premium, 30 days").closest("div")?.querySelector("dd")?.textContent).toBe("Was US$11.99, now US$6.99");
+    expect(screen.getByText("Launch offer · 41% off")).toBeInTheDocument();
     expect(screen.getByText("International processing (3%)")).toBeInTheDocument();
     expect(screen.getByText("US$0.21")).toBeInTheDocument();
     expect(screen.queryByText(/GST \(|CGST|IGST/)).not.toBeInTheDocument();

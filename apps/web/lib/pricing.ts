@@ -75,6 +75,9 @@ export const USD_PRICE = `US$${money(PRICING.usd.base)}`;
 export const INR_WAS = `₹${money(PRICING.inrWas)}`;
 export const USD_WAS = `US$${money(PRICING.usdWas)}`;
 
+/** What the lower price is, beside the struck one (the user, 2026-12-19). */
+export const OFFER_LABEL = "Launch offer";
+
 /** How much lower the price is than the struck one, in whole percent,
  * rounded down so the label never says more than it is: 37, 41. */
 export function percentOff(was: number, now: number): number {
