@@ -261,10 +261,16 @@ def test_the_invoice_shows_what_gst_requires():
                  "Place of supply", "Andhra Pradesh (Code 37)", "Reverse charge", "CGST @ 9%",
                  "SGST @ 9%", "508.98", "600.60", "Six Hundred and Sixty Paise", "Authorised signatory"):
         assert must in html, must
-    assert "SAC" not in html  # left off until the code is confirmed
+    assert "SAC" not in html  # an invoice issued without one stays without one
     inv.sac = "997331"
     assert "997331" in invoicing.render_html(inv, pay)
     assert "—" not in html  # no em dashes (house style)
+
+
+def test_new_invoices_carry_sac_997331():
+    """The user, 2026-12-19: the SAC code is 997331."""
+    from app.core.config import Settings
+    assert Settings.model_fields["invoice_sac"].default == "997331"
 
 
 def test_each_gstin_closes_its_partys_section_and_the_logo_is_behind_every_page():

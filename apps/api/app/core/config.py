@@ -79,9 +79,11 @@ class Settings(BaseSettings):
     # empty. Live keys ignore it. "*" means anyone and is for automated
     # tests only: never set it on a deployed server.
     razorpay_test_buyers: str = ""
-    # SAC code printed on GST invoices (app.core.invoicing); left off the
-    # invoice until set. The user is confirming it with their CA (2026-12-08).
-    invoice_sac: str = ""
+    # SAC code printed on GST invoices (app.core.invoicing): 997331,
+    # software licensing / SaaS (the user, 2026-12-19). INVOICE_SAC
+    # overrides it; already issued invoices keep the code they were issued
+    # with.
+    invoice_sac: str = "997331"
     # Payments in US dollars for customers outside India (the user,
     # 2026-12-18). Off until BOTH are set: USD_CHECKOUT=true, once Razorpay
     # has approved international payments on the account, and the ARN of
