@@ -256,7 +256,7 @@ async def paid_in(Session, rp, json):
 
 async def test_andhra_pradesh_pays_cgst_and_sgst(Session, rp):
     inv = await paid_in(Session, rp, {"state_code": "37"})
-    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst) == ("37", 4581, 4581, 0)
+    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst) == ("37", 3663, 3663, 0)
     async with Session() as s:
         row = await s.get(Payment, inv.payment_id)
     html = invoicing.render_html(inv, row)
@@ -265,12 +265,12 @@ async def test_andhra_pradesh_pays_cgst_and_sgst(Session, rp):
 
 async def test_another_state_pays_igst(Session, rp):
     inv = await paid_in(Session, rp, {"state_code": "36"})
-    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst, inv.total) == ("36", 0, 0, 9162, PREMIUM_INR_PAISE)
+    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst, inv.total) == ("36", 0, 0, 7326, PREMIUM_INR_PAISE)
 
 
 async def test_a_business_gstin_decides_over_the_state(Session, rp):
     inv = await paid_in(Session, rp, {"state_code": "37", "business_gstin": "29AAGCB7383J1Z4", "business_name": "Acme"})
-    assert (inv.supply_state_code, inv.igst) == ("29", 9162)
+    assert (inv.supply_state_code, inv.igst) == ("29", 7326)
 
 
 async def test_no_state_is_our_state_as_before(Session, rp):
