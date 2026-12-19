@@ -3,7 +3,10 @@ import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { CaretDown, CheckCircle, CircleNotch, DownloadSimple, WarningCircle } from "@phosphor-icons/react";
+import {
+  Buildings, CalendarCheck, CalendarX, CaretDown, CheckCircle, CircleNotch, Crown, DownloadSimple, Lightning, LockSimple,
+  Tag, Wallet, WarningCircle, type Icon,
+} from "@phosphor-icons/react";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FOCUS_RING } from "@/lib/focus";
 import { apiClient, ApiError, type CouponQuote, type OrderDetails, type PaymentStatus } from "@/lib/api-client";
@@ -14,6 +17,7 @@ import { GST_STATES, gstLines } from "@/lib/gst-states";
 import type { Subscription } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
 import { gstinValid, normalizeGstin } from "@/lib/gstin";
+import { PremiumScene } from "@/components/plans/PremiumScene";
 
 type Step =
   | { kind: "ready" }
@@ -66,6 +70,9 @@ export function CheckoutSheet({
     open: boolean; code: string; applied: CouponQuote | null; error: string | null; checking: boolean;
   }>({ open: false, code: "", applied: null, error: null, checking: false });
   const [invoiceState, setInvoiceState] = useState<"idle" | "busy" | "error">("idle");
+  // The fee and tax lines, one tap away: the total and a one-line sum show
+  // by default (the user, 2026-12-20: "too much text").
+  const [details, setDetails] = useState(false);
   const alive = useRef(true);
   // Set in the effect too, not just the ref's start: React mounts twice in
   // development, and a cleanup-only flag stayed false after the remount.
@@ -263,8 +270,56 @@ export function CheckoutSheet({
   const taxRows = price.currency === "USD" ? [] : taxState ? gstLines(price.gst, taxState) : [
     { label: `GST (${PRICING.gstPercent}%)`, amount: price.gst },
   ];
+  const offer = price.was > price.list ? `${OFFER_LABEL} · ${percentOff(price.was, price.list)}% off` : null;
+  // The total's parts in one line: the price, a coupon, the fee, the tax.
+  const sum = [
+    `${sym}${money(price.list)}`,
+    ...(quote ? [`- ${sym}${money(price.discount)} coupon`] : []),
+    `+ ${sym}${money(price.fee)} processing fee`,
+    ...(price.gst > 0 ? [`+ ${sym}${money(price.gst)} GST`] : []),
+  ].join(" ");
+  const form = step.kind !== "done" && step.kind !== "waiting";
   return (
-    <Sheet labelledBy="checkout-title" describedBy="checkout-help" onClose={onClose} dismissible={!busy}>
+    <Sheet labelledBy="checkout-title" describedBy="checkout-help" onClose={onClose} dismissible={!busy} onDark={form}>
+      {form && (
+        <div className="pr-stage relative overflow-hidden px-md pb-md pt-lg text-white sm:px-lg">
+          <div className="flex items-start gap-sm">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-xs text-label-sm font-semibold text-white/80">
+                <Crown size={16} weight="fill" className="text-[#ffc145]" aria-hidden />
+                Premium
+              </p>
+              <h2 id="checkout-title" className="mt-xs text-headline-md font-semibold text-white">
+                {mode === "renew" ? "Renew Premium" : "Upgrade to Premium"}
+              </h2>
+              <p className="mt-sm flex flex-wrap items-baseline gap-x-sm gap-y-1">
+                <span className="font-display text-headline-xl tabular-nums text-white">
+                  {sym}
+                  {money(price.list)}
+                </span>
+                {offer && (
+                  <s className="text-body-md tabular-nums text-white/55 decoration-white/55 decoration-[1.5px]">
+                    <span className="sr-only">Was </span>
+                    {sym}
+                    {money(price.was)}
+                  </s>
+                )}
+              </p>
+              {offer && (
+                <span className="mt-xs inline-block rounded-full bg-success-container px-sm py-[3px] text-label-sm font-semibold leading-none text-on-success-container">
+                  {offer}
+                </span>
+              )}
+            </div>
+            <PremiumScene className="mt-6 w-[118px] shrink-0 max-[359px]:hidden sm:w-[132px]" />
+          </div>
+          <ul id="checkout-help" className="mt-md flex flex-wrap gap-xs">
+            <Chip icon={Lightning}>{PRICING.premiumCredits} credits added</Chip>
+            <Chip icon={CalendarCheck}>{PRICING.premiumDays} days</Chip>
+            <Chip icon={CalendarX}>No automatic renewal</Chip>
+          </ul>
+        </div>
+      )}
       <SheetBody>
         {step.kind === "done" ? (
           <>
@@ -318,48 +373,58 @@ export function CheckoutSheet({
           </>
         ) : (
           <>
-            <SheetHeader
-              eyebrow="Premium"
-              titleId="checkout-title"
-              title={mode === "renew" ? "Renew Premium" : "Upgrade to Premium"}
-              descriptionId="checkout-help"
-            >
-              Adds {PRICING.premiumCredits} credits to your balance, for {PRICING.premiumDays} days. One payment,
-              no automatic renewal.
-            </SheetHeader>
-
-            <dl className="rounded-xl border border-line divide-y divide-line text-body-sm">
-              <Row
-                label="Premium, 30 days"
-                value={`${sym}${money(price.list)}`}
-                was={price.was > price.list ? `${sym}${money(price.was)}` : undefined}
-                note={price.was > price.list ? `${OFFER_LABEL} · ${percentOff(price.was, price.list)}% off` : undefined}
-              />
-              {quote && <Row label={`Coupon ${quote.code}`} value={`-${sym}${money(price.discount)}`} accent />}
-              <Row
-                label={
-                  price.currency === "USD"
-                    ? `International processing (${PRICING.usdFeePercent}%)`
-                    : `Payment processing (${PRICING.inrFeePercent}%)`
-                }
-                value={`${sym}${money(price.fee)}`}
-              />
-              {taxRows.map((row) => (
-                <Row key={row.label} label={row.label} value={`${sym}${money(row.amount)}`} />
-              ))}
-              <Row label="Total" value={totalText} strong />
-            </dl>
+            <div className="rounded-xl bg-surface-container-low px-md py-sm">
+              <div className="flex items-baseline justify-between gap-sm">
+                <span className="text-label-md font-semibold text-on-surface">Total</span>
+                <span className="text-headline-md font-semibold tabular-nums text-on-surface">{totalText}</span>
+              </div>
+              <p className="mt-0.5 text-caption tabular-nums text-on-surface-variant">{sum}</p>
+              <button
+                type="button"
+                aria-expanded={details}
+                aria-controls="checkout-details"
+                onClick={() => setDetails((d) => !d)}
+                className={`mt-xs inline-flex items-center gap-1 rounded text-caption font-semibold text-primary hover:underline ${FOCUS_RING}`}
+              >
+                Price details
+                <CaretDown size={12} className={`transition-transform ${details ? "rotate-180" : ""}`} />
+              </button>
+              {details && (
+                <dl id="checkout-details" className="mt-xs divide-y divide-line border-t border-line text-body-sm">
+                  <Row
+                    tight
+                    label="Premium, 30 days"
+                    value={`${sym}${money(price.list)}`}
+                    was={price.was > price.list ? `${sym}${money(price.was)}` : undefined}
+                    note={offer ?? undefined}
+                  />
+                  {quote && <Row tight label={`Coupon ${quote.code}`} value={`-${sym}${money(price.discount)}`} accent />}
+                  <Row
+                    tight
+                    label={
+                      price.currency === "USD"
+                        ? `International processing (${PRICING.usdFeePercent}%)`
+                        : `Payment processing (${PRICING.inrFeePercent}%)`
+                    }
+                    value={`${sym}${money(price.fee)}`}
+                  />
+                  {taxRows.map((row) => (
+                    <Row tight key={row.label} label={row.label} value={`${sym}${money(row.amount)}`} />
+                  ))}
+                </dl>
+              )}
+            </div>
 
             {!dollars && !(wantsBusiness && gstinValid(gstin)) && (
-              <label className="flex flex-col gap-1 text-caption text-on-surface-variant">
-                State
+              <label className="flex flex-col gap-1 text-label-sm font-medium text-on-surface">
+                State, for the GST invoice
                 <select
                   value={stateCode}
                   onChange={(e) => setStateCode(e.target.value)}
                   disabled={busy}
                   required
                   autoComplete="address-level1"
-                  className={inputCls}
+                  className={`${inputCls} select-field`}
                 >
                   <option value="" disabled>
                     Choose your state
@@ -370,24 +435,39 @@ export function CheckoutSheet({
                     </option>
                   ))}
                 </select>
-                <span>Printed on the tax invoice. It decides whether CGST and SGST or IGST applies.</span>
               </label>
             )}
 
-            <div className="rounded-xl border border-line">
-              <button
-                type="button"
-                aria-expanded={coupon.open}
-                aria-controls="checkout-coupon"
-                onClick={() => setCoupon((c) => ({ ...c, open: !c.open }))}
-                disabled={busy}
-                className={`w-full flex items-center justify-between gap-sm px-md py-xs text-body-sm text-on-surface rounded-xl ${FOCUS_RING}`}
-              >
-                {quote ? `Coupon ${quote.code} applied` : "Have a coupon code?"}
-                <CaretDown size={14} className={`shrink-0 transition-transform ${coupon.open ? "rotate-180" : ""}`} />
-              </button>
+            <div className="flex flex-col gap-sm">
+              <div className="flex flex-wrap gap-x-lg gap-y-xs">
+                <button
+                  type="button"
+                  aria-expanded={coupon.open}
+                  aria-controls="checkout-coupon"
+                  onClick={() => setCoupon((c) => ({ ...c, open: !c.open }))}
+                  disabled={busy}
+                  className={linkBtn}
+                >
+                  <Tag size={16} weight="duotone" aria-hidden />
+                  {quote ? `Coupon ${quote.code} applied` : "Have a coupon code?"}
+                </button>
+                {!dollars && (
+                  <button
+                    type="button"
+                    aria-expanded={business.open}
+                    aria-controls="checkout-business"
+                    onClick={() => setBusiness((b) => ({ ...b, open: !b.open }))}
+                    disabled={busy}
+                    className={linkBtn}
+                  >
+                    <Buildings size={16} weight="duotone" aria-hidden />
+                    Add GST details for a business
+                  </button>
+                )}
+              </div>
+
               {coupon.open && (
-                <div id="checkout-coupon" className="flex flex-col gap-xs px-md pb-sm">
+                <div id="checkout-coupon" className="flex flex-col gap-xs rounded-xl border border-line p-sm">
                   {quote ? (
                     <div className="flex items-center justify-between gap-sm">
                       <p className="text-caption text-on-surface-variant">
@@ -429,7 +509,7 @@ export function CheckoutSheet({
                       <button
                         type="submit"
                         disabled={busy || coupon.checking || !coupon.code.trim()}
-                        className={`${BTN_SECONDARY} ${BTN_SM}`}
+                        className={`${BTN_SECONDARY} ${BTN_SM} h-10`}
                       >
                         {coupon.checking ? <CircleNotch size={16} className="animate-spin" aria-label="Checking" /> : "Apply"}
                       </button>
@@ -438,41 +518,9 @@ export function CheckoutSheet({
                   {coupon.error && <p role="alert" className="text-caption text-error">{coupon.error}</p>}
                 </div>
               )}
-            </div>
 
-            <p className="text-body-sm text-on-surface-variant">
-              {mode === "renew"
-                ? `Renewing before Premium ends keeps the credits left and adds ${PRICING.premiumDays} days to the end date.`
-                : "Credits already on the account are kept."}{" "}
-              Credits left when Premium ends expire.
-            </p>
-            <p className="text-caption text-on-surface-variant">
-              {price.currency === "USD"
-                ? "Paid in US dollars through Razorpay, with a card issued outside India."
-                : shown.dollars_open
-                  ? "Paid in Indian rupees through Razorpay."
-                  : "Paid in Indian rupees through Razorpay. Cards issued outside India can't be used yet."}{" "}
-              Card details are not saved. By paying, you
-              agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and the{" "}
-              <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.{" "}
-              <Link href="/plans" onClick={onClose} className="text-primary hover:underline">Compare plans</Link>
-            </p>
-
-            {!dollars && (
-            <div className="rounded-xl border border-line">
-              <button
-                type="button"
-                aria-expanded={business.open}
-                aria-controls="checkout-business"
-                onClick={() => setBusiness((b) => ({ ...b, open: !b.open }))}
-                disabled={busy}
-                className={`w-full flex items-center justify-between gap-sm px-md py-xs text-body-sm text-on-surface rounded-xl ${FOCUS_RING}`}
-              >
-                Add GST details for a business (optional)
-                <CaretDown size={14} className={`shrink-0 transition-transform ${business.open ? "rotate-180" : ""}`} />
-              </button>
-              {business.open && (
-                <div id="checkout-business" className="flex flex-col gap-xs px-md pb-sm">
+              {!dollars && business.open && (
+                <div id="checkout-business" className="flex flex-col gap-xs rounded-xl border border-line p-sm">
                   <p className="text-caption text-on-surface-variant">
                     Printed on the tax invoice so the business can claim the GST. Leave empty for a personal invoice.
                   </p>
@@ -506,7 +554,29 @@ export function CheckoutSheet({
                 </div>
               )}
             </div>
-            )}
+
+            <ul className="flex flex-col gap-1.5 text-caption text-on-surface-variant">
+              <li className="flex items-start gap-xs">
+                <Wallet size={16} weight="duotone" className="mt-px shrink-0 text-primary" aria-hidden />
+                <span>
+                  {mode === "renew"
+                    ? `Renewing before Premium ends keeps the credits left and adds ${PRICING.premiumDays} days to the end date.`
+                    : "Credits already on the account are kept."}{" "}
+                  Credits left when Premium ends expire.
+                </span>
+              </li>
+              <li className="flex items-start gap-xs">
+                <LockSimple size={16} weight="duotone" className="mt-px shrink-0 text-primary" aria-hidden />
+                <span>
+                  {price.currency === "USD"
+                    ? "Paid in US dollars through Razorpay, with a card issued outside India."
+                    : shown.dollars_open
+                      ? "Paid in Indian rupees through Razorpay."
+                      : "Paid in Indian rupees through Razorpay. Cards issued outside India can't be used yet."}{" "}
+                  Card details are not saved.
+                </span>
+              </li>
+            </ul>
 
             {step.kind === "failed" && (
               <p role="alert" className="flex items-start gap-xs text-body-sm text-error">
@@ -515,31 +585,48 @@ export function CheckoutSheet({
               </p>
             )}
 
-            <button
-              type="button"
-              onClick={pay}
-              disabled={busy || businessError !== null || needsState || !located.ready}
-
-              data-autofocus
-              className={primaryBtn}
-            >
-              {busy ? (
-                <span className="inline-flex items-center gap-xs">
-                  <CircleNotch size={16} className="animate-spin" />
-                  {step.kind === "confirming" ? "Confirming the payment..." : "Opening checkout..."}
-                </span>
-              ) : step.kind === "failed" ? (
-                "Try again"
-              ) : (
-                `Pay ${totalText}`
-              )}
-            </button>
+            <div className="flex flex-col gap-xs">
+              <button
+                type="button"
+                onClick={pay}
+                disabled={busy || businessError !== null || needsState || !located.ready}
+                data-autofocus
+                className={primaryBtn}
+              >
+                {busy ? (
+                  <span className="inline-flex items-center gap-xs">
+                    <CircleNotch size={16} className="animate-spin" />
+                    {step.kind === "confirming" ? "Confirming the payment..." : "Opening checkout..."}
+                  </span>
+                ) : step.kind === "failed" ? (
+                  "Try again"
+                ) : (
+                  `Pay ${totalText}`
+                )}
+              </button>
+              <p className="text-center text-caption text-on-surface-variant">
+                By paying, you agree to the <Link href="/terms" className="text-primary hover:underline">Terms</Link> and
+                the <Link href="/refunds" className="text-primary hover:underline">Refund Policy</Link>.{" "}
+                <Link href="/plans" onClick={onClose} className="text-primary hover:underline">Compare plans</Link>
+              </p>
+            </div>
           </>
         )}
       </SheetBody>
     </Sheet>
   );
 }
+
+function Chip({ icon: Glyph, children }: { icon: Icon; children: React.ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-sm py-1 text-label-sm font-medium text-white">
+      <Glyph size={14} weight="fill" className="text-[#ffc145]" aria-hidden />
+      {children}
+    </li>
+  );
+}
+
+const linkBtn = `inline-flex items-center gap-xs rounded text-label-sm font-semibold text-primary hover:underline disabled:opacity-45 ${FOCUS_RING}`;
 
 const primaryBtn = `${BTN_PRIMARY} ${BTN_MD} w-full`;
 
@@ -548,11 +635,11 @@ const secondaryBtn = `${BTN_SECONDARY} ${BTN_MD} w-full`;
 const inputCls = `${FIELD} h-10 w-full px-3`;
 
 function Row({
-  label, value, was, note, strong = false, accent = false,
-}: { label: string; value: string; was?: string; note?: string; strong?: boolean; accent?: boolean }) {
+  label, value, was, note, strong = false, accent = false, tight = false,
+}: { label: string; value: string; was?: string; note?: string; strong?: boolean; accent?: boolean; tight?: boolean }) {
   return (
     <div
-      className={`flex items-center justify-between gap-sm px-md py-xs ${
+      className={`flex items-center justify-between gap-sm ${tight ? "py-1.5" : "px-md py-xs"} ${
         strong ? "font-semibold text-on-surface" : accent ? "text-success-accent" : "text-on-surface-variant"
       }`}
     >

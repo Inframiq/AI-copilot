@@ -23,6 +23,7 @@ export function Sheet({
   role = "dialog",
   wide = false,
   workspace = false,
+  onDark = false,
   children,
 }: {
   labelledBy: string;
@@ -44,6 +45,9 @@ export function Sheet({
    * doesn't scroll — its content keeps a fixed top and bottom and scrolls
    * between them. */
   workspace?: boolean;
+  /** The sheet opens on a dark band (checkout's navy top): the handle and
+   * the X turn light and sit over it. */
+  onDark?: boolean;
   children: React.ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -86,7 +90,14 @@ export function Sheet({
             workspace ? "flex flex-col overflow-hidden sm:max-w-[62rem]" : `overflow-y-auto ${wide ? "sm:max-w-[40rem]" : "sm:max-w-[30rem]"}`
           } max-h-[92dvh] bg-surface-container-lowest rounded-t-2xl sm:rounded-2xl border border-line shadow-2xl pb-[env(safe-area-inset-bottom)]`}
         >
-          <div className="sm:hidden mx-auto mt-sm h-1 w-10 rounded-full bg-outline-variant/70" aria-hidden />
+          <div
+            className={
+              onDark
+                ? "sm:hidden absolute left-1/2 top-sm z-10 h-1 w-10 -translate-x-1/2 rounded-full bg-white/45"
+                : "sm:hidden mx-auto mt-sm h-1 w-10 rounded-full bg-outline-variant/70"
+            }
+            aria-hidden
+          />
           {dismissible && (
             <button
               ref={closeButton}
@@ -94,7 +105,9 @@ export function Sheet({
               onClick={onClose}
               aria-label={closeLabel}
               title={closeLabel === "Close" ? undefined : closeLabel}
-              className={`absolute right-sm top-sm p-sm rounded-full text-on-surface-variant hover:bg-surface-container ${FOCUS_RING}`}
+              className={`absolute right-sm top-sm z-10 p-sm rounded-full ${
+                onDark ? "text-white/85 hover:bg-white/15 hover:text-white" : "text-on-surface-variant hover:bg-surface-container"
+              } ${FOCUS_RING}`}
             >
               <X size={18} />
             </button>

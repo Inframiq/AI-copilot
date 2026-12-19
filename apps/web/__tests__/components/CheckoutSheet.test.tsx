@@ -54,6 +54,9 @@ const premium = (end = "2027-01-07T00:00:00Z") => ({
 const free = { plan: "free", status: "active", credits_remaining: 50, credits_allotment: 50, current_period_end: null, renews: false, costs: {} };
 
 let checkout: OpenCheckout;
+/** The fee and tax lines sit behind "Price details" (the user, 2026-12-20). */
+const openDetails = () => userEvent.click(screen.getByRole("button", { name: "Price details" }));
+
 function setup(props: Partial<Parameters<typeof CheckoutSheet>[0]> = {}) {
   const qc = new QueryClient();
   const onClose = vi.fn();
@@ -79,12 +82,17 @@ describe("CheckoutSheet", () => {
     vi.mocked(openCheckout).mockImplementation(async (o) => { checkout = o; });
   });
 
-  it("shows the total and what makes it up", () => {
+  it("shows the total and what makes it up", async () => {
     setup();
     expect(screen.getByRole("button", { name: "Pay ₹600.60" })).toBeInTheDocument();
+    // The total's parts in one line; each fee and tax one tap away.
+    expect(screen.getByText("₹499 + ₹9.98 processing fee + ₹91.62 GST")).toBeInTheDocument();
+    expect(screen.getByText("Launch offer · 37% off")).toBeInTheDocument();
+    expect(screen.queryByText("CGST (9%)")).not.toBeInTheDocument();
+    await openDetails();
     // The price with the struck one before it (the user, 2026-12-19).
     expect(screen.getByText("Premium, 30 days").closest("div")?.querySelector("dd")?.textContent).toBe("Was ₹799, now ₹499");
-    expect(screen.getByText("Launch offer · 37% off")).toBeInTheDocument();
+    expect(screen.getAllByText("Launch offer · 37% off")).toHaveLength(2);
     expect(screen.getByText("₹9.98")).toBeInTheDocument();
     // Andhra Pradesh: CGST and SGST, half each.
     expect(screen.getByText("CGST (9%)")).toBeInTheDocument();
@@ -174,7 +182,10 @@ describe("CheckoutSheet", () => {
 
   it("says Premium adds its credits to the balance", () => {
     setup();
-    expect(screen.getByText(/Adds 600 credits to your balance, for 30 days/)).toBeInTheDocument();
+    const help = screen.getByRole("dialog").querySelector("#checkout-help") as HTMLElement;
+    expect(help).toHaveTextContent("600 credits added");
+    expect(help).toHaveTextContent("30 days");
+    expect(help).toHaveTextContent("No automatic renewal");
     expect(screen.getByText(/Credits already on the account are kept/)).toBeInTheDocument();
   });
 
@@ -221,7 +232,9 @@ describe("CheckoutSheet", () => {
     setup();
     await applyCode();
     expect(apiClient.quoteCoupon).toHaveBeenCalledWith("LAUNCH20", "tok-in");
-    expect(await screen.findByText("Coupon LAUNCH20")).toBeInTheDocument();
+    expect(await screen.findByText("₹499 - ₹99.80 coupon + ₹7.98 processing fee + ₹73.29 GST")).toBeInTheDocument();
+    await openDetails();
+    expect(screen.getByText("Coupon LAUNCH20")).toBeInTheDocument();
     expect(screen.getByText("-₹99.80")).toBeInTheDocument();
     expect(screen.getByText("₹7.98")).toBeInTheDocument();
     // GST on the lowered price, split in Andhra Pradesh.
@@ -288,6 +301,7 @@ describe("CheckoutSheet", () => {
   it("another state pays IGST, and the state chosen goes on the order", async () => {
     setup();
     await userEvent.selectOptions(screen.getByLabelText(/^State/), "36");
+    await openDetails();
     expect(screen.getByText("IGST (18%)")).toBeInTheDocument();
     expect(screen.getByText("₹91.62")).toBeInTheDocument();
     expect(screen.queryByText("CGST (9%)")).not.toBeInTheDocument();
@@ -300,6 +314,7 @@ describe("CheckoutSheet", () => {
     setup();
     const pay = screen.getByRole("button", { name: "Pay ₹600.60" });
     expect(pay).toBeDisabled();
+    await openDetails();
     expect(screen.getByText("GST (18%)")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText(/^State/), "37");
     expect(pay).toBeEnabled();
@@ -312,6 +327,7 @@ describe("CheckoutSheet", () => {
     await userEvent.click(screen.getByRole("button", { name: /Add GST details for a business/ }));
     await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1z4");
     expect(screen.queryByLabelText(/^State/)).not.toBeInTheDocument();
+    await openDetails();
     expect(screen.getByText("IGST (18%)")).toBeInTheDocument();
   });
 
@@ -319,9 +335,11 @@ describe("CheckoutSheet", () => {
     at(DOLLARS, { country: "US", state: null, token: "tok-us" });
     vi.mocked(apiClient.createPremiumOrder).mockResolvedValue({ ...ORDER, amount: 720, currency: "USD" });
     setup();
+    expect(screen.getByText("US$6.99 + US$0.21 processing fee")).toBeInTheDocument();
+    await openDetails();
     // The price with the struck one before it (the user, 2026-12-19).
     expect(screen.getByText("Premium, 30 days").closest("div")?.querySelector("dd")?.textContent).toBe("Was US$11.99, now US$6.99");
-    expect(screen.getByText("Launch offer · 41% off")).toBeInTheDocument();
+    expect(screen.getAllByText("Launch offer · 41% off")).toHaveLength(2);
     expect(screen.getByText("International processing (3%)")).toBeInTheDocument();
     expect(screen.getByText("US$0.21")).toBeInTheDocument();
     expect(screen.queryByText(/GST \(|CGST|IGST/)).not.toBeInTheDocument();

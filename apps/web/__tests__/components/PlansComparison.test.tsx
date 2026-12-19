@@ -113,10 +113,17 @@ describe("PlansComparison", () => {
     expect(screen.getByText("50 credits, one-time")).toBeInTheDocument();
     expect(screen.getByText("600 credits per month")).toBeInTheDocument();
     // Headings head their sections rather than being ticked off as features.
-    for (const heading of ["Everything in Free, plus:", "Monthly credits cover up to:", "Credits cover up to:"]) {
+    // What the credits buy is drawn as tiles under its heading (the colon
+    // dropped), each tile with its own icon, read out whole.
+    expect(screen.getByText("Everything in Free, plus:").querySelector("svg")).toBeNull();
+    for (const heading of ["Monthly credits cover up to", "Credits cover up to"]) {
       expect(screen.getByText(heading).querySelector("svg")).toBeNull();
     }
-    expect(screen.getByText("200 cover letters").closest("li")?.querySelector("svg")).not.toBeNull();
+    const tile = screen.getByRole("listitem", { name: "200 cover letters" });
+    expect(tile.querySelector("svg")).not.toBeNull();
+    expect(tile).toHaveTextContent("200cover letters");
+    // And every feature has an icon too.
+    expect(screen.getByText("Priority support").closest("li")?.querySelector("svg")).not.toBeNull();
   });
 
   it("shows only the first section on the compact onboarding cards", async () => {

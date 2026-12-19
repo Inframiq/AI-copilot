@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { CalendarCheck, Receipt, ShieldCheck, type Icon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Plan, Subscription } from "@career-copilot/types";
 import { PlansComparison, plansQuery } from "@/components/plans/PlansComparison";
@@ -45,29 +46,45 @@ export default function PlansPage() {
         }}
       />
 
-      <p className="text-caption font-normal text-on-surface-variant">
-        {dollarsOpen
-          ? "Customers in India pay in Indian rupees (INR) and customers outside India in US dollars (USD), set by the country you connect from. Cards issued in India pay in rupees only."
-          : "Customers in India pay in Indian rupees (INR); payment in US dollars (USD) from outside India opens later."}{" "}
-        Prices are shown before taxes and fees, which are added at checkout: 18% GST and a 2%
-        payment processing fee in India, and a 3% payment processing fee outside India. Premium is paid once for 30 days and does not renew
-        automatically.
-        Payments are processed by Razorpay. See the{" "}
-        <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link> and the{" "}
-        <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>.
-      </p>
+      <ul aria-label="About paying" className="grid grid-cols-1 gap-sm sm:grid-cols-3">
+        <Fact icon={ShieldCheck} title="Secure payment" line="Processed by Razorpay" />
+        <Fact icon={CalendarCheck} title="Paid once for 30 days" line="No automatic renewal" />
+        <Fact icon={Receipt} title="Tax invoice" line="For every payment" />
+      </ul>
 
-      {sub?.costs && (
-        <p className="text-caption font-normal text-on-surface-variant">
-          Credits are shared across all actions; each figure above assumes the whole allowance is used
-          for that action alone. Full rates are listed under Credit Utilization in{" "}
-          <Link href="/account" className="text-primary hover:underline">Account</Link>.
+      <div className="flex flex-col gap-xs text-caption font-normal text-on-surface-variant">
+        <p>
+          {dollarsOpen
+            ? "Prices follow the country you connect from: Indian rupees in India, US dollars elsewhere. Cards issued in India pay in rupees."
+            : "Prices are in Indian rupees. Payment in US dollars from outside India opens later."}{" "}
+          See the <Link href="/refunds" className="text-primary hover:underline">Refund and Cancellation Policy</Link> and the{" "}
+          <Link href="/shipping" className="text-primary hover:underline">Shipping and Delivery Policy</Link>.
         </p>
-      )}
+        {sub?.costs && (
+          <p>
+            Credits are shared across all actions; each figure assumes all of them go to that one action. Full rates
+            are under Credit Utilization in <Link href="/account" className="text-primary hover:underline">Account</Link>.
+          </p>
+        )}
+      </div>
 
       {showUpgrade && (
         <CheckoutSheet mode={sub && sub.plan !== "free" ? "renew" : "upgrade"} onClose={() => setShowUpgrade(false)} />
       )}
     </Page>
+  );
+}
+
+function Fact({ icon: Glyph, title, line }: { icon: Icon; title: string; line: string }) {
+  return (
+    <li className="flex items-center gap-sm rounded-xl border border-line bg-surface-container-lowest px-md py-sm">
+      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-fixed text-primary">
+        <Glyph size={20} weight="duotone" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-label-md font-semibold text-on-surface">{title}</span>
+        <span className="block text-caption text-on-surface-variant">{line}</span>
+      </span>
+    </li>
   );
 }
