@@ -2,7 +2,7 @@
 enter at checkout (the user, 2026-12-11).
 
 A coupon takes a percentage, or a flat amount, off Premium's base price
-(Rs 499); the processing fee and GST are then worked out on what is left,
+(Rs 399); the processing fee and GST are then worked out on what is left,
 so the discount lowers the taxable value as GST expects. Never down to
 nothing: at least MIN_BASE_PAISE of the base is always paid, so every
 Premium still comes from a real Razorpay payment (app.core.billing).

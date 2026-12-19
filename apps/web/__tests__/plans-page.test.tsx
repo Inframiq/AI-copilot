@@ -40,7 +40,7 @@ describe("Plans page", () => {
   it("opens checkout when Upgrade to Premium is clicked", async () => {
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
-    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Pay ₹480\.24$/ })).toBeInTheDocument();
   });
 
   it("explains that credits are shared across actions, and links to the full rates", async () => {

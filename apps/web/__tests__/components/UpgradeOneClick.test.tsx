@@ -100,7 +100,7 @@ describe("the Dashboard card", () => {
     renderWith(<PremiumCard />);
     const card = await screen.findByRole("region", { name: "Get Premium" });
     expect(card).toHaveTextContent("600 credits for 30 days.");
-    expect(card).toHaveTextContent("₹499 + GST and fees, no automatic renewal.");
+    expect(card).toHaveTextContent("₹399 + GST and fees, no automatic renewal.");
     await userEvent.click(screen.getByRole("button", { name: /upgrade/i }));
     expect(screen.getByRole("dialog", { name: "checkout upgrade" })).toBeInTheDocument();
   });

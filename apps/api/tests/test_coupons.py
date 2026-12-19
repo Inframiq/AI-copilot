@@ -71,7 +71,7 @@ async def test_a_coupon_comes_off_the_base_before_the_fee_and_gst(S, rp):
     r = await quote("launch20")
     assert r.status_code == 200, r.text
     q = r.json()
-    assert q["code"] == "LAUNCH20" and q["list_base"] == PREMIUM_INR_BASE_PAISE and q["discount"] == off == 9980
+    assert q["code"] == "LAUNCH20" and q["list_base"] == PREMIUM_INR_BASE_PAISE and q["discount"] == off == 7980
     assert (q["base"], q["fee"], q["gst"], q["total"]) == (price["base"], price["fee"], price["gst"], price["total"])
     assert q["base"] + q["fee"] + q["gst"] == q["total"] < PREMIUM_INR_PAISE
 
@@ -83,7 +83,7 @@ async def test_the_order_is_made_for_the_discounted_price_and_premium_follows_th
     assert r.json()["amount"] == price["total"] and r.json()["coupon_code"] == "LAUNCH20"
     oid, _ = await pay_order(rp, r)
     row = await payment(S, oid)
-    assert (row.amount, row.coupon_id, row.coupon_code, row.discount) == (price["total"], uuid.UUID(c["id"]), "LAUNCH20", 9980)
+    assert (row.amount, row.coupon_id, row.coupon_code, row.discount) == (price["total"], uuid.UUID(c["id"]), "LAUNCH20", 7980)
     assert is_premium(await sub(S))
 
 
@@ -234,7 +234,7 @@ async def test_the_invoice_shows_the_list_price_and_the_discount(S, rp):
     assert (inv.discount, inv.coupon_code, inv.base, inv.total) == (off, "LAUNCH20", price["base"], price["total"])
     assert inv.base + inv.fee == inv.taxable and inv.taxable + inv.cgst + inv.sgst + inv.igst == inv.total
     html = invoicing.render_html(inv, await payment(S, oid))
-    assert "499.00" in html and "Less: discount (coupon LAUNCH20)" in html and "-99.80" in html
+    assert "399.00" in html and "Less: discount (coupon LAUNCH20)" in html and "-79.80" in html
     assert invoicing.money(price["total"]) in html
 
 
@@ -308,7 +308,7 @@ async def test_the_admin_sees_who_used_it_and_how_many(S, rp):
     assert (listed["used"], listed["refunded"], listed["name"]) == (1, 0, "Launch offer")
     uses = (await call("GET", f"/admin/coupons/{c['id']}/uses", headers=admin_auth())).json()
     assert len(uses) == 1
-    assert uses[0]["user_id"] == str(USER) and uses[0]["discount"] == 9980 and uses[0]["paid_at"]
+    assert uses[0]["user_id"] == str(USER) and uses[0]["discount"] == 7980 and uses[0]["paid_at"]
 
 
 async def test_deleting_a_coupon_stops_the_code_and_keeps_the_payments(S, rp):
@@ -318,7 +318,7 @@ async def test_deleting_a_coupon_stops_the_code_and_keeps_the_payments(S, rp):
     assert (await call("GET", "/admin/coupons", headers=admin_auth())).json() == []
     assert (await quote("LAUNCH20", OTHER)).json()["detail"] == coupons.NOT_VALID
     row = await payment(S, oid)
-    assert (row.coupon_code, row.discount) == ("LAUNCH20", 9980)
+    assert (row.coupon_code, row.discount) == ("LAUNCH20", 7980)
     assert (await call("DELETE", f"/admin/coupons/{c['id']}", headers=admin_auth())).status_code == 404
 
 

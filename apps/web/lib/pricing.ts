@@ -27,17 +27,18 @@ export function allIn(base: number, feePercent: number, gstPercent: number): Bre
 }
 
 export const PRICING = {
-  /** Premium in India, in paise: ₹499 + 2% processing + 18% GST. */
-  inr: allIn(49_900, 2, 18),
+  /** Premium in India, in paise: ₹399 + 2% processing + 18% GST (the
+   * user, 2026-12-20; was ₹499). */
+  inr: allIn(39_900, 2, 18),
   inrFeePercent: 2,
   gstPercent: 18,
   /** Premium outside India, in cents: US$6.99 + 3% international processing. */
   usd: allIn(699, 3, 0),
   usdFeePercent: 3,
   /** The struck-through prices shown beside them (the user, 2026-12-19:
-   * ₹799 struck, ₹499; US$11.99 struck, US$6.99). Display only: nothing is
+   * US$11.99 struck, US$6.99; 2026-12-20: ₹499 struck, ₹399). Display only: nothing is
    * charged at them, and invoices never print them. */
-  inrWas: 79_900,
+  inrWas: 49_900,
   usdWas: 1_199,
   /** Days of Premium one payment buys. */
   premiumDays: 30,
@@ -61,7 +62,7 @@ export const PRICING = {
   },
 } as const;
 
-/** An amount in the smallest unit as money: "600.60", "7.20", "499", "0". */
+/** An amount in the smallest unit as money: "480.24", "7.20", "399", "0". */
 export function money(units: number): string {
   return units % 100 === 0 ? String(units / 100) : (units / 100).toFixed(2);
 }
@@ -84,7 +85,7 @@ export function percentOff(was: number, now: number): number {
   return was > now ? Math.floor(((was - now) * 100) / was) : 0;
 }
 
-/** What checkout charges in all, before any coupon: "₹600.60", "US$7.20". */
+/** What checkout charges in all, before any coupon: "₹480.24", "US$7.20". */
 export const INR_TOTAL = `₹${money(PRICING.inr.total)}`;
 export const USD_TOTAL = `US$${money(PRICING.usd.total)}`;
 

@@ -94,7 +94,7 @@ describe("Onboarding — plan step", () => {
     await advanceToPlanStep(user);
 
     await user.click(await screen.findByRole("button", { name: "Upgrade to Premium" }));
-    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Pay ₹480\.24$/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(pushMock).toHaveBeenCalledWith("/dashboard?tour=1");
   });
@@ -114,7 +114,7 @@ describe("Onboarding: 'Get Premium' on the pricing page", () => {
     renderOnboarding();
     await advanceToPlanStep(user);
 
-    expect(await screen.findByRole("button", { name: /^Pay ₹600\.60$/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Pay ₹480\.24$/ })).toBeInTheDocument();
     expect(screen.getByText("Selected")).toBeInTheDocument();
     expect(takeUpgradeIntent()).toBe(false); // used here, so the Dashboard won't reopen it
   });
@@ -126,7 +126,7 @@ describe("Onboarding: 'Get Premium' on the pricing page", () => {
     renderOnboarding();
     await advanceToPlanStep(user);
 
-    await screen.findByRole("button", { name: /^Pay ₹600\.60$/ });
+    await screen.findByRole("button", { name: /^Pay ₹480\.24$/ });
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(pushMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /^Pay / })).toBeNull();

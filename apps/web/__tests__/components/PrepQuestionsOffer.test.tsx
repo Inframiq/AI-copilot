@@ -96,7 +96,7 @@ describe("PrepQuestionsOffer", () => {
     expect(await screen.findByText("You have 3 · 2 short")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Make questions/ })).toBeNull();
     // Price and allowance from the server's plan catalog.
-    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Launch offer: Was ₹799 ₹499 + GST and fees, for 30 days")).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Launch offer: Was ₹499 ₹399 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
   });

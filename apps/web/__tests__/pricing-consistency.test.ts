@@ -64,22 +64,22 @@ describe("one price everywhere", () => {
 
 describe("all-in prices", () => {
   it("adds the processing fee, then GST on the whole", () => {
-    // ₹499 + 2% (₹9.98) = ₹508.98, + 18% GST (₹91.62) = ₹600.60.
-    expect(PRICING.inr).toEqual({ base: 49_900, fee: 998, gst: 9_162, total: 60_060 });
+    // ₹399 + 2% (₹7.98) = ₹406.98, + 18% GST (₹73.26) = ₹480.24 (the user, 2026-12-20).
+    expect(PRICING.inr).toEqual({ base: 39_900, fee: 798, gst: 7_326, total: 48_024 });
     // US$6.99 + 3% (US$0.21) = US$7.20, no GST.
     expect(PRICING.usd).toEqual({ base: 699, fee: 21, gst: 0, total: 720 });
   });
 });
 
 describe("prices are shown before taxes (the user, 2026-12-11)", () => {
-  it("shows ₹499 and US$6.99, and always says what checkout adds", () => {
-    expect([INR_PRICE, USD_PRICE, INR_TOTAL]).toEqual(["₹499", "US$6.99", "₹600.60"]);
-    expect(PREMIUM_PRICE).toBe("₹499 (in India) or US$6.99 (outside India), plus taxes and fees,");
+  it("shows ₹399 and US$6.99, and always says what checkout adds", () => {
+    expect([INR_PRICE, USD_PRICE, INR_TOTAL]).toEqual(["₹399", "US$6.99", "₹480.24"]);
+    expect(PREMIUM_PRICE).toBe("₹399 (in India) or US$6.99 (outside India), plus taxes and fees,");
     // Struck through beside them, with the saving rounded down.
-    expect([INR_WAS, USD_WAS]).toEqual(["₹799", "US$11.99"]);
-    expect([percentOff(PRICING.inrWas, PRICING.inr.base), percentOff(PRICING.usdWas, PRICING.usd.base)]).toEqual([37, 41]);
+    expect([INR_WAS, USD_WAS]).toEqual(["₹499", "US$11.99"]);
+    expect([percentOff(PRICING.inrWas, PRICING.inr.base), percentOff(PRICING.usdWas, PRICING.usd.base)]).toEqual([20, 41]);
     expect(INR_ADDED).toBe("+ 18% GST and 2% processing fee, added at checkout");
-    expect(PRICE_BREAKDOWN).toContain("so checkout charges ₹600.60");
+    expect(PRICE_BREAKDOWN).toContain("so checkout charges ₹480.24");
   });
 
   const SHOWN = [

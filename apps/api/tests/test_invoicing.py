@@ -67,11 +67,11 @@ def test_the_lines_always_add_up_to_what_was_paid(total, state):
 
 
 def test_premium_splits_into_the_published_price():
-    # Pricing page: Rs 499 + 2% processing + 18% GST = Rs 600.60.
+    # Pricing page: Rs 399 + 2% processing + 18% GST = Rs 480.24 (the user, 2026-12-20).
     assert invoicing.tax_lines(PREMIUM_INR_PAISE, "37") == {
-        "base": 49900, "fee": 998, "taxable": 50898, "cgst": 4581, "sgst": 4581, "igst": 0, "total": 60060,
+        "base": 39900, "fee": 798, "taxable": 40698, "cgst": 3663, "sgst": 3663, "igst": 0, "total": 48024,
     }
-    assert invoicing.tax_lines(PREMIUM_INR_PAISE, "29")["igst"] == 9162
+    assert invoicing.tax_lines(PREMIUM_INR_PAISE, "29")["igst"] == 7326
 
 
 def test_place_of_supply_is_the_business_state_or_ours():
@@ -116,7 +116,7 @@ async def test_a_paid_payment_gets_one_tax_invoice(Session, rp):
     row = await payment(Session, oid)
     assert (inv.kind, inv.payment_id, inv.total, inv.currency) == ("invoice", row.id, PREMIUM_INR_PAISE, "INR")
     assert re.fullmatch(r"TKX/\d\d-\d\d/00001", inv.number)  # test keys: the test series
-    assert (inv.base, inv.fee, inv.cgst, inv.sgst, inv.igst) == (49900, 998, 4581, 4581, 0)
+    assert (inv.base, inv.fee, inv.cgst, inv.sgst, inv.igst) == (39900, 798, 3663, 3663, 0)
     assert inv.supply_state_code == "37" and inv.customer_gstin is None
     assert inv.customer_email  # the sign-in's
 
@@ -187,7 +187,7 @@ async def test_each_refund_gets_a_credit_note_against_the_invoice(Session, rp):
     await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
     await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})  # replayed
     inv, *notes = sorted(await docs(Session), key=lambda d: d.kind != "invoice")
-    assert [n.total for n in notes] == [20000, 40060]
+    assert [n.total for n in notes] == [20000, PREMIUM_INR_PAISE - 20000]
     assert all(n.kind == "credit_note" and n.refers_to == inv.number for n in notes)
     assert all(re.fullmatch(r"TKXC/\d\d-\d\d/0000[12]", n.number) for n in notes)
     for n in notes:
@@ -200,13 +200,13 @@ async def test_a_business_gstin_goes_on_the_invoice_and_sets_the_tax(Session, rp
     await paid(rp, json={"business_gstin": KARNATAKA_GSTIN.lower(), "business_name": "  Acme  Talent "})
     [inv] = await docs(Session)
     assert (inv.customer_gstin, inv.customer_business_name) == (KARNATAKA_GSTIN, "Acme Talent")
-    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst) == ("29", 0, 0, 9162)
+    assert (inv.supply_state_code, inv.cgst, inv.sgst, inv.igst) == ("29", 0, 0, 7326)
 
 
 async def test_a_business_in_our_state_pays_cgst_and_sgst(Session, rp):
     await paid(rp, json={"business_gstin": OWN_GSTIN, "business_name": "Us"})
     [inv] = await docs(Session)
-    assert (inv.cgst, inv.sgst, inv.igst) == (4581, 4581, 0)
+    assert (inv.cgst, inv.sgst, inv.igst) == (3663, 3663, 0)
 
 
 @pytest.mark.parametrize("body", [

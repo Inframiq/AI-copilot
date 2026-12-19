@@ -13,10 +13,10 @@ describe("PublicPlanCards", () => {
   it("in India: the rupee price before taxes, and what checkout adds", () => {
     located.value = { dollars: false, ready: true };
     render(<PublicPlanCards />);
-    expect(screen.getByTestId("price-Premium").textContent).toBe("₹499");
+    expect(screen.getByTestId("price-Premium").textContent).toBe("₹399");
     // Struck through above it (the user, 2026-12-19); Free has none.
-    expect(screen.getByTestId("was-Premium").textContent).toBe("Was ₹799");
-    expect(screen.getByText("Launch offer · 37% off")).toBeTruthy();
+    expect(screen.getByTestId("was-Premium").textContent).toBe("Was ₹499");
+    expect(screen.getByText("Launch offer · 20% off")).toBeTruthy();
     expect(screen.queryByTestId("was-Free")).toBeNull();
     expect(screen.getByText("+ 18% GST and 2% processing fee, added at checkout")).toBeTruthy();
     expect(screen.getByTestId("price-Free").textContent).toBe("₹0");

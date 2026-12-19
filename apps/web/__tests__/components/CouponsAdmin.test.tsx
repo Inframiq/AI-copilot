@@ -24,7 +24,7 @@ import { apiClient, ApiError } from "@/lib/api-client";
 const COUPON: CouponAdmin = {
   id: "c1", name: "Launch offer", code: "LAUNCH20", discount_type: "percent", discount_value: 20, active: true,
   expires_on: "2026-12-31", expired: false, max_uses: 100, once_per_account: true, used: 3, refunded: 1,
-  discount: 9980, created_at: "2026-12-11T00:00:00Z", updated_at: "2026-12-11T00:00:00Z",
+  discount: 7980, created_at: "2026-12-11T00:00:00Z", updated_at: "2026-12-11T00:00:00Z",
 };
 
 function setup() {
@@ -47,8 +47,9 @@ describe("CouponsTab", () => {
     const card = await screen.findByRole("article", { name: "Coupon LAUNCH20" });
     expect(within(card).getByText("Launch offer")).toBeInTheDocument();
     expect(within(card).getByText("Active")).toBeInTheDocument();
-    expect(card).toHaveTextContent("20% off (₹99.80)");
-    expect(card).toHaveTextContent("customers pay ₹480.47");
+    expect(card).toHaveTextContent("20% off (₹79.80)");
+    // ₹319.20 + 2% (₹6.38) + 18% GST (₹58.60) = ₹384.18
+    expect(card).toHaveTextContent("customers pay ₹384.18");
     expect(card).toHaveTextContent("Used 3 of 100 (1 refunded)");
     expect(card).toHaveTextContent("Once per account");
     expect(card).toHaveTextContent("Works until 31 Dec 2026");
@@ -64,8 +65,8 @@ describe("CouponsTab", () => {
     await userEvent.selectOptions(within(form).getByLabelText("Discount type"), "flat");
     await userEvent.type(within(form).getByLabelText("Rupees off"), "100");
     await userEvent.type(within(form).getByLabelText("Max uses in all (optional)"), "50");
-    // ₹399 + 2% (₹7.98) + 18% GST (₹73.26) = ₹480.24
-    expect(form).toHaveTextContent("Customers pay ₹480.24 instead of ₹600.60");
+    // ₹299 + 2% (₹5.98) + 18% GST (₹54.90) = ₹359.88
+    expect(form).toHaveTextContent("Customers pay ₹359.88 instead of ₹480.24");
     await userEvent.click(within(form).getByRole("button", { name: "Create coupon" }));
     expect(apiClient.createCoupon).toHaveBeenCalledWith({
       name: "Diwali", code: "DIWALI100", discount_type: "flat", discount_value: 10_000, active: true,
