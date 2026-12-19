@@ -14,15 +14,15 @@ class Settings(BaseSettings):
     migration_database_url: str = ""
     openai_api_key: str = ""
     openai_max_output_tokens: int = 16384
-    # Models, chosen by the user 2026-12-17: gpt-6.1-terra for every step, a
-    # trial of its cost and quality (there is no 6.0 Terra). Credit prices are
-    # unchanged. One tailor of a 21-point résumé that day: gpt-6.1-terra
-    # ~$0.08 / 98-125s, gpt-6-luna $0.008 / 83s. To go back, set all four to
-    # gpt-6-luna, the choice from 2026-12-09. Measured then on a
-    # 23-point résumé, one tailor: gpt-6-luna $0.0096 / 46s, gpt-4.1-mini +
-    # gpt-4o-mini $0.018 / 51s, gpt-6.2-sol ~$0.19, gpt-5.6-sol $0.54. On the
-    # tailoring evals luna kept every concrete detail, padded no more than
-    # 6.2-sol and had 4% of rewrites reverted by the fact-lock (4.1-mini: 21%).
+    # Models: gpt-6-luna for every step (the user, 2026-12-19, ending the
+    # gpt-6.1-terra trial of 2026-12-17). The trial found no clear quality
+    # gain from Terra at ten times the price: one tailor of a 21-point
+    # résumé, gpt-6.1-terra ~$0.08 / 98-125s, gpt-6-luna $0.008 / 83s.
+    # Measured 2026-12-09 on a 23-point résumé, one tailor: gpt-6-luna
+    # $0.0096 / 46s, gpt-4.1-mini + gpt-4o-mini $0.018 / 51s, gpt-6.2-sol
+    # ~$0.19, gpt-5.6-sol $0.54. On the tailoring evals luna kept every
+    # concrete detail, padded no more than 6.2-sol and had 4% of rewrites
+    # reverted by the fact-lock (4.1-mini: 21%).
     #
     # Renamed from openai_model_fast / openai_model_premium on purpose: those
     # names were set in deploy environments (OPENAI_MODEL_FAST=gpt-4o-mini,
@@ -34,24 +34,38 @@ class Settings(BaseSettings):
     # The tiers stay apart so one step can move on its own later.
     # "fast" and "pro" tiers: parsing an uploaded résumé, tidying notes,
     # cover letters, the Builder's generator.
-    openai_model_light: str = "gpt-6.1-terra"
+    openai_model_light: str = "gpt-6-luna"
     # "premium" tier: JD analysis and its semantic check, every tailoring
     # call (planner, writer, gap filler, number questions, summary, point
     # rewrites) and the interview question set.
-    openai_model_main: str = "gpt-6.1-terra"
+    openai_model_main: str = "gpt-6-luna"
     # The "standard" tier: interview answers and follow-ups.
-    openai_model_standard: str = "gpt-6.1-terra"
+    openai_model_standard: str = "gpt-6-luna"
     # Company intel with live web search (Agent 0), cached per company.
-    openai_model_research: str = "gpt-6.1-terra"
+    openai_model_research: str = "gpt-6-luna"
     # Site-wide ceiling on OpenAI spend per UTC day (USD), priced from
     # ai_usage_events — see app.core.ai_budget. AI features pause once it's
     # reached. 0 turns it off. The busiest day so far (2026-10-11) was ~$0.19.
-    ai_daily_spend_limit_usd: float = 10.0
+    # $50 from 2026-12-19 (the user), ahead of live payments: at $10 a busy
+    # day could pause AI for paying customers too.
+    ai_daily_spend_limit_usd: float = 50.0
     # Site-wide cap on AI actions (tailor, analyze, rewrite…) started per
     # minute, across every user — so a swarm of accounts can't saturate the
     # OpenAI quota and stall the site for everyone. Checked before anything
     # is charged. The busiest minute so far (2026-09-16) had 2 actions.
     ai_global_requests_per_minute: int = 60
+    # Site-wide cap on OpenAI calls in flight at the same moment (the user,
+    # 2026-12-19). The per-minute cap above counts actions started; one
+    # tailor is several parallel calls of up to a minute or more each, so a
+    # burst could still run into OpenAI's own requests/tokens per minute.
+    # Past this many, a call waits for a free slot (app.services.ai_engine.
+    # openai_provider); after openai_slot_wait_seconds it gives up with
+    # "busy, try again", and the action's credits are refunded. One uvicorn
+    # process is the whole API, so this count is site-wide; with more
+    # instances it multiplies by their number. Size it below the OpenAI
+    # account's limits for the model.
+    openai_max_concurrent_calls: int = 12
+    openai_slot_wait_seconds: float = 60.0
     # Where rate-limit counters live. "memory://" (one process; they reset on
     # deploy) is right for today's single uvicorn process. Before running
     # more than one instance, point this at a shared store — e.g.

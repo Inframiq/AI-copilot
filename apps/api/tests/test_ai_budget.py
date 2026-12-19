@@ -15,7 +15,7 @@ from app.core.ai_budget import (
 )
 from app.core.config import settings
 from app.core.credits import PLAN_CREDITS
-from app.services.ai_engine.base import AIInputTooLargeError, AIPausedError
+from app.services.ai_engine.base import AIBusyError, AIInputTooLargeError, AIPausedError
 from app.services.ai_engine.openai_provider import OpenAIProvider
 
 
@@ -204,6 +204,7 @@ async def test_an_unreadable_usage_log_doesnt_switch_ai_off(monkeypatch):
 @pytest.mark.parametrize("error, status, words", [
     (AIPausedError("limit"), 503, "paused for the rest of today"),
     (AIInputTooLargeError("big"), 422, "too long for the AI to read"),
+    (AIBusyError("no slot"), 503, "busy right now"),
 ])
 async def test_paused_or_oversized_says_so_and_refunds(ledger, error, status, words):
     from app.db.session import get_db

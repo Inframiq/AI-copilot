@@ -1,9 +1,13 @@
+import asyncio
 import logging
+import time
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ValidationError
 from app.services.ai_engine.base import (
+    AIBusyError,
     AIEmptyResponseError,
     AIProvider,
     AIRefusalError,
@@ -12,9 +16,52 @@ from app.services.ai_engine.base import (
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from app.core.ai_budget import WEB_SEARCH_MODEL, check_input_size, ensure_ai_budget, note_spend
+from app.core.config import settings
 from app.services.plain_text import plain_model
 
 logger = logging.getLogger("app")
+
+# How many OpenAI calls may be in flight at once, across every request
+# (settings.openai_max_concurrent_calls; the user, 2026-12-19). A call past
+# that waits its turn instead of running into OpenAI's per-minute limits;
+# one that can't get a slot in openai_slot_wait_seconds is never sent and
+# raises AIBusyError (503, credits refunded). One uvicorn process is the
+# whole API, so a process-wide semaphore is a site-wide one. Remade when the
+# setting or the event loop changes (each test has its own loop).
+_slots: asyncio.Semaphore | None = None
+_slots_key: tuple[int, int] | None = None
+# A wait longer than this is logged, so the cap can be sized from real use.
+LOG_WAIT_OVER_S = 1.0
+
+
+def _call_slots() -> asyncio.Semaphore:
+    global _slots, _slots_key
+    size = max(1, int(settings.openai_max_concurrent_calls))
+    key = (id(asyncio.get_running_loop()), size)
+    if _slots is None or _slots_key != key:
+        _slots, _slots_key = asyncio.Semaphore(size), key
+    return _slots
+
+
+@asynccontextmanager
+async def call_slot(call_name: str):
+    """Hold one of the site-wide OpenAI call slots for the duration of a call."""
+    slots = _call_slots()
+    started = time.monotonic()
+    try:
+        async with asyncio.timeout(settings.openai_slot_wait_seconds):
+            await slots.acquire()
+    except TimeoutError:
+        logger.warning("ai_busy call=%s waited=%.0fs slots=%s", call_name,
+                       time.monotonic() - started, settings.openai_max_concurrent_calls)
+        raise AIBusyError(f"no free OpenAI call slot within {settings.openai_slot_wait_seconds:.0f}s") from None
+    waited = time.monotonic() - started
+    if waited > LOG_WAIT_OVER_S:
+        logger.info("ai_slot_wait call=%s waited=%.1fs", call_name, waited)
+    try:
+        yield
+    finally:
+        slots.release()
 
 
 class OpenAIProvider(AIProvider):
@@ -131,10 +178,11 @@ class OpenAIProvider(AIProvider):
         Callers that split the work on AITruncatedError (_agent3_write) never
         saw one, and the call went unbilled against the daily limit."""
         try:
-            response = await self._client.responses.parse(
-                model=model, instructions=system, input=user,
-                max_output_tokens=budget, store=False, **kwargs,
-            )
+            async with call_slot(call_name):
+                response = await self._client.responses.parse(
+                    model=model, instructions=system, input=user,
+                    max_output_tokens=budget, store=False, **kwargs,
+                )
         except ValidationError as exc:
             if not any(e["type"] == "json_invalid" and "EOF" in e["msg"] for e in exc.errors()):
                 raise
@@ -166,15 +214,17 @@ class OpenAIProvider(AIProvider):
         check_input_size(system, user)
         await ensure_ai_budget()
         model = self._model_for(model_tier)
-        response = await self._client.responses.create(
-            model=model,
-            instructions=system,
-            input=user,
-            max_output_tokens=max_output_tokens or self._max_output_tokens,
-            # Resume and job text: nothing here reads a response back later,
-            # so OpenAI has no reason to keep it (the API stores by default).
-            store=False,
-        )
+        async with call_slot(call_name):
+            response = await self._client.responses.create(
+                model=model,
+                instructions=system,
+                input=user,
+                max_output_tokens=max_output_tokens or self._max_output_tokens,
+                # Resume and job text: nothing here reads a response back
+                # later, so OpenAI has no reason to keep it (the API stores
+                # by default).
+                store=False,
+            )
         self._log_usage(call_name, model_tier, model, getattr(response, "usage", None))
         budget = max_output_tokens or self._max_output_tokens
         if not response.output_text:

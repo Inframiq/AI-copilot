@@ -38,6 +38,12 @@ class AIPausedError(RuntimeError):
     (app.core.ai_budget); AI features are paused until the next UTC day."""
 
 
+class AIBusyError(RuntimeError):
+    """Every slot for an OpenAI call stayed taken for the whole wait
+    (settings.openai_max_concurrent_calls); the call was never sent.
+    Worth retrying in a minute."""
+
+
 class AIProvider(ABC):
     @abstractmethod
     async def complete(

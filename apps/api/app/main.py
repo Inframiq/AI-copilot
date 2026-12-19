@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from app.routers import resumes, jd, ai, learning, cover_letters, me, plans, billing, feedback, admin, admin_coupons, data_requests, support
-from app.services.ai_engine.base import AIInputTooLargeError, AIPausedError
+from app.services.ai_engine.base import AIBusyError, AIInputTooLargeError, AIPausedError
 from app.core.rate_limit import limiter
 from app.core.body_limit import BodySizeLimitMiddleware
 from app.core.nul_chars import StripNulCharactersMiddleware
@@ -81,6 +81,15 @@ async def ai_paused_handler(request: Request, exc: AIPausedError) -> JSONRespons
     return JSONResponse(
         status_code=503,
         content={"detail": "AI features are paused for the rest of today. Please try again tomorrow - your credits weren't used."},
+    )
+
+
+@app.exception_handler(AIBusyError)
+async def ai_busy_handler(request: Request, exc: AIBusyError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "AI features are busy right now. Try again in a minute - your credits weren't used."},
+        headers={"Retry-After": "60"},
     )
 
 
