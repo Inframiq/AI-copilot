@@ -104,7 +104,17 @@ describe("who owns KripaX", () => {
     ]) {
       expect(section(file, heading), `${file}: ${heading}`).toContain("<CompanyAddress />");
     }
-    expect(section("app/privacy/page.tsx", "13. Grievance contact")).toContain("by post to the address in Section 1");
+    expect(section("app/privacy/page.tsx", "13. Grievance Officer")).toContain("by post to the address in Section 1");
+    // The Grievance Officer the user named (2026-12-19): name, designation
+    // and email published, as Indian law expects.
+    const privacy = readFileSync(join(process.cwd(), "app/privacy/page.tsx"), "utf8");
+    expect(privacy).toContain('const GRIEVANCE_OFFICER = "Annam Hema Kumar";');
+    expect(privacy).toContain('const GRIEVANCE_EMAIL = "annamhemakumar25@gmail.com";');
+    const grievance = section("app/privacy/page.tsx", "13. Grievance Officer");
+    for (const must of ["{GRIEVANCE_OFFICER}", "Grievance Officer, {ENTITY_NAME}", "mailto:${GRIEVANCE_EMAIL}"]) {
+      expect(grievance).toContain(must);
+    }
+    expect(grievance).not.toContain("not yet formally designated");
     render(<CompanyAddress />);
     const block = screen.getByTestId("company-address");
     expect(block.textContent).toContain("Door No: 31-45-13/1");

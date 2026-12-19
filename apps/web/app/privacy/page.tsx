@@ -5,6 +5,8 @@ import { CompanyAddress } from "@/components/legal/CompanyAddress";
 const LAST_UPDATED = "December 9, 2026";
 const ENTITY_NAME = "Inframiq Solutions Private Limited";
 const CONTACT_EMAIL = "support@inframiq.com";
+const GRIEVANCE_OFFICER = "Annam Hema Kumar";
+const GRIEVANCE_EMAIL = "annamhemakumar25@gmail.com";
 const JURISDICTION = "Visakhapatnam, Andhra Pradesh, India";
 
 export const metadata = {
@@ -337,7 +339,7 @@ export default function PrivacyPolicyPage() {
             <strong>India (Digital Personal Data Protection Act, 2023)</strong> -
             the right to a summary of your personal data and processing activities, the right to
             correction, updating, and erasure, and the right to grievance redressal, including contacting
-            our grievance contact (Section 13).
+            our Grievance Officer (Section 13).
           </li>
           <li>
             <strong>All other jurisdictions</strong> - we extend the same
@@ -385,15 +387,22 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <section>
-        <h2>13. Grievance contact (India)</h2>
+        <h2>13. Grievance Officer (India)</h2>
         <p>
-          We have not yet formally designated a named Grievance Officer with the title and contact
-          particulars that Indian law expects to be published. Until we do, grievances regarding this
-          Policy or the handling of your personal data can be sent to{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>,
-          which is monitored by {ENTITY_NAME}, or by post to the address in Section 1. We aim to acknowledge grievances within 24 hours and
-          resolve them within 15 days, and we will update this section with a named officer&apos;s details
-          as our operations formalize.
+          {ENTITY_NAME} has designated a Grievance Officer for complaints about this Policy or the
+          handling of your personal data:
+        </p>
+        <p>
+          {GRIEVANCE_OFFICER}
+          <br />
+          Grievance Officer, {ENTITY_NAME}
+          <br />
+          Email: <a href={`mailto:${GRIEVANCE_EMAIL}`}>{GRIEVANCE_EMAIL}</a>
+        </p>
+        <p>
+          Grievances can also be sent to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, or
+          by post to the address in Section 1, marked for the attention of the Grievance Officer. We aim
+          to acknowledge grievances within 24 hours and resolve them within 15 days.
         </p>
       </section>
 

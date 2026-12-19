@@ -103,8 +103,9 @@ export default function DataDeletionPage() {
         <p>
           You can also ask for a copy of your data, or for it to be corrected. Email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. If
-          you&apos;re not satisfied with how we handled your request, you can raise a grievance at the same
-          address (see Section 13 of the Privacy Policy), or complain to the data protection authority where
+          you&apos;re not satisfied with how we handled your request, you can raise a grievance with our Grievance Officer, Annam Hema Kumar, at{" "}
+          <a href="mailto:annamhemakumar25@gmail.com">annamhemakumar25@gmail.com</a> (Section 13 of the
+          Privacy Policy), or complain to the data protection authority where
           you live.
         </p>
       </section>
