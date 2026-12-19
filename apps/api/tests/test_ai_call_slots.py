@@ -17,7 +17,7 @@ from app.services.ai_engine.openai_provider import OpenAIProvider
 
 def _provider(client):
     with patch("app.services.ai_engine.openai_provider.AsyncOpenAI", return_value=client):
-        return OpenAIProvider(api_key="fake", fast_model="gpt-6-luna", premium_model="gpt-6-luna")
+        return OpenAIProvider(api_key="fake", fast_model="gpt-6-luna", premium_model="gpt-6-luna")  # pragma: allowlist secret
 
 
 def _held_client():
