@@ -3,7 +3,6 @@ import { ArrowLeft, CircleNotch, DownloadSimple } from "@phosphor-icons/react";
 import { BTN_PRIMARY } from "@/components/ui/controls";
 import { FOCUS_RING } from "@/lib/focus";
 import { StudioControls } from "./StudioControls";
-import { BetaBadge } from "@/components/ui/BetaBadge";
 import { ResumeName } from "@/components/resume/ResumeName";
 
 export type StudioMode = "edit" | "preview" | "ats";
@@ -76,7 +75,6 @@ export function StudioHeader({
       </button>
 
       <ResumeName name={title} className="max-lg:flex-1 lg:min-w-[96px]" />
-      <BetaBadge className="max-[419px]:hidden" />
 
       {/* The second row, below a laptop: what is on screen, and how it looks. */}
       <div className="flex shrink-0 items-center justify-between gap-xs max-lg:order-last max-lg:basis-full sm:gap-sm lg:ml-auto">

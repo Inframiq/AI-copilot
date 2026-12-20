@@ -2,7 +2,6 @@
 import { ArrowLeft, CheckCircle, CircleNotch, Eye, WarningCircle } from "@phosphor-icons/react";
 import { useResumeStore } from "@/stores/resume-store";
 import { FOCUS_RING } from "@/lib/focus";
-import { BetaBadge } from "@/components/ui/BetaBadge";
 import { BTN_QUIET } from "@/components/ui/controls";
 import { ResumeName } from "@/components/resume/ResumeName";
 import { SaveButton } from "@/components/studio/SaveButton";
@@ -54,7 +53,6 @@ export function BuilderHeader({
         </button>
         <span aria-hidden className="h-4 w-px shrink-0 bg-outline-variant/40" />
         <ResumeName name={title} />
-        <BetaBadge className="max-[419px]:hidden" />
         <div className="ml-auto flex shrink-0 items-center gap-xs sm:gap-sm">
           {!problem && (
             <span

@@ -11,7 +11,6 @@ import { HelpButton } from "@/components/support/HelpButton";
 import { UpgradeButton } from "@/components/plans/UpgradeButton";
 import { APP_NAV, PHONE_TABS, isActive } from "@/lib/nav";
 import { useBasics } from "@/lib/basics";
-import { BetaBadge } from "@/components/ui/BetaBadge";
 import { WordmarkLockup } from "@/components/ui/ByCompany";
 import { AppOwnership } from "@/components/legal/AppOwnership";
 
@@ -62,7 +61,6 @@ export function TopNav() {
             search box gives way first, and Help uses its short word until
             1280px. */}
         <div className="shrink-0 flex items-center gap-xs ml-sm lg:ml-md">
-          <BetaBadge className="mr-xs" />
           <HelpButton />
           <FeedbackWidget variant="pill" />
           <UpgradeButton />

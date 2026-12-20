@@ -1,12 +1,5 @@
 import Image from "next/image";
-import { BetaBadge } from "@/components/ui/BetaBadge";
 import { COMPANY } from "@/lib/company";
-
-/**
- * /brand/logo-wordmark.png is 1419 x 314: the K mark starts at its left edge
- * and "KripaX" ends 1250px in; the rest, on the right, is empty.
- */
-const WORDMARK_EMPTY_RIGHT = (1419 - 1250) / 1419;
 
 /**
  * "by Inframiq" under the KripaX wordmark, so the company that owns and runs
@@ -25,19 +18,14 @@ export function ByCompany({ className = "" }: { className?: string }) {
 }
 
 /**
- * The KripaX wordmark with its Beta badge and, under it, "by Inframiq": one
- * lockup for every header and footer that shows the logo. The line starts
- * flush with the K mark's left edge, and the badge sits a small gap after
- * the X rather than after the image's empty right edge.
+ * The KripaX wordmark with "by Inframiq" under it: one lockup for every
+ * header and footer that shows the logo. The line starts flush with the
+ * K mark's left edge.
  */
 export function WordmarkLockup({ width, height, priority = false }: { width: number; height: number; priority?: boolean }) {
-  const emptyRight = Math.round(width * WORDMARK_EMPTY_RIGHT);
   return (
     <span className="flex flex-col items-start gap-1.5">
-      <span className="flex items-center">
-        <Image src="/brand/logo-wordmark.png" alt="KripaX" width={width} height={height} priority={priority} />
-        <BetaBadge style={{ marginLeft: 8 - emptyRight }} />
-      </span>
+      <Image src="/brand/logo-wordmark.png" alt="KripaX" width={width} height={height} priority={priority} />
       <ByCompany className={height >= 34 ? "text-[12px]" : "text-[10px]"} />
     </span>
   );

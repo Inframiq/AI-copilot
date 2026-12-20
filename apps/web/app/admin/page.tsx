@@ -6,7 +6,6 @@ import { Star, LockSimple, ArrowsClockwise, MagnifyingGlass, SignOut } from "@ph
 import { apiClient, ApiError } from "@/lib/api-client";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import type { FeedbackAdmin, AdminUser, DeletionRequestAdmin, DeletionRequestStatus } from "@career-copilot/types";
-import { BetaBadge } from "@/components/ui/BetaBadge";
 import {
   DuplicatePaymentsTab,
   SupportRequestsTab,
@@ -85,10 +84,7 @@ function AdminDashboard() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-lg p-md sm:p-xl">
       <div className="flex items-center justify-between gap-md">
-        <div className="flex items-center gap-sm">
-          <h1 className="font-display text-headline-xl text-on-surface">Admin</h1>
-          <BetaBadge />
-        </div>
+        <h1 className="font-display text-headline-xl text-on-surface">Admin</h1>
         <button
           onClick={handleSignOut}
           className={`${BTN_SECONDARY} ${BTN_SM}`}
