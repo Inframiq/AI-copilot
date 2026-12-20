@@ -276,7 +276,7 @@ function UsersTab() {
                 return (
                   <tr key={u.id} className="border-t border-line bg-surface-container-lowest">
                     <td className="px-md py-sm text-body-sm text-on-surface">{u.name ?? "-"}</td>
-                    <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
+                    <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">
                       {u.email ?? "-"}
                     </td>
                     <td className="px-md py-sm text-body-sm">
@@ -403,7 +403,7 @@ function FeedbackTab() {
               {data.map((f) => (
                 <tr key={f.id} className="border-t border-line bg-surface-container-lowest align-top">
                   <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">{f.name ?? "-"}</td>
-                  <td className="px-md py-sm text-body-sm text-on-surface truncate max-w-[220px]">
+                  <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">
                     {f.email ?? "-"}
                   </td>
                   <td className="px-md py-sm">
@@ -489,8 +489,8 @@ function DeletionRequestsTab() {
                   <td className="px-md py-sm text-label-sm text-on-surface-variant whitespace-nowrap">
                     {new Date(r.created_at).toLocaleString()}
                   </td>
-                  <td className="px-md py-sm text-body-sm text-on-surface max-w-[240px]">
-                    <div className="truncate">{r.email}</div>
+                  <td className="px-md py-sm text-body-sm text-on-surface">
+                    <div className="whitespace-nowrap">{r.email}</div>
                     {r.name && <div className="text-label-sm text-on-surface-variant">{r.name}</div>}
                     <div className="text-label-sm text-on-surface-variant mt-xs">
                       {r.requester_type === "account_holder" ? "Says they have an account" : "Says they aren't a user"}
