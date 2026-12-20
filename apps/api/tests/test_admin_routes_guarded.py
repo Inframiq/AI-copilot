@@ -63,6 +63,7 @@ def test_the_admin_routes_are_the_ones_the_dashboard_uses():
         ("GET", "/admin/coupons/{coupon_id}/uses"),
         ("GET", "/admin/deletion-requests"),
         ("GET", "/admin/duplicate-payments"),
+        ("GET", "/admin/lut-alert"),
         ("GET", "/admin/support-requests"),
         ("GET", "/admin/users"),
         ("GET", "/feedback"),

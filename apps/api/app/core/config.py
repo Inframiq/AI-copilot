@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -105,6 +107,10 @@ class Settings(BaseSettings):
     # exports are zero-rated (printed on every export invoice).
     usd_checkout: bool = False
     export_lut_arn: str = ""
+    # The LUT's last day, YYYY-MM-DD (EXPORT_LUT_VALID_TO). A LUT covers one
+    # financial year, to 31 March: after this day dollar checkout closes on
+    # its own until the next LUT's ARN and date are set. Unset, it is closed.
+    export_lut_valid_to: date | None = None
     # Signs the visitor's country on the web app (app/price-region, as
     # REGION_SIGNING_SECRET on Vercel) so this server can trust it. Unset,
     # everyone pays in rupees.

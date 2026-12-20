@@ -37,7 +37,7 @@ from sqlalchemy import and_, case, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import invoicing
+from app.core import invoicing, region
 from app.core.config import settings
 from app.core.credits import BILLING_PERIOD, PAUSED, PLAN_CREDITS, resolve_subscription
 from app.db.models import DuplicatePayment, Payment, Subscription, utcnow
@@ -148,6 +148,12 @@ async def settle(db: AsyncSession, row: Payment, rp: dict) -> str:
     if status in ("authorized", "captured") and _indian_card_on_dollars(row, rp):
         # Checked before capturing: an authorized one is never taken.
         await refuse_indian_card(db, row, rp)
+        return row.status
+    if status == "authorized" and invoicing.is_export(row.currency) and not region.lut_covers(region.today_ist()):
+        # A dollar sale is an export only under a LUT that covers the day
+        # it is taken (an order made just before the LUT's last day ended,
+        # paid after): never captured, so the bank releases the hold.
+        logger.error("dollar_payment_without_lut payment=%s", row.id)
         return row.status
     if status == "authorized":
         # Auto-capture is the Dashboard setting to use; without it, capture

@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import re
 import time
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select, text
@@ -31,6 +32,7 @@ from tests.test_resume_limit import USER
 
 SECRET = "test_region_secret_789"  # pragma: allowlist secret (made up, tests only)
 ARN = "AD370326012345X"
+LUT_END = date.today() + timedelta(days=200)
 
 
 def token(country, secret=SECRET, ahead=600, now=None):
@@ -44,6 +46,7 @@ def usd_on(monkeypatch):
     monkeypatch.setattr(settings, "region_signing_secret", SECRET)
     monkeypatch.setattr(settings, "usd_checkout", True)
     monkeypatch.setattr(settings, "export_lut_arn", ARN)
+    monkeypatch.setattr(settings, "export_lut_valid_to", LUT_END)
 
 
 @pytest.fixture
@@ -98,11 +101,60 @@ def test_no_secret_trusts_no_token(usd_on, monkeypatch):
     assert region.country_from(t) is None and region.currency_for(t) == ("INR", None)
 
 
-@pytest.mark.parametrize("missing", ["usd_checkout", "export_lut_arn", "region_signing_secret"])
+@pytest.mark.parametrize("missing", ["usd_checkout", "export_lut_arn", "export_lut_valid_to", "region_signing_secret"])
 def test_dollars_stay_off_until_every_setting_is_there(usd_on, monkeypatch, missing):
     t = token("US")
-    monkeypatch.setattr(settings, missing, False if missing == "usd_checkout" else "")
+    monkeypatch.setattr(settings, missing, {"usd_checkout": False, "export_lut_valid_to": None}.get(missing, ""))
     assert region.currency_for(t) == ("INR", None)
+
+
+# ── the LUT's last day ───────────────────────────────────────────────────────
+
+def ist(day, hh, mm):
+    return datetime(day.year, day.month, day.day, hh, mm, tzinfo=region.IST)
+
+
+def test_dollars_close_after_the_luts_last_day_in_india(usd_on, monkeypatch):
+    end = date(2027, 3, 31)
+    monkeypatch.setattr(settings, "export_lut_valid_to", end)
+    assert region.usd_on(ist(end, 23, 59))  # its last minute, Indian time
+    assert not region.usd_on(ist(end + timedelta(days=1), 0, 0))
+    # 31 March 20:00 in London is already 1 April in India.
+    assert not region.usd_on(datetime(2027, 3, 31, 20, 0, tzinfo=timezone.utc))
+    # A new LUT's ARN and last day open them again.
+    monkeypatch.setattr(settings, "export_lut_valid_to", date(2028, 3, 31))
+    assert region.usd_on(ist(end + timedelta(days=1), 0, 0))
+
+
+def test_admin_is_warned_before_the_lut_ends_and_told_once_it_has(usd_on, monkeypatch):
+    end = date(2027, 3, 31)
+    monkeypatch.setattr(settings, "export_lut_valid_to", end)
+    assert region.lut_alert(ist(end - timedelta(days=30), 12, 0)) is None
+    level, msg = region.lut_alert(ist(end - timedelta(days=29), 12, 0))
+    assert level == "warning" and "31 Mar 2027 (29 days left)" in msg and "EXPORT_LUT_VALID_TO" in msg
+    assert "1 day left" in region.lut_alert(ist(end - timedelta(days=1), 12, 0))[1]
+    assert "today is its last day" in region.lut_alert(ist(end, 12, 0))[1]
+    level, msg = region.lut_alert(ist(end + timedelta(days=1), 0, 0))
+    assert level == "error" and "the LUT ended on 31 Mar 2027" in msg
+    monkeypatch.setattr(settings, "export_lut_valid_to", None)
+    assert region.lut_alert() == ("error", region.lut_alert()[1]) and "EXPORT_LUT_VALID_TO" in region.lut_alert()[1]
+    # Dollars never switched on: nothing to say.
+    monkeypatch.setattr(settings, "usd_checkout", False)
+    assert region.lut_alert(ist(end + timedelta(days=1), 0, 0)) is None
+
+
+def test_no_dash_in_the_alerts(usd_on, monkeypatch):
+    for days in (-1, 0, 5):
+        monkeypatch.setattr(settings, "export_lut_valid_to", date.today() + timedelta(days=days))
+        assert "\u2014" not in region.lut_alert()[1] and "\u2013" not in region.lut_alert()[1]
+
+
+async def test_admin_reads_the_lut_alert(Session, usd_on, monkeypatch):
+    assert (await call("GET", "/admin/lut-alert", headers=admin_auth())).json() == {"level": None, "message": None}
+    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() + timedelta(days=3))
+    body = (await call("GET", "/admin/lut-alert", headers=admin_auth())).json()
+    assert body["level"] == "warning" and "3 days left" in body["message"]
+    assert (await call("GET", "/admin/lut-alert")).status_code == 403  # a customer
 
 
 # ── the price is decided here ────────────────────────────────────────────────
@@ -242,6 +294,28 @@ async def test_an_export_invoice_waits_for_the_lut(Session, rp, usd_on, monkeypa
     assert await docs(Session) == []
     monkeypatch.setattr(settings, "export_lut_arn", ARN)
     listed = (await call("GET", "/billing/invoices")).json()  # the listing issues what is owed
+    assert [d["number"][:4] for d in listed] == ["TEX/"]
+
+
+async def test_a_dollar_payment_after_the_lut_ended_is_never_captured(Session, rp, usd_on, monkeypatch):
+    """Ordered on the LUT's last day, paid after it."""
+    oid = (await make_order({"region_token": token("US")}))["order_id"]
+    pid = card(rp, oid, 720, "USD", True, status="authorized")
+    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() - timedelta(days=1))
+    assert (await verify(oid, pid)).json()["status"] != "paid"
+    await hook("payment.authorized", rp.payments[pid])
+    assert rp.captured_with == []  # the bank releases the hold
+    assert not is_premium(await sub(Session)) and await docs(Session) == []
+
+
+async def test_an_export_invoice_waits_for_a_lut_covering_the_sale(Session, rp, usd_on, monkeypatch):
+    oid = (await make_order({"region_token": token("US")}))["order_id"]
+    pid = card(rp, oid, 720, "USD", True)  # captured by Razorpay already
+    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() - timedelta(days=1))
+    assert (await verify(oid, pid)).json()["status"] == "paid"
+    assert await docs(Session) == []
+    monkeypatch.setattr(settings, "export_lut_valid_to", LUT_END)  # the next LUT
+    listed = (await call("GET", "/billing/invoices")).json()
     assert [d["number"][:4] for d in listed] == ["TEX/"]
 
 

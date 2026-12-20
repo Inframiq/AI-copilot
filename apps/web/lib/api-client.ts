@@ -1059,6 +1059,11 @@ export const apiClient = {
     ),
 
   /** Admin only: customers charged twice for one order. */
+  /** Admin only: a note while dollar checkout is switched on but closed
+   * ("error") or in the LUT's last 30 days ("warning"); nulls otherwise. */
+  getLutAlert: (): Promise<{ level: "warning" | "error" | null; message: string | null }> =>
+    request<{ level: "warning" | "error" | null; message: string | null }>("GET", "/admin/lut-alert"),
+
   getDuplicatePayments: (): Promise<DuplicatePaymentAdmin[]> =>
     request<DuplicatePaymentAdmin[]>("GET", "/admin/duplicate-payments"),
 

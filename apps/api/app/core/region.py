@@ -15,6 +15,7 @@ import hashlib
 import hmac
 import re
 import time
+from datetime import date, datetime, timedelta, timezone
 
 from app.core.config import settings
 
@@ -24,10 +25,51 @@ MAX_AHEAD_S = 20 * 60
 INDIA = "IN"
 
 
-def usd_on() -> bool:
-    """Dollar checkout is open: switched on, the LUT's ARN is set (export
-    invoices print it) and the country can be trusted."""
-    return bool(settings.usd_checkout and settings.export_lut_arn.strip() and settings.region_signing_secret)
+IST = timezone(timedelta(hours=5, minutes=30))
+# Admin warns this many days before the LUT's last day.
+LUT_WARN_DAYS = 30
+
+
+def today_ist(now: datetime | None = None) -> date:
+    return (now or datetime.now(timezone.utc)).astimezone(IST).date()
+
+
+def lut_covers(day: date) -> bool:
+    """The LUT on file covers *day*, a date in India: its ARN is set and
+    *day* is not past its last day (export_lut_valid_to). A LUT lasts one
+    financial year, so each April needs a new ARN and date."""
+    valid_to = settings.export_lut_valid_to
+    return bool(settings.export_lut_arn.strip()) and valid_to is not None and day <= valid_to
+
+
+def usd_on(now: datetime | None = None) -> bool:
+    """Dollar checkout is open: switched on, a LUT covers today (export
+    invoices print its ARN) and the country can be trusted."""
+    return bool(settings.usd_checkout and settings.region_signing_secret and lut_covers(today_ist(now)))
+
+
+def lut_alert(now: datetime | None = None) -> tuple[str, str] | None:
+    """(level, message) for Admin while dollar checkout is switched on:
+    "error" when it is closed anyway, "warning" in the LUT's last
+    LUT_WARN_DAYS days. None otherwise."""
+    if not settings.usd_checkout:
+        return None
+    renew = "File the next LUT, then set EXPORT_LUT_ARN and EXPORT_LUT_VALID_TO on Render."
+    valid_to = settings.export_lut_valid_to
+    if not settings.export_lut_arn.strip():
+        return "error", "US dollar checkout is off: EXPORT_LUT_ARN is not set on Render."
+    if valid_to is None:
+        return "error", "US dollar checkout is off: EXPORT_LUT_VALID_TO (the LUT's last day) is not set on Render."
+    if not settings.region_signing_secret:
+        return "error", "US dollar checkout is off: REGION_SIGNING_SECRET is not set on Render."
+    end = f"{valid_to.day} {valid_to:%b %Y}"
+    left = (valid_to - today_ist(now)).days
+    if left < 0:
+        return "error", f"US dollar checkout is off: the LUT ended on {end}. {renew}"
+    if left < LUT_WARN_DAYS:
+        days = "today is its last day" if left == 0 else f"{left} day{'s' if left != 1 else ''} left"
+        return "warning", f"The LUT ends on {end} ({days}). After that, US dollar checkout stops. {renew}"
+    return None
 
 
 def country_from(token: str | None, now: float | None = None) -> str | None:

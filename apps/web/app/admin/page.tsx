@@ -66,6 +66,9 @@ function AdminDashboard() {
   // tab is open.
   const support = useSupportRequestsAdmin();
   const duplicates = useDuplicatePayments();
+  // The LUT behind dollar checkout: a warning in its last 30 days, an
+  // error once dollars are switched on but closed.
+  const lut = useQuery({ queryKey: ["admin-lut-alert"], queryFn: () => apiClient.getLutAlert(), staleTime: 60 * 60 * 1000 });
   const waiting: Partial<Record<Tab, number>> = {
     support: support.data?.filter((r) => r.status === "open").length ?? 0,
     "charged-twice": duplicates.data?.filter((d) => !d.resolved_at).length ?? 0,
@@ -94,6 +97,17 @@ function AdminDashboard() {
           Sign out
         </button>
       </div>
+
+      {lut.data?.message && (
+        <div
+          role="alert"
+          className={`rounded-xl border px-md py-sm text-body-sm text-on-surface ${
+            lut.data.level === "error" ? "border-error/30 bg-error-container" : "border-tertiary/30 bg-tertiary-fixed/40"
+          }`}
+        >
+          {lut.data.message}
+        </div>
+      )}
 
       {(waiting["charged-twice"] ?? 0) > 0 && tab !== "charged-twice" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-sm rounded-xl border border-error/30 bg-error-container px-md py-sm">

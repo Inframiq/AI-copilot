@@ -9,6 +9,7 @@ const support = vi.hoisted(() => ({
   getSupportRequestsAdmin: vi.fn().mockResolvedValue([]),
   updateSupportRequest: vi.fn().mockResolvedValue({}),
   getDuplicatePayments: vi.fn().mockResolvedValue([]),
+  getLutAlert: vi.fn().mockResolvedValue({ level: null, message: null }),
   updateDuplicatePayment: vi.fn(),
   checkAdminAccess: vi.fn().mockResolvedValue(true),
   getAdminUsers: vi.fn().mockResolvedValue([]),
@@ -315,6 +316,21 @@ describe("Admin page", () => {
     expect(screen.getByText("₹600.60")).toBeInTheDocument();
     expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull(); // the tab itself is open
+  });
+
+  it("warns before the LUT behind dollar checkout ends, from any tab", async () => {
+    const message = "The LUT ends on 31 Mar 2027 (12 days left). After that, US dollar checkout stops.";
+    support.getDuplicatePayments.mockResolvedValue([]);
+    support.getLutAlert.mockResolvedValueOnce({ level: "warning", message });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    await userEvent.click(screen.getByRole("button", { name: "Feedback" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
   });
 
   it("says when a card issued in India paid in US dollars, so Premium was not added", async () => {

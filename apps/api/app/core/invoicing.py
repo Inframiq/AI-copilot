@@ -36,6 +36,7 @@ from jinja2 import Environment, FileSystemLoader
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import region
 from app.core.config import settings
 from app.core.countries import COUNTRIES
 from app.core.credits import GST_PERCENT, PLAN_CREDITS, PREMIUM_INR_FEE_PERCENT, PREMIUM_USD_FEE_PERCENT
@@ -199,9 +200,10 @@ async def issue_invoice(db: AsyncSession, payment_id: uuid.UUID) -> Invoice | No
         return existing
     now = utcnow()
     export = is_export(payment.currency)
-    if export and not settings.export_lut_arn.strip():
-        # Never an export invoice without the LUT it is issued under; the
-        # next listing issues it once the ARN is set.
+    if export and not region.lut_covers(payment.granted_at.astimezone(IST).date()):
+        # Never an export invoice without a LUT covering the day of the
+        # sale; the next listing issues it once the ARN and the LUT's last
+        # day (export_lut_valid_to) are set.
         await db.rollback()
         logger.error("export_invoice_waits_for_lut payment=%s", payment.id)
         return None

@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from app.db.session import get_db, read_from_one_snapshot
 from app.db.models import AiRun, AiUsageEvent, DuplicatePayment, Payment, Subscription, utcnow
 from app.core.ai_budget import WEB_SEARCH_MODEL, price_of
+from app.core import region
 from app.core.billing import extend_premium
 from app.core.security import require_admin
 from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
@@ -154,6 +155,21 @@ async def extend_user_premium(
         raise HTTPException(status_code=409, detail=detail)
     logger.info("premium_extended user_id=%s days=%s by=%s", user_id, body.days, user["sub"])
     return _to_admin_user_out(auth_user, sub)
+
+
+# ── the LUT behind dollar checkout (app.core.region.lut_alert) ──────────────
+
+class LutAlertOut(BaseModel):
+    # None, "warning" (the LUT's last 30 days) or "error" (dollar checkout
+    # switched on but closed).
+    level: str | None = None
+    message: str | None = None
+
+
+@router.get("/lut-alert", response_model=LutAlertOut)
+async def lut_alert(user=Depends(require_admin)):
+    alert = region.lut_alert()
+    return LutAlertOut(level=alert[0], message=alert[1]) if alert else LutAlertOut()
 
 
 # ── second payments on an order already paid (app.core.billing.note_duplicate)
