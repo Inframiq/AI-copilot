@@ -79,4 +79,12 @@ describe("full-screen layouts lock the page", () => {
     expect(main).not.toBeNull();
     expect(main![1].split(" ")).toEqual(expect.arrayContaining(["overflow-y-auto", "scrollbar-none"]));
   });
+
+  it("no scrollbar is drawn anywhere on the site, dialogs included", () => {
+    const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).toMatch(/html,\s*\*,\s*\*::before,\s*\*::after\s*\{\s*scrollbar-width:\s*none;\s*\}/);
+    expect(css).toMatch(/html::-webkit-scrollbar,\s*\*::-webkit-scrollbar\s*\{\s*display:\s*none;\s*\}/);
+    // A bar styled back in somewhere would beat the global rule in Chrome.
+    expect(css).not.toMatch(/::-webkit-scrollbar(-thumb|-track)?\s*\{[^}]*(width|background)/);
+  });
 });

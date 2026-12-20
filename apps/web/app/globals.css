@@ -772,13 +772,18 @@ html:has([data-app-shell]) body {
   }
 }
 
-/* Public site (landing, pricing, sign-in): no page scrollbar at the side.
-   The page still scrolls by wheel, trackpad, touch and keyboard. The signed-in
-   app hides its main scrollbar the same way (scrollbar-none on its <main>). */
-html:has(.kx-mk) {
+/* No scrollbar is drawn anywhere: the page, the app, dialogs (Get Premium),
+   panels, tables. Everything still scrolls by wheel, trackpad, touch and
+   keyboard. Unlayered so no utility can bring a bar back (owner's call,
+   2026-12-20). */
+html,
+*,
+*::before,
+*::after {
   scrollbar-width: none;
 }
-html:has(.kx-mk)::-webkit-scrollbar {
+html::-webkit-scrollbar,
+*::-webkit-scrollbar {
   display: none;
 }
 
