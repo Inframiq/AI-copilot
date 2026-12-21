@@ -113,6 +113,14 @@ def is_section_name(line: str) -> bool:
             and bool(SECTION_NAME.match(heading_name(line))))
 
 
+# A personal detail's label alone on its line, its value on the next: it ends
+# the section above. Not a section's name: the ATS check reads those.
+_DETAIL = re.compile(r"^(date of birth|d\.?o\.?b\.?|gender|nationality|marital status|(father|mother)['’]?s name)$", re.I)
+
+# Headings a résumé may bullet like the points below them.
+_DUTIES = re.compile(r"responsibilit|dut(y|ies)", re.I)
+
+
 def is_heading(line: str) -> bool:
     """A heading line: short, and in capitals or ending with a colon
     ("KEY RESPONSIBILITIES.", "Roles & Responsibilities:")."""
@@ -139,6 +147,7 @@ STILL_HELD = re.compile(
     r"\b(?:present|current|currently|now|ongoing|till\s+date|to\s+date|today|continuing|onwards?)\b"
     rf"|\b(?:since|from)\s*:?\s*{_WHEN}(?!\s*(?:-|–|—|to\b|until|till))"
     rf"|{_WHEN}\s*(?:-|–|—|to)\s*[).,|]?\s*$", re.I)
+ONE_DATE = re.compile(rf"\b{_WHEN}(?![\w])", re.I)
 YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 
 
@@ -255,7 +264,10 @@ class Point:
 class Layout:
     """The printed lines, their points, and each entry's place among them."""
 
-    def __init__(self, raw_text: str, data: dict):
+    def __init__(self, raw_text: str, data: dict, settled: frozenset[int] = frozenset()):
+        # Lines already read into place: no heading, and no point of any
+        # section's (resume_certificates).
+        self.settled = settled
         # "Description: Â": a no-break space whose encoding broke, which kept
         # the label from reading as one.
         self.lines = [_BROKEN_SPACE.sub(" ", ln).strip() for ln in raw_text.split(LINKS_MARK)[0].splitlines()]
@@ -267,6 +279,7 @@ class Layout:
             if is_section_name(line) and not re.search(r"achievement|accomplish|highlight", line, re.I):
                 above = i
             self._heading_above.append(above)
+        self.capital_points = self._points_in_capitals()
         self.entries = entries_of(data)
         self.points = self._read_points()
         self.point_at = {p.line: p for p in self.points}
@@ -283,10 +296,31 @@ class Layout:
         return max((len(ln) for ln in self.lines[max(0, i - 8):i + 9]), default=0)
 
     def breaks(self, line: str) -> bool:
-        return not line or is_heading(line) or is_section_name(line)
+        return not line or is_heading(line) or is_section_name(line) or bool(_DETAIL.match(heading_name(line)))
 
     def breaks_at(self, i: int) -> bool:
-        return i not in self.carried and self.breaks(self.lines[i])
+        return i not in self.carried and not self._no_heading(i) and self.breaks(self.lines[i])
+
+    def _no_heading(self, i: int) -> bool:
+        return i in self.settled or i in self.capital_points
+
+    def _points_in_capitals(self) -> set[int]:
+        """Bulleted lines in capitals that are points of a list, not
+        headings: "• MITRE" between "• Red Teaming" and "• Penetration
+        Testing". The line beside each opens with the same bullet. A
+        section's own name, a "KEY RESPONSIBILITIES" and a line ending in a
+        colon are headings with a bullet or without."""
+        printed = [i for i, line in enumerate(self.lines) if line]
+        marks = [(m.group().strip() if (m := LIST_MARK.match(self.lines[i])) else "") for i in printed]
+        out: set[int] = set()
+        for k, i in enumerate(printed):
+            line = self.lines[i]
+            if (not marks[k] or marks[k][:1].isdigit() or line.endswith(":") or not is_heading(line)
+                    or is_section_name(line) or _DUTIES.search(line)):
+                continue
+            if marks[k] in (marks[k - 1] if k else "", marks[k + 1] if k + 1 < len(marks) else ""):
+                out.add(i)
+        return out
 
     def _read_points(self) -> list[Point]:
         points: list[Point] = []
@@ -294,17 +328,21 @@ class Layout:
         self.carried: set[int] = set()   # capitals that only finish the line above
         previous = ""
         for i, line in enumerate(self.lines):
+            if i in self.settled:
+                current, previous = None, line
+                continue
             if not line:
                 # A blank line inside a bullet's text is a page break's; it
                 # carries on only in lower case.
                 continue
-            if (current is not None and current.marked and self.breaks(line) and not is_section_name(line)
+            if (current is not None and current.marked and self.breaks(line) and not self._no_heading(i)
+                    and not is_section_name(line)
                     and not line.endswith(":") and _JOINS_ON.search(previous)):
                 # "…up to and including Server 2012," / "SCO UNIX"
                 current.text += " " + line
                 current.last = i
                 self.carried.add(i)
-            elif self.breaks(line):
+            elif self.breaks(line) and not self._no_heading(i):
                 current = None
             elif LIST_MARK.match(line):
                 current = Point(i, LIST_MARK.sub("", line, count=1), True)

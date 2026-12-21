@@ -10,13 +10,15 @@ from app.services.skill_identity import unique_skills
 from app.services.ai_engine.base import AIProvider
 from app.services.phone import tidy_phone
 from app.services.plain_text import _BULLETS, plain_deep, plain_text
+from app.services.resume_certificates import certificates_with_their_details
 from app.services.resume_layout import (
     DATE_RANGE as _DATE_RANGE, LABELLED, LIST_MARK as _LIST_MARK, Entry, Layout, bigrams as _bigrams, YEAR, heading_name,
     is_heading as _is_heading, is_section_name, padded, squash, strings_of as _strings, tidy_bullets,
 )
 from app.services.resume_repair import (
-    drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph, skill_groups,
-    left_out_project_names, mark_roles_to_check, left_out_project_subtitles, technologies_stay_together,
+    coded_languages_are_skills, drop_personal, fix_dates, fix_grades, fix_location, is_personal, jobs_made_of_projects, left_out_paragraph, skill_groups,
+    left_out_project_names, mark_roles_to_check, left_out_project_subtitles, spoken_languages_are_not_skills,
+    streams_join_their_school, technologies_stay_together,
 )
 from app.services.tailoring import _looks_like_a_skill
 # PDF text extraction lives apart so the sandbox can load it without the app
@@ -641,6 +643,8 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
         _keep_only_real_urls(project)
     for edu in data["education"]:
         _clean_honors(edu)
+        # "…University),Visakhapatnam"
+        edu["institution"] = re.sub(r"(?<=[a-z)]),(?=[A-Z][a-z])", ", ", edu["institution"])
     for key in _TEXT_FIELDS:
         value = data.get(key)
         data[key] = value.strip() if isinstance(value, str) and value.strip() else None
@@ -656,13 +660,21 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
     # Defense-in-depth against the model pulling a responsibility/summary
     # sentence into "skills" despite the prompt rule against it — same
     # prose-vs-skill-name filter tailoring.py applies to AI-suggested skills.
-    data["skills"] = _clean_skills(data.get("skills"))
+    coded = coded_languages_are_skills(data, _known_skills())
+    listed = data.get("skills") if isinstance(data.get("skills"), list) else []
+    data["skills"] = _clean_skills(listed + coded)
     # Never lose a printed point: what the model left out is found in the
     # text and filed by the heading it sat under, like its own loose ones.
     data["unplaced"] = _clean_unplaced(data.get("unplaced"))
     layout = Layout(raw_text, data)
-    if jobs_made_of_projects(layout, data):
-        layout = Layout(raw_text, data)
+    moved = jobs_made_of_projects(layout, data)
+    # Before the net below, which would file a certificate's issuer and
+    # topics as certificates.
+    settled = certificates_with_their_details(
+        layout, data, lambda line: _home_of(heading_name(line)) == "certifications", _known_skills(), _tidy_date)
+    streams_join_their_school(layout, data)
+    if moved or settled:
+        layout = Layout(raw_text, data, settled)
     left_out = {key: left_out_paragraph(layout, data, key) for key in ("summary", "objective")}
     groups = data["unplaced"] + _points_left_out(raw_text, data, layout)
     data["unplaced"] = []
@@ -684,6 +696,7 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
     mark_roles_to_check(layout, data)
     # After filing: the net above files a skills section's lines too.
     data["skills"] = _without_scraped_words(raw_text, data["skills"])
+    spoken_languages_are_not_skills(data)
     groups = skill_groups(layout, data, _SKILL_HEADING.search, _clean_skills)
     if groups:
         data["skill_groups"] = groups
@@ -698,6 +711,8 @@ def _finish_read(raw_text: str, reads: list[dict]) -> dict:
 _SPACE_RUN = re.compile(r"[ \t]{2,}")
 _SPACE_BEFORE = re.compile(r"(?<=\S) +(?=[,;:!?%)\]](?:\s|$|[,;:!?.%)\]]))|(?<=\S) +(?=\.(?:\s|$))")
 _SPACE_AFTER_OPEN = re.compile(r"(?<=[(\[]) +")
+# "…in CSE(Cybersecurity).Completed an internship": two sentences touching.
+_SENTENCES_TOUCH = re.compile(r"(\w\)\.)(?=[A-Z][a-z]+ )")
 _BLANK_LINES = re.compile(r"\n{3,}")
 
 
@@ -706,6 +721,7 @@ def tidy_spaces(text: str) -> str:
     for line in text.split("\n"):
         line = _SPACE_RUN.sub(" ", line).strip()
         line = _SPACE_AFTER_OPEN.sub("", _SPACE_BEFORE.sub("", line))
+        line = _SENTENCES_TOUCH.sub(r"\1 ", line)
         lines.append(line)
     return _BLANK_LINES.sub("\n\n", "\n".join(lines)).strip()
 
@@ -734,7 +750,7 @@ RESPONSIBILITIES_HEADING = "Roles and Responsibilities"
 _SKILL_HEADING = re.compile(r"skill|competenc|expertise|technolog|tools|proficienc", re.I)
 _HEADING_HOMES: list[tuple[re.Pattern, str | None]] = [
     (_RESPONSIBILITY_HEADING, "unplaced"),
-    (re.compile(r"personal|declaration|reference|strength|^contact|summary|objective|about me|languages?\b|"
+    (re.compile(r"personal|date of birth|^d\.?o\.?b|^gender$|^nationality$|^marital status$|^(father|mother)['’]?s name$|declaration|reference|strength|^contact|summary|objective|about me|languages?\b|"
                 r"^((professional|executive|career) )?profile$", re.I), None),
     (_SKILL_HEADING, "skills"),
     (re.compile(r"achievement|highlight|accomplish|publication|patent", re.I), "achievements"),
@@ -1000,10 +1016,13 @@ def _points_left_out(raw_text: str, data: dict, layout: Layout | None = None) ->
         if (not point.marked and len(text.split()) <= 5 and re.search(r"highlight", under, re.I)
                 and _looks_like_a_skill(text.rstrip(".").split("(", 1)[0].strip())):
             groups.setdefault("Skills", []).append(text)
-        elif not point.marked and _EDUCATION_HEADING.search(under):
+        elif _EDUCATION_HEADING.search(under):
             # Against everything read: the model makes degrees of these.
-            if len(text.split()) >= 6 and len(pairs & read) / len(pairs) < 0.3 and _words_read(text, all_words) < 0.5:
+            missed = len(text.split()) >= 6 and len(pairs & read) / len(pairs) < 0.3 and _words_read(text, all_words) < 0.5
+            if missed or (point.marked and len(pairs & read) / len(pairs) < 0.5):
                 groups.setdefault(under, []).append(text)
+            # One with a bullet too: it was dropped with nothing said.
+            if missed:
                 homes[under] = "unplaced"
         elif point.marked:
             if len(pairs & read) / len(pairs) < 0.5:
@@ -1447,6 +1466,10 @@ def _without_scraped_words(raw_text: str, skills: list[str]) -> list[str]:
     return [s for s in skills if not scraped_word(s)]
 
 
+# The page's line breaks inside a sentence ("…and multiple / certifications").
+_WRAPPED = re.compile(r"(?<=[A-Za-z0-9,&)-])[ \t]*\n[ \t]*(?=[a-z0-9(&])")
+
+
 def _as_paragraph(text: str) -> str:
     """A summary printed as a list of points, read back as one paragraph.
 
@@ -1460,7 +1483,7 @@ def _as_paragraph(text: str) -> str:
     wherever it stands. A dash only splits at the start of a line."""
     first = _LIST_MARK.match(text)
     if not first and len(_LIST_MARK.findall(text)) < 2:
-        return text
+        return _WRAPPED.sub(" ", text)
     symbol = first.group().strip() if first and first.group().strip() in _BULLETS else ""
     splitter = re.compile(_LIST_MARK.pattern + (f"|{re.escape(symbol)}" if symbol else ""), re.MULTILINE)
     points = [" ".join(p.split()) for p in splitter.split(text)]

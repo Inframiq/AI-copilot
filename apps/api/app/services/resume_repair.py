@@ -5,7 +5,10 @@ what the page itself settles: a role the page never says is still held isn't
 "Present", a college's city isn't the person's address, a percentage keeps
 its sign, a summary or a project's name the model left out comes back.
 """
+import functools
+import json
 import re
+from pathlib import Path
 
 from app.services.plain_text import plain_text
 from app.services.resume_layout import (
@@ -143,6 +146,101 @@ def fix_grades(layout: Layout, data: dict) -> None:
             edu["gpa"] = f"{gpa.strip()}%"
 
 
+# ── A school's stream ───────────────────────────────────────────────────────
+
+_SCHOOL = re.compile(
+    r"\b((higher|senior|upper) secondary|hsc|h\.s\.c|intermediate|xii(th)?|12 ?th|10 ?\+ ?2|(plus|\+) ?(two|2)|puc|pre.?university)\b", re.I)
+_STREAM = re.compile(
+    r"^(?:stream\s*[:\-–]\s*)?(?P<stream>(?:p\.?c\.?m\.?b?|p\.?c\.?b|m\.?p\.?c|bi\.?p\.?c|m\.?e\.?c|c\.?e\.?c|h\.?e\.?c|"
+    r"(?:physics|commerce|science|arts|humanities))\b[A-Za-z +&/,.()]*)$", re.I)
+
+
+def streams_join_their_school(layout: Layout, data: dict) -> None:
+    """The stream printed on a line of its own under a school ("• PCM+CS."),
+    when the model dropped it, joins the school's level as the prompt asks
+    for one printed beside it: "Higher Secondary - PCM+CS"."""
+    schools = [e for e in data.get("education") or [] if isinstance(e, dict)]
+    keys = [[k for k in (padded(str(e.get(f) or "")) for f in ("institution", "degree")) if len(k) > 4] for e in schools]
+    at: int | None = None
+    for i, line in enumerate(layout.lines):
+        if not line:
+            continue
+        if is_section_name(line):
+            at = None
+            continue
+        here = next((n for n, own in enumerate(keys) if any(k in layout.padded[i] for k in own)), None)
+        if here is not None:
+            at = here
+            continue
+        if at is None or len(line.split()) > 6:
+            continue
+        found = _STREAM.match(LIST_MARK.sub("", line, count=1).strip())
+        degree = str(schools[at].get("degree") or "").strip()
+        if not found or not _SCHOOL.search(degree):
+            continue
+        stream = plain_text(found["stream"]).rstrip(". ")
+        # Read already, there or in the grade or honors.
+        if not any(padded(stream) in padded(s) for s in strings_of(schools[at])):
+            schools[at]["degree"] = f"{degree} - {stream}"
+        at = None
+
+
+# ── Languages people speak, and the ones they code in ───────────────────────
+
+@functools.cache
+def _spoken() -> frozenset[str]:
+    """The languages the app suggests as you type (a copy of the web's list,
+    apps/web/lib/suggest/data/languages.json; a test keeps them equal)."""
+    names = json.loads(Path(__file__).with_name("language_names.json").read_text(encoding="utf-8"))["names"]
+    return frozenset(n.lower() for entry in names for n in ([entry] if isinstance(entry, str) else entry))
+
+
+_WITH_LEVEL = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<level>[^()]+)\)$")
+
+
+def coded_languages_are_skills(data: dict, known_skills: frozenset[str]) -> list[str]:
+    """Takes "Python" and "SQL" out of the languages: "Languages: Python &
+    SQL" names languages the person codes in. What was taken out, for the
+    skills. A language neither list knows ("Chhattisgarhi") stays."""
+    kept, moved = [], []
+    if not isinstance(data.get("languages"), list):
+        return moved
+    for entry in data["languages"]:
+        name = entry.get("name") if isinstance(entry, dict) else entry
+        if not isinstance(name, str) or not name.strip():
+            continue
+        names = [n for n in re.split(r"\s*(?:[,&()/]|\band\b)\s*", name) if n]
+        if names and any(n.lower() in known_skills for n in names) and not any(n.lower() in _spoken() for n in names):
+            moved += names
+        else:
+            kept.append(entry)
+    data["languages"] = kept
+    return moved
+
+
+def spoken_languages_are_not_skills(data: dict) -> None:
+    """Moves "English, Hindi", printed in the skills, to the languages: only
+    ones the page lists, with no level it doesn't state."""
+    languages = data.get("languages") if isinstance(data.get("languages"), list) else []
+    have = {str(e.get("name") if isinstance(e, dict) else e).strip().lower(): e for e in languages}
+    skills = []
+    for skill in data["skills"]:
+        m = _WITH_LEVEL.match(skill)
+        name = m["name"] if m else skill
+        if name.lower() not in _spoken():
+            skills.append(skill)
+            continue
+        level = m["level"].strip() if m else None
+        entry = have.get(name.lower())
+        if entry is None:
+            have[name.lower()] = entry = {"name": name, "level": level}
+            languages.append(entry)
+        elif isinstance(entry, dict) and not entry.get("level"):
+            entry["level"] = level
+    if len(skills) < len(data["skills"]):
+        data["skills"], data["languages"] = skills, languages
+
+
 # ── Text the model left out ─────────────────────────────────────────────────
 
 _PARAGRAPH_NAMES = {
@@ -164,7 +262,7 @@ def left_out_paragraph(layout: Layout, data: dict, key: str) -> str | None:
                   if is_section_name(ln) and _PARAGRAPH_NAMES[key].match(heading_name(ln))), None)
     if start is None:
         return None
-    end = next((i for i in range(start + 1, len(lines)) if layout.breaks(lines[i]) and lines[i]), len(lines))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i] and layout.breaks_at(i)), len(lines))
     text = "\n".join(ln for ln in lines[start + 1:end] if ln)
     if not 8 <= len(text.split()) <= 400:
         return None
