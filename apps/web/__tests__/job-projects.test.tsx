@@ -50,8 +50,11 @@ describe("projects inside a role in the Builder", () => {
     renderSection();
     await userEvent.click(screen.getByRole("button", { name: "+ Add project" }));
     await userEvent.type(screen.getByLabelText("Client"), "Barclays");
-    await userEvent.type(screen.getByLabelText("Project name"), "Payments Hub");
-    await userEvent.type(screen.getByLabelText(/^Points/), "Led the payments module.");
+    // Pasted: typed key by key, these ran out of time on a busy machine.
+    await userEvent.click(screen.getByLabelText("Project name"));
+    await userEvent.paste("Payments Hub");
+    await userEvent.click(screen.getByLabelText(/^Points/));
+    await userEvent.paste("Led the payments module.");
     expect(experience()[0].projects).toEqual([
       expect.objectContaining({ client: "Barclays", name: "Payments Hub", bullets: ["Led the payments module."] }),
     ]);

@@ -265,20 +265,21 @@ describe("Admin page", () => {
       try {
         await open();
         await userEvent.click(screen.getByRole("button", { name: "Custom" }));
+        // By label: a search by role reads the whole calendar for each day.
         const sheet = within(screen.getByRole("dialog", { name: "Custom period" }));
-        expect(sheet.getByRole("button", { name: "18 Dec 2026" })).toBeEnabled();
-        expect(sheet.getByRole("button", { name: "19 Dec 2026" })).toBeDisabled();
+        expect(sheet.getByLabelText("18 Dec 2026")).toBeEnabled();
+        expect(sheet.getByLabelText("19 Dec 2026")).toBeDisabled();
         expect(sheet.getByRole("button", { name: "Show" })).toBeDisabled();
-        await userEvent.click(sheet.getByRole("button", { name: "5 Dec 2026" }));
-        await userEvent.click(sheet.getByRole("button", { name: "Month before" }));
-        await userEvent.click(sheet.getByRole("button", { name: "28 Nov 2026" })); // earlier: starts over
-        await userEvent.click(sheet.getByRole("button", { name: "Month after" }));
-        await userEvent.click(sheet.getByRole("button", { name: "3 Dec 2026" }));
+        await userEvent.click(sheet.getByLabelText("5 Dec 2026"));
+        await userEvent.click(sheet.getByLabelText("Month before"));
+        await userEvent.click(sheet.getByLabelText("28 Nov 2026")); // earlier: starts over
+        await userEvent.click(sheet.getByLabelText("Month after"));
+        await userEvent.click(sheet.getByLabelText("3 Dec 2026"));
         await userEvent.click(sheet.getByRole("button", { name: "Show" }));
         await waitFor(() =>
           expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ start: "2026-11-28", end: "2026-12-03" }));
         await userEvent.click(screen.getByRole("button", { name: "28 Nov 2026 to 3 Dec 2026" }));
-        await userEvent.click(screen.getByRole("button", { name: "1 Dec 2026" }));
+        await userEvent.click(screen.getByLabelText("1 Dec 2026"));
         await userEvent.click(screen.getByRole("button", { name: "Show" }));
         await waitFor(() =>
           expect(support.getAnalyticsAdmin).toHaveBeenLastCalledWith({ start: "2026-12-01", end: "2026-12-01" }));

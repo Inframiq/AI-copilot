@@ -85,7 +85,8 @@ def test_the_job_page_lists_them_apart():
         id=uuid.uuid4(), user_id=uuid.uuid4(), title="T", raw_text=POST, parsed={"agent1": AGENT1}, status="not_applied",
         created_at=datetime.now(timezone.utc),
     )
-    assert jd.parsed_skills == ["Nmap", "Nessus", "ISO 27001", "patch management", "CIS Controls"]
+    assert jd.parsed_skills == ["Nmap", "Nessus", "ISO 27001", "CIS Controls"]
+    assert jd.parsed_keywords == ["patch management"]
     assert jd.parsed_certifications == CERTS
 
 

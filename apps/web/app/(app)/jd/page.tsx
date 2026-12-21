@@ -45,6 +45,7 @@ import { EmptyStage } from "@/components/ui/EmptyStage";
 import { PostingScene } from "@/components/ui/empty-scenes";
 import { PostingField } from "@/components/jd/MarkedPosting";
 import { splitCertifications } from "@/lib/job-certifications";
+import { JobSections, skillCounts } from "@/components/jd/JobSections";
 import { CertificationGroup, MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
 import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
@@ -132,6 +133,7 @@ export default function JDIndexPage() {
   const matchedSkills = profileAnalysis?.matchedSkills ?? [];
   const missingSkills = profileAnalysis?.missingSkills ?? [];
   const certifications = profileAnalysis?.certifications ?? [];
+  const sections = profileAnalysis?.sections;
   const matched = splitCertifications(matchedSkills, certifications);
   const missing = splitCertifications(missingSkills, certifications);
   const sessionId = useTailoringStore((s) => s.sessionId);
@@ -485,7 +487,7 @@ export default function JDIndexPage() {
     // already analyzed above, not an actual JD change, so restore them from
     // what was captured just before the reset.
     if (sameJd && profileAnalysis && atsScore !== null) {
-      useTailoringStore.getState().setAnalysisResults({ resumeId: profileAnalysis.resumeId, atsScore, matchedSkills, missingSkills, certifications, companyKeywords });
+      useTailoringStore.getState().setAnalysisResults({ resumeId: profileAnalysis.resumeId, atsScore, matchedSkills, missingSkills, certifications, sections, companyKeywords });
     }
     // After setJd, which may have cleared it: the review page starts the run
     // on arrival, so this is when the company has to be in the store.
@@ -772,9 +774,9 @@ export default function JDIndexPage() {
           // Phones: no empty placeholder under the form; the panel arrives with the analysis.
           className={`lg:col-span-2 ${!hasResults && !isSubmitting ? "max-sm:hidden" : ""}`}
           bodyClassName="gap-lg"
-          title={<>Profile match &amp; keywords</>}
+          title="What this job asks for"
 
-          info="The gauge is your ATS match score - how well your resume's keywords cover this JD. Matched/Not Matched break that down by skill."
+          info="The score is how well the resume covers this job. Below it, everything the job asks for, and whether the resume shows it."
         >
           {!hasResults ? (
             isSubmitting ? (
@@ -793,9 +795,19 @@ export default function JDIndexPage() {
                   This score is for another resume. Analyze again to score the one chosen above.
                 </p>
               )}
-              <MatchVerdict score={atsScore} matched={matched.skills.length} missing={missing.skills.length} />
+              <MatchVerdict
+                score={atsScore}
+                {...(sections?.length ? skillCounts(sections) : { matched: matched.skills.length, missing: missing.skills.length })}
+              />
 
-              {matchedSkills.length === 0 && missingSkills.length === 0 ? (
+              {sections?.length ? (
+                <>
+                  {/* The + adds a skill to the learning path; which gaps
+                      tailoring closes is decided on the review screen. */}
+                  <JobSections sections={sections} action={learnButton} />
+                  {learningError && <p role="alert" className="text-body-sm text-error">{learningError}</p>}
+                </>
+              ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No keyword data returned from the analysis.</p>
               ) : (
                 <>

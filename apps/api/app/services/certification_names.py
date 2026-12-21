@@ -15,6 +15,7 @@ from __future__ import annotations
 import functools
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 # Short names that mean only the certification.
@@ -74,6 +75,11 @@ def _known_skills() -> frozenset[str]:
     return frozenset(_key(n) for entry in names for n in ([entry] if isinstance(entry, str) else entry))
 
 
+def is_known_skill(name: str) -> bool:
+    """Whether the app's skill list has *name*, in any spelling."""
+    return _key(name) in _known_skills()
+
+
 @functools.lru_cache(maxsize=256)
 def _listed(post: str) -> frozenset[str]:
     """The names the post lists as certifications. A skill the app knows is
@@ -105,12 +111,13 @@ def _by_name(name: str) -> bool:
     return bool(bracket) and _by_name(bracket.group(2))
 
 
-def is_certification(term: str, post: str = "") -> bool:
+def is_certification(term: str, post: str = "", named: "Iterable[str]" = ()) -> bool:
     """Whether *term* of a job post is a certification. With the *post*'s
-    text, one it lists as such is recognised without being known here."""
+    text, one it lists as such is recognised without being known here; so
+    is one the job's reading *named*."""
     if not isinstance(term, str) or not term.strip():
         return False
-    if _by_name(term):
+    if _by_name(term) or _key(term) in {_key(n) for n in named}:
         return True
     if not post:
         return False
@@ -123,11 +130,11 @@ def is_certification(term: str, post: str = "") -> bool:
     return key in _listed(post)
 
 
-def certifications_among(terms, post: str = "") -> list[str]:
+def certifications_among(terms, post: str = "", named: "Iterable[str]" = ()) -> list[str]:
     """Those of *terms* that are certifications, in order."""
-    return [t for t in terms or [] if is_certification(t, post)]
+    return [t for t in terms or [] if is_certification(t, post, named)]
 
 
-def without_certifications(terms, post: str = "") -> list[str]:
+def without_certifications(terms, post: str = "", named: "Iterable[str]" = ()) -> list[str]:
     """*terms* with the certifications left out, in order."""
-    return [t for t in terms or [] if not is_certification(t, post)]
+    return [t for t in terms or [] if not is_certification(t, post, named)]

@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator
+from app.services.job_sections import JobSection
 from app.schemas.resume import _validate_content_size
 
 _MAX_PRIORITY_SKILLS = 20
@@ -66,6 +67,8 @@ class AnalyzeOut(BaseModel):
     importance: dict[str, str] = {}  # {jd_term_lowercased: "high"|"medium"|"low"}
     # The matched and missing terms that are certifications, not skills.
     certifications: list[str] = []
+    # Everything the job asks for, in sections, with where the résumé stands.
+    sections: list[JobSection] = []
 
 
 class PrepFollowupOut(BaseModel):

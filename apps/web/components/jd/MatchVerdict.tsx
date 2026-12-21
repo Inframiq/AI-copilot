@@ -8,7 +8,13 @@ export const verdictFor = (score: number) =>
  * the next band, on a scale with the bands marked. The one dark surface on
  * the JD pages, so the result is what is seen first.
  */
-export function MatchVerdict({ score, matched, missing }: { score: number; matched: number; missing: number }) {
+export function MatchVerdict({ score, matched, missing, of = "skills" }: {
+  score: number;
+  matched: number;
+  missing: number;
+  /** What the two numbers count. */
+  of?: string;
+}) {
   const total = matched + missing;
   const next =
     score < 60 ? `${60 - score} points to a good fit` : score < 80 ? `${80 - score} points to a strong fit` : null;
@@ -44,7 +50,7 @@ export function MatchVerdict({ score, matched, missing }: { score: number; match
         </div>
       </div>
       <div className="mt-sm flex flex-wrap justify-between gap-x-md text-label-sm font-normal text-white/75">
-        <span className="tabular">{total > 0 ? `${matched} of ${total} skills matched` : "No skills found"}</span>
+        <span className="tabular">{total > 0 ? `${matched} of ${total} ${of} matched` : "No skills found"}</span>
         {next && <span className="tabular">{next}</span>}
       </div>
     </div>

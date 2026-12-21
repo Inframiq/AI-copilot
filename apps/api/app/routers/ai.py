@@ -41,6 +41,7 @@ from app.services.ats import (
     verdicts_with_rewrites, with_carried_terms, review_score,
 )
 
+from app.services.job_sections import job_sections
 from app.services.job_reading import company_slot, job_company, reading, shown_reading
 from app.services.outside_field import run_outside_field
 from app.services.tailor_runs import RUN_ACTIONS, RUNNING_WINDOW, fail_run, give_up_lost_runs, one_start_at_a_time
@@ -273,7 +274,10 @@ async def _analyze(
         company_keywords=analysis.company_keywords,
         title_match=analysis.title_match,
         importance=analysis.jd_analysis.importance,
-        certifications=certifications_among(analysis.matched_skills + analysis.missing_skills, jd_row.raw_text),
+        certifications=analysis.jd_analysis.certifications,
+        sections=job_sections(
+            content_for_analysis, analysis.jd_analysis, analysis.matched_skills, analysis.semantic_verdicts, analysis.title_match,
+        ),
     )
 
 
@@ -936,13 +940,17 @@ async def _offers(db: AsyncSession, session: TailoringSession) -> dict:
         )
     ) or ""
     terms = [*(session.matched_skills or []), *(session.missing_skills or [])]
+    named = ((session.score_verdicts or {}).get("jd_analysis") or {}).get("certifications") or []
     return {
-        "suggested_skills": without_certifications(session.suggested_skills, post),
+        "suggested_skills": without_certifications(session.suggested_skills, post, named),
         "ats_fixes": [
             f for f in session.ats_fixes or []
-            if not (is_certification(f.get("gap"), post) or f.get("type") == "skill" and is_certification(f.get("text"), post))
+            if not (
+                is_certification(f.get("gap"), post, named)
+                or f.get("type") == "skill" and is_certification(f.get("text"), post, named)
+            )
         ],
-        "certifications": certifications_among(terms, post),
+        "certifications": certifications_among(terms, post, named),
     }
 
 

@@ -205,12 +205,16 @@ describe("CheckoutSheet", () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: /Add GST details for a business/ }));
     const pay = screen.getByRole("button", { name: "Pay ₹600.60" });
-    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1za");  // wrong check character
-    await userEvent.type(screen.getByLabelText("Business name"), "  Acme   Talent ");
+    // Pasted: typed key by key, these ran out of time on a busy machine.
+    await userEvent.click(screen.getByLabelText("GSTIN"));
+    await userEvent.paste("29aagcb7383j1za");  // wrong check character
+    await userEvent.click(screen.getByLabelText("Business name"));
+    await userEvent.paste("  Acme   Talent ");
     expect(pay).toBeDisabled();
     expect(screen.getByText("Enter a valid 15-character GSTIN.")).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText("GSTIN"));
-    await userEvent.type(screen.getByLabelText("GSTIN"), "29aagcb7383j1z4");
+    await userEvent.click(screen.getByLabelText("GSTIN"));
+    await userEvent.paste("29aagcb7383j1z4");
     expect(pay).toBeEnabled();
     await userEvent.click(pay);
     expect(apiClient.createPremiumOrder).toHaveBeenCalledWith({

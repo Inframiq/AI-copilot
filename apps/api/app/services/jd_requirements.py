@@ -284,8 +284,9 @@ def _advanced_degree_in(text: str) -> str | None:
     Master's"), or only prefers it."""
     required = 0
     # Sentences end at a stop before a capital, a semicolon, a line or a
-    # bullet — never at an abbreviation's dots ("M.S. or B.S. in CS").
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])|[;\n•●▪]+", text):
+    # bullet — never at an abbreviation's dots ("M.S. or B.S. in CS",
+    # "BCA, MCA and M. Tech.": cut there, the M.Tech read as required).
+    for sentence in re.split(r"(?<=[.!?])(?<![\s./(,][A-Z]\.)\s+(?=[A-Z])|[;\n•●▪]+", text):
         if _PREFERRED.search(sentence) or re.search(_BACHELOR, sentence, re.I):
             continue
         level = 2 if re.search(_MASTER, sentence, re.I) else 0
@@ -306,11 +307,16 @@ def read_requirements(jd_text: str) -> JdRequirements:
 
 
 def with_requirements(jd_analysis, jd_text: str):
-    """*jd_analysis* carrying the post's requirements, read once. One that
-    already carries them is returned as is."""
+    """*jd_analysis* carrying the post's requirements, its terms sorted
+    (services/job_terms), done once. One that already carries them is
+    returned as is."""
+    from app.services.job_terms import sorted_terms
+
     if getattr(jd_analysis, "requirements", None) is not None:
         return jd_analysis
-    return jd_analysis.model_copy(update={"requirements": read_requirements(jd_text)})
+    return jd_analysis.model_copy(update={
+        **sorted_terms(jd_analysis.model_dump(), jd_text or ""), "requirements": read_requirements(jd_text),
+    })
 
 
 # ── Résumé against the requirements ─────────────────────────────────────────
@@ -358,23 +364,39 @@ def requirement_signals(content: dict, req: JdRequirements | None, today: date |
     be read against (roles with no readable dates) is left out, not failed."""
     if req is None:
         return []
-    today = today or date.today()
+    verdicts = requirement_verdicts(content, req, today)
     signals: list[tuple[float, str]] = []
+    soft = verdicts.get("soft_skills") or {}
+    if soft:
+        each = min(SOFT_SKILL_WEIGHT, SOFT_SKILLS_BUDGET / len(soft))
+        signals += [(each, verdict) for verdict in soft.values()]
+    if "years" in verdicts:
+        signals.append((YEARS_WEIGHT, verdicts["years"]))
+    if "degree" in verdicts:
+        signals.append((DEGREE_WEIGHT, verdicts["degree"]))
+    return signals
 
+
+def requirement_verdicts(content: dict, req: JdRequirements, today: date | None = None) -> dict:
+    """{"soft_skills": {name: verdict}, "years": verdict, "degree": verdict},
+    each only where the post asks for it and the résumé can be read on it."""
+    today = today or date.today()
+    out: dict = {}
     shown = soft_skills_shown(content, req.soft_skills)
     if shown:
-        each = min(SOFT_SKILL_WEIGHT, SOFT_SKILLS_BUDGET / len(shown))
-        signals += [(each, "matched" if hit else "missing") for hit in shown.values()]
-
+        out["soft_skills"] = {name: "matched" if hit else "missing" for name, hit in shown.items()}
     if req.min_years:
         have = resume_years(content, today)
         if have is not None:
-            verdict = "matched" if have >= req.min_years else "partial" if have >= 0.75 * req.min_years else "missing"
-            signals.append((YEARS_WEIGHT, verdict))
-
+            out["years"] = "matched" if have >= req.min_years else "partial" if have >= 0.75 * req.min_years else "missing"
     if req.advanced_degree:
         need = LEVELS[req.advanced_degree]
         done, ongoing = resume_degree_levels(content, today)
-        verdict = "matched" if done >= need else "partial" if ongoing >= need else "missing"
-        signals.append((DEGREE_WEIGHT, verdict))
-    return signals
+        out["degree"] = "matched" if done >= need else "partial" if ongoing >= need else "missing"
+    return out
+
+
+def degree_level(text: str) -> int:
+    """2 for a master's named in *text*, 3 for a doctorate, else 0; 0 too
+    when a bachelor's would do ("B.Tech / M.Tech")."""
+    return 0 if re.search(_BACHELOR, text, re.I) else _level_in(text)

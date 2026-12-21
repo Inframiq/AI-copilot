@@ -5,7 +5,7 @@ import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { apiClient, type AtsFix, type RevertedBullet, type BulletRationale, type SummaryRework, type PointTarget, type TailorMode } from "@/lib/api-client";
 import { queryClient } from "@/lib/query-client";
 import { useResumeStore } from "@/stores/resume-store";
-import type { ResumeContent, WorkProject } from "@career-copilot/types";
+import type { JobSection, ResumeContent, WorkProject } from "@career-copilot/types";
 import { orderProjectsForJd, projectLine } from "@/lib/work-projects";
 import { plainText } from "@/lib/plain-text";
 import type { ImportanceLevel } from "@/components/resume/ImportanceBadge";
@@ -638,6 +638,8 @@ interface TailoringState {
     missingSkills: string[];
     /** Which of the two lists' terms are certifications, not skills. */
     certifications?: string[];
+    /** Everything the job asks for, and where that résumé stands on it. */
+    sections?: JobSection[];
   } | null;
   atsScore: number | null;
   /** The score before tailoring ran. Paired with atsScore this is the
@@ -786,6 +788,7 @@ interface TailoringState {
     matchedSkills: string[];
     missingSkills: string[];
     certifications?: string[];
+    sections?: JobSection[];
     companyKeywords: string[];
     jdImportance?: Record<string, ImportanceLevel>;
   }) => void;
@@ -970,10 +973,10 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   // Both callers pass an analysis of the *saved* résumé — the JD detail
   // page's own query, and the analyzer re-seeding after setJd cleared it — so
   // this records the profile analysis as well as the review's context.
-  setAnalysisResults: ({ resumeId, atsScore, matchedSkills, missingSkills, certifications = [], companyKeywords, jdImportance }) =>
+  setAnalysisResults: ({ resumeId, atsScore, matchedSkills, missingSkills, certifications = [], sections, companyKeywords, jdImportance }) =>
     set({
       // A null score is "no analysis", not an analysis scoring nothing.
-      ...(atsScore !== null ? { profileAnalysis: { resumeId, atsScore, matchedSkills, missingSkills, certifications } } : {}),
+      ...(atsScore !== null ? { profileAnalysis: { resumeId, atsScore, matchedSkills, missingSkills, certifications, ...(sections ? { sections } : {}) } } : {}),
       atsScore,
       matchedSkills,
       missingSkills,
@@ -1212,6 +1215,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           matchedSkills: result.matched_skills,
           missingSkills: result.missing_skills,
           certifications: result.certifications ?? [],
+          sections: result.sections,
         },
         isAnalyzing: false,
         // A tailoring run taken up meanwhile has its own numbers there.
@@ -1332,6 +1336,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           set({ profileAnalysis: {
             resumeId, atsScore: analysis.ats_score, matchedSkills: analysis.matched_skills, missingSkills: analysis.missing_skills,
             certifications: analysis.certifications ?? [],
+            sections: analysis.sections,
           } });
         }
         if (score !== null && score < LOW_MATCH) {

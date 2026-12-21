@@ -10,6 +10,7 @@ import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
 import { Marked } from "@/components/jd/MarkedPosting";
 import { splitCertifications } from "@/lib/job-certifications";
+import { JobSections, skillCounts } from "@/components/jd/JobSections";
 import { CertificationGroup, MatchVerdict, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
 import { PageThumb } from "@/components/ui/PageThumb";
@@ -150,6 +151,7 @@ export default function JDPage({
 
   const matchedSkills = analysis?.matched_skills ?? [];
   const missingSkills = analysis?.missing_skills ?? [];
+  const sections = analysis?.sections;
   const have = splitCertifications(matchedSkills, analysis?.certifications);
   const lacked = splitCertifications(missingSkills, analysis?.certifications);
 
@@ -174,6 +176,7 @@ export default function JDPage({
         matchedSkills: analysis.matched_skills,
         missingSkills: analysis.missing_skills,
         certifications: analysis.certifications ?? [],
+        sections: analysis.sections,
         companyKeywords: analysis.company_keywords ?? [],
       });
     }
@@ -280,8 +283,8 @@ export default function JDPage({
         <Panel
           className="lg:col-span-2"
           bodyClassName="gap-md"
-          title="Keywords"
-          info="Which of this JD's skills your resume already covers, and which are missing. Tailor ranks the missing ones by how much each would raise your ATS score."
+          title="What this job asks for"
+          info="Everything this job asks for, and whether the resume shows it. Tailor ranks what is missing by how much each would raise your ATS score."
         >
           {!masterResume ? (
             <p className="text-body-sm text-on-surface-variant">{noResume}</p>
@@ -306,18 +309,25 @@ export default function JDPage({
                 {`Analyze · ${costs.analyze}`}
               </button>
             </div>
-          ) : matchedSkills.length === 0 && missingSkills.length === 0 ? (
+          ) : !analysis.sections?.length && matchedSkills.length === 0 && missingSkills.length === 0 ? (
             <p className="text-body-sm text-on-surface-variant">No keyword data available.</p>
           ) : (
             <>
-              {analysis && (
-                <MatchVerdict score={analysis.ats_score} matched={have.skills.length} missing={lacked.skills.length} />
+              <MatchVerdict
+                score={analysis.ats_score}
+                {...(sections?.length ? skillCounts(sections) : { matched: have.skills.length, missing: lacked.skills.length })}
+              />
+              {sections?.length ? (
+                <JobSections sections={sections} />
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
+                    <SkillGroup kind="matched" skills={have.skills} />
+                    <SkillGroup kind="missing" skills={lacked.skills} />
+                  </div>
+                  <CertificationGroup held={have.certifications} missing={lacked.certifications} />
+                </>
               )}
-              <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
-                <SkillGroup kind="matched" skills={have.skills} />
-                <SkillGroup kind="missing" skills={lacked.skills} />
-              </div>
-              <CertificationGroup held={have.certifications} missing={lacked.certifications} />
             </>
           )}
         </Panel>
@@ -455,36 +465,20 @@ export default function JDPage({
         </div>
 
         <Panel className="lg:col-span-2" bodyClassName="gap-lg" title="Job Description">
-          <div className="flex flex-col gap-sm">
-            <h3 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
-              Skills from JD
-              <InfoTooltip text="Every skill our parser found in this job description's text." />
-            </h3>
-            {jd?.parsed_skills && jd.parsed_skills.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {jd.parsed_skills.map((skill) => (
-                  <span key={skill} className="rounded-md bg-surface-container px-sm py-0.5 text-label-sm font-medium text-on-surface">
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="text-body-sm text-on-surface-variant">{jd ? "No parsed skills available." : "Loading…"}</p>
-            )}
-          </div>
-          {!!jd?.parsed_certifications?.length && (
-            <div className="flex flex-col gap-sm">
-              <h3 className="text-label-md font-semibold text-on-surface">Certifications from JD</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {jd.parsed_certifications.map((name) => (
-                  <span key={name} className="rounded-md bg-surface-container px-sm py-0.5 text-label-sm font-medium text-on-surface">
-                    {name}
-                  </span>
-                ))}
-              </div>
-            </div>
+          {/* Above with the resume's standing on each, once analyzed. */}
+          {!sections?.length && (
+            <>
+              <ReadList
+                title="Skills from JD"
+                info="Every skill our parser found in this job description's text."
+                names={jd?.parsed_skills}
+                empty={jd ? "No parsed skills available." : "Loading…"}
+              />
+              <ReadList title="Keywords from JD" names={jd?.parsed_keywords} />
+              <ReadList title="Certifications from JD" names={jd?.parsed_certifications} />
+            </>
           )}
-          <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap border-t border-line pt-md font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere] [&_mark]:text-on-surface">
+          <pre className={`max-h-[28rem] overflow-y-auto whitespace-pre-wrap font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere] [&_mark]:text-on-surface ${sections?.length ? "" : "border-t border-line pt-md"}`}>
             {jd ? <Marked runs={markPosting(jd.raw_text, matchedSkills, missingSkills)} /> : "Loading…"}
           </pre>
         </Panel>
@@ -492,6 +486,30 @@ export default function JDPage({
 
       <PrepQuestionsOffer here />
     </Page>
+  );
+}
+
+/** What the posting was read as asking for, one kind of it. */
+function ReadList({ title, info, names = [], empty }: { title: string; info?: string; names?: string[]; empty?: string }) {
+  if (names.length === 0 && !empty) return null;
+  return (
+    <div className="flex flex-col gap-sm">
+      <h3 className="flex items-center gap-xs text-label-md font-semibold text-on-surface">
+        {title}
+        {info && <InfoTooltip text={info} />}
+      </h3>
+      {names.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {names.map((name) => (
+            <span key={name} className="rounded-md bg-surface-container px-sm py-0.5 text-label-sm font-medium text-on-surface">
+              {name}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-body-sm text-on-surface-variant">{empty}</p>
+      )}
+    </div>
   );
 }
 

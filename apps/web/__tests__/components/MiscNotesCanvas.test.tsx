@@ -58,7 +58,8 @@ describe("MiscNotesCanvas", () => {
     expect(restructureNotes).toHaveBeenCalledWith("led robotics club, won 2024 hackathon");
     const first = await screen.findByRole("textbox", { name: "Point 1" });
     await user.clear(first);
-    await user.type(first, "Led the robotics club for two years");
+    await user.click(first);
+    await user.paste("Led the robotics club for two years");
     await user.selectOptions(screen.getByRole("combobox", { name: "Section for point 2" }), "achievements");
     await user.click(screen.getByRole("button", { name: "Save to profile" }));
 

@@ -237,6 +237,8 @@ export interface JobDescription {
   /** The certifications the post asks for, kept out of parsed_skills. Absent
    * from an older deploy. */
   parsed_certifications?: string[];
+  /** The subject areas and activities it asks for, beside its skills. */
+  parsed_keywords?: string[];
   status: JDStatus;
   created_at: string;
   // Latest completed tailoring session's ATS match score for this JD, or
@@ -322,6 +324,22 @@ export interface AnalyzeOut {
   importance?: Record<string, "high" | "medium" | "low">;
   /** The matched and missing terms that are certifications, not skills. */
   certifications?: string[];
+  /** Everything the job asks for, in sections. Absent from an older deploy. */
+  sections?: JobSection[];
+}
+
+/** One thing a job asks for. `status` is null for what the resume isn't
+ * checked on (a field of study). */
+export interface JobAsk {
+  name: string;
+  status: "matched" | "partial" | "missing" | null;
+}
+
+export interface JobSection {
+  key: "title" | "skills" | "preferred" | "keywords" | "certifications" | "experience" | "soft_skills" | "responsibilities";
+  items: JobAsk[];
+  /** Certifications: any one of them meets the ask. */
+  any_one: boolean;
 }
 
 /** One accept/reject entry in the post-tailor "gap → fix" list: a skill to

@@ -158,7 +158,7 @@ async def run_outside_field(
     # Nothing on the résumé vouches for a skill here, so all start off.
     skills = skill_fixes(
         skill_candidates(
-            missing=without_certifications(analysis.missing_skills, jd_text), plausible=[], existing=list(resume_content.get("skills") or []),
+            missing=without_certifications(analysis.missing_skills, jd_text, jd.certifications), plausible=[], existing=list(resume_content.get("skills") or []),
         ),
         importance, set(),
     )

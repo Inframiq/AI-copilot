@@ -27,7 +27,9 @@ def test_it_derives_from_agent1_when_present():
         "domain_expertise_themes": [], "seniority_indicators": [],
         "core_responsibilities": [], "target_job_titles": [], "importance": {},
     }})
-    assert jd.parsed_skills == ["Python", "CI/CD", "infrastructure as code", "Go"]
+    assert jd.parsed_skills == ["Python", "CI/CD", "Go"]
+    # Its own list on the page since 2026-12-22, beside the skills.
+    assert jd.parsed_keywords == ["infrastructure as code"]
 
 
 def test_it_does_not_leak_responsibilities_or_themes_into_the_chip_list():

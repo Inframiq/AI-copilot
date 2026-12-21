@@ -112,7 +112,7 @@ def _jd_terms(jd) -> list[str]:
     out: list[str] = []
     for group in (
         jd.exact_technical_tools, jd.methodologies_and_frameworks,
-        jd.nice_to_have_skills, jd.ats_filter_phrases,
+        jd.nice_to_have_skills, jd.ats_filter_phrases, jd.certifications,
     ):
         for t in group or []:
             if t and t.strip() and t.strip().lower() not in {x.lower() for x in out}:
@@ -144,7 +144,7 @@ def _posting_words_unshown(text: str, jd, shown: set[str], already: list[str]) -
     posting = " ".join(
         str(x) for group in (
             jd.exact_technical_tools, jd.methodologies_and_frameworks, jd.core_responsibilities,
-            jd.domain_expertise_themes, jd.nice_to_have_skills, jd.ats_filter_phrases,
+            jd.domain_expertise_themes, jd.nice_to_have_skills, jd.ats_filter_phrases, jd.certifications,
         ) for x in (group or [])
     ).lower()
     posting_stems = {w[:5] for w in re.findall(r"[a-z][a-z-]{4,}", posting)}

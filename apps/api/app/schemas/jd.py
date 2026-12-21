@@ -3,7 +3,6 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, computed_field, field_validator
 
-from app.services.certification_names import certifications_among, without_certifications
 from app.services.plain_text import plain_text
 
 def _plain(value):
@@ -81,39 +80,34 @@ class JDOut(BaseModel):
         Certifications the post asks for sit in the same buckets but aren't
         skills: they are parsed_certifications.
         """
-        return without_certifications(self._terms(), self.raw_text)
+        return self._terms("exact_technical_tools", "methodologies_and_frameworks", "nice_to_have_skills")
+
+    @computed_field
+    @property
+    def parsed_keywords(self) -> list[str]:
+        """The subject areas and activities the post asks for, beside skills."""
+        return self._terms("ats_filter_phrases")
 
     @computed_field
     @property
     def parsed_certifications(self) -> list[str]:
         """The certifications the post asks for, as it names them."""
-        return certifications_among(self._terms(), self.raw_text)
+        return self._terms("certifications")
 
-    def _terms(self) -> list[str]:
-        if not self.parsed:
-            return []
-        # The job's one reading: its company's, when it has one
-        # (services/job_reading), so these chips are the terms it scores.
+    def _terms(self, *lists: str) -> list[str]:
+        """What the job's one reading (services/job_reading: its company's,
+        when it has one) puts in *lists*, sorted as the score sorts it."""
         from app.services.job_reading import shown_reading
+        from app.services.job_terms import sorted_terms
 
-        agent1 = shown_reading(self.parsed, self.company_name)
-        if agent1:
-            buckets = (
-                "exact_technical_tools",
-                "methodologies_and_frameworks",
-                "ats_filter_phrases",
-                "nice_to_have_skills",
-            )
-            out: list[str] = []
-            seen: set[str] = set()
-            for bucket in buckets:
-                for skill in agent1.get(bucket) or []:
-                    key = str(skill).strip().lower()
-                    if key and key not in seen:
-                        seen.add(key)
-                        out.append(skill)
-            return out
-        # Rows created before the legacy extractor was removed.
-        required = self.parsed.get("required") or []
-        nice_to_have = self.parsed.get("nice_to_have") or []
-        return [*required, *nice_to_have]
+        agent1 = shown_reading(self.parsed, self.company_name) if self.parsed else None
+        if agent1 is None:
+            # Rows created before the legacy extractor was removed.
+            legacy = self.parsed or {}
+            agent1 = {"exact_technical_tools": [*(legacy.get("required") or []), *(legacy.get("nice_to_have") or [])]}
+        found = sorted_terms(agent1, self.raw_text)
+        out: dict[str, str] = {}
+        for name in lists:
+            for term in found[name]:
+                out.setdefault(str(term).strip().lower(), term)
+        return [term for key, term in out.items() if key]

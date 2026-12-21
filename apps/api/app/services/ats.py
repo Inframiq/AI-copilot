@@ -237,6 +237,15 @@ def _importance_weight(term: str, importance: "dict[str, str] | None") -> float:
         return _DEFAULT_IMPORTANCE_WEIGHT
     level = importance.get(term.strip().lower())
     return _IMPORTANCE_WEIGHT.get(level, _DEFAULT_IMPORTANCE_WEIGHT)
+
+
+def _certification_weight(name: str, importance: "dict[str, str] | None") -> float:
+    """As a required skill weighs, or as a preferred one when the post only
+    mentions it (rated low)."""
+    weight = _importance_weight(name, importance)
+    return weight * (1.0 if weight >= _DEFAULT_IMPORTANCE_WEIGHT else _NICE_TO_HAVE_WEIGHT)
+
+
 _RESPONSIBILITY_WEIGHT = 0.5
 _NICE_TO_HAVE_WEIGHT = 0.5
 # Title alignment is, per every ATS-scoring writeup, the single highest-weight
@@ -264,6 +273,8 @@ def blend_scores(
     title_verdict: str | None = None,
     importance: dict[str, str] | None = None,
     requirement_signals: "list[tuple[float, str]] | None" = None,
+    certification_verdicts: "dict[str, str] | None" = None,
+    any_certification: bool = True,
 ) -> DeltaResult:
     """Turn per-phrase verdicts into a blended ATS score.
 
@@ -328,6 +339,20 @@ def blend_scores(
     _add_chip_group(skill_verdicts, 1.0)
     _add_chip_group(nice_to_have_verdicts or {}, _NICE_TO_HAVE_WEIGHT)
 
+    # Certifications: each is held or it isn't. Where the post takes any one
+    # ("Security+, CEH or equivalent") they are one ask, met by holding one;
+    # counted singly, five the person never needed dragged the score down.
+    certs = {c: "matched" if v == "matched" else "missing" for c, v in (certification_verdicts or {}).items()}
+    if certs:
+        asks = [(_certification_weight(c, importance), v) for c, v in certs.items()]
+        if any_certification:
+            asks = [(max(w for w, _ in asks), "matched" if "matched" in certs.values() else "missing")]
+        for weight, verdict in asks:
+            weighted_hit += weight * _VERDICT_VALUE[verdict]
+            weighted_total += weight
+        for phrase, verdict in certs.items():
+            (matched if verdict == "matched" else missing).append(phrase)
+
     for phrase, verdict in (responsibility_verdicts or {}).items():
         weight = _RESPONSIBILITY_WEIGHT * _importance_weight(phrase, importance)
         weighted_hit += weight * _VERDICT_VALUE.get(verdict, 0.0)
@@ -388,6 +413,10 @@ def score_content(content: dict, jd_analysis, semantic_verdicts: dict[str, str])
 
     d_req = compute_delta(required, content)
     d_nice = compute_delta(nice, content)
+    # Absent on a reading stored before they had their own list: there they
+    # are still among the terms above, and score as they did.
+    certifications = _dedupe_ci(getattr(jd_analysis, "certifications", None) or [])
+    d_cert = compute_delta(certifications, content)
 
     def verdicts_for(phrases: list[str], lexically_matched: list[str]) -> dict[str, str]:
         matched_set = {m.strip().lower() for m in lexically_matched}
@@ -417,6 +446,8 @@ def score_content(content: dict, jd_analysis, semantic_verdicts: dict[str, str])
         skill_verdicts, resp_verdicts, nice_verdicts, title_verdict,
         importance=getattr(jd_analysis, "importance", None) or {},
         requirement_signals=requirement_signals(content, getattr(jd_analysis, "requirements", None)),
+        certification_verdicts=verdicts_for(certifications, d_cert.matched),
+        any_certification=getattr(jd_analysis, "any_certification", True),
     )
     return JdScore(
         matched=blended.matched,
@@ -687,6 +718,7 @@ def _scored_terms(jd_analysis) -> list[str]:
         jd_analysis.methodologies_and_frameworks,
         jd_analysis.ats_filter_phrases,
         jd_analysis.nice_to_have_skills,
+        getattr(jd_analysis, "certifications", None) or [],
     )
 
 
@@ -838,6 +870,11 @@ def _scored_items(jd_analysis) -> dict[str, tuple[str, str, float]]:
         out[p.strip().lower()] = (p.strip(), level(p), 1.0 * _importance_weight(p, importance))
     for p in _dedupe_ci(jd_analysis.nice_to_have_skills):
         out.setdefault(p.strip().lower(), (p.strip(), level(p), _NICE_TO_HAVE_WEIGHT * _importance_weight(p, importance)))
+    # Where any one will do they are one ask between them.
+    certifications = _dedupe_ci(getattr(jd_analysis, "certifications", None) or [])
+    each = 1 / len(certifications) if certifications and getattr(jd_analysis, "any_certification", True) else 1.0
+    for c in certifications:
+        out.setdefault(c.strip().lower(), (c.strip(), level(c), each * _certification_weight(c, importance)))
     for r in jd_analysis.core_responsibilities or []:
         if r and r.strip():
             out.setdefault(r.strip().lower(), (r.strip(), level(r), _RESPONSIBILITY_WEIGHT * _importance_weight(r, importance)))

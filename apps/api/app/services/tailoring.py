@@ -34,6 +34,7 @@ from app.services.ats import (
 )
 from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS, for_model
 from app.services.bullet_guard import guard_rewrite, invented_numbers
+from app.services.job_terms import plain_names
 from app.services.certification_names import is_certification, without_certifications
 from app.services.jd_requirements import JdRequirements, with_requirements
 from app.services.summary_writer import write_summary
@@ -104,6 +105,15 @@ class JDAnalysis(BaseModel):
     core_responsibilities: list[str] = []  # the JD's actual duty lines — scope of work, not tools/themes
     target_job_titles: list[str] = []  # the role title(s) this JD is hiring for
     nice_to_have_skills: list[str] = []  # skills the JD frames as preferred / "a plus", not required
+    # Credentials the JD asks for, apart from every list above. Filled by the
+    # parse, and from the post's text for a JD read before it was asked for
+    # (services/job_terms.py).
+    certifications: list[str] = []
+    # Any one of them meets the ask ("Security+, CEH or equivalent").
+    any_certification: bool = True
+    # Degrees, fields of study and licences it asks for: shown, not scored
+    # (an advanced degree is, through requirements).
+    education: list[str] = []
     importance: dict[str, str] = {}  # {term_lowercased: "high"|"medium"|"low"}; "job title" key for the title signal
     # Soft skills, years and an advanced degree, read from the post's text
     # in code (services/jd_requirements.py), never by a model. Excluded from
@@ -150,6 +160,8 @@ class _JDAnalysisWire(BaseModel):
     core_responsibilities: list[str] = []
     target_job_titles: list[str] = []
     nice_to_have_skills: list[str] = []
+    certifications: list[str] = []
+    education: list[str] = []
     importance: list[_TermImportance] = []
 
 
@@ -342,7 +354,7 @@ def _terms_in_bullets(jd_analysis: "JDAnalysis", indexed_resume: dict) -> list[s
     return [t for t in _scored_terms(jd_analysis) if any(_exact_pattern(t).search(x) for x in bullets)]
 
 
-def without_unheld_certifications(plan: MappingPlan, resume_content: dict, jd_text: str) -> MappingPlan:
+def without_unheld_certifications(plan: MappingPlan, resume_content: dict, jd_text: str, named: list[str]) -> MappingPlan:
     """*plan* offering no certification as a skill, and writing none into a
     point whose résumé doesn't show it. Agent 2 is told so (rule 2); this
     holds it in code."""
@@ -351,10 +363,10 @@ def without_unheld_certifications(plan: MappingPlan, resume_content: dict, jd_te
     shown, _ = build_resume_text(resume_content)
 
     def allowed(term: str) -> bool:
-        return not is_certification(term, jd_text) or bool(_exact_pattern(term).search(shown))
+        return not is_certification(term, jd_text, named) or bool(_exact_pattern(term).search(shown))
 
     return plan.model_copy(update={
-        "plausible_skills_to_add": without_certifications(plan.plausible_skills_to_add, jd_text),
+        "plausible_skills_to_add": without_certifications(plan.plausible_skills_to_add, jd_text, named),
         "mapping_plan": [
             m if all(allowed(k) for k in m.target_jd_keywords_to_inject)
             else m.model_copy(update={
@@ -1069,13 +1081,24 @@ Do not just look for keywords; extract the semantic themes and core competencies
 
 <rules>
 1. Normalize all tech stacks (e.g., "React.js" and "ReactJS" both become "React").
-2. Separate exact-match tooling from broad methodologies (e.g., Agile, CI/CD).
+2. Separate exact-match tooling from named methods, standards and frameworks \
+(e.g., Agile, CI/CD, ISO 27001, Zero Trust), which go in methodologies_and_frameworks. \
+Name each the way a résumé lists it, 1-4 words, without the posting's level \
+words: "system administration", not "basic system administration".
 3. Ignore generic filler ("fast-paced environment", "team player", "self-starter").
-4. ats_filter_phrases: capture the verbatim multi-word phrases an ATS regex would \
-match — these are typically 2–5 word phrases that appear in the JD and are too \
-specific to reduce to a single keyword (e.g., "distributed systems design", \
-"end-to-end machine learning pipelines", "revenue growth through product-led \
-growth").
+4. ats_filter_phrases: the posting's other keywords — the subject areas, \
+activities and techniques it asks for that are not tools, methods or \
+certifications, in its own words, 1-4 words each (e.g., "distributed systems \
+design", "incident detection", "demand forecasting", "employee onboarding"). \
+Test each one: would a recruiter type it into a résumé search, and could a \
+candidate truthfully name it as something they have done? If either answer is \
+no, leave it out. So never a quality the work should have ("practical \
+usability", "scalability of solutions"), an aim ("operational \
+effectiveness"), a problem or a state ("operational \
+gaps", "suspicious activity"), a generic output ("checklists", "technical \
+reports"), or the posting's wording around a subject ("reporting \
+requirements"). Name each idea once: never both "security assessment" and \
+"security assessment reports". At most 15, those the posting leans on most.
 5. seniority_indicators: capture phrases that signal level \
 (e.g., "lead a team of", "5+ years", "principal", "architect", "owns the roadmap").
 6. core_responsibilities: extract the JD's actual stated duties — usually under \
@@ -1095,10 +1118,18 @@ literal title as written; do not invent a seniority level the JD doesn't state.
 8. nice_to_have_skills: skills/tools the JD explicitly frames as preferred, \
 desired, "bonus", "a plus", or "nice to have" rather than required. Put such \
 skills ONLY here — never also in exact_technical_tools, \
-methodologies_and_frameworks, or ats_filter_phrases.
+methodologies_and_frameworks, or ats_filter_phrases. Rule 4's test applies \
+here too, and each is named as the skill itself: "CERT-In", not "CERT-In \
+requirements"; "dashboard development", not "dashboards"; no documents or \
+outputs ("SOPs", "checklists", "reports"). certifications: every credential a person earns that the posting \
+names, required or preferred ("Security+", "PMP", "CPA"), and ONLY here. A \
+standard people work with ("ISO 27001") or a degree is not one. education: \
+each degree, field of study, licence or professional registration the \
+posting asks for, short and in its words ("B.Tech in Computer Science", \
+"State Nursing Council registration"), and ONLY here.
 9. importance: rate EVERY term you put in exact_technical_tools, \
-methodologies_and_frameworks, ats_filter_phrases, nice_to_have_skills and \
-core_responsibilities, plus a "job title" key, as "high" / "medium" / "low" \
+methodologies_and_frameworks, ats_filter_phrases, nice_to_have_skills, \
+certifications and core_responsibilities, plus a "job title" key, as "high" / "medium" / "low" \
 for THIS role. high = defines the role, a stated hard requirement, or \
 repeated/emphasised; medium = a normal requirement or day-to-day duty; \
 low = "nice to have", peripheral, or generic. Keys are the term verbatim \
@@ -1147,7 +1178,7 @@ async def _agent1_parse_jd(
     # see the comment on that validator for why it lives on the model
     # instead of this one call site.
     result = JDAnalysis(**wire.model_dump(exclude={"importance"}), importance=importance)
-    return _backfill_importance(result)
+    return _backfill_importance(JDAnalysis(**plain_names(result.model_dump())))
 
 
 def _backfill_importance(jd: JDAnalysis) -> JDAnalysis:
@@ -1158,7 +1189,7 @@ def _backfill_importance(jd: JDAnalysis) -> JDAnalysis:
     titles = jd.target_job_titles or []
     hard = jd.exact_technical_tools or []
     mediums = (jd.methodologies_and_frameworks or []) + (jd.ats_filter_phrases or []) \
-        + (jd.core_responsibilities or [])
+        + (jd.core_responsibilities or []) + (jd.certifications or [])
     nice = jd.nice_to_have_skills or []
     terms = ["job title"] + titles + hard + mediums + nice
     filled = dict(given)
@@ -2841,7 +2872,8 @@ def importance_of(jd: JDAnalysis):
             hard_tools=jd.exact_technical_tools or [],
             mediums=(jd.methodologies_and_frameworks or [])
                 + (jd.ats_filter_phrases or [])
-                + (jd.core_responsibilities or []),
+                + (jd.core_responsibilities or [])
+                + (jd.certifications or []),
             nice=jd.nice_to_have_skills or [],
         )
 
@@ -2853,7 +2885,10 @@ def open_gaps(analysis: JDMatchAnalysis, jd_text: str = "") -> list[dict]:
     then its responsibilities. Never a certification: it is earned, so no
     point is written to fill it."""
     of = importance_of(analysis.jd_analysis)
-    gaps = [{"gap": s, "kind": "skill", "importance": of(s)} for s in without_certifications(analysis.missing_skills, jd_text)]
+    gaps = [
+        {"gap": s, "kind": "skill", "importance": of(s)}
+        for s in without_certifications(analysis.missing_skills, jd_text, analysis.jd_analysis.certifications)
+    ]
     for resp in analysis.jd_analysis.core_responsibilities or []:
         if analysis.semantic_verdicts.get(resp.strip().lower(), "missing") in ("partial", "missing"):
             gaps.append({"gap": resp, "kind": "responsibility", "importance": of(resp)})
@@ -2972,10 +3007,11 @@ async def run_tailoring_pipeline(
     async def _map_and_write() -> "tuple[MappingPlan, WriterOutput]":
         plan = await _plan_in_parts(
             analysis.jd_analysis, indexed_resume, provider, priority_skills=priority_skills,
-            missing_terms=without_certifications(analysis.missing_skills, jd_text), humanize_level=humanize_level,
+            missing_terms=without_certifications(analysis.missing_skills, jd_text, analysis.jd_analysis.certifications),
+            humanize_level=humanize_level,
             skills_only_terms=listed_only,
         )
-        plan = without_unheld_certifications(plan, resume_content, jd_text)
+        plan = without_unheld_certifications(plan, resume_content, jd_text, analysis.jd_analysis.certifications)
         plan = apply_listed_skill_placements(plan, listed_only[:15])
         plan = one_home_per_keyword(plan)
         # ── Agent 3 — precision bullet rewrite ──────────────────────────────
@@ -3095,7 +3131,7 @@ async def run_tailoring_pipeline(
     # is raw JD phrasing, and offering a skill the résumé already lists put the
     # same name in both halves of the Skills card.
     skill_names = skill_candidates(
-        missing=without_certifications(post.missing_skills, jd_text),
+        missing=without_certifications(post.missing_skills, jd_text, analysis.jd_analysis.certifications),
         plausible=plausible,
         existing=list(tailored_content.get("skills") or []),
     )
