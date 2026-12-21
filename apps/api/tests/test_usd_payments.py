@@ -32,7 +32,7 @@ from tests.test_resume_limit import USER
 
 SECRET = "test_region_secret_789"  # pragma: allowlist secret (made up, tests only)
 ARN = "AD370326012345X"
-LUT_END = date.today() + timedelta(days=200)
+LUT_END = region.today_ist() + timedelta(days=200)
 
 
 def token(country, secret=SECRET, ahead=600, now=None):
@@ -145,13 +145,13 @@ def test_admin_is_warned_before_the_lut_ends_and_told_once_it_has(usd_on, monkey
 
 def test_no_dash_in_the_alerts(usd_on, monkeypatch):
     for days in (-1, 0, 5):
-        monkeypatch.setattr(settings, "export_lut_valid_to", date.today() + timedelta(days=days))
+        monkeypatch.setattr(settings, "export_lut_valid_to", region.today_ist() + timedelta(days=days))
         assert "\u2014" not in region.lut_alert()[1] and "\u2013" not in region.lut_alert()[1]
 
 
 async def test_admin_reads_the_lut_alert(Session, usd_on, monkeypatch):
     assert (await call("GET", "/admin/lut-alert", headers=admin_auth())).json() == {"level": None, "message": None}
-    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() + timedelta(days=3))
+    monkeypatch.setattr(settings, "export_lut_valid_to", region.today_ist() + timedelta(days=3))
     body = (await call("GET", "/admin/lut-alert", headers=admin_auth())).json()
     assert body["level"] == "warning" and "3 days left" in body["message"]
     assert (await call("GET", "/admin/lut-alert")).status_code == 403  # a customer
@@ -301,7 +301,7 @@ async def test_a_dollar_payment_after_the_lut_ended_is_never_captured(Session, r
     """Ordered on the LUT's last day, paid after it."""
     oid = (await make_order({"region_token": token("US")}))["order_id"]
     pid = card(rp, oid, 720, "USD", True, status="authorized")
-    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() - timedelta(days=1))
+    monkeypatch.setattr(settings, "export_lut_valid_to", region.today_ist() - timedelta(days=1))
     assert (await verify(oid, pid)).json()["status"] != "paid"
     await hook("payment.authorized", rp.payments[pid])
     assert rp.captured_with == []  # the bank releases the hold
@@ -311,7 +311,7 @@ async def test_a_dollar_payment_after_the_lut_ended_is_never_captured(Session, r
 async def test_an_export_invoice_waits_for_a_lut_covering_the_sale(Session, rp, usd_on, monkeypatch):
     oid = (await make_order({"region_token": token("US")}))["order_id"]
     pid = card(rp, oid, 720, "USD", True)  # captured by Razorpay already
-    monkeypatch.setattr(settings, "export_lut_valid_to", date.today() - timedelta(days=1))
+    monkeypatch.setattr(settings, "export_lut_valid_to", region.today_ist() - timedelta(days=1))
     assert (await verify(oid, pid)).json()["status"] == "paid"
     assert await docs(Session) == []
     monkeypatch.setattr(settings, "export_lut_valid_to", LUT_END)  # the next LUT
