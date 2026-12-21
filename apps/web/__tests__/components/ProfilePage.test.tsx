@@ -813,6 +813,21 @@ describe("My Profile — no repeats", () => {
     expect(screen.getAllByRole("button", { name: "Remove JavaScript" })).toHaveLength(1);
   });
 
+  it("offers skills the certifications name, and saves only the one tapped", async () => {
+    localStorage.clear();
+    getCareerProfile.mockResolvedValue(profile({
+      skills: ["Python"],
+      certifications: [{ id: "c1", name: "eJPTv2 - INE Security (Jul 2026): Nmap, Python, Linux", issuer: "", year: "" }],
+    }));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Add Nmap to skills" }));
+    expect(screen.getByRole("button", { name: "Remove Nmap" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Linux to skills" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /save profile/i }));
+    await waitFor(() => expect(upsertCareerProfile).toHaveBeenCalled());
+    expect(upsertCareerProfile.mock.calls[0][0].skills).toEqual(["Python", "Nmap"]);
+  });
+
   it("flags a language listed twice and saves it once", async () => {
     getCareerProfile.mockResolvedValue(profile({ languages: [{ name: "Hindi", level: "" }, { name: "Telugu", level: "" }] }));
     renderPage();

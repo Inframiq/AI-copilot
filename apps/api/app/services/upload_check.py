@@ -402,6 +402,13 @@ _UNNAMED = frozenset({
     "Presentation Skills", "Mentoring", "Coaching", "Team Leadership", "Cross-functional Collaboration", "Decision Making",
     "Attention to Detail", "Adaptability", "Analytical Skills", "Research", "Documentation", "Negotiation",
 })
+# Listed for the Profile's suggestions (2026-12-21), not asked about here: a
+# résumé's score doesn't move because the app learned a tool's name.
+_SUGGESTED_ONLY = frozenset({
+    "Nmap", "Nessus", "Splunk", "Snort", "Suricata", "Wazuh", "Hashcat", "Hydra", "John the Ripper", "SQLMap", "OWASP ZAP",
+    "Microsoft Sentinel", "MITRE ATT&CK", "Red Teaming", "Threat Hunting", "Threat Intelligence", "Malware Analysis",
+    "Reverse Engineering", "Digital Forensics", "OSINT",
+})
 
 
 @functools.cache
@@ -409,7 +416,7 @@ def _tools() -> tuple[tuple[str, ...], ...]:
     """The app's known skills, each with the other names it goes by."""
     names = json.loads(Path(__file__).with_name("skill_names.json").read_text(encoding="utf-8"))["names"]
     groups = [(n,) if isinstance(n, str) else tuple(n) for n in names]
-    return tuple(g for g in groups if g[0] not in _UNNAMED)
+    return tuple(g for g in groups if g[0] not in _UNNAMED | _SUGGESTED_ONLY)
 
 
 def _not_shown(read: Read) -> list[Finding]:

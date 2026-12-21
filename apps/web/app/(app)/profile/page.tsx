@@ -1,6 +1,7 @@
 "use client";
 import { BTN_DANGER, BTN_ICON, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { SkillOverlapNotes } from "@/components/resume/SkillOverlapNotes";
+import { CertSkillOffers } from "@/components/profile/CertSkillOffers";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
 import { Fragment, useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { safeHref } from "@/lib/safe-url";
@@ -106,7 +107,7 @@ import { MonthYearField } from "@/components/ui/MonthYearPicker";
 import { ProjectsInJobs, WorkProjects } from "@/components/profile/WorkProjects";
 import { endsBeforeStart, tidyDate } from "@/lib/month-year";
 import { canonicalFor, findRepeat } from "@/lib/suggest/client";
-import { repeatedAt } from "@/lib/duplicates";
+import { isListed, repeatedAt } from "@/lib/duplicates";
 import { SOCIAL_HINT, isSocialLinkOk, tidySocialLink } from "@/lib/social-links";
 import { tidyPhone } from "@/lib/phone";
 import { settleSuggestions } from "@/components/ui/SuggestInput";
@@ -882,6 +883,8 @@ export default function ProfilePage() {
                   ))}
                 </div>
               )}
+              <CertSkillOffers certifications={certifications} skills={skills}
+                onAdd={picked => setSkills(prev => [...prev, ...picked.filter(s => !isListed(s, prev))])} />
               <SkillOverlapNotes skills={skills} onRemove={removeSkill} />
             </div>
           </section>

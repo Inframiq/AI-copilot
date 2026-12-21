@@ -259,3 +259,14 @@ def test_a_crafted_section_is_quick_to_read(printed, read):
     start = time.perf_counter()
     certificates_with_their_details(layout, data, lambda line: line == "Certifications", frozenset({"mitre"}), str)
     assert time.perf_counter() - start < 2.0
+
+
+def test_a_tool_added_for_suggestions_never_moves_an_ats_score():
+    """The security tools the Profile offers from a certification are in the
+    app's skill list, but the ATS check doesn't ask where they were used."""
+    from app.services.upload_check import _SUGGESTED_ONLY, Read, _not_shown
+    names = json.loads((Path(__file__).resolve().parents[1] / "app" / "services" / "skill_names.json").read_text(encoding="utf-8"))["names"]
+    assert _SUGGESTED_ONLY <= {n if isinstance(n, str) else n[0] for n in names}
+    page = "Asha Rao\nSkills\n{}\nExperience\nAnalyst Acme Jan 2020 - Present\n• Watched the alerts that came in each day"
+    assert _not_shown(Read(page.format("Nmap, Nessus, Splunk, Snort, Wazuh"))) == []
+    assert _not_shown(Read(page.format("Python, Docker, Tableau, Wireshark"))) != []
