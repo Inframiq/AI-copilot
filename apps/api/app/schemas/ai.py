@@ -64,6 +64,8 @@ class AnalyzeOut(BaseModel):
     # lets the UI explain a score driven down by title mismatch.
     title_match: str = ""
     importance: dict[str, str] = {}  # {jd_term_lowercased: "high"|"medium"|"low"}
+    # The matched and missing terms that are certifications, not skills.
+    certifications: list[str] = []
 
 
 class PrepFollowupOut(BaseModel):

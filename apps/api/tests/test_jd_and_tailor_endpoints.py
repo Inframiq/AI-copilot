@@ -39,6 +39,7 @@ def make_auth_header():
 def make_mock_db():
     mock_session = MagicMock()
     mock_session.execute = AsyncMock()
+    mock_session.scalar = AsyncMock(return_value=None)
     mock_session.commit = AsyncMock()
     mock_session.refresh = AsyncMock()
     mock_session.flush = AsyncMock()

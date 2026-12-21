@@ -44,7 +44,8 @@ import { Page, PageHeader, Panel } from "@/components/ui/Page";
 import { EmptyStage } from "@/components/ui/EmptyStage";
 import { PostingScene } from "@/components/ui/empty-scenes";
 import { PostingField } from "@/components/jd/MarkedPosting";
-import { MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
+import { splitCertifications } from "@/lib/job-certifications";
+import { CertificationGroup, MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
 import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
@@ -130,6 +131,9 @@ export default function JDIndexPage() {
   const atsScore = profileAnalysis?.atsScore ?? null;
   const matchedSkills = profileAnalysis?.matchedSkills ?? [];
   const missingSkills = profileAnalysis?.missingSkills ?? [];
+  const certifications = profileAnalysis?.certifications ?? [];
+  const matched = splitCertifications(matchedSkills, certifications);
+  const missing = splitCertifications(missingSkills, certifications);
   const sessionId = useTailoringStore((s) => s.sessionId);
   const storedJdText = useTailoringStore((s) => s.jdText);
   const storeResumeId = useResumeStore((s) => s.resumeId);
@@ -481,7 +485,7 @@ export default function JDIndexPage() {
     // already analyzed above, not an actual JD change, so restore them from
     // what was captured just before the reset.
     if (sameJd && profileAnalysis && atsScore !== null) {
-      useTailoringStore.getState().setAnalysisResults({ resumeId: profileAnalysis.resumeId, atsScore, matchedSkills, missingSkills, companyKeywords });
+      useTailoringStore.getState().setAnalysisResults({ resumeId: profileAnalysis.resumeId, atsScore, matchedSkills, missingSkills, certifications, companyKeywords });
     }
     // After setJd, which may have cleared it: the review page starts the run
     // on arrival, so this is when the company has to be in the store.
@@ -493,6 +497,29 @@ export default function JDIndexPage() {
     // Builder: arriving here you have already said what you want.
     router.push(`/studio/${activeResumeId}/review`);
   }
+
+  /** The + on a skill or certification the resume lacks. */
+  const learnButton = (skill: string) => {
+    const alreadyAdded = learningItems.some((li) => li.skill.toLowerCase() === skill.toLowerCase());
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          if (!alreadyAdded) handleAddToLearningPath(skill);
+        }}
+        disabled={alreadyAdded}
+        aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
+        title={alreadyAdded ? "In your learning path" : "Add to your learning path"}
+        className={`relative flex rounded-full before:absolute before:-inset-1.5 before:content-[''] ${FOCUS_RING}`}
+      >
+        {alreadyAdded ? (
+          <CheckCircle size={16} weight="fill" className="text-success" />
+        ) : (
+          <PlusCircle size={16} className="transition-opacity hover:opacity-70" />
+        )}
+      </button>
+    );
+  };
 
   const hasResults = atsScore !== null && sameText;
   const otherResume = !!profileAnalysis && !!activeResumeId && profileAnalysis.resumeId !== activeResumeId;
@@ -766,42 +793,23 @@ export default function JDIndexPage() {
                   This score is for another resume. Analyze again to score the one chosen above.
                 </p>
               )}
-              <MatchVerdict score={atsScore} matched={matchedSkills.length} missing={missingSkills.length} />
+              <MatchVerdict score={atsScore} matched={matched.skills.length} missing={missing.skills.length} />
 
               {matchedSkills.length === 0 && missingSkills.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No keyword data returned from the analysis.</p>
               ) : (
                 <>
-                  <SkillGroup kind="matched" skills={matchedSkills} />
+                  <SkillGroup kind="matched" skills={matched.skills} />
 
                   {/* The + adds a skill to the learning path; which gaps
                       tailoring closes is decided on the review screen,
                       ranked by ATS impact. */}
                   <SkillGroup
                     kind="missing"
-                    skills={missingSkills}
-                    action={(skill) => {
-                      const alreadyAdded = learningItems.some((li) => li.skill.toLowerCase() === skill.toLowerCase());
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!alreadyAdded) handleAddToLearningPath(skill);
-                          }}
-                          disabled={alreadyAdded}
-                          aria-label={alreadyAdded ? "Already in learning path" : `Add ${skill} to learning path`}
-                          title={alreadyAdded ? "In your learning path" : "Add to your learning path"}
-                          className={`relative flex rounded-full before:absolute before:-inset-1.5 before:content-[''] ${FOCUS_RING}`}
-                        >
-                          {alreadyAdded ? (
-                            <CheckCircle size={16} weight="fill" className="text-success" />
-                          ) : (
-                            <PlusCircle size={16} className="transition-opacity hover:opacity-70" />
-                          )}
-                        </button>
-                      );
-                    }}
+                    skills={missing.skills}
+                    action={learnButton}
                   />
+                  <CertificationGroup held={matched.certifications} missing={missing.certifications} action={learnButton} />
                   {learningError && <p role="alert" className="text-body-sm text-error">{learningError}</p>}
                 </>
               )}

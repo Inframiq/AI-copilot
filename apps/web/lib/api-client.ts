@@ -826,6 +826,8 @@ export const apiClient = {
     /** Accept/reject "gap → fix" list from the tailor pipeline. `[]` on
      * sessions tailored before this feature shipped. */
     ats_fixes?: AtsFix[];
+    /** The matched and missing terms that are certifications, not skills. */
+    certifications?: string[];
     /** {original_bullet_id: "high"|"medium"|"low"} for the résumé's existing
      * bullets. `{}` on pre-feature sessions. */
     bullet_importance?: Record<string, "high" | "medium" | "low">;

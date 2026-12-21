@@ -1,3 +1,4 @@
+import { isCertKey, withChosenCertifications } from "@/lib/job-certifications";
 import { skillKey, uniqueSkills } from "@/lib/skill-identity";
 import { create } from "zustand";
 import { isResumeLimitCancelled } from "@/stores/resume-limit-store";
@@ -424,7 +425,7 @@ export function buildMergedContent(
   // New points for a job outside the field, where the person put each; then
   // the profile's Miscellaneous points, and only the ones ticked.
   const withNew = placePoints(merged, acceptedFixes.filter(needsPlace).map((f) => ({ text: f.text, dest: placeOf(f) })));
-  const withMisc = applyMiscPoints(withNew, misc, bulletDecisions);
+  const withMisc = withChosenCertifications(applyMiscPoints(withNew, misc, bulletDecisions), bulletDecisions);
   return jd ? orderProjectsForJd(withMisc, jd.terms, jd.text) : withMisc;
 }
 
@@ -536,6 +537,7 @@ export function scoreSteps(
       ...fixKeys("skill"),
       ...suggestedSkills.map((s) => `skill_add:${s}`),
       ...originalContent.skills.map((s) => `skill_keep:${s}`),
+      ...Object.keys(decisions).filter(isCertKey),
     ],
     misc: misc.points.map((p) => `misc:${p.id}`),
   };
@@ -634,6 +636,8 @@ interface TailoringState {
     atsScore: number;
     matchedSkills: string[];
     missingSkills: string[];
+    /** Which of the two lists' terms are certifications, not skills. */
+    certifications?: string[];
   } | null;
   atsScore: number | null;
   /** The score before tailoring ran. Paired with atsScore this is the
@@ -681,6 +685,8 @@ interface TailoringState {
   isProjecting: boolean;
   matchedSkills: string[];
   missingSkills: string[];
+  /** Which of the two lists' terms are certifications, not skills. */
+  certifications: string[];
   companyKeywords: string[];
   // Per-JD term importance from POST /ai/analyze, keyed by the lowercased
   // term. Drives the High/Medium/Low marks on the matched/missing chips.
@@ -779,6 +785,7 @@ interface TailoringState {
     atsScore: number | null;
     matchedSkills: string[];
     missingSkills: string[];
+    certifications?: string[];
     companyKeywords: string[];
     jdImportance?: Record<string, ImportanceLevel>;
   }) => void;
@@ -863,6 +870,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   profileAnalysis: null,
   matchedSkills: [],
   missingSkills: [],
+  certifications: [],
   companyKeywords: [],
   jdImportance: {},
   suggestedSkills: [],
@@ -938,6 +946,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       atsScore: isDifferentJd ? null : current.atsScore,
       matchedSkills: isDifferentJd ? [] : current.matchedSkills,
       missingSkills: isDifferentJd ? [] : current.missingSkills,
+      certifications: isDifferentJd ? [] : current.certifications,
       companyKeywords: isDifferentJd ? [] : current.companyKeywords,
       jdImportance: isDifferentJd ? {} : current.jdImportance,
       suggestedSkills: isDifferentJd ? [] : current.suggestedSkills,
@@ -961,13 +970,14 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
   // Both callers pass an analysis of the *saved* résumé — the JD detail
   // page's own query, and the analyzer re-seeding after setJd cleared it — so
   // this records the profile analysis as well as the review's context.
-  setAnalysisResults: ({ resumeId, atsScore, matchedSkills, missingSkills, companyKeywords, jdImportance }) =>
+  setAnalysisResults: ({ resumeId, atsScore, matchedSkills, missingSkills, certifications = [], companyKeywords, jdImportance }) =>
     set({
       // A null score is "no analysis", not an analysis scoring nothing.
-      ...(atsScore !== null ? { profileAnalysis: { resumeId, atsScore, matchedSkills, missingSkills } } : {}),
+      ...(atsScore !== null ? { profileAnalysis: { resumeId, atsScore, matchedSkills, missingSkills, certifications } } : {}),
       atsScore,
       matchedSkills,
       missingSkills,
+      certifications,
       companyKeywords,
       jdImportance: jdImportance ?? {},
     }),
@@ -1173,7 +1183,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
     const run = ++analysisRun;
     const before = {
       atsScore: get().atsScore, profileAnalysis: get().profileAnalysis,
-      matchedSkills: get().matchedSkills, missingSkills: get().missingSkills,
+      matchedSkills: get().matchedSkills, missingSkills: get().missingSkills, certifications: get().certifications,
       companyKeywords: get().companyKeywords, jdImportance: get().jdImportance, sessionId: get().sessionId,
     };
     set({
@@ -1183,6 +1193,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       profileAnalysis: null,
       matchedSkills: [],
       missingSkills: [],
+      certifications: [],
       companyKeywords: [],
       jdImportance: {},
       sessionId: null,
@@ -1200,6 +1211,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           atsScore: result.ats_score,
           matchedSkills: result.matched_skills,
           missingSkills: result.missing_skills,
+          certifications: result.certifications ?? [],
         },
         isAnalyzing: false,
         // A tailoring run taken up meanwhile has its own numbers there.
@@ -1207,6 +1219,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           atsScore: result.ats_score,
           matchedSkills: result.matched_skills,
           missingSkills: result.missing_skills,
+          certifications: result.certifications ?? [],
           companyKeywords: result.company_keywords ?? [],
           jdImportance: (result.importance ?? {}) as Record<string, ImportanceLevel>,
         }),
@@ -1273,6 +1286,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       atsScore: null,
       matchedSkills: [],
       missingSkills: [],
+      certifications: [],
       companyKeywords: [],
       jdImportance: {},
       suggestedSkills: [],
@@ -1317,6 +1331,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         if (analysis) {
           set({ profileAnalysis: {
             resumeId, atsScore: analysis.ats_score, matchedSkills: analysis.matched_skills, missingSkills: analysis.missing_skills,
+            certifications: analysis.certifications ?? [],
           } });
         }
         if (score !== null && score < LOW_MATCH) {
@@ -1474,6 +1489,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
           atsScore: session.ats_score,
           matchedSkills: session.matched_skills ?? [],
           missingSkills: session.missing_skills ?? [],
+          certifications: session.certifications ?? [],
           companyKeywords: session.company_keywords ?? [],
           suggestedSkills: session.suggested_skills ?? [],
           atsFixes,
@@ -1605,6 +1621,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
         atsScore: result.ats_score,
         matchedSkills: result.matched_skills,
         missingSkills: result.missing_skills,
+        certifications: result.certifications ?? [],
         companyKeywords: result.company_keywords ?? [],
         isReanalyzing: false,
       });
@@ -1748,6 +1765,7 @@ export const useTailoringStore = create<TailoringState>((set, get) => ({
       profileAnalysis: null,
       matchedSkills: [],
       missingSkills: [],
+      certifications: [],
       companyKeywords: [],
       jdImportance: {},
       suggestedSkills: [],

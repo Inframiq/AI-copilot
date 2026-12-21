@@ -234,6 +234,9 @@ export interface JobDescription {
   title: string;
   raw_text: string;
   parsed_skills: string[];
+  /** The certifications the post asks for, kept out of parsed_skills. Absent
+   * from an older deploy. */
+  parsed_certifications?: string[];
   status: JDStatus;
   created_at: string;
   // Latest completed tailoring session's ATS match score for this JD, or
@@ -317,6 +320,8 @@ export interface AnalyzeOut {
   /** Per-term importance for this JD, keyed by the lowercased term. Absent on
    * older responses / the reanalyze path. */
   importance?: Record<string, "high" | "medium" | "low">;
+  /** The matched and missing terms that are certifications, not skills. */
+  certifications?: string[];
 }
 
 /** One accept/reject entry in the post-tailor "gap → fix" list: a skill to

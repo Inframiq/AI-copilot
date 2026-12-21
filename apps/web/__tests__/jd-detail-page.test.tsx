@@ -96,6 +96,23 @@ describe("JDPage — Back", () => {
   });
 });
 
+describe("JDPage — certifications", () => {
+  it("lists the ones a job asks for apart from its skills, and counts skills only", async () => {
+    vi.mocked(apiClient.getJd).mockResolvedValue({ ...JD, parsed_skills: ["Nmap", "SIEM"], parsed_certifications: ["CEH", "eJPT"] } as any);
+    vi.mocked(apiClient.getResumes).mockResolvedValue([RESUME] as any);
+    vi.mocked(apiClient.getJdDetails).mockResolvedValue({ session_id: null } as any);
+    vi.mocked(apiClient.getSavedAnalysis).mockResolvedValueOnce({
+      ats_score: 40, matched_skills: ["Nmap", "eJPT"], missing_skills: ["SIEM", "CEH"], company_keywords: [], certifications: ["eJPT", "CEH"],
+    });
+    await renderWithQueryClient(<JDPage params={Promise.resolve({ jdId: "jd-1" })} />);
+    expect(await screen.findByText("1 of 2 skills matched")).toBeTruthy();
+    const under = (name: RegExp) => screen.getByRole("heading", { name }).parentElement!.textContent;
+    expect(under(/^Not matched/)).toBe("Not matched1SIEM");
+    expect(under(/^Certifications\s*1 of 2/)).toContain("eJPT (on the resume)CEH (not on the resume)");
+    expect(under(/^Certifications from JD/)).toBe("Certifications from JDCEHeJPT");
+  });
+});
+
 describe("JDPage — Open (handleOpen)", () => {
   beforeEach(() => {
     useTailoringStore.getState().resetStore();

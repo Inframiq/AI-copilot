@@ -28,6 +28,7 @@ from app.services.tailoring import (
     build_single_bullet_system, tailor_fingerprint, _bullet_text,
 )
 from app.services.bullet_guard import guard_rewrite, missing_figure
+from app.services.certification_names import certifications_among, is_certification, without_certifications
 from app.services.plain_text import plain_deep, plain_text
 from app.services.prep_questions import (
     answer_followup_for_user, followups_by_question, give_up_lost_answers, latest_with_questions_per_jd, resume_fingerprint,
@@ -272,6 +273,7 @@ async def _analyze(
         company_keywords=analysis.company_keywords,
         title_match=analysis.title_match,
         importance=analysis.jd_analysis.importance,
+        certifications=certifications_among(analysis.matched_skills + analysis.missing_skills, jd_row.raw_text),
     )
 
 
@@ -924,6 +926,26 @@ async def project_score(
     )
 
 
+async def _offers(db: AsyncSession, session: TailoringSession) -> dict:
+    """What a run offers to add, and which of the job's terms are
+    certifications. A run made before those were told apart offered them as
+    skills, and points claiming them: left out here too."""
+    post = await db.scalar(
+        select(JobDescription.raw_text).where(
+            JobDescription.id == session.jd_id, JobDescription.user_id == session.user_id,
+        )
+    ) or ""
+    terms = [*(session.matched_skills or []), *(session.missing_skills or [])]
+    return {
+        "suggested_skills": without_certifications(session.suggested_skills, post),
+        "ats_fixes": [
+            f for f in session.ats_fixes or []
+            if not (is_certification(f.get("gap"), post) or f.get("type") == "skill" and is_certification(f.get("text"), post))
+        ],
+        "certifications": certifications_among(terms, post),
+    }
+
+
 @router.get("/sessions/latest")
 async def get_latest_session(
     jd_id: uuid.UUID | None = None,
@@ -969,8 +991,7 @@ async def get_latest_session(
         "matched_skills": session.matched_skills,
         "missing_skills": session.missing_skills,
         "company_keywords": session.company_keywords,
-        "suggested_skills": session.suggested_skills,
-        "ats_fixes": session.ats_fixes or [],
+        **await _offers(db, session),
         "bullet_importance": session.bullet_importance or {},
         "reverted_bullets": session.reverted_bullets or [],
         "bullet_rationale": session.bullet_rationale or {},
@@ -1012,8 +1033,7 @@ async def get_session(session_id: uuid.UUID, user=Depends(get_current_user), db:
         "matched_skills": session.matched_skills,
         "missing_skills": session.missing_skills,
         "company_keywords": session.company_keywords,
-        "suggested_skills": session.suggested_skills,
-        "ats_fixes": session.ats_fixes or [],
+        **await _offers(db, session),
         "bullet_importance": session.bullet_importance or {},
         "reverted_bullets": session.reverted_bullets or [],
         "bullet_rationale": session.bullet_rationale or {},

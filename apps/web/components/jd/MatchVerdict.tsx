@@ -1,4 +1,4 @@
-import { Check, Minus } from "@phosphor-icons/react";
+import { Certificate, Check, Minus } from "@phosphor-icons/react";
 
 export const verdictFor = (score: number) =>
   score >= 80 ? "Strong fit" : score >= 60 ? "Good fit" : "Needs tailoring";
@@ -92,6 +92,48 @@ export function SkillGroup({
       ) : (
         <p className="text-body-sm text-on-surface-variant">{have ? "None yet." : "None - full coverage."}</p>
       )}
+    </div>
+  );
+}
+
+/** The certifications the job asks for, apart from its skills: each is held
+ * or it isn't, and none is offered as a skill to add. Nothing without any. */
+export function CertificationGroup({
+  held,
+  missing,
+  action,
+}: {
+  held: string[];
+  missing: string[];
+  action?: (name: string) => React.ReactNode;
+}) {
+  if (held.length + missing.length === 0) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-sm">
+      <h3 className="flex items-center gap-1.5 text-label-md font-semibold text-on-surface">
+        <span aria-hidden className="grid h-5 w-5 place-items-center rounded-md bg-surface-container text-on-surface-variant">
+          <Certificate size={13} />
+        </span>
+        Certifications
+        <span className="tabular font-normal text-on-surface-variant">{`${held.length} of ${held.length + missing.length} on the resume`}</span>
+      </h3>
+      <ul className="flex flex-wrap gap-1.5">
+        {[...held.map((name) => ({ name, has: true })), ...missing.map((name) => ({ name, has: false }))].map(({ name, has }) => (
+          <li
+            key={name}
+            className={`flex items-center gap-xs rounded-md py-0.5 text-label-sm font-medium ${
+              has ? "jd-chip-have px-sm" : `jd-chip-need ${action ? "pl-sm pr-1" : "px-sm"}`
+            }`}
+          >
+            {name}
+            <span className="sr-only">{has ? " (on the resume)" : " (not on the resume)"}</span>
+            {!has && action?.(name)}
+          </li>
+        ))}
+      </ul>
+      <p className="text-caption font-normal text-on-surface-variant">
+        Asked for in this job. Tailoring can add the ones you hold.
+      </p>
     </div>
   );
 }

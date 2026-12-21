@@ -46,7 +46,7 @@ describe("Profile Match & Keywords", () => {
     useTailoringStore.setState({ jdId: "jd-1", jdText: "Senior engineer" } as never);
     await useTailoringStore.getState().runAnalysis("r1");
     expect(useTailoringStore.getState().profileAnalysis).toEqual({
-      resumeId: "r1", atsScore: 61, matchedSkills: ["Python"], missingSkills: ["Go"],
+      resumeId: "r1", atsScore: 61, matchedSkills: ["Python"], missingSkills: ["Go"], certifications: [],
     });
   });
 

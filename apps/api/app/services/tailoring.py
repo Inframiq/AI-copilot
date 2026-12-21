@@ -34,6 +34,7 @@ from app.services.ats import (
 )
 from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS, for_model
 from app.services.bullet_guard import guard_rewrite, invented_numbers
+from app.services.certification_names import is_certification, without_certifications
 from app.services.jd_requirements import JdRequirements, with_requirements
 from app.services.summary_writer import write_summary
 from app.services.skill_display import suggested_skill
@@ -339,6 +340,29 @@ def _terms_in_bullets(jd_analysis: "JDAnalysis", indexed_resume: dict) -> list[s
         for b in holder.get("bullets") or []
     ]
     return [t for t in _scored_terms(jd_analysis) if any(_exact_pattern(t).search(x) for x in bullets)]
+
+
+def without_unheld_certifications(plan: MappingPlan, resume_content: dict, jd_text: str) -> MappingPlan:
+    """*plan* offering no certification as a skill, and writing none into a
+    point whose résumé doesn't show it. Agent 2 is told so (rule 2); this
+    holds it in code."""
+    from app.services.ats import _exact_pattern
+
+    shown, _ = build_resume_text(resume_content)
+
+    def allowed(term: str) -> bool:
+        return not is_certification(term, jd_text) or bool(_exact_pattern(term).search(shown))
+
+    return plan.model_copy(update={
+        "plausible_skills_to_add": without_certifications(plan.plausible_skills_to_add, jd_text),
+        "mapping_plan": [
+            m if all(allowed(k) for k in m.target_jd_keywords_to_inject)
+            else m.model_copy(update={
+                "target_jd_keywords_to_inject": [k for k in m.target_jd_keywords_to_inject if allowed(k)],
+            })
+            for m in plan.mapping_plan
+        ],
+    })
 
 
 def one_home_per_keyword(plan: MappingPlan) -> MappingPlan:
@@ -2824,11 +2848,12 @@ def importance_of(jd: JDAnalysis):
     return of
 
 
-def open_gaps(analysis: JDMatchAnalysis) -> list[dict]:
+def open_gaps(analysis: JDMatchAnalysis, jd_text: str = "") -> list[dict]:
     """What the job asks for and the résumé doesn't show: its missing skills,
-    then its responsibilities."""
+    then its responsibilities. Never a certification: it is earned, so no
+    point is written to fill it."""
     of = importance_of(analysis.jd_analysis)
-    gaps = [{"gap": s, "kind": "skill", "importance": of(s)} for s in analysis.missing_skills]
+    gaps = [{"gap": s, "kind": "skill", "importance": of(s)} for s in without_certifications(analysis.missing_skills, jd_text)]
     for resp in analysis.jd_analysis.core_responsibilities or []:
         if analysis.semantic_verdicts.get(resp.strip().lower(), "missing") in ("partial", "missing"):
             gaps.append({"gap": resp, "kind": "responsibility", "importance": of(resp)})
@@ -2926,6 +2951,8 @@ async def run_tailoring_pipeline(
     between identical runs, because this second model call re-ran each time —
     which made controlled prompt A/Bs impossible. See evals/README.md.
     """
+    # A certification isn't something tailoring can add, whoever asks.
+    priority_skills = without_certifications(priority_skills, jd_text)
     analysis = await analyze_jd_match(
         resume_content, jd_text, provider, company_name,
         cached_jd_analysis=cached_jd_analysis,
@@ -2945,9 +2972,10 @@ async def run_tailoring_pipeline(
     async def _map_and_write() -> "tuple[MappingPlan, WriterOutput]":
         plan = await _plan_in_parts(
             analysis.jd_analysis, indexed_resume, provider, priority_skills=priority_skills,
-            missing_terms=analysis.missing_skills, humanize_level=humanize_level,
+            missing_terms=without_certifications(analysis.missing_skills, jd_text), humanize_level=humanize_level,
             skills_only_terms=listed_only,
         )
+        plan = without_unheld_certifications(plan, resume_content, jd_text)
         plan = apply_listed_skill_placements(plan, listed_only[:15])
         plan = one_home_per_keyword(plan)
         # ── Agent 3 — precision bullet rewrite ──────────────────────────────
@@ -3043,7 +3071,7 @@ async def run_tailoring_pipeline(
     # ── build the gap → fix list ────────────────────────────────────────────
     _imp = importance_of(analysis.jd_analysis)
 
-    gap_specs = open_gaps(post)
+    gap_specs = open_gaps(post, jd_text)
     jd_titles = [t for t in (analysis.jd_analysis.target_job_titles or []) if t and t.strip()]
     old_headline = str(tailored_content.get("headline") or "").strip()
     # The headline is rewritten for every post that names a role, matched or
@@ -3067,7 +3095,7 @@ async def run_tailoring_pipeline(
     # is raw JD phrasing, and offering a skill the résumé already lists put the
     # same name in both halves of the Skills card.
     skill_names = skill_candidates(
-        missing=list(post.missing_skills),
+        missing=without_certifications(post.missing_skills, jd_text),
         plausible=plausible,
         existing=list(tailored_content.get("skills") or []),
     )

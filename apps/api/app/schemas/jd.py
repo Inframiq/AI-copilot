@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, Field, computed_field, field_validator
 
+from app.services.certification_names import certifications_among, without_certifications
 from app.services.plain_text import plain_text
 
 def _plain(value):
@@ -76,7 +77,19 @@ class JDOut(BaseModel):
         Only the buckets that are genuinely skill-shaped are included:
         domain_expertise_themes, seniority_indicators, core_responsibilities
         and target_job_titles hold sentences and would render as garbage chips.
+
+        Certifications the post asks for sit in the same buckets but aren't
+        skills: they are parsed_certifications.
         """
+        return without_certifications(self._terms(), self.raw_text)
+
+    @computed_field
+    @property
+    def parsed_certifications(self) -> list[str]:
+        """The certifications the post asks for, as it names them."""
+        return certifications_among(self._terms(), self.raw_text)
+
+    def _terms(self) -> list[str]:
         if not self.parsed:
             return []
         # The job's one reading: its company's, when it has one

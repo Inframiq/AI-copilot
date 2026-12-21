@@ -11,7 +11,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { FOCUS_RING, PRESS } from "@/lib/focus";
-import type { ScoreStepKey } from "@/stores/tailoring-store";
+import { isCertKey } from "@/lib/job-certifications";
+import { useTailoringStore, type ScoreStepKey } from "@/stores/tailoring-store";
 import { AUTO_SELECT_TITLE, confirmLine } from "./PointsLedger";
 
 /** The JD match score as the review shows it: one decimal, so a point's
@@ -236,13 +237,16 @@ const STEP_LABEL: Record<ScoreStepKey, string> = {
  */
 export function ScoreBreakdown({ rows, className = "" }: { rows: ScoreBreakdownRow[]; className?: string }) {
   const shown = rows.filter((r) => Math.round(r.delta * 10) !== 0);
+  // One added in the review counts in the skills step.
+  const certificationAdded = useTailoringStore((s) =>
+    Object.entries(s.bulletDecisions).some(([key, d]) => isCertKey(key) && d === "accept"));
   if (shown.length === 0) return null;
   return (
     <div className={`flex w-full flex-col gap-xs ${className}`}>
       <dl aria-label="Where the points come from" className="flex flex-col gap-0.5">
         {shown.map((r) => (
           <div key={r.key} className="flex items-baseline justify-between gap-sm text-body-sm">
-            <dt className="text-on-surface-variant">{STEP_LABEL[r.key]}</dt>
+            <dt className="text-on-surface-variant">{r.key === "skills" && certificationAdded ? "Skills and certifications" : STEP_LABEL[r.key]}</dt>
             <dd className={`tabular font-semibold ${r.delta < 0 ? "text-error" : "text-on-surface"}`}>{signedScore(r.delta)}</dd>
           </div>
         ))}

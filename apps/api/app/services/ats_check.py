@@ -21,6 +21,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 
+from app.services.certification_names import without_certifications
 from app.services.pdf import (
     READABLE_ACCENT_CONTRAST, TEMPLATE_SETS, TEMPLATES_REQUIRING_PHOTO, contrast_on_white, display_url,
     entry_prints, printed_items, resolve_accent,
@@ -819,14 +820,14 @@ def jd_hard_terms(jd_analysis, important_only: bool = False) -> list[str]:
     what the analysis rated high — or, for a JD analysed before ratings
     existed, its exact tools."""
     importance = getattr(jd_analysis, "importance", None) or {}
-    hard = list(dict.fromkeys(
-        list(jd_analysis.exact_technical_tools or []) + list(jd_analysis.methodologies_and_frameworks or [])
-    ))
+    # A certification is held, not used: no point is asked to show one.
+    tools = without_certifications(jd_analysis.exact_technical_tools)
+    hard = list(dict.fromkeys(tools + without_certifications(jd_analysis.methodologies_and_frameworks)))
     if important_only:
         important = [t for t in hard if importance.get(t.strip().lower()) == "high"] if importance else []
-        return important or list(jd_analysis.exact_technical_tools or [])
+        return important or tools
     rank = {"high": 0, "medium": 1, "low": 2}
-    extra = [t for t in (jd_analysis.ats_filter_phrases or []) if t.strip().lower() not in {h.strip().lower() for h in hard}]
+    extra = [t for t in without_certifications(jd_analysis.ats_filter_phrases) if t.strip().lower() not in {h.strip().lower() for h in hard}]
     return sorted(hard + extra, key=lambda t: rank.get(importance.get(t.strip().lower(), "medium"), 1))
 
 

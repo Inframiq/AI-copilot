@@ -9,7 +9,8 @@ import { useJobCosts } from "@/lib/use-costs";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader, Panel } from "@/components/ui/Page";
 import { Marked } from "@/components/jd/MarkedPosting";
-import { MatchVerdict, SkillGroup } from "@/components/jd/MatchVerdict";
+import { splitCertifications } from "@/lib/job-certifications";
+import { CertificationGroup, MatchVerdict, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
 import { PageThumb } from "@/components/ui/PageThumb";
 import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
@@ -149,6 +150,8 @@ export default function JDPage({
 
   const matchedSkills = analysis?.matched_skills ?? [];
   const missingSkills = analysis?.missing_skills ?? [];
+  const have = splitCertifications(matchedSkills, analysis?.certifications);
+  const lacked = splitCertifications(missingSkills, analysis?.certifications);
 
   function handleTailor() {
     if (!masterResume) {
@@ -170,6 +173,7 @@ export default function JDPage({
         atsScore: analysis.ats_score,
         matchedSkills: analysis.matched_skills,
         missingSkills: analysis.missing_skills,
+        certifications: analysis.certifications ?? [],
         companyKeywords: analysis.company_keywords ?? [],
       });
     }
@@ -307,12 +311,13 @@ export default function JDPage({
           ) : (
             <>
               {analysis && (
-                <MatchVerdict score={analysis.ats_score} matched={matchedSkills.length} missing={missingSkills.length} />
+                <MatchVerdict score={analysis.ats_score} matched={have.skills.length} missing={lacked.skills.length} />
               )}
               <div className="grid grid-cols-1 gap-md sm:grid-cols-2 sm:gap-lg">
-                <SkillGroup kind="matched" skills={matchedSkills} />
-                <SkillGroup kind="missing" skills={missingSkills} />
+                <SkillGroup kind="matched" skills={have.skills} />
+                <SkillGroup kind="missing" skills={lacked.skills} />
               </div>
+              <CertificationGroup held={have.certifications} missing={lacked.certifications} />
             </>
           )}
         </Panel>
@@ -467,6 +472,18 @@ export default function JDPage({
               <p className="text-body-sm text-on-surface-variant">{jd ? "No parsed skills available." : "Loading…"}</p>
             )}
           </div>
+          {!!jd?.parsed_certifications?.length && (
+            <div className="flex flex-col gap-sm">
+              <h3 className="text-label-md font-semibold text-on-surface">Certifications from JD</h3>
+              <div className="flex flex-wrap gap-1.5">
+                {jd.parsed_certifications.map((name) => (
+                  <span key={name} className="rounded-md bg-surface-container px-sm py-0.5 text-label-sm font-medium text-on-surface">
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <pre className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap border-t border-line pt-md font-sans text-body-sm leading-relaxed text-on-surface-variant [overflow-wrap:anywhere] [&_mark]:text-on-surface">
             {jd ? <Marked runs={markPosting(jd.raw_text, matchedSkills, missingSkills)} /> : "Loading…"}
           </pre>

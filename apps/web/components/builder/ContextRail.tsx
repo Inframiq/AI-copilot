@@ -2,6 +2,7 @@
 import { BTN_MD, BTN_PRIMARY } from "@/components/ui/controls";
 import { Sparkle, Target } from "@phosphor-icons/react";
 import { useTailoringStore } from "@/stores/tailoring-store";
+import { withoutCertifications } from "@/lib/job-certifications";
 import { ImportanceBadge } from "@/components/resume/ImportanceBadge";
 
 /** Keeps the rail from growing without bound on a keyword-heavy JD. */
@@ -18,7 +19,10 @@ const MAX_KEYWORDS = 8;
 export function ContextRail({ onTailor }: { onTailor?: () => void }) {
   const jdId = useTailoringStore((s) => s.jdId);
   const jdText = useTailoringStore((s) => s.jdText);
-  const missingSkills = useTailoringStore((s) => s.missingSkills);
+  const allMissing = useTailoringStore((s) => s.missingSkills);
+  const certifications = useTailoringStore((s) => s.certifications);
+  // A certification is earned, not worked into the text.
+  const missingSkills = withoutCertifications(allMissing, certifications);
   const atsScore = useTailoringStore((s) => s.atsScore);
   const jdImportance = useTailoringStore((s) => s.jdImportance);
 
@@ -65,7 +69,7 @@ export function ContextRail({ onTailor }: { onTailor?: () => void }) {
           </p>
         )}
 
-        {missingSkills.length > 0 ? (
+        {allMissing.length > 0 && missingSkills.length === 0 ? null : missingSkills.length > 0 ? (
           <>
             <p className="text-caption text-on-surface-variant">
               Worth working in where they are genuinely true of you:

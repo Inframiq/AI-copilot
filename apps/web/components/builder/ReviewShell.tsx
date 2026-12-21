@@ -22,6 +22,8 @@ import {
   type PointBusy,
 } from "@/components/studio/review/PointsLedger";
 import { bestAiPicks, impactTiers, strongestFirst } from "@/lib/point-impact";
+import { CertificationsCard } from "@/components/studio/review/CertificationsCard";
+import { splitCertifications } from "@/lib/job-certifications";
 import { SkillsCard } from "@/components/studio/review/SkillsCard";
 import {
   autoSelectSkillDecisions, resumeText, skillCandidates, skillsToConfirm,
@@ -94,6 +96,7 @@ export function ReviewShell({
   const suggestedSkills = useTailoringStore((s) => s.suggestedSkills);
   const matchedSkills = useTailoringStore((s) => s.matchedSkills);
   const missingSkills = useTailoringStore((s) => s.missingSkills);
+  const certifications = useTailoringStore((s) => s.certifications);
   const bulletRationale = useTailoringStore((s) => s.bulletRationale);
   const revertedBullets = useTailoringStore((s) => s.revertedBullets);
   const rewriteSummaryForJob = useTailoringStore((s) => s.rewriteSummaryForJob);
@@ -665,6 +668,13 @@ export function ReviewShell({
                     onDecide={setBulletDecision}
                     onFixDecision={setFixDecision}
                     onApply={applyBulletDecisions}
+                  />
+
+                  <CertificationsCard
+                    held={splitCertifications(matchedSkills, certifications).certifications}
+                    missing={splitCertifications(missingSkills, certifications).certifications}
+                    decisions={bulletDecisions}
+                    onDecide={setBulletDecision}
                   />
 
                   {!outsideField && (

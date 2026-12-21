@@ -22,6 +22,7 @@ from app.services.ats import (
     AtsFix, build_resume_text, bullet_already_present, estimate_fix_delta, fix_lowers_score, fix_slug,
 )
 from app.services.bullet_guard import invented_numbers
+from app.services.certification_names import without_certifications
 from app.services.resume_spec import for_model
 from app.services.tailoring import (
     _IMPORTANCE_RANK, GapFillerOutput, JDAnalysis, TailoringResult, _agent_gap_filler, _agent_quantify_questions,
@@ -150,14 +151,14 @@ async def run_outside_field(
         )
 
     async def points() -> list[AtsFix]:
-        gaps = open_gaps(analysis)
+        gaps = open_gaps(analysis, jd_text)
         return await write_new_points(resume_content, jd, gaps, provider) if new_points and gaps else []
 
     new_headline, written = await asyncio.gather(headline(), points())
     # Nothing on the résumé vouches for a skill here, so all start off.
     skills = skill_fixes(
         skill_candidates(
-            missing=list(analysis.missing_skills), plausible=[], existing=list(resume_content.get("skills") or []),
+            missing=without_certifications(analysis.missing_skills, jd_text), plausible=[], existing=list(resume_content.get("skills") or []),
         ),
         importance, set(),
     )
