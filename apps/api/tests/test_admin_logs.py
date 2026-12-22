@@ -19,6 +19,7 @@ from app.db.models import AdminLog, DeletionRequest, Subscription, utcnow
 from app.routers import admin
 from tests.test_admin import admin_auth, make_fake_auth_user, non_admin_auth
 from tests.test_admin_routes_guarded import ADMIN_ROUTES, _method
+from tests.test_migration_061 import _on_database
 from tests.test_billing import (  # noqa: F401 (fixtures)
     USER, Session, call, disputed, hook, order, raise_event, rp, set_sub, sub, verify,
 )
@@ -222,7 +223,7 @@ async def test_the_migration_fills_in_past_purchases_and_runs_twice(pg_uri):
     root = await asyncpg.connect(server)
     await root.execute("DROP DATABASE IF EXISTS m075 WITH (FORCE)")
     await root.execute("CREATE DATABASE m075")
-    c = await asyncpg.connect(server.rsplit("/", 1)[0] + "/m075")
+    c = await asyncpg.connect(_on_database(server, "m075"))
     try:
         await c.execute("""
             CREATE TABLE subscriptions (user_id int, plan text, provider text);
