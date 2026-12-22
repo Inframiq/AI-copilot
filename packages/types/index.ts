@@ -204,6 +204,8 @@ export interface Improvement {
   score_before: number;
   /** The score before is the uploaded file's own. */
   scored_file: boolean;
+  /** No choice may score below this. */
+  score_floor: number;
   points: ImprovedPoint[];
   summary: { before: string; after: string } | null;
   saved_resume_id: string | null;

@@ -156,7 +156,7 @@ async def test_a_run_is_charged_once_and_scored_with_the_choices(Session, resume
             new = await c.post(f"/improve/{run}/score", headers=auth(), json={"points": {"exp0_b0": GOOD}})
     assert (again.status_code, again.json()) == (200, {"id": run, "status": "completed"})
     assert (out["status"], out["score_before"], out["scored_file"]) == ("completed", 60, False)
-    assert new.json() == {"score": 80}
+    assert new.json() == {"score": 80, "numbers_needed": 1}
     assert await _credits(Session) == 50 - COST
 
 
@@ -240,6 +240,118 @@ async def test_an_upload_is_scored_as_the_file_it_was(Session, resume, monkeypat
             run = (await _start(c, resume, from_upload=True)).json()["id"]
             out = (await c.get(f"/improve/{run}", headers=auth())).json()
     assert (out["score_before"], out["scored_file"]) == (41, True)
+
+
+# ── The score never goes down (the user, 2026-12-22) ────────────────────────
+
+LOOK = {"template_id": "ats_standard", "line_spacing": 1.15, "paragraph_spacing": 12, "font_choice": "sans",
+        "page_size": "A4", "heading_size_delta": 0, "body_size_delta": 0, "accent_color": None}
+
+
+@pytest.fixture
+def real_score(monkeypatch):
+    """The ATS Checker's own score of the PDF, no database."""
+    from app.routers import resumes
+
+    async def load(db, user):
+        return None
+    monkeypatch.setattr(resumes.account_contact, "load", load)
+    monkeypatch.setattr(resumes.account_contact, "onto", lambda c, a: c)
+    return lambda c: improve_router._export_score(None, {"sub": str(USER)}, c, LOOK)
+
+
+# Each worse than the point it replaces, and none caught by the fact checks.
+WORSE = {
+    "exp0_b0": "Responsible for monthly sales reports in Excel, a passionate team player",
+    "exp0_b1": "Worked on the delay report from 6 hours to 40 minutes in Python",
+    "exp0_p0_b0": "Migration to PostgreSQL was completed by the team",
+}
+
+
+async def test_wording_that_scores_lower_is_never_offered_as_ready(real_score):
+    floor = await real_score(RESUME)
+    out = await improve_resume(RESUME, Provider(WORSE, questions={"exp0_b0": "How many?"}), real_score, floor)
+    chosen, summary = resume_improve.default_choices(out)
+    assert "exp0_b1" not in chosen
+    assert await real_score(apply_choices(RESUME, chosen, summary)) >= floor
+
+
+async def test_a_good_run_raises_the_real_score(real_score):
+    floor = await real_score(RESUME)
+    out = await improve_resume(RESUME, Provider({
+        "exp0_b0": GOOD, "exp0_p0_b0": "Collaborated with the team on migrating to PostgreSQL"}), real_score, floor)
+    assert await real_score(apply_choices(RESUME, *resume_improve.default_choices(out))) > floor
+
+
+async def test_a_change_the_pdf_scores_lower_is_dropped():
+    longer = f"{GOOD} for managers"
+
+    async def score(c):
+        return 50 if longer in c["experience"][0]["bullets"] else 60
+    out = by_id(await improve_resume(
+        RESUME, Provider({"exp0_b0": longer, "exp0_p0_b0": "Migrated to PostgreSQL"}), score, 60))
+    assert out["exp0_b0"]["after"] is None
+
+
+async def test_no_way_to_match_the_score_is_nothing():
+    async def score(_):
+        return 59
+    assert await improve_resume(RESUME, Provider(), score, 60) is None
+
+
+async def test_an_upload_must_match_its_file_and_its_saved_copy(Session, resume, monkeypatch):  # noqa: F811
+    for file, status, floor in ((41, "completed", 60), (95, "nothing", 95)):
+        async def file_score(_, file=file):
+            return file
+        monkeypatch.setattr(improve_router, "_file_score", file_score)
+        async with Session() as s:
+            await s.execute(text("TRUNCATE resume_improvements"))
+            await s.commit()
+        with using(Provider()):
+            async with _client() as c:
+                run = (await _start(c, resume, from_upload=True)).json()["id"]
+                out = (await c.get(f"/improve/{run}", headers=auth())).json()
+        assert (out["status"], out["score_floor"]) == (status, floor)
+    assert await _credits(Session) == 50 - COST  # the second gave its credits back
+
+
+async def test_choices_that_score_lower_are_not_saved(Session, resume, monkeypatch):  # noqa: F811
+    async def score(db, user, content, look):
+        first = content["experience"][0]["bullets"][0]
+        return {GOOD: 80, WEAK: 60}.get(first, 40)
+    monkeypatch.setattr(improve_router, "_export_score", score)
+    with using(Provider()):
+        async with _client() as c:
+            run = (await _start(c, resume)).json()["id"]
+            low = await c.post(f"/improve/{run}/save", headers=auth(), json={"points": {"exp0_b0": "Did things"}})
+            own = await c.post(f"/improve/{run}/save", headers=auth(), json={"points": {}})
+    assert (low.status_code, own.status_code) == (409, 200), low.text
+
+
+# ── Numbers are asked for where the score needs them ────────────────────────
+
+async def test_enough_points_are_asked_about_to_meet_the_score():
+    long = deepcopy(RESUME)
+    long["experience"][0]["bullets"] = [f"Prepared the {w} reports in Excel" for w in (
+        "sales", "stock", "returns", "delay", "vendor", "store", "price", "audit", "tax", "cost")]
+    asked = {f"exp0_b{i}": "How many reports?" for i in range(3)}
+    points = (await improve_resume(long, Provider({"exp0_p0_b0": "Migrated to PostgreSQL"}, questions=asked)))["points"]
+    questions = [p["question"] for p in points if p["question"]]
+    assert len(questions) == resume_improve.numbers_needed(long) == 7
+    assert questions.count("How many reports?") == 3 and questions.count(resume_improve.ANY_FIGURE) == 4
+
+
+async def test_points_past_the_twentieth_are_asked_about_too():
+    long = deepcopy(RESUME)
+    long["experience"][0]["bullets"] = [WEAK] * 45
+    provider = Provider({}, questions={"exp0_b44": "How many reports?"})
+    assert by_id(await improve_resume(long, provider))["exp0_b44"]["question"] == "How many reports?"
+    assert [n for n, _ in provider.calls].count("quantify_questions") == 3
+
+
+async def test_a_point_that_measures_something_is_not_asked_about():
+    out = by_id(await improve_resume(RESUME, Provider()))
+    assert out["exp0_b1"]["question"] is None and out["exp0_b0"]["question"]
 
 
 def test_the_prompt_asks_for_no_invention():

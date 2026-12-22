@@ -12,13 +12,19 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import re
+from collections.abc import Awaitable, Callable
 from copy import deepcopy
 
 from pydantic import BaseModel
 
 from app.services.ai_engine.base import AIProvider
-from app.services.ats_check import MIN_SUMMARY_WORDS, point_weaknesses, text_weaknesses
+from app.services.ats_check import (
+    MIN_NUMBERED_SHARE, MIN_SUMMARY_WORDS, _points, _rendered_content, filler_findings, is_measured, point_weaknesses,
+    quality_findings, shows_result, text_weaknesses,
+)
+from app.services.ats_report import build_report, skipped_for_own_export
 from app.services.bullet_guard import guard_rewrite, numbers
 from app.services.plain_text import plain_deep, plain_text
 from app.services.resume_spec import BANNED_GENERIC_PHRASES, HARD_LIMITS
@@ -32,8 +38,11 @@ from app.services.tailoring import (
 
 # Raise it when a run's output changes, so a finished run isn't handed back
 # for a résumé improved by older code.
-VERSION = "1"
+VERSION = "2"
 _POINTS_PER_CALL = 10
+_QUESTIONS_PER_CALL = 20
+# Asked where the score needs a figure and the model had no question to ask.
+ANY_FIGURE = "Which real figure fits here: how many, how much or how often?"
 # A résumé of a hundred points is a paste gone wrong; the rest stay as they are.
 MAX_POINTS = 80
 _MAX_TOKENS = 8000
@@ -205,9 +214,90 @@ async def _new_summary(content: dict, provider: AIProvider) -> str | None:
     return result.text if result.text and facts_hold(result) and result.text != current else None
 
 
-async def improve_resume(content: dict, provider: AIProvider) -> dict | None:
+def numbers_needed(content: dict) -> int:
+    """How many more points need a figure before the ATS score has nothing
+    left to take off for numbers."""
+    points = [t for _, t in _points(_rendered_content(content))]
+    return max(0, math.ceil(MIN_NUMBERED_SHARE * len(points) - 1e-9) - sum(is_measured(t) for t in points))
+
+
+def _wording_score(content: dict) -> int:
+    """The ATS score of the writing alone: no PDF made, so quick enough to
+    ask about one change at a time."""
+    content = _rendered_content(content)
+    return build_report(quality_findings(content, None, None) + filler_findings(content), skipped_for_own_export(True))["score"]
+
+
+def _reads_worse(original: str, text: str) -> bool:
+    """Whether *text* has more wrong with it than the point it replaces, or
+    lost its figure or result. The score can hide that while other points
+    have already cost it everything a check can."""
+    return (
+        len(point_weaknesses(text)) > len(point_weaknesses(original))
+        or is_measured(original) and not is_measured(text)
+        or shows_result(original) and not shows_result(text)
+    )
+
+
+def _never_lower(content: dict, rewrites: dict[str, str], summary: str | None) -> tuple[dict[str, str], str | None]:
+    """The changes that don't lower the score, each tried on top of the ones
+    already taken. Tried again until none is added: a verb repeated while the
+    next point still has it is fine once that one is reworded."""
+    taken: dict[str, str] = {}
+    score = _wording_score(content)
+    if summary and (new := _wording_score(apply_choices(content, {}, summary))) >= score:
+        score = new
+    else:
+        summary = None
+    while True:
+        before = len(taken)
+        for k, v in rewrites.items():
+            if k not in taken and (new := _wording_score(apply_choices(content, {**taken, k: v}, summary))) >= score:
+                taken[k], score = v, new
+        if len(taken) == before:
+            break
+    # A check that had nothing left to lose hides a change that hurts it,
+    # until the others have put it right: out goes any the rest do better without.
+    for k in list(taken):
+        rest = {j: v for j, v in taken.items() if j != k}
+        if (new := _wording_score(apply_choices(content, rest, summary))) > score:
+            taken, score = rest, new
+    return {k: v for k, v in rewrites.items() if k in taken}, summary
+
+
+async def _questions(content: dict, provider: AIProvider) -> dict[str, str]:
+    """A question for each point with no figure that measures anything, asked
+    as the job review asks them."""
+    bare = [(p["id"], p["text"]) for p in _all_points(content)[:MAX_POINTS] if not is_measured(p["text"])]
+    parts = [bare[i:i + _QUESTIONS_PER_CALL] for i in range(0, len(bare), _QUESTIONS_PER_CALL)]
+    answers = await asyncio.gather(*(
+        _agent_quantify_questions({}, provider, extra=part, most_extra=_QUESTIONS_PER_CALL) for part in parts
+    ))
+    return {k: q for a in answers for k, q in a.items()}
+
+
+def _ask_enough(content: dict, questions: dict[str, str]) -> dict[str, str]:
+    """*questions*, and a plain one on as many other points as the score
+    still needs figures on."""
+    short = numbers_needed(content) - len(questions)
+    others = [p["id"] for p in _all_points(content) if p["id"] not in questions and not is_measured(p["text"])]
+    return {**questions, **{k: ANY_FIGURE for k in others[:max(0, short)]}}
+
+
+def default_choices(result: dict) -> tuple[dict[str, str], str | None]:
+    """What the review starts with: every change no check questions."""
+    points = {p["id"]: p["after"] for p in result["points"] if p["after"] and not p["reasons"]}
+    return points, result["summary"] and result["summary"]["after"]
+
+
+async def improve_resume(
+    content: dict, provider: AIProvider,
+    score: Callable[[dict], Awaitable[int]] | None = None, floor: int = 0,
+) -> dict | None:
     """{"points", "summary"} for the review, or None when there is nothing to
-    change or ask. Raises if the rewording fails: the caller refunds."""
+    change or ask, or no way to score *floor* or more. Raises if the rewording
+    fails: the caller refunds. *score*: the ATS score of a content as it
+    exports."""
     content = plain_deep(content)
     points = [{**p, "notes": point_weaknesses(p["text"])} for p in _all_points(content)[:MAX_POINTS]]
     parts = [points[i:i + _POINTS_PER_CALL] for i in range(0, len(points), _POINTS_PER_CALL)]
@@ -224,16 +314,36 @@ async def improve_resume(content: dict, provider: AIProvider) -> dict | None:
     ))
     rewrites = {
         b.bullet_id: b.rewritten_text for b in varied.rewritten_bullets
-        if b.rewritten_text != originals[b.bullet_id]
+        if b.rewritten_text != originals[b.bullet_id] and not _reads_worse(originals[b.bullet_id], b.rewritten_text)
     }
     reasons = {k: check_rewrite(originals[k], v) for k, v in rewrites.items()}
 
-    after = apply_choices(content, {k: v for k, v in rewrites.items() if not reasons[k]}, None)
-    questions = await _agent_quantify_questions(after, provider)
+    # The score never goes down (the user, 2026-12-22). A change that lowers
+    # it isn't offered; one with a reason waits switched off, and the review
+    # checks the score again before it is used.
+    sure = {k: v for k, v in rewrites.items() if not reasons[k]}
+    sure, summary = await asyncio.to_thread(_never_lower, content, sure, summary)
+    if score is not None:
+        # Then as a PDF, where longer wording can also run onto another page.
+        tries = [
+            (sure, summary), (sure, None),
+            ({k: v for k, v in sure.items() if len(v) <= len(originals[k])}, None), ({}, None),
+        ]
+        for i, (sure, summary) in enumerate(tries):
+            if (i == 0 or tries[i] != tries[i - 1]) and await score(apply_choices(content, sure, summary)) >= floor:
+                break
+        else:
+            return None
+    rewrites = {k: v for k, v in rewrites.items() if reasons[k] or k in sure}
+
+    after = apply_choices(content, sure, summary)
+    questions = await _questions(after, provider)
+    if rewrites or summary or questions:
+        questions = _ask_enough(after, questions)
 
     out = [{
         "id": p["id"], "place": p["place"], "before": p["text"], "after": rewrites.get(p["id"]),
-        "notes": p["notes"], "reasons": reasons.get(p["id"], []), "question": questions.get(p["id"]),
+        "notes": p["notes"], "reasons": reasons[p["id"]] if p["id"] in rewrites else [], "question": questions.get(p["id"]),
     } for p in points]
     if summary is None and not any(p["after"] or p["question"] for p in out):
         return None

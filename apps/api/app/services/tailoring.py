@@ -1473,6 +1473,7 @@ to leadership"), leave it out.
 
 async def _agent_quantify_questions(
     content: dict, provider: AIProvider, extra: list[tuple[str, str]] | None = None,
+    most_extra: int = _MAX_QUANTIFY_AI_POINTS,
 ) -> dict[str, str]:
     """{bullet_id: question} for each bullet of *content* with no digit, and
     for each (id, text) in *extra* — the AI-written points, asked under
@@ -1495,7 +1496,7 @@ async def _agent_quantify_questions(
         {"bullet_id": key, "text": text}
         for key, text in (extra or [])
         if text and not re.search(r"\d", text)
-    ][:_MAX_QUANTIFY_AI_POINTS]
+    ][:most_extra]
     if not bullets:
         return {}
     try:

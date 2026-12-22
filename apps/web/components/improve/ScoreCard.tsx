@@ -24,7 +24,7 @@ function Ring({ score, label }: { score: number | null; label: string }) {
 }
 
 /** The score before and with the wording in use, and the way to keep it. */
-export function ScoreCard({ before, scoredFile, after, scoreError, onRescore, summary, saving, saveError, savedId, onSave }: {
+export function ScoreCard({ before, scoredFile, after, scoreError, onRescore, summary, undone, saving, saveError, savedId, onSave }: {
   before: number;
   scoredFile: boolean;
   /** Null while it is being worked out. */
@@ -33,6 +33,8 @@ export function ScoreCard({ before, scoredFile, after, scoreError, onRescore, su
   onRescore: () => void;
   /** What is in use, in a line. */
   summary: string;
+  /** Why the last choice was taken back, when it was. */
+  undone: string | null;
   saving: boolean;
   saveError: string | null;
   savedId: string | null;
@@ -50,6 +52,7 @@ export function ScoreCard({ before, scoredFile, after, scoreError, onRescore, su
         )}
       </div>
       <p className="text-body-md text-white/90">{summary}</p>
+      {undone && <p role="status" className="rounded-lg bg-white px-3 py-sm text-label-md text-on-surface">{undone}</p>}
       {savedId ? (
         <Link href={`/studio/${savedId}`} className={`${STAGE_WHITE} ${BTN_MD}`}>Open in Builder</Link>
       ) : (

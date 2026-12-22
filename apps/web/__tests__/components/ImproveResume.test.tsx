@@ -22,7 +22,7 @@ import ImprovementPage from "@/app/(app)/improve/[runId]/page";
 const point = (id: string, before: string, after: string | null, x = {}) =>
   ({ id, place: "Analyst, Example Retail", before, after, notes: [], reasons: [], question: null, ...x });
 const RUN: Improvement = {
-  id: "run-1", status: "completed", title: "Asha Rao", score_before: 57, scored_file: true, saved_resume_id: null,
+  id: "run-1", status: "completed", title: "Asha Rao", score_before: 57, scored_file: true, score_floor: 57, saved_resume_id: null,
   summary: { before: "Hard worker.", after: "Data analyst with five years of reporting." },
   points: [
     point("exp0_b0", "Responsible for reports", "Prepared the reports", { question: "How many reports a month?" }),
@@ -51,7 +51,7 @@ beforeEach(() => {
   api.parseResumeFile.mockResolvedValue({ ...RESUME, id: "r-new" });
   api.startImprovement.mockResolvedValue({ id: "run-1", status: "pending" });
   api.getImprovement.mockResolvedValue(RUN);
-  api.scoreImprovement.mockResolvedValue({ score: 74 });
+  api.scoreImprovement.mockResolvedValue({ score: 74, numbers_needed: 2 });
   api.saveImprovement.mockResolvedValue({ ...RESUME, id: "r-improved" });
 });
 
@@ -84,7 +84,7 @@ describe("Improve Resume: the review", () => {
     expect(await screen.findByLabelText("ATS score 74 out of 100")).toBeInTheDocument();
     expect(lastScored()).toEqual({ points: { exp0_b0: "Prepared the reports" }, use_summary: true });
     expect(screen.getByText(/says "Led" where your original says you helped/)).toBeInTheDocument();
-    expect(screen.getByText("1 of 2 points reworded. 1 could carry a real figure, which raises the score further.")).toBeInTheDocument();
+    expect(screen.getByText("1 of 2 points reworded. A real figure in 2 more points raises the score.")).toBeInTheDocument();
     expect(screen.queryByText("Cut the delay report to 40 minutes")).toBeNull();
     expect(screen.getByText("1 left as written")).toBeInTheDocument();
   });
@@ -101,6 +101,19 @@ describe("Improve Resume: the review", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Save as a new resume" })[0]);
     expect(api.saveImprovement).toHaveBeenCalledWith("run-1", choices);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/studio/r-improved"));
+  });
+
+  it("undoes a choice that would take the score below the original's", async () => {
+    api.scoreImprovement.mockImplementation(async (_: string, c: { points: Record<string, string> }) =>
+      ({ score: c.points.exp0_b1 ? 52 : 74, numbers_needed: 0 }));
+    await openRun();
+    expect(await screen.findByLabelText("ATS score 74 out of 100")).toBeInTheDocument();
+    const doubtful = screen.getByRole("group", { name: /Helped with/ });
+    await userEvent.click(within(doubtful).getByRole("button", { name: "Improved" }));
+    expect(await screen.findByText(/would lower the score below 57, so it was undone/)).toBeInTheDocument();
+    expect(within(doubtful).getByRole("button", { name: "Original" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByLabelText("ATS score 74 out of 100")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ATS score 52 out of 100")).toBeNull();
   });
 
   it("puts in a figure only when the person gives one", async () => {
@@ -124,7 +137,7 @@ describe("Improve Resume: the review", () => {
   });
 
   it.each([
-    ["nothing", "The wording already reads well"],
+    ["nothing", "No new wording would raise the score"],
     ["failed", "The resume wasn't improved"],
   ] as const)("%s: says the credits came back", async (status, title) => {
     api.getImprovement.mockResolvedValue({ ...RUN, status, points: [], summary: null });

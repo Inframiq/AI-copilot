@@ -30,7 +30,9 @@ from app.services.ai_engine.factory import get_ai_provider
 from app.services.ats_check import has_points
 from app.services.ats_report import build_report, skipped_for_own_export
 from app.services.plain_text import plain_deep, plain_text
-from app.services.resume_improve import apply_choices, can_improve, fingerprint, improve_resume
+from app.services.resume_improve import (
+    apply_choices, can_improve, default_choices, fingerprint, improve_resume, numbers_needed,
+)
 from app.services.upload_check import check_upload
 
 router = APIRouter(prefix="/improve", tags=["improve"])
@@ -81,6 +83,9 @@ class ImproveOut(BaseModel):
     score_before: int
     # The score before is the uploaded file's, not the saved résumé's.
     scored_file: bool
+    # No choice may score below this: the higher of the uploaded file's score
+    # and the résumé's own as KripaX prints it.
+    score_floor: int
     points: list[ImprovedPointOut] = []
     summary: ImprovedSummaryOut | None = None
     saved_resume_id: uuid.UUID | None = None
@@ -96,6 +101,8 @@ class ChoicesIn(BaseModel):
 
 class ScoreOut(BaseModel):
     score: int
+    # Points that still need a figure for the score to lose nothing on numbers.
+    numbers_needed: int
 
 
 async def _export_score(db: AsyncSession, user: dict, content: dict, look: dict) -> int:
@@ -153,11 +160,21 @@ async def _finish(db: AsyncSession, run_id: uuid.UUID, status: str, result: dict
     return ended is not None
 
 
-async def _run(run_id: uuid.UUID, uid: uuid.UUID, content: dict) -> None:
+async def _run(run_id: uuid.UUID, user: dict, source: dict) -> None:
+    uid, content = uuid.UUID(user["sub"]), source["content"]
     result, status = None, "failed"
+
+    async def score(c: dict) -> int:
+        async with AsyncSessionLocal() as db:
+            return await _export_score(db, user, c, source["look"])
+
     try:
+        # An upload's file and its saved copy can score apart: beat both.
+        floor = max(source["score_before"], await score(content)) if source["scored_file"] else source["score_before"]
         async with record_ai_usage(uid, "improve_resume"):
-            result = await improve_resume(content, get_ai_provider())
+            result = await improve_resume(content, get_ai_provider(), score, floor)
+        if result:
+            result["score_floor"] = floor
         status = "completed" if result else "nothing"
     except Exception:
         logger.exception("improving a resume failed (run %s)", run_id)
@@ -217,13 +234,13 @@ async def start_improving(
         return ImproveStartOut(id=run.id, status=run.status)
 
     await spend_credits(db, uid, ACTION, email=user.get("email"))
+    source = {"title": title, "content": content, "look": look, "score_before": before, "scored_file": scored_file}
     run = ResumeImprovement(
-        id=uuid.uuid4(), user_id=uid, resume_id=body.resume_id, fingerprint=checked, status="pending",
-        source={"title": title, "content": content, "look": look, "score_before": before, "scored_file": scored_file},
+        id=uuid.uuid4(), user_id=uid, resume_id=body.resume_id, fingerprint=checked, status="pending", source=source,
     )
     db.add(run)
     await db.commit()
-    background_tasks.add_task(_run, run.id, uid, content)
+    background_tasks.add_task(_run, run.id, {"sub": user["sub"], "email": user.get("email")}, source)
     return ImproveStartOut(id=run.id, status="pending")
 
 
@@ -233,6 +250,10 @@ async def _own_run(db: AsyncSession, uid: uuid.UUID, run_id: uuid.UUID, lock: bo
     if run is None:
         raise HTTPException(status_code=404, detail="Not found")
     return run
+
+
+def _floor(run: ResumeImprovement) -> int:
+    return (run.result or {}).get("score_floor", run.source["score_before"])
 
 
 def _chosen(run: ResumeImprovement, choices: ChoicesIn) -> dict:
@@ -254,7 +275,8 @@ async def get_improvement(run_id: uuid.UUID, user=Depends(get_current_user), db:
         await db.refresh(run)
     return ImproveOut(
         id=run.id, status=run.status, title=run.source["title"], score_before=run.source["score_before"],
-        scored_file=run.source["scored_file"], saved_resume_id=run.saved_resume_id, **(run.result or {}),
+        scored_file=run.source["scored_file"], saved_resume_id=run.saved_resume_id,
+        **{"score_floor": _floor(run), **(run.result or {})},
     )
 
 
@@ -266,7 +288,10 @@ async def score_choices(
 ):
     """The ATS score with these choices. Part of the run's price: no model."""
     run = await _own_run(db, uuid.UUID(user["sub"]), run_id)
-    return ScoreOut(score=await _export_score(db, user, _chosen(run, body), run.source["look"]))
+    content = _chosen(run, body)
+    return ScoreOut(
+        score=await _export_score(db, user, content, run.source["look"]), numbers_needed=numbers_needed(content),
+    )
 
 
 @router.post("/{run_id}/save", response_model=ResumeOut)
@@ -282,10 +307,20 @@ async def save_improved(
     run = await _own_run(db, uid, run_id, lock=True)
     if run.saved_resume_id is not None:
         return await _owned_resume(db, uid, run.saved_resume_id)
-    content = account_contact.onto(plain_deep(_chosen(run, body)), await account_contact.load(db, user))
+    chosen, look = _chosen(run, body), run.source["look"]
+    # Never a résumé that scores lower than the one improved. If contact
+    # details changed since, the review's own starting point is what to match.
+    score = await _export_score(db, user, chosen, look)
+    if score < _floor(run) and score < await _export_score(
+        db, user, apply_choices(run.source["content"], *default_choices(run.result)), look
+    ):
+        raise HTTPException(
+            status_code=409, detail="These choices score lower than the original resume. Switch a point back to save.",
+        )
+    content = account_contact.onto(plain_deep(chosen), await account_contact.load(db, user))
     await _claim_room_for_a_new_resume(db, uid)
     title = await _dedupe_title(db, uid, f"{run.source['title'][:230]} - Improved")
-    resume = Resume(id=uuid.uuid4(), user_id=uid, title=title, content=content, origin="built", **run.source["look"])
+    resume = Resume(id=uuid.uuid4(), user_id=uid, title=title, content=content, origin="built", **look)
     db.add(resume)
     await db.flush()
     run.saved_resume_id = resume.id

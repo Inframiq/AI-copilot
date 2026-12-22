@@ -65,7 +65,7 @@ export default function ImprovementPage({ params }: { params: Promise<{ runId: s
         <Panel>
           <EmptyState
             icon={<CreateGlyph />}
-            title="The wording already reads well"
+            title="No new wording would raise the score"
             action={
               <div className="flex flex-wrap justify-center gap-sm">
                 <Link href="/jd" className={`${BTN_PRIMARY} ${BTN_MD}`}>Tailor to a job</Link>
@@ -73,7 +73,7 @@ export default function ImprovementPage({ params }: { params: Promise<{ runId: s
               </div>
             }
           >
-            Nothing in {run.title} needed rewording. The credits were returned.
+            {run.title} is best left as it is. The credits were returned.
           </EmptyState>
         </Panel>
       ) : (
@@ -106,6 +106,28 @@ function Review({ run }: { run: Improvement }) {
   });
   const scoring = toScore !== now || score.isPlaceholderData || score.isPending;
 
+  // The score never goes below the one they came with: a choice that would
+  // take it there goes back to the last that didn't. What the run starts
+  // with was checked by the server.
+  const lastGood = useRef<Decisions>({ points: {} });
+  const [undone, setUndone] = useState(false);
+  const reached = scoring || score.isError ? null : score.data?.score ?? null;
+  const tooLow = reached !== null && reached < run.score_floor
+    && JSON.stringify(toChoices(run, lastGood.current)) !== now;
+  useEffect(() => {
+    if (reached === null) return;
+    if (tooLow) {
+      setDecisions(lastGood.current);
+      setUndone(true);
+    } else {
+      lastGood.current = decisions;
+    }
+  }, [reached, tooLow, decisions]);
+  const decide = (change: (d: Decisions) => Decisions) => {
+    setUndone(false);
+    setDecisions(change);
+  };
+
   // ── A figure of their own, fitted in (a credit) ──
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState<{ id: string; text: string } | null>(null);
@@ -122,7 +144,7 @@ function Review({ run }: { run: Improvement }) {
         mode: "add_number", figure, question: point.question ?? "",
       });
       const reasons = out.reverted_reasons ?? [];
-      setDecisions((d) => ({
+      decide((d) => ({
         ...d, points: { ...d.points, [id]: { use: reasons.length === 0, text: out.rewritten_text, reasons } },
       }));
     } catch (e) {
@@ -158,7 +180,7 @@ function Review({ run }: { run: Improvement }) {
 
   const changed = run.points.filter((p) => offered(p, decisions) !== null);
   const inUse = changed.filter((p) => using(p, decisions)).length;
-  const asks = run.points.filter((p) => p.question && decisions.points[p.id]?.text === undefined).length;
+  const needed = score.data?.numbers_needed ?? 0;
   const shown = (p: Improvement["points"][number]) => offered(p, decisions) !== null || !!p.question;
 
   return (
@@ -169,13 +191,14 @@ function Review({ run }: { run: Improvement }) {
           <ScoreCard
             before={run.score_before}
             scoredFile={run.scored_file}
-            after={scoring ? null : score.data?.score ?? null}
+            after={tooLow ? null : reached}
             scoreError={score.isError && !scoring}
             onRescore={() => void score.refetch()}
             summary={[
               `${inUse} of ${changed.length} ${changed.length === 1 ? "point" : "points"} reworded.`,
-              asks > 0 && !saved && `${asks} could carry a real figure, which raises the score further.`,
+              needed > 0 && !saved && `A real figure in ${needed} more ${needed === 1 ? "point" : "points"} raises the score.`,
             ].filter(Boolean).join(" ")}
+            undone={undone ? `That change would lower the score below ${run.score_floor}, so it was undone.` : null}
             saving={saving}
             saveError={saveError}
             savedId={saved}
@@ -194,7 +217,7 @@ function Review({ run }: { run: Improvement }) {
                   own={run.summary.before ? "Original" : "None"}
                   on={usingSummary(run, decisions)}
                   disabled={!!saved}
-                  onChange={(summary) => setDecisions((d) => ({ ...d, summary }))}
+                  onChange={(summary) => decide((d) => ({ ...d, summary }))}
                 />
               </div>
             </Panel>
@@ -219,7 +242,7 @@ function Review({ run }: { run: Improvement }) {
                         disabled={!!saved}
                         adding={adding === p.id}
                         addError={addError?.id === p.id ? addError.text : null}
-                        onUse={(use) => setDecisions((d) => ({ ...d, points: { ...d.points, [p.id]: { ...d.points[p.id], use } } }))}
+                        onUse={(use) => decide((d) => ({ ...d, points: { ...d.points, [p.id]: { ...d.points[p.id], use } } }))}
                         onNumber={(figure) => void addNumber(p.id, figure)}
                       />
                     ))}

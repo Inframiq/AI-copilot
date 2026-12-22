@@ -530,8 +530,8 @@ export const apiClient = {
   getImprovement: (id: string): Promise<Improvement> => request<Improvement>("GET", `/improve/${id}`),
 
   /** The ATS score with these choices: part of the run, no credits. */
-  scoreImprovement: (id: string, choices: ImproveChoices): Promise<{ score: number }> =>
-    request<{ score: number }>("POST", `/improve/${id}/score`, choices),
+  scoreImprovement: (id: string, choices: ImproveChoices): Promise<{ score: number; numbers_needed: number }> =>
+    request<{ score: number; numbers_needed: number }>("POST", `/improve/${id}/score`, choices),
 
   /** Saves the choices as a new résumé. The one improved isn't changed. */
   saveImprovement: (id: string, choices: ImproveChoices): Promise<Resume> =>
