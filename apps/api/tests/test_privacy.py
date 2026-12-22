@@ -49,6 +49,7 @@ async def test_deleting_an_account_deletes_its_feedback_too():
     override, session = make_mock_db()
     empty = MagicMock()
     empty.all.return_value = []
+    empty.scalar_one_or_none.return_value = None
     empty.scalars.return_value.all.return_value = []
     session.execute = AsyncMock(return_value=empty)
     app.dependency_overrides[get_db] = override
@@ -201,6 +202,7 @@ async def test_deleting_an_account_removes_every_photo_in_its_folder():
     override, session = make_mock_db()
     empty = MagicMock()
     empty.all.return_value = []
+    empty.scalar_one_or_none.return_value = None
     session.execute = AsyncMock(return_value=empty)
     storage = MagicMock()
     storage.list.return_value = [{"name": "profile.png"}, {"name": "resume-1.jpg"}]

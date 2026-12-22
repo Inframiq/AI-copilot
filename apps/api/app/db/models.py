@@ -364,6 +364,11 @@ class Subscription(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     credits_remaining: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     credits_allotment: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # During Premium: the free credits the account still had when it began,
+    # part of credits_remaining. Premium's are used first, so what is left of
+    # these is min(this, credits_remaining), and that much stays when Premium
+    # ends (the user, 2026-12-22; app.core.credits.kept_free). 0 on Free.
+    free_credits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     current_period_start: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     # NULL = a one-time grant that never refills (the free plan). When set,
     # it's the end of the current monthly cycle: on/after it, credits refill

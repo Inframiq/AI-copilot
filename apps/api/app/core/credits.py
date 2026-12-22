@@ -294,17 +294,20 @@ async def resolve_subscription(db: AsyncSession, user_id, email: str | None = No
 
     if sub.current_period_end is not None and sub.provider == "razorpay":
         # A paid period doesn't renew (Terms, Refund policy): at its end the
-        # account moves to Free and the period's unused credits expire.
+        # account moves to Free and Premium's unused credits expire. The free
+        # credits never used stay (kept_free; the user, 2026-12-22).
         # Conditional on the period it ends, like the refill below.
         now = utcnow()
         if now >= sub.current_period_end:
+            kept = func.least(Subscription.free_credits, Subscription.credits_remaining)
             await db.execute(
                 update(Subscription)
                 .where(Subscription.user_id == user_id, Subscription.current_period_end == sub.current_period_end)
                 .values(
                     plan="free",
-                    credits_allotment=PLAN_CREDITS["free"],
-                    credits_remaining=0,
+                    credits_allotment=func.greatest(PLAN_CREDITS["free"], kept),
+                    credits_remaining=kept,
+                    free_credits=0,
                     current_period_start=now,
                     current_period_end=None,
                     last_change="premium_ended",
@@ -334,6 +337,14 @@ async def resolve_subscription(db: AsyncSession, user_id, email: str | None = No
             )
             sub = await _load(db, user_id)
     return sub
+
+
+def kept_free(sub: Subscription) -> int:
+    """The free credits on the account: all it has on Free, and on Premium
+    those that stay when it ends. Premium's are used first."""
+    if sub.plan == "free":
+        return sub.credits_remaining
+    return min(sub.free_credits or 0, sub.credits_remaining)
 
 
 def _unmetered(action: str, cost: int) -> bool:

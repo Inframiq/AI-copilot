@@ -98,6 +98,7 @@ def _delete_db():
     s = MagicMock()
     res = MagicMock()
     res.all.return_value = []
+    res.scalar_one_or_none.return_value = None
     s.execute = AsyncMock(return_value=res)
     s.commit = AsyncMock()
 
@@ -131,7 +132,7 @@ async def test_delete_account_removes_only_photos_in_the_users_own_folder():
     folder must not have the service key delete their photo (test RLS-020)."""
     other = "80c48c39-4dc4-4555-980e-cccb69e9e981"
     override, s = _delete_db()
-    empty = MagicMock(); empty.all.return_value = []
+    empty = MagicMock(); empty.all.return_value = []; empty.scalar_one_or_none.return_value = None
     photos = MagicMock()
     photos.all.return_value = [(f"{other}/profile.jpeg",), (f"{TEST_USER_ID}/../{other}/profile.jpeg",)]
 

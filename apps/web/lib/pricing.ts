@@ -96,11 +96,12 @@ export const USD_ADDED = `+ ${PRICING.usdFeePercent}% international processing f
 
 /** How Premium's credits add up, the same words on every page that says
  * it (the user, 2026-12-08: a payment adds to the balance, renewing early
- * extends, everything left expires when Premium ends). */
+ * extends, Premium's are used
+ * first; 2026-12-22: free credits never used stay when Premium ends). */
 export const CREDITS_ADD_UP =
   `Each Premium payment adds ${PRICING.premiumCredits} credits to the credits already on your account. ` +
   `Renewing before Premium ends keeps the credits left and moves the end date ${PRICING.premiumDays} days later. ` +
-  `Credits left when Premium ends expire. Credits have no cash value.`;
+  `Premium credits are used first. When Premium ends, unused Premium credits expire and unused free credits stay on your account. Credits have no cash value.`;
 
 /** Both prices, as the legal pages write them, so the currency is never in
  * doubt, and never without what is added to them. Commas both sides: it

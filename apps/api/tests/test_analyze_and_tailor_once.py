@@ -44,6 +44,23 @@ async def job(Session, monkeypatch):  # noqa: F811
     return {"resume_id": str(resume), "jd_id": str(jd)}
 
 
+# Only for a request that never gets there: a loaded machine takes seconds
+# over the first one.
+PATIENCE = 30
+
+
+async def _begun(match, *asked):
+    """Wait for the analysis to start. If it doesn't, stop the requests: one
+    left running keeps its lock, and the next test's TRUNCATE waits on it."""
+    try:
+        await asyncio.wait_for(match.started.wait(), timeout=PATIENCE)
+    except BaseException:
+        for a in asked:
+            a.cancel()
+        await asyncio.gather(*asked, return_exceptions=True)
+        raise
+
+
 class Match:
     """The match analysis, stood in for: counts its runs, and holds each one
     until `finish` is set."""
@@ -61,7 +78,7 @@ class Match:
             record_call(call_name="analyze", model="m", model_tier="premium",
                         input_tokens=1, output_tokens=1, reasoning_tokens=0, total_tokens=2)
             self.started.set()
-            await asyncio.wait_for(self.finish.wait(), timeout=10)
+            await asyncio.wait_for(self.finish.wait(), timeout=PATIENCE)
 
         class Out:
             ats_score, matched_skills, missing_skills = 61, ["SQL"], ["Python"]
@@ -94,7 +111,7 @@ async def test_the_same_analysis_asked_for_twice_is_one_run_and_one_charge(Sessi
     with patch.object(ai_router, "analyze_jd_match", match):
         async with _client() as c:
             asked = [asyncio.create_task(c.post("/ai/analyze", headers=auth(), json=job)) for _ in range(3)]
-            await asyncio.wait_for(match.started.wait(), timeout=5)
+            await _begun(match, *asked)
             await asyncio.sleep(0.4)
             match.finish.set()
             replies = [await a for a in asked]
@@ -109,7 +126,7 @@ async def test_a_job_deleted_while_it_is_analyzed_is_not_charged(Session, job): 
     with patch.object(ai_router, "analyze_jd_match", match):
         async with _client() as c:
             asked = asyncio.create_task(c.post("/ai/analyze", headers=auth(), json=job))
-            await asyncio.wait_for(match.started.wait(), timeout=5)
+            await _begun(match, asked)
             assert (await c.delete(f"/jd/{job['jd_id']}", headers=auth())).status_code == 204
             match.finish.set()
             r = await asked

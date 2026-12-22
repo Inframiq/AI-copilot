@@ -12,7 +12,7 @@ from supabase import create_client
 from app.db.session import get_db
 from app.core.config import settings
 from app.core.security import get_current_user
-from app.core.credits import PLAN_CREDITS, resolve_subscription, subscription_public
+from app.core.credits import PLAN_CREDITS, kept_free, resolve_subscription, subscription_public
 from app.core.free_grant import record_deleted_account
 from app.db.models import (
     AiUsageEvent,
@@ -171,10 +171,7 @@ async def delete_my_account(
     sub_row = (
         await db.execute(select(Subscription).where(Subscription.user_id == uid))
     ).scalar_one_or_none()
-    free_left = (
-        sub_row.credits_remaining if sub_row is not None and sub_row.plan == "free"
-        else (0 if sub_row is not None else PLAN_CREDITS["free"])
-    )
+    free_left = kept_free(sub_row) if sub_row is not None else PLAN_CREDITS["free"]
     await record_deleted_account(db, user.get("email"), free_left)
 
     # ── Wipe application data. prep_questions rows go via their FK's

@@ -13,8 +13,9 @@ PLAN_CREDITS["premium"] go on top of the credits left - Free's included -
 and its 30 days go on top of the Premium still to run, so renewing early
 loses nothing. Premium starts at the payment when none is running. It
 doesn't renew; at the end app.core.credits.resolve_subscription moves the
-account to Free and every credit left expires (the user's choice: credits
-carried in from Free too). A full refund takes back what that payment
+account to Free and Premium's unused credits expire. Premium's credits are
+used first, and the free ones never used stay (the user, 2026-12-22;
+Subscription.free_credits). A full refund takes back what that payment
 added (revoke_for_refund).
 
 Both are single UPDATEs computed by Postgres from the row as it stands, so
@@ -113,6 +114,10 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str, inr_val
             status=case((Subscription.status == PAUSED, PAUSED), else_="active"),
             credits_remaining=Subscription.credits_remaining + added,
             credits_allotment=Subscription.credits_remaining + added,
+            free_credits=case(
+                (Subscription.plan == "free", Subscription.credits_remaining),
+                else_=func.least(Subscription.free_credits, Subscription.credits_remaining),
+            ),
             current_period_start=case((running, Subscription.current_period_start), else_=now),
             current_period_end=case(
                 (running, Subscription.current_period_end + BILLING_PERIOD), else_=now + BILLING_PERIOD
@@ -305,7 +310,8 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
     """Record a refund of *row*. A full refund takes back what the payment
     added - its credits (those left, down to none) and its 30 days - from
     the Premium still running; with no paid days left after that, the
-    account is on Free with nothing left (Refund policy, Section 3). Days
+    account is on Free with only the free credits it never used (Refund
+    policy, Section 3). Days
     added for an outage (extend_premium) go with the last payment: they
     never keep Premium open for someone who has been paid back. A
     partial one (unused days) leaves the plan as it is. Once only: a
@@ -348,6 +354,7 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
             Payment.granted_at >= Subscription.current_period_start,
             Payment.status != "refunded",
         )
+        kept = func.least(Subscription.free_credits, Subscription.credits_remaining)
         ends_now = (left <= func.now()) | (begun_by_payment & ~still_paid)
         await db.execute(
             update(Subscription)
@@ -360,12 +367,13 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
             .values(
                 plan=case((ends_now, "free"), else_="premium"),
                 credits_remaining=case(
-                    (ends_now, 0), else_=func.greatest(Subscription.credits_remaining - added, 0)
+                    (ends_now, kept), else_=func.greatest(Subscription.credits_remaining - added, kept)
                 ),
                 credits_allotment=case(
-                    (ends_now, PLAN_CREDITS["free"]),
-                    else_=func.greatest(Subscription.credits_allotment - added, 0),
+                    (ends_now, func.greatest(PLAN_CREDITS["free"], kept)),
+                    else_=func.greatest(Subscription.credits_allotment - added, kept),
                 ),
+                free_credits=case((ends_now, 0), else_=Subscription.free_credits),
                 current_period_start=case((ends_now, now), else_=Subscription.current_period_start),
                 current_period_end=case((ends_now, None), else_=left),
                 last_change="payment_refunded",

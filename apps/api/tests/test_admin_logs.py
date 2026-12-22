@@ -103,7 +103,7 @@ async def test_premium_that_ran_out_shows_as_ended_before_and_after_the_account_
         return u["email"], u["last_change"], u["plan"], u["paid"], u["credits_remaining"]
 
     before = await shown()
-    assert before == ("old@example.com", "premium_ended", "free", False, 0)
+    assert before == ("old@example.com", "premium_ended", "free", False, 25)
     async with Session() as s:
         await resolve_subscription(s, USER)
         await s.commit()

@@ -365,7 +365,7 @@ async def test_a_full_refund_ends_premium_and_a_partial_one_doesnt(Session, rp):
     assert (await payment(Session, oid)).refunded_amount == 20000
     await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
     s = await sub(Session)
-    assert (s.plan, s.credits_remaining, s.current_period_end) == ("free", 0, None)
+    assert (s.plan, s.credits_remaining, s.current_period_end) == ("free", PLAN_CREDITS["free"], None)
     assert (await payment(Session, oid)).status == "refunded"
 
 
@@ -396,7 +396,7 @@ async def test_a_refund_never_takes_the_balance_below_nothing(Session, rp):
     await set_sub(Session, credits_remaining=100)  # most of it spent
     await hook("refund.processed", {**rp.payments[pid], "amount_refunded": PREMIUM_INR_PAISE})
     s = await sub(Session)
-    assert is_premium(s) and s.credits_remaining == 0
+    assert is_premium(s) and s.credits_remaining == PLAN_CREDITS["free"]
 
 
 async def test_a_refund_after_premium_ended_changes_nothing(Session, rp):
@@ -413,7 +413,7 @@ async def test_a_refund_after_premium_ended_changes_nothing(Session, rp):
 
 # ── the period ───────────────────────────────────────────────────────────────
 
-async def test_a_paid_period_ends_on_free_and_its_credits_expire(Session, rp):
+async def test_a_paid_period_ends_on_free_and_premiums_credits_expire(Session, rp):
     oid = await order()
     await verify(oid, rp.pay(oid))
     async with Session() as s:
@@ -421,7 +421,7 @@ async def test_a_paid_period_ends_on_free_and_its_credits_expire(Session, rp):
                         .values(current_period_end=utcnow() - timedelta(seconds=1)))
         await s.commit()
     r = await call("GET", "/me/subscription")
-    assert (r.json()["plan"], r.json()["credits_remaining"], r.json()["current_period_end"]) == ("free", 0, None)
+    assert (r.json()["plan"], r.json()["credits_remaining"], r.json()["current_period_end"]) == ("free", PLAN_CREDITS["free"], None)
 
 
 async def test_premium_set_by_hand_still_refills(Session, rp):
@@ -459,14 +459,14 @@ async def test_renewing_early_adds_the_credits_and_the_days(Session, rp):
     assert s.current_period_start == start
 
 
-async def test_buying_after_premium_ended_carries_nothing_that_expired(Session, rp):
+async def test_buying_after_premium_ended_carries_only_the_free_credits(Session, rp):
     first = await order()
     await verify(first, rp.pay(first))
     await set_sub(Session, credits_remaining=300, current_period_end=utcnow() - timedelta(minutes=1))
     second = await order()
     await verify(second, rp.pay(second))
     s = await sub(Session)
-    assert s.credits_remaining == PLAN_CREDITS["premium"]
+    assert s.credits_remaining == PLAN_CREDITS["free"] + PLAN_CREDITS["premium"]
     assert timedelta(days=29, hours=23) < s.current_period_end - utcnow() <= timedelta(days=30)
 
 
@@ -790,7 +790,7 @@ async def test_a_lost_chargeback_counts_as_a_full_refund(Session, rp):
     rp.disputes[did].update(status="lost", amount_deducted=PREMIUM_INR_PAISE)
     await raise_event(rp, pid, did, "payment.dispute.lost")
     s = await sub(Session)
-    assert (s.plan, s.status, s.credits_remaining, s.current_period_end) == ("free", "active", 0, None)
+    assert (s.plan, s.status, s.credits_remaining, s.current_period_end) == ("free", "active", PLAN_CREDITS["free"], None)
     row = await payment(Session, oid)
     assert (row.dispute_status, row.status, row.refunded_amount) == ("lost", "refunded", PREMIUM_INR_PAISE)
     docs = (await call("GET", "/billing/invoices")).json()

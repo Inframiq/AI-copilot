@@ -13,7 +13,7 @@ from app.core.ai_budget import WEB_SEARCH_MODEL, price_of
 from app.core import region
 from app.core.billing import extend_premium
 from app.core.security import require_admin
-from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
+from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, kept_free, resolve_subscription
 from app.core.invoicing import IST
 from app.core.supabase_admin import get_supabase_admin, extract_name, list_all_auth_users
 from app.schemas.admin import AdminLogOut, AdminUserOut, PlanUpdateIn, PremiumExtendIn
@@ -41,7 +41,7 @@ def _to_admin_user_out(auth_user, sub: Subscription | None) -> AdminUserOut:
         and sub.current_period_end is not None and sub.current_period_end <= utcnow()
     )
     fields = (
-        _default_free_fields() | {"status": sub.status, "credits_remaining": 0}
+        _default_free_fields() | {"status": sub.status, "credits_remaining": kept_free(sub)}
         if ended
         else {
             "plan": sub.plan,
@@ -137,6 +137,8 @@ async def update_user_plan(
     auth_user = _get_auth_user_or_404(user_id)
     sub = await resolve_subscription(db, user_id)
     credits_before = sub.credits_remaining
+    # Kept through Premium given here; a move to Free grants them afresh.
+    sub.free_credits = kept_free(sub) if body.plan == "premium" else 0
     sub.plan = body.plan
     sub.status = "active"
     sub.credits_allotment = PLAN_CREDITS[body.plan]

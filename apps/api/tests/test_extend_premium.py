@@ -106,7 +106,7 @@ async def test_a_full_refund_ends_premium_with_days_added(Session, rp):
     await extend(5, (await sub(Session)).current_period_end)
     await refund(rp, pid)
     s = await sub(Session)
-    assert (s.plan, s.credits_remaining, s.current_period_end) == ("free", 0, None)
+    assert (s.plan, s.credits_remaining, s.current_period_end) == ("free", 25, None)
 
 
 async def test_refunding_one_of_two_keeps_the_added_days_and_both_end_it(Session, rp):

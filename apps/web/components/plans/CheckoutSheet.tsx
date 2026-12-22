@@ -562,7 +562,7 @@ export function CheckoutSheet({
                   {mode === "renew"
                     ? `Renewing before Premium ends keeps the credits left and adds ${PRICING.premiumDays} days to the end date.`
                     : "Credits already on the account are kept."}{" "}
-                  Credits left when Premium ends expire.
+                  Unused Premium credits expire when Premium ends; unused free credits stay.
                 </span>
               </li>
               <li className="flex items-start gap-xs">
