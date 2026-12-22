@@ -307,6 +307,8 @@ async def resolve_subscription(db: AsyncSession, user_id, email: str | None = No
                     credits_remaining=0,
                     current_period_start=now,
                     current_period_end=None,
+                    last_change="premium_ended",
+                    last_change_at=sub.current_period_end,
                 )
                 .execution_options(synchronize_session=False)
             )

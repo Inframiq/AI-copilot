@@ -15,6 +15,7 @@ const support = vi.hoisted(() => ({
   getAdminUsers: vi.fn().mockResolvedValue([]),
   extendUserPremium: vi.fn(),
   getAnalyticsAdmin: vi.fn(),
+  getAdminLogs: vi.fn().mockResolvedValue([]),
 }));
 const signOutMock = vi.fn().mockResolvedValue(undefined);
 
@@ -158,6 +159,64 @@ describe("Admin page", () => {
     await userEvent.clear(box);
     expect(screen.getByRole("status")).toHaveTextContent("3 users");
     expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("keeps the API's order, latest change first, and says what changed", async () => {
+    const person = { created_at: null, last_sign_in_at: null, status: "active", credits_remaining: 1, credits_allotment: 1,
+      plan: "free", paid: false, current_period_end: null };
+    support.getAdminUsers.mockResolvedValue([
+      { ...person, id: "a", name: "Old User", email: "old@example.com", plan: "premium", paid: true, last_change: "premium_bought", last_change_at: new Date().toISOString() },
+      { ...person, id: "b", name: "New User", email: "new@example.com", last_change: "joined", last_change_at: "2026-01-05T06:30:00Z" },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await screen.findByText("old@example.com");
+    const [, first, second] = screen.getAllByRole("row");
+    expect(first).toHaveTextContent(/old@example.com.*Bought PremiumToday, /);
+    expect(second).toHaveTextContent(/new@example.com.*Joined5 Jan 2026, /);
+  });
+
+  describe("Logs", () => {
+    const open = async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <AdminPage />
+        </QueryClientProvider>
+      );
+      await userEvent.click(await screen.findByRole("button", { name: "Logs" }));
+    };
+    const entry = { created_at: "2026-01-05T06:30:00Z", admin_email: "admin@example.com" };
+
+    it("shows who did what, and to whom", async () => {
+      support.getAdminLogs.mockResolvedValue([
+        { ...entry, id: "1", action: "premium_given", detail: "Credits 25 to 600", account_id: "u1", account_name: "Asha Rao", account_email: "asha@example.com" },
+        { ...entry, id: "2", action: "credits_refilled", detail: null, account_id: "u2", account_name: null, account_email: null },
+        { ...entry, id: "3", action: "coupon_deleted", detail: "LAUNCH20", account_id: null, account_name: null, account_email: null },
+      ]);
+      await open();
+      const cells = (el: HTMLElement) => within(el).getAllByRole("cell").slice(1).map((c) => c.textContent);
+      await screen.findByText("Upgraded to Premium");
+      expect(screen.getAllByRole("row").slice(1).map(cells)).toEqual([
+        ["admin@example.com", "Upgraded to Premium", "Asha Raoasha@example.com", "Credits 25 to 600"],
+        ["admin@example.com", "Refilled credits", "Deleted account", "-"],
+        ["admin@example.com", "Deleted coupon", "-", "LAUNCH20"],
+      ]);
+    });
+
+    it("tells no actions from a failed load", async () => {
+      support.getAdminLogs.mockResolvedValue([]);
+      await open();
+      expect(await screen.findByText("No admin actions yet.")).toBeInTheDocument();
+      support.getAdminLogs.mockRejectedValue(new Error("down"));
+      await userEvent.click(screen.getByRole("button", { name: "Feedback" }));
+      await userEvent.click(screen.getByRole("button", { name: "Logs" }));
+      expect(await screen.findByText("Logs could not be loaded.")).toBeInTheDocument();
+    });
   });
 
   describe("Analytics", () => {

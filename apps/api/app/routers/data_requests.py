@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.admin_log import india_day, log_action
 from app.core.rate_limit import limiter
 from app.core.security import require_admin
 from app.core.supabase_admin import list_all_auth_users
@@ -107,6 +108,9 @@ async def update_deletion_request(
     item.status = body.status
     item.resolution_note = (body.resolution_note or "").strip() or None
     item.resolved_at = None if body.status == "open" else datetime.now(timezone.utc)
+    # The request keeps its own email; the log names nobody.
+    action = "deletion_reopened" if body.status == "open" else f"deletion_{body.status}"
+    log_action(db, user, action, detail=f"Request of {india_day(item.created_at)}")
     await db.commit()
     await db.refresh(item)
     return _admin_out(item, _emails_with_accounts())

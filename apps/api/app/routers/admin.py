@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from app.db.session import get_db, read_from_one_snapshot
-from app.db.models import AiRun, AiUsageEvent, DuplicatePayment, Payment, Subscription, utcnow
+from app.db.models import AdminLog, AiRun, AiUsageEvent, DuplicatePayment, Payment, Subscription, utcnow
+from app.core.admin_log import india_day, log_action
 from app.core.ai_budget import WEB_SEARCH_MODEL, price_of
 from app.core import region
 from app.core.billing import extend_premium
@@ -15,7 +16,7 @@ from app.core.security import require_admin
 from app.core.credits import PLAN_CREDITS, BILLING_PERIOD, resolve_subscription
 from app.core.invoicing import IST
 from app.core.supabase_admin import get_supabase_admin, extract_name, list_all_auth_users
-from app.schemas.admin import AdminUserOut, PlanUpdateIn, PremiumExtendIn
+from app.schemas.admin import AdminLogOut, AdminUserOut, PlanUpdateIn, PremiumExtendIn
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 logger = logging.getLogger("app")
@@ -33,8 +34,16 @@ def _default_free_fields() -> dict:
 
 
 def _to_admin_user_out(auth_user, sub: Subscription | None) -> AdminUserOut:
+    # A paid period that is over, on an account not opened since: its row
+    # moves to Free the next time it is used (credits.resolve_subscription).
+    ended = (
+        sub is not None and sub.provider == "razorpay"
+        and sub.current_period_end is not None and sub.current_period_end <= utcnow()
+    )
     fields = (
-        {
+        _default_free_fields() | {"status": sub.status, "credits_remaining": 0}
+        if ended
+        else {
             "plan": sub.plan,
             "status": sub.status,
             "credits_remaining": sub.credits_remaining,
@@ -45,12 +54,20 @@ def _to_admin_user_out(auth_user, sub: Subscription | None) -> AdminUserOut:
         if sub
         else _default_free_fields()
     )
+    if ended:
+        change, changed_at = "premium_ended", sub.current_period_end
+    elif sub is not None and sub.last_change_at is not None:
+        change, changed_at = sub.last_change, sub.last_change_at
+    else:
+        change, changed_at = "joined", auth_user.created_at
     return AdminUserOut(
         id=uuid.UUID(str(auth_user.id)),
         email=auth_user.email,
         name=extract_name(auth_user),
         created_at=auth_user.created_at,
         last_sign_in_at=auth_user.last_sign_in_at,
+        last_change=change,
+        last_change_at=changed_at,
         **fields,
     )
 
@@ -73,16 +90,37 @@ async def admin_access(user=Depends(require_admin)):
 async def list_users(user=Depends(require_admin), db: AsyncSession = Depends(get_db)):
     """Every Supabase auth user joined with their subscriptions row — users
     who've never hit a metered endpoint have no row yet, so they're shown
-    with the free plan's defaults without creating one."""
+    with the free plan's defaults without creating one. The account that
+    changed last comes first (the user, 2026-12-22); joining counts as a
+    change, spending credits doesn't."""
     auth_users = list_all_auth_users()
 
     subs_result = await db.execute(select(Subscription))
     subs_by_user = {sub.user_id: sub for sub in subs_result.scalars().all()}
 
-    return [
-        _to_admin_user_out(au, subs_by_user.get(uuid.UUID(str(au.id))))
-        for au in auth_users
-    ]
+    users = [_to_admin_user_out(au, subs_by_user.get(uuid.UUID(str(au.id)))) for au in auth_users]
+    return sorted(users, key=lambda u: u.last_change_at.timestamp() if u.last_change_at else 0, reverse=True)
+
+
+# The newest this many, whole: the route takes no paging.
+LOGS_SHOWN = 500
+
+
+@router.get("/logs", response_model=list[AdminLogOut])
+async def list_logs(user=Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    """What admins did, newest first (app.core.admin_log)."""
+    rows = (
+        await db.execute(select(AdminLog).order_by(AdminLog.created_at.desc()).limit(LOGS_SHOWN))
+    ).scalars().all()
+    accounts = {uuid.UUID(str(au.id)): au for au in list_all_auth_users()} if any(r.account_id for r in rows) else {}
+    out = []
+    for r in rows:
+        au = accounts.get(r.account_id)
+        out.append(AdminLogOut(
+            id=r.id, created_at=r.created_at, admin_email=r.admin_email, action=r.action, detail=r.detail,
+            account_id=r.account_id, account_name=extract_name(au) if au else None, account_email=au.email if au else None,
+        ))
+    return out
 
 
 @router.patch("/users/{user_id}/plan", response_model=AdminUserOut)
@@ -96,7 +134,9 @@ async def update_user_plan(
     from billing go through a separate webhook (not built yet). Always
     grants the target plan's full credit allotment and resets billing
     status, same as a fresh subscription."""
+    auth_user = _get_auth_user_or_404(user_id)
     sub = await resolve_subscription(db, user_id)
+    credits_before = sub.credits_remaining
     sub.plan = body.plan
     sub.status = "active"
     sub.credits_allotment = PLAN_CREDITS[body.plan]
@@ -110,9 +150,12 @@ async def update_user_plan(
     # billing (app.core.credits), and no payment's refund can end it.
     sub.provider = None
     sub.provider_subscription_id = None
+    sub.last_change = "premium_given" if body.plan == "premium" else "premium_removed"
+    sub.last_change_at = utcnow()
+    log_action(db, user, sub.last_change, user_id, f"Credits {credits_before} to {sub.credits_remaining}")
     await db.commit()
 
-    return _to_admin_user_out(_get_auth_user_or_404(user_id), sub)
+    return _to_admin_user_out(auth_user, sub)
 
 
 @router.post("/users/{user_id}/credits/refresh", response_model=AdminUserOut)
@@ -122,11 +165,15 @@ async def refresh_user_credits(
     """Manually tops the user's credits back up to their plan's full
     allotment — for support emergencies, not a substitute for the billing
     refill that already happens automatically each cycle."""
+    auth_user = _get_auth_user_or_404(user_id)
     sub = await resolve_subscription(db, user_id)
+    credits_before = sub.credits_remaining
     sub.credits_remaining = sub.credits_allotment
+    sub.last_change, sub.last_change_at = "credits_refilled", utcnow()
+    log_action(db, user, "credits_refilled", user_id, f"Credits {credits_before} to {sub.credits_remaining}")
     await db.commit()
 
-    return _to_admin_user_out(_get_auth_user_or_404(user_id), sub)
+    return _to_admin_user_out(auth_user, sub)
 
 
 @router.post("/users/{user_id}/premium/extend", response_model=AdminUserOut)
@@ -153,6 +200,11 @@ async def extend_user_premium(
         else:
             detail = "The end date changed since this page loaded. Check it before adding days."
         raise HTTPException(status_code=409, detail=detail)
+    log_action(
+        db, user, "premium_extended", user_id,
+        f"{body.days} {'day' if body.days == 1 else 'days'}, now ends {india_day(sub.current_period_end)}",
+    )
+    await db.commit()
     logger.info("premium_extended user_id=%s days=%s by=%s", user_id, body.days, user["sub"])
     return _to_admin_user_out(auth_user, sub)
 
@@ -235,6 +287,7 @@ async def update_duplicate_payment(
         raise HTTPException(status_code=404, detail="Not found.")
     dup.resolved_at = utcnow() if body.resolved else None
     dup.resolution_note = (body.note or "").strip() or None
+    log_action(db, user, "refund_closed" if body.resolved else "refund_reopened", dup.user_id, f"Payment {dup.payment_id}")
     await db.commit()
     await db.refresh(dup)
     return await _duplicate_out(db, dup)

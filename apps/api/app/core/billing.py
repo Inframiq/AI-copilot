@@ -119,6 +119,8 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str, inr_val
             ),
             provider="razorpay",
             provider_subscription_id=payment_id,
+            last_change=case((running & (Subscription.provider == "razorpay"), "premium_renewed"), else_="premium_bought"),
+            last_change_at=now,
         )
         .execution_options(synchronize_session=False)
     )
@@ -366,6 +368,8 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
                 ),
                 current_period_start=case((ends_now, now), else_=Subscription.current_period_start),
                 current_period_end=case((ends_now, None), else_=left),
+                last_change="payment_refunded",
+                last_change_at=now,
             )
             .execution_options(synchronize_session=False)
         )
@@ -378,7 +382,7 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
 async def extend_premium(db: AsyncSession, user_id: uuid.UUID, days: int, ends_at: datetime) -> bool:
     """Add *days* to a paid Premium that is still running, for time lost to
     an outage (Terms, Section 1). Only the end moves: credits, status and
-    the payment behind it stay as they are. Commits.
+    the payment behind it stay as they are. The caller commits.
 
     *ends_at* is the end the admin was looking at. The days are added only
     if it is still the end, so a second click, or two admins at once, add
@@ -393,12 +397,15 @@ async def extend_premium(db: AsyncSession, user_id: uuid.UUID, days: int, ends_a
                 Subscription.current_period_end == ends_at,
                 Subscription.current_period_end > func.now(),
             )
-            .values(current_period_end=Subscription.current_period_end + timedelta(days=days))
+            .values(
+                current_period_end=Subscription.current_period_end + timedelta(days=days),
+                last_change="premium_extended",
+                last_change_at=utcnow(),
+            )
             .returning(Subscription.id)
             .execution_options(synchronize_session=False)
         )
     ).first()
-    await db.commit()
     return done is not None
 
 
@@ -439,10 +446,16 @@ async def _pause_while_disputed(db: AsyncSession, user_id: uuid.UUID) -> None:
         .where(Payment.user_id == user_id, Payment.dispute_status == "open", Payment.granted_at.is_not(None))
         .exists()
     )
+    pauses = open_dispute & (Subscription.status == "active")
+    resumes = ~open_dispute & (Subscription.status == PAUSED)
     await db.execute(
         update(Subscription)
         .where(Subscription.user_id == user_id, Subscription.status.in_(("active", PAUSED)))
-        .values(status=case((open_dispute, PAUSED), else_="active"))
+        .values(
+            status=case((open_dispute, PAUSED), else_="active"),
+            last_change=case((pauses, "premium_paused"), (resumes, "premium_resumed"), else_=Subscription.last_change),
+            last_change_at=case((pauses | resumes, utcnow()), else_=Subscription.last_change_at),
+        )
         .execution_options(synchronize_session=False)
     )
 

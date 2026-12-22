@@ -19,6 +19,21 @@ class AdminUserOut(BaseModel):
     current_period_end: datetime | None
     # A paid period, which ends; Premium set by hand refills instead.
     paid: bool
+    # The last change to the account (Subscription.last_change), or "joined".
+    last_change: str
+    last_change_at: datetime | None
+
+
+class AdminLogOut(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    admin_email: str
+    action: str
+    detail: str | None
+    # The customer it was done to; no email once the account is deleted.
+    account_id: uuid.UUID | None
+    account_name: str | None
+    account_email: str | None
 
 
 class PlanUpdateIn(BaseModel):

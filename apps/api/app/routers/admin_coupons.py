@@ -15,7 +15,7 @@ from then on, and a deleted coupon's payments and invoices stay as they
 were.
 """
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import coupons
+from app.core.admin_log import india_day, log_action
 from app.core.security import require_admin
 from app.db.models import Coupon, Payment, utcnow
 from app.db.session import get_db
@@ -133,6 +134,20 @@ def _out(c: Coupon, used: int, refunded: int) -> CouponOut:
     )
 
 
+def _settings(c: Coupon) -> dict[str, str]:
+    """A coupon's settings in words, for the log."""
+    return {
+        "name": c.name,
+        "code": c.code,
+        "discount": f"{c.discount_value}%" if c.discount_type == "percent" else f"₹{c.discount_value / 100:g}",
+        "status": "on" if c.active else "off",
+        # expires_at is the moment after the last day it works.
+        "last day": india_day(c.expires_at - timedelta(seconds=1)) if c.expires_at else "none",
+        "maximum uses": str(c.max_uses) if c.max_uses is not None else "none",
+        "once per account": "yes" if c.once_per_account else "no",
+    }
+
+
 async def _counts(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
     if not ids:
         return {}
@@ -198,6 +213,7 @@ async def create_coupon(body: CouponIn, user=Depends(require_admin), db: AsyncSe
         max_uses=body.max_uses, once_per_account=body.once_per_account, created_at=now, updated_at=now,
     )
     db.add(c)
+    log_action(db, user, "coupon_created", detail=f"{c.code}: {_settings(c)['discount']} off")
     try:
         await db.commit()
     except IntegrityError:
@@ -211,6 +227,7 @@ async def update_coupon(
     coupon_id: uuid.UUID, body: CouponPatch, user=Depends(require_admin), db: AsyncSession = Depends(get_db),
 ):
     c = await _get(db, coupon_id)
+    before = _settings(c)
     sent = body.model_fields_set
     for field in ("name", "code", "discount_type", "discount_value", "active", "once_per_account"):
         if field in sent and getattr(body, field) is None:
@@ -233,6 +250,9 @@ async def update_coupon(
     if "max_uses" in sent:
         c.max_uses = body.max_uses
     c.updated_at = utcnow()
+    changed = [f"{k} {before[k]} to {v}" for k, v in _settings(c).items() if v != before[k]]
+    if changed:
+        log_action(db, user, "coupon_changed", detail=f"{before['code']}: {', '.join(changed)}")
     try:
         await db.commit()
     except IntegrityError:
@@ -248,6 +268,7 @@ async def delete_coupon(coupon_id: uuid.UUID, user=Depends(require_admin), db: A
     with it keep the code and discount on their records and invoices."""
     c = await _get(db, coupon_id)
     await db.delete(c)
+    log_action(db, user, "coupon_deleted", detail=c.code)
     await db.commit()
     return Response(status_code=204)
 

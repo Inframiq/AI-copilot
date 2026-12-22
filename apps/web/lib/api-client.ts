@@ -30,6 +30,7 @@ import type {
   Plan,
   Feedback,
   FeedbackAdmin,
+  AdminLog,
   AdminUser,
   DeletionRequestAdmin,
   DeletionRequestStatus,
@@ -1015,6 +1016,9 @@ export const apiClient = {
   /** Admin only — the backend returns 403 for any other account. */
   getAdminUsers: (): Promise<AdminUser[]> =>
     request<AdminUser[]>("GET", "/admin/users"),
+
+  /** What admins did on the Admin page, newest first. Admin only. */
+  getAdminLogs: (): Promise<AdminLog[]> => request<AdminLog[]>("GET", "/admin/logs"),
 
   /** Manual override for emergencies — grants the target plan's full credit
    * allotment and resets billing status. Admin only. */

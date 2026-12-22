@@ -675,6 +675,22 @@ export interface AdminUser {
   credits_allotment: number;
   current_period_end: string | null;
   paid: boolean; // a paid period, which ends; Premium set by hand refills
+  // The last change to the plan or, by an admin, the credits; "joined" when
+  // there was none. The list comes with the latest change first.
+  last_change?: string;
+  last_change_at?: string | null;
+}
+
+// GET /admin/logs (admin only): what admins did, newest first.
+export interface AdminLog {
+  id: string;
+  created_at: string;
+  admin_email: string;
+  action: string;
+  detail: string | null;
+  account_id: string | null; // the customer it was done to, if any
+  account_name: string | null;
+  account_email: string | null; // null once the account is deleted
 }
 
 // GET /me/subscription — the signed-in user's plan and credit balance.

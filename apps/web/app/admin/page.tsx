@@ -14,12 +14,15 @@ import {
 } from "@/components/admin/SupportAdmin";
 import { AnalyticsTab } from "@/components/admin/AnalyticsAdmin";
 import { CouponsTab } from "@/components/admin/CouponsAdmin";
+import { LogsTab } from "@/components/admin/LogsAdmin";
+import { changeLabel, changedAt } from "@/components/admin/changes";
 import { ExtendPremiumSheet, canExtend, endDate } from "@/components/admin/ExtendPremium";
 
-type Tab = "users" | "analytics" | "support" | "charged-twice" | "coupons" | "feedback" | "deletion";
+type Tab = "users" | "logs" | "analytics" | "support" | "charged-twice" | "coupons" | "feedback" | "deletion";
 
 const TAB_LABELS: Record<Tab, string> = {
   users: "Users",
+  logs: "Logs",
   analytics: "Analytics",
   support: "Support",
   "charged-twice": "Refunds due",
@@ -27,7 +30,7 @@ const TAB_LABELS: Record<Tab, string> = {
   feedback: "Feedback",
   deletion: "Deletion requests",
 };
-const TABS: Tab[] = ["users", "analytics", "support", "charged-twice", "coupons", "feedback", "deletion"];
+const TABS: Tab[] = ["users", "logs", "analytics", "support", "charged-twice", "coupons", "feedback", "deletion"];
 
 // Admin-only — every endpoint here returns 403 for any account not in the
 // backend's ADMIN_EMAILS allowlist, surfaced below as a plain "no access"
@@ -150,6 +153,8 @@ function AdminDashboard() {
 
       {tab === "users" ? (
         <UsersTab />
+      ) : tab === "logs" ? (
+        <LogsTab denied={<AccessDenied />} />
       ) : tab === "analytics" ? (
         <AnalyticsTab denied={<AccessDenied />} />
       ) : tab === "support" ? (
@@ -186,6 +191,10 @@ function UsersTab() {
     queryKey: ["admin-users"],
     queryFn: () => apiClient.getAdminUsers(),
     retry: false,
+    // The latest change first, as the API sends them. An admin's own click
+    // updates the row where it is, so rows don't move under the pointer; the
+    // order catches up the next time the tab opens.
+    staleTime: 0,
   });
 
   const planMutation = useMutation({
@@ -257,11 +266,11 @@ function UsersTab() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-surface-container-low text-label-sm text-on-surface-variant">
-                <th className="px-md py-sm font-medium">Name</th>
-                <th className="px-md py-sm font-medium">Email</th>
+                <th className="px-md py-sm font-medium">User</th>
                 <th className="px-md py-sm font-medium">Plan</th>
                 <th className="px-md py-sm font-medium">Status</th>
                 <th className="px-md py-sm font-medium">Credits left</th>
+                <th className="px-md py-sm font-medium">Last change</th>
                 <th className="px-md py-sm font-medium"></th>
               </tr>
             </thead>
@@ -271,9 +280,11 @@ function UsersTab() {
                 const isActive = u.status === "active";
                 return (
                   <tr key={u.id} className="border-t border-line bg-surface-container-lowest">
-                    <td className="px-md py-sm text-body-sm text-on-surface">{u.name ?? "-"}</td>
                     <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">
-                      {u.email ?? "-"}
+                      {u.name && <div className="max-w-56 truncate" title={u.name}>{u.name}</div>}
+                      <div title={u.email ?? undefined} className={`max-w-56 truncate ${u.name ? "text-label-sm text-on-surface-variant" : ""}`}>
+                        {u.email ?? "-"}
+                      </div>
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
@@ -304,6 +315,12 @@ function UsersTab() {
                     </td>
                     <td className="px-md py-sm text-body-sm text-on-surface-variant whitespace-nowrap">
                       {u.credits_remaining} of {u.credits_allotment}
+                    </td>
+                    <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">
+                      {u.last_change ? changeLabel(u.last_change) : "-"}
+                      {u.last_change_at && (
+                        <div className="text-label-sm text-on-surface-variant">{changedAt(u.last_change_at)}</div>
+                      )}
                     </td>
                     <td className="px-md py-sm">
                       <div className="flex items-center justify-end gap-sm">

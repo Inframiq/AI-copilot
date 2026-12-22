@@ -377,6 +377,13 @@ class Subscription(Base):
     # The Razorpay payment id behind the current paid period - a full refund
     # of that payment ends it.
     provider_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The last change to the plan or, by an admin, the credits, for Admin's
+    # Users tab: "premium_bought", "premium_renewed", "premium_ended",
+    # "payment_refunded", "premium_paused", "premium_resumed", or an admin's
+    # "premium_given", "premium_removed", "premium_extended",
+    # "credits_refilled". Spending credits is not one. NULL: none since joining.
+    last_change: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_change_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -666,6 +673,23 @@ class AiRun(Base):
     # before migration 068. Kept when the account is deleted, unlike
     # ai_usage_events, which Admin's costs are read from.
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False, index=True)
+
+
+class AdminLog(Base):
+    """One thing an admin did on the Admin page (app.core.admin_log). Added
+    to, never edited or deleted. Kept when the customer's account is
+    deleted: it holds the account's id, never a name or email."""
+
+    __tablename__ = "admin_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    admin_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    admin_email: Mapped[str] = mapped_column(String(320), nullable=False)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    # The customer's account it was done to, if it was done to one.
+    account_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, nullable=False, index=True)
 
 

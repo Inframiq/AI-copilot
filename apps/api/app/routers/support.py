@@ -27,6 +27,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rate_limit import limiter
+from app.core.admin_log import log_action
 from app.core.security import get_current_user, require_admin
 from app.db.models import Payment, Subscription, SupportRequest, utcnow
 from app.db.session import get_db
@@ -324,6 +325,10 @@ async def update_support_request(
         item.replied_at = now
     item.status = body.status
     item.updated_at = now
+    log_action(
+        db, user, "support_reopened" if body.status == "open" else f"support_{body.status}", item.user_id,
+        f"{item.category.capitalize()} request",
+    )
     await db.commit()
     await db.refresh(item)
     return await _admin_out(db, item)
