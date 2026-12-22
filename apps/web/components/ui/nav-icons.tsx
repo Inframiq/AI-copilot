@@ -89,6 +89,19 @@ export function AtsIcon(props: NavIconProps) {
   );
 }
 
+/** Improve Resume: lines of a page, the last one stepping up. */
+export function ImproveIcon(props: NavIconProps) {
+  return (
+    <NavIcon {...props}>
+      <path d="M19 10.500V5.250A2.250 2.250 0 0 0 16.750 3h-9.500A2.250 2.250 0 0 0 5 5.250v13.500A2.250 2.250 0 0 0 7.250 21H10" />
+      <path d="M8.750 7.500h6.500M8.750 11.500h3.500" fill="none" />
+      <g data-act="nav-up">
+        <path d="M17 21v-6.250m-3.250 2.750L17 14.250l3.250 3.250" stroke={ACCENT} strokeWidth={2.25} fill="none" />
+      </g>
+    </NavIcon>
+  );
+}
+
 /** Cover Letter: an envelope, sealed. */
 export function LetterIcon(props: NavIconProps) {
   return (

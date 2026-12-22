@@ -7,6 +7,8 @@ import { saveBlob } from "@/lib/download";
 import type {
   AtsCheckOut,
   AtsScoreOut,
+  Improvement,
+  ImproveChoices,
   PageSize,
   Resume,
   UnplacedSection,
@@ -519,6 +521,21 @@ export const apiClient = {
     if (receipt) form.append("receipt", receipt);
     return postForm<AtsScoreOut>("/resumes/ats-check-upload", form, "The check didn't run. Try again.", signal);
   },
+
+  /** Improve Resume: starts rewording a saved résumé (improve_resume
+   *  credits), or hands back the run there is for it unchanged, free. */
+  startImprovement: (resumeId: string, fromUpload = false): Promise<{ id: string; status: Improvement["status"] }> =>
+    request("POST", "/improve", { resume_id: resumeId, from_upload: fromUpload }),
+
+  getImprovement: (id: string): Promise<Improvement> => request<Improvement>("GET", `/improve/${id}`),
+
+  /** The ATS score with these choices: part of the run, no credits. */
+  scoreImprovement: (id: string, choices: ImproveChoices): Promise<{ score: number }> =>
+    request<{ score: number }>("POST", `/improve/${id}/score`, choices),
+
+  /** Saves the choices as a new résumé. The one improved isn't changed. */
+  saveImprovement: (id: string, choices: ImproveChoices): Promise<Resume> =>
+    withResumeRoom(() => request<Resume>("POST", `/improve/${id}/save`, choices)),
 
   generatePdf: (
     id: string,

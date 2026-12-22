@@ -29,6 +29,7 @@ export const ACTION_LABELS: Record<string, string> = {
   restructure_notes: "Notes tidied",
   parse_resume: "Uploads parsed",
   ats_check: "ATS checks",
+  improve_resume: "Résumés improved",
 };
 
 const RANGES: { id: string; label: string; period: AnalyticsPeriod }[] = [

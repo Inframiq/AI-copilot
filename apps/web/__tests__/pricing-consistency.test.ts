@@ -51,6 +51,7 @@ describe("one price everywhere", () => {
     expect(cost("analyze")).toBe(PRICING.costs.analyze);
     expect(cost("parse_resume")).toBe(PRICING.costs.parseResume);
     expect(cost("ats_check")).toBe(PRICING.costs.atsCheck);
+    expect(cost("improve_resume")).toBe(PRICING.costs.improveResume);
     expect(cost("prep_questions")).toBe(PRICING.costs.prepQuestions);
     expect(cost("followup_answer")).toBe(PRICING.costs.followupAnswer);
     expect(cost("write_summary")).toBe(PRICING.costs.writeSummary);

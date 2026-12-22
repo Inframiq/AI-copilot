@@ -55,6 +55,7 @@ export const PRICING = {
     analyze: 1,
     parseResume: 1,
     atsCheck: 3,
+    improveResume: 10,
     prepQuestions: 5,
     followupAnswer: 3,
     writeSummary: 3,

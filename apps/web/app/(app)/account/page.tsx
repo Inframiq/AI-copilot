@@ -33,11 +33,12 @@ const ACTION_LABELS: Record<string, string> = {
   analyze: "Analyze a job description",
   parse_resume: "Read an uploaded resume",
   ats_check: "Check a resume's ATS score",
+  improve_resume: "Improve a resume without a job description",
 };
 
 // Order the cost table so the headline action is first.
 const ACTION_ORDER = [
-  "tailor", "tailor_basics", "tailor_new_points", "generate_resume", "cover_letter", "prep_questions", "followup_answer",
+  "tailor", "tailor_basics", "tailor_new_points", "improve_resume", "generate_resume", "cover_letter", "prep_questions", "followup_answer",
   "rewrite_bullet", "write_summary", "restructure_notes", "analyze", "parse_resume", "ats_check",
 ];
 

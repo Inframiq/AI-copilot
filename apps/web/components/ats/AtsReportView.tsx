@@ -27,6 +27,8 @@ export function AtsReportView({
   onTailor,
   onAnother,
   onEdit,
+  onImprove,
+  improveCost,
   editCost,
   editing,
   editError,
@@ -42,6 +44,9 @@ export function AtsReportView({
   onAnother: () => void;
   /** Opens the résumé in the Builder. */
   onEdit: () => void;
+  /** Rewords it in Improve Resume, and the credits that takes. */
+  onImprove: () => void;
+  improveCost: number;
   /** What that costs, for an upload not read into KripaX yet. */
   editCost: string | null;
   editing: boolean;
@@ -92,16 +97,27 @@ export function AtsReportView({
               </button>
               <button
                 type="button"
-                onClick={onEdit}
+                onClick={onImprove}
                 disabled={editing}
                 className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-white/15 px-lg text-label-md font-semibold text-white transition-colors hover:bg-white/25 disabled:opacity-60 max-sm:flex-1 max-sm:px-sm ${FOCUS_RING}`}
               >
-                {editing ? "Opening…" : "Fix in Builder"}
+                {editing ? "Opening…" : "Improve resume"}
               </button>
             </div>
           )}
-          {!unreadable && editCost && (
-            <p className="text-label-sm font-normal text-white/80">Fixing it in the Builder reads the file into sections. {editCost}</p>
+          {!unreadable && (
+            <p className="text-label-sm font-normal text-white/80">
+              Improving rewords the weak points for review: {improveCost} credits. Or{" "}
+              <button
+                type="button"
+                onClick={onEdit}
+                disabled={editing}
+                className={`tap rounded-sm font-medium text-white underline underline-offset-4 hover:no-underline disabled:opacity-60 ${FOCUS_RING}`}
+              >
+                fix it in the Builder
+              </button>
+              .{editCost && ` Either one reads the file into sections. ${editCost}`}
+            </p>
           )}
           {editError && (
             <p role="alert" className="rounded-lg bg-white px-3 py-sm text-label-md text-error">{editError}</p>

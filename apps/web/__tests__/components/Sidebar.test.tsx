@@ -49,6 +49,7 @@ describe("Sidebar", () => {
       "JD Analyzer",
       "Resume Builder",
       "ATS Checker",
+      "Improve Resume",
       "Cover Letter",
       "Interview Center",
       "Analytics",

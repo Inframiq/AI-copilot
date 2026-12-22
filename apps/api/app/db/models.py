@@ -200,6 +200,35 @@ class TailoringSession(Base):
     questions: Mapped[list["PrepQuestion"]] = relationship(back_populates="session", cascade="all, delete-orphan")
 
 
+class ResumeImprovement(Base):
+    """One Improve Resume run (routers/improve.py): the résumé as it was, and
+    the wording offered for it. `source` is its own copy, so the run can
+    still be saved after the résumé it read is deleted."""
+
+    __tablename__ = "resume_improvements"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    # The résumé saved from this run; null until then, and once it is deleted.
+    saved_resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True
+    )
+    # services/resume_improve.fingerprint: the same résumé asked for again
+    # opens this run instead of paying for another.
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    # "pending" -> "completed", "failed" (refunded) or "nothing" (there was
+    # nothing to change; refunded).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    # {"title", "content", "look", "score_before", "scored_file"}
+    source: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    # {"points", "summary"}: services/resume_improve.improve_resume
+    result: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, default=utcnow)
+
+
 class CoverLetter(Base):
     __tablename__ = "cover_letters"
 

@@ -373,6 +373,33 @@ def shows_result(point: str) -> bool:
     return bool(_RESULT.search(GRADE.sub(" ", point))) and not _FILLER.search(point)
 
 
+def text_weaknesses(text: str) -> list[str]:
+    """What the writing checks below find in one piece of text, in words."""
+    out = []
+    if m := _FILLER.search(text):
+        out.append(f'filler: "{m.group(1)}"')
+    if m := _PASSIVE.search(text):
+        out.append(f'passive: "{m.group(0)}"')
+    if _FIRST_PERSON.search(text):
+        out.append("first person")
+    if buzz := list(dict.fromkeys(m.group(1).lower() for m in _BUZZWORDS.finditer(text))):
+        out.append(f"buzzwords: {', '.join(buzz[:4])}")
+    out += [f'misspelled: "{w}" should be "{r}"' for w, r in list(misspelled([text]).items())[:4]]
+    return out
+
+
+def point_weaknesses(point: str) -> list[str]:
+    """text_weaknesses, and what is wrong with it as a point. A missing
+    number or result isn't here: rewording can't supply one."""
+    out = text_weaknesses(point)
+    first, words = _first_word(point), len(point.split())
+    if (first in _WEAK_OPENERS or first.endswith("ing")) and not _FILLER.search(point):
+        out.insert(0, f'weak opening: "{point.split()[0]}"')
+    if words > MAX_BULLET_WORDS:
+        out.append(f"too long: {words} words")
+    return out
+
+
 def listed_skills(content: dict) -> list[str]:
     """Each skill as listed, "Languages: Python, SQL" giving two."""
     skills = content.get("skills")

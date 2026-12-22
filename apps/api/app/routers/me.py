@@ -24,6 +24,7 @@ from app.db.models import (
     PolicyAcceptance,
     Resume,
     ResumeDeletionLog,
+    ResumeImprovement,
     Subscription,
     TailoringSession,
 )
@@ -183,6 +184,7 @@ async def delete_my_account(
         CoverLetter,
         TailoringSession,
         JobDescription,
+        ResumeImprovement,
         Resume,
         LearningItem,
         Feedback,

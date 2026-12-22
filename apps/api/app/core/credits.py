@@ -71,6 +71,9 @@ CREDIT_COSTS: dict[str, int] = {
     "analyze": 1,
     # Reading an uploaded PDF into résumé fields.
     "parse_resume": 1,
+    # A whole résumé reworded with no job (services/resume_improve.py), its
+    # ATS score before and after included. Priced by the user, 2026-12-22.
+    "improve_resume": 10,
     # The ATS Checker. The one priced action that runs no model: the user's
     # decision (2026-12-14), on every plan (services/ats_access.py).
     "ats_check": 3,
@@ -91,6 +94,7 @@ ACTION_LABELS: dict[str, str] = {
     "analyze": "Analyzing a job description",
     "parse_resume": "Reading an uploaded résumé",
     "ats_check": "An ATS check",
+    "improve_resume": "Improving a résumé",
 }
 
 # Starting balance per plan. "free" is a ONE-TIME grant (current_period_end

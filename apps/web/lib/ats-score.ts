@@ -44,6 +44,9 @@ export function band(report: AtsReport): Band {
   };
 }
 
+/** A score's colour where there is only the number, on the same marks. */
+export const scoreTone = (score: number): Band["tone"] => (score >= 90 ? "good" : score >= 75 ? "fair" : "low");
+
 export const TONE_TEXT: Record<Band["tone"], string> = {
   good: "text-success",
   fair: "text-primary",

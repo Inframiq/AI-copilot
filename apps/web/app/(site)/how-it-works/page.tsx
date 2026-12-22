@@ -135,6 +135,7 @@ const COSTS: { action: string; credits: number }[] = [
   { action: "Answer an interview follow-up", credits: C.followupAnswer },
   { action: "A set of interview questions", credits: C.prepQuestions },
   { action: "Tailor a résumé to a job", credits: C.tailor },
+  { action: "Improve a résumé without a job", credits: C.improveResume },
 ];
 
 const FAQ = [

@@ -148,6 +148,14 @@ export default function AtsCheckPage() {
       if (checked) router.push(`/studio/${await savedResume(checked)}`);
     });
 
+  const improve = () =>
+    run("Starting…", async () => {
+      if (!checked) return;
+      const { id } = await apiClient.startImprovement(await savedResume(checked), !!checked.file);
+      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
+      router.push(`/improve/${id}`);
+    });
+
   const tailor = (job: TailorJob) =>
     run(checked?.resumeId ? "Starting…" : "Reading the resume…", async () => {
       if (!checked) return;
@@ -191,6 +199,8 @@ export default function AtsCheckPage() {
           onTailor={() => { setWorkError(null); setSheet("tailor"); }}
           onAnother={() => { setChecked(null); setCheckError(null); }}
           onEdit={edit}
+          onImprove={improve}
+          improveCost={subscription?.costs?.improve_resume ?? PRICING.costs.improveResume}
           editCost={uploadCost}
           editing={working !== null && sheet === null}
           editError={sheet === null ? workError : null}

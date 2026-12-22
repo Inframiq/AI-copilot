@@ -410,6 +410,8 @@
 /* Premium: the plan card and the top of checkout. */
 .pr-stage { background: radial-gradient(95% 140% at 100% 0%, #2952ff 0%, #1b3bc4 36%, transparent 76%), #0b1f5c; }
 .ats-stage { background: radial-gradient(85% 135% at 92% 4%, #0b87d6 0%, #1257b5 32%, transparent 72%), #0b1f5c; }
+/* Improve Resume: where one is picked, reworded and scored. */
+.im-stage { background: radial-gradient(90% 135% at 92% 4%, #0f968e 0%, #0b5f68 34%, transparent 74%), #0b1f5c; }
 /* Cover Letters: where a letter is started, and written. */
 .cl-stage { background: radial-gradient(90% 135% at 92% 4%, #d13b78 0%, #8f2767 34%, transparent 74%), #0b1f5c; }
 /* Interview Center: a job's questions being made. */

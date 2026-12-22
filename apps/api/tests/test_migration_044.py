@@ -47,7 +47,10 @@ def test_every_table_with_a_user_id_is_linked_to_the_account():
 RETAINED = {"payments", "invoices", "duplicate_payments"}
 
 # Tables made after 044, each linked by its own migration the same way.
-LINKED_AFTER_044 = {"support_requests": "066_support_requests.py"}
+LINKED_AFTER_044 = {
+    "support_requests": "066_support_requests.py",
+    "resume_improvements": "074_resume_improvements.py",
+}
 
 
 def test_tables_made_after_044_are_linked_the_same_way():

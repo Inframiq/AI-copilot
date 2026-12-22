@@ -182,6 +182,39 @@ export interface AtsScoreOut {
   receipt: string | null;
 }
 
+/** One point in an Improve Resume run. `after` is null where the wording is
+ *  left alone; `reasons` say what to confirm before keeping it. */
+export interface ImprovedPoint {
+  id: string;
+  /** The job or project it is under. */
+  place: string;
+  before: string;
+  after: string | null;
+  notes: string[];
+  reasons: string[];
+  /** Asks for the real figure a point without one could carry. */
+  question: string | null;
+}
+
+/** GET /improve/{id}. "failed" and "nothing" gave the credits back. */
+export interface Improvement {
+  id: string;
+  status: "pending" | "completed" | "failed" | "nothing";
+  title: string;
+  score_before: number;
+  /** The score before is the uploaded file's own. */
+  scored_file: boolean;
+  points: ImprovedPoint[];
+  summary: { before: string; after: string } | null;
+  saved_resume_id: string | null;
+}
+
+/** The wording to use: by point id, anything left out keeps the original. */
+export interface ImproveChoices {
+  points: Record<string, string>;
+  use_summary: boolean;
+}
+
 /** POST /resumes/{id}/ats-check: the Studio's free check of its own export. */
 export interface AtsCheckOut {
   text: string;

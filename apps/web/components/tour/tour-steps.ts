@@ -35,6 +35,11 @@ export const TOUR_STEPS: TourStep[] = [
     body: "Upload a resume to see its ATS score, with what to fix on Premium. From there, tailor the same resume to a job.",
   },
   {
+    href: "/improve",
+    title: "Improve Resume",
+    body: "Reword a whole resume without a job description. Review each change, see the ATS score before and after, and save it as a new resume.",
+  },
+  {
     href: "/cover-letters",
     title: "Cover Letter",
     body: "Generate a cover letter tailored to a specific job in seconds, using your profile and that job's description.",

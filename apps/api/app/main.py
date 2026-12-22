@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
-from app.routers import resumes, jd, ai, learning, cover_letters, me, plans, billing, feedback, admin, admin_coupons, data_requests, support
+from app.routers import resumes, jd, ai, improve, learning, cover_letters, me, plans, billing, feedback, admin, admin_coupons, data_requests, support
 from app.services.ai_engine.base import AIBusyError, AIInputTooLargeError, AIPausedError
 from app.core.rate_limit import limiter
 from app.core.body_limit import BodySizeLimitMiddleware
@@ -255,6 +255,7 @@ async def security_event_middleware(request: Request, call_next):
 app.include_router(resumes.router)
 app.include_router(jd.router)
 app.include_router(ai.router)
+app.include_router(improve.router)
 app.include_router(learning.router)
 app.include_router(cover_letters.router)
 app.include_router(me.router)
