@@ -180,6 +180,40 @@ describe("Admin page", () => {
     expect(second).toHaveTextContent(/new@example.com.*Joined5 Jan 2026, /);
   });
 
+  it("opens a user's record from the row, with the whole email, and asks the server nothing", async () => {
+    const email = "a.very.long.address.that.the.list.cuts.short@example.com";
+    support.getAdminUsers.mockResolvedValue([
+      { id: "a", name: "Asha Rao", email, plan: "premium", paid: true, status: "active", credits_remaining: 612, credits_allotment: 625,
+        created_at: "2026-01-05T06:30:00Z", last_sign_in_at: null, current_period_end: "2099-01-10T06:30:00Z",
+        last_change: "premium_bought", last_change_at: "2026-01-06T06:30:00Z" },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AdminPage />
+      </QueryClientProvider>
+    );
+    await userEvent.click(await screen.findByText("612 of 625"));
+    const loads = support.getAdminUsers.mock.calls.length;
+    const record = await screen.findByRole("dialog", { name: "Asha Rao" });
+    for (const text of [email, "Paid", "612 of 625", "10 Jan 2099", /^5 Jan 2026, /, /^Bought Premium, 6 Jan 2026, /]) {
+      expect(within(record).getByText(text)).toBeInTheDocument();
+    }
+    expect(support.getAdminUsers.mock.calls.length).toBe(loads);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // By keyboard, from the name.
+    screen.getByRole("button", { name: /Asha Rao/ }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Asha Rao" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // An action button does its own job only.
+    await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(await screen.findByRole("dialog", { name: "Extend Premium" })).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
   describe("Logs", () => {
     const open = async () => {
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Star, LockSimple, ArrowsClockwise, MagnifyingGlass, SignOut } from "@phosphor-icons/react";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { FOCUS_RING } from "@/lib/focus";
 import { leaveSignedOut, signOutHere } from "@/lib/supabase";
 import type { FeedbackAdmin, AdminUser, DeletionRequestAdmin, DeletionRequestStatus } from "@career-copilot/types";
 import {
@@ -15,6 +16,7 @@ import {
 import { AnalyticsTab } from "@/components/admin/AnalyticsAdmin";
 import { CouponsTab } from "@/components/admin/CouponsAdmin";
 import { LogsTab } from "@/components/admin/LogsAdmin";
+import { UserDetailsSheet, planLabel } from "@/components/admin/UserDetails";
 import { changeLabel, changedAt } from "@/components/admin/changes";
 import { ExtendPremiumSheet, canExtend, endDate } from "@/components/admin/ExtendPremium";
 
@@ -185,6 +187,7 @@ function UsersTab() {
   const queryClient = useQueryClient();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [extendingId, setExtendingId] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   const { data, isLoading, error } = useQuery<AdminUser[]>({
@@ -227,8 +230,11 @@ function UsersTab() {
     : data;
   const extending = data?.find((u) => u.id === extendingId && u.current_period_end !== null);
 
+  const viewing = data?.find((u) => u.id === viewingId);
+
   return (
     <div className="flex flex-col gap-md">
+      {viewing && <UserDetailsSheet user={viewing} onClose={() => setViewingId(null)} />}
       {extending && <ExtendPremiumSheet key={extending.id} user={extending} onClose={() => setExtendingId(null)} />}
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <p role="status" className="text-body-sm text-on-surface-variant">
@@ -279,12 +285,27 @@ function UsersTab() {
                 const isPending = pendingId === u.id;
                 const isActive = u.status === "active";
                 return (
-                  <tr key={u.id} className="border-t border-line bg-surface-container-lowest">
+                  // The whole row opens the record, its action buttons aside;
+                  // the name is a button too, for the keyboard.
+                  <tr
+                    key={u.id}
+                    onClick={(e) => {
+                      if (!(e.target as Element).closest("[data-actions]")) setViewingId(u.id);
+                    }}
+                    className="cursor-pointer border-t border-line bg-surface-container-lowest transition-colors hover:bg-surface-container-low"
+                  >
                     <td className="px-md py-sm text-body-sm text-on-surface whitespace-nowrap">
-                      {u.name && <div className="max-w-56 truncate" title={u.name}>{u.name}</div>}
-                      <div title={u.email ?? undefined} className={`max-w-56 truncate ${u.name ? "text-label-sm text-on-surface-variant" : ""}`}>
-                        {u.email ?? "-"}
-                      </div>
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        title={u.email ?? undefined}
+                        className={`block max-w-56 rounded-sm text-left ${FOCUS_RING}`}
+                      >
+                        {u.name && <span className="block truncate">{u.name}</span>}
+                        <span className={`block truncate ${u.name ? "text-label-sm text-on-surface-variant" : ""}`}>
+                          {u.email ?? "-"}
+                        </span>
+                      </button>
                     </td>
                     <td className="px-md py-sm text-body-sm">
                       <span
@@ -294,7 +315,7 @@ function UsersTab() {
                             : "bg-surface-container-high text-on-surface-variant"
                         }`}
                       >
-                        {u.plan !== "premium" ? "Free" : u.paid ? "Paid" : "Premium (by hand)"}
+                        {planLabel(u)}
                       </span>
                       {canExtend(u) && (
                         <div className="mt-xs text-label-sm text-on-surface-variant whitespace-nowrap">
@@ -322,7 +343,7 @@ function UsersTab() {
                         <div className="text-label-sm text-on-surface-variant">{changedAt(u.last_change_at)}</div>
                       )}
                     </td>
-                    <td className="px-md py-sm">
+                    <td data-actions className="cursor-default px-md py-sm">
                       <div className="flex items-center justify-end gap-sm">
                         {canExtend(u) && (
                           <button
