@@ -753,7 +753,8 @@ describe("My Profile — LinkedIn and GitHub", () => {
     getCareerProfile.mockResolvedValue(profile());
     renderPage();
     const field = await screen.findByRole("textbox", { name: "LinkedIn profile link" });
-    await userEvent.type(field, "https://www.linkedin.com/in/jane-doe/");
+    await userEvent.click(field);
+    await userEvent.paste("https://www.linkedin.com/in/jane-doe/");
     await userEvent.tab();
     expect(field).toHaveValue("linkedin.com/in/jane-doe");
     await userEvent.click(screen.getByRole("button", { name: /save profile/i }));
@@ -768,7 +769,8 @@ describe("My Profile — LinkedIn and GitHub", () => {
     getCareerProfile.mockResolvedValue(profile());
     renderPage();
     const field = await screen.findByRole("textbox", { name: "GitHub profile link" });
-    await userEvent.type(field, "github.com/jane/kripax");
+    await userEvent.click(field);
+    await userEvent.paste("github.com/jane/kripax");
     await userEvent.tab();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Use your profile link: github.com/your-username")).toBeInTheDocument();
