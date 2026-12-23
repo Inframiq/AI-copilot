@@ -1,6 +1,6 @@
 """An uploaded résumé reads with the spaces the PDF shows, and no others.
 
-pypdf splits words where a PDF widens its spacing ("Indi a", "new -hire"),
+pypdf splits words where a PDF leaves a small gap in one ("Indi a", "new -hire"),
 and runs words together where a PDF moves to the next one without drawing
 a space ("pipelinefor", around LaTeX's bold text). The reader asks pdfminer
 which words the file really holds and joins or splits those
@@ -20,14 +20,14 @@ _HELVETICA = {"H": 722, "y": 500, "d": 556, "e": 556, "r": 333, "a": 556, "b": 5
               "I": 278, "n": 556, "i": 222}
 
 
-def _pdf(stream: bytes) -> bytes:
+def _pdf(stream: bytes, widths: bytes = b"") -> bytes:
     objs = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> "
         b"/Contents 4 0 R >>",
         b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica " + widths + b">>",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
     ]
     out = io.BytesIO()
@@ -53,39 +53,62 @@ def _word_spaced_line() -> bytes:
                 % (first.encode(), end))
 
 
-def test_pypdf_alone_splits_a_word_where_the_pdf_widens_its_spacing():
-    pdf = _word_spaced_line()
+def _narrow_space_line() -> bytes:
+    """"Hyderabad, Indi" and "a May 2023" one point apart, in a font whose
+    space is narrow (150 of 1000): pypdf takes any gap over half a space for
+    a space."""
+    widths = {**_HELVETICA, " ": 150}
+    end = 50 + sum(widths[c] for c in "Hyderabad, Indi") / 1000 * 11 + 1
+    listed = b" ".join(b"%d" % widths.get(chr(c), 556) for c in range(32, 127))
+    return _pdf(b"BT /F1 11 Tf 50 700 Td (Hyderabad, Indi) Tj ET BT /F1 11 Tf %.3f 700 Td (a May 2023) Tj ET" % end,
+                b"/FirstChar 32 /LastChar 126 /Widths [" + listed + b"] ")
+
+
+def test_pypdf_alone_splits_a_word_at_a_gap_no_reader_would_see():
+    pdf = _narrow_space_line()
     assert pypdf.PdfReader(io.BytesIO(pdf)).pages[0].extract_text() == "Hyderabad, Indi a May 2023"
 
 
 def test_the_reader_joins_it_again():
+    assert pdf_text.extract_text_from_pdf(_narrow_space_line()) == "Hyderabad, India May 2023"
+
+
+def test_words_extra_word_spacing_splits_no_word():
+    # pypdf 6 read "Indi a" here; 7 counts the word spacing.
     assert pdf_text.extract_text_from_pdf(_word_spaced_line()) == "Hyderabad, India May 2023"
 
 
 def test_when_pdfminer_cant_read_the_file_the_text_is_left_as_pypdf_read_it(monkeypatch):
     monkeypatch.setattr(pdf_text, "_reference_words", lambda _b: None)
-    assert pdf_text.extract_text_from_pdf(_word_spaced_line()) == "Hyderabad, Indi a May 2023"
+    assert pdf_text.extract_text_from_pdf(_narrow_space_line()) == "Hyderabad, Indi a May 2023"
 
 
 # How pdfTeX sets a line with bold words in it: each space is a shift
-# (-366) at the start of the next run, after the switch to or from bold.
-LATEX_LINE = _pdf(b"BT /F1 11 Tf 50 700 Td [(Engineered)-366(a)]TJ /F2 11 Tf [-366(data)-366(pipeline)]TJ "
-                  b"/F1 11 Tf [-366(for)-366(teams)]TJ ET")
+# at the start of the next run, after the switch to or from bold. 366 is its
+# usual width; a line set tight has less, down to under half a space.
+def _latex_line(shift: int) -> bytes:
+    return _pdf(b"BT /F1 11 Tf 50 700 Td [(Engineered)-%d(a)]TJ /F2 11 Tf [-%d(data)-%d(pipeline)]TJ "
+                b"/F1 11 Tf [-%d(for)-%d(teams)]TJ ET" % ((shift,) * 5))
 
 
-def test_pypdf_alone_runs_words_together_where_latex_switches_to_bold():
-    assert pypdf.PdfReader(io.BytesIO(LATEX_LINE)).pages[0].extract_text() == "Engineered adata pipelinefor teams"
+LATEX_LINE = _latex_line(366)
+TIGHT_LATEX_LINE = _latex_line(120)
 
 
-def test_the_reader_keeps_the_spaces_the_line_shows():
-    assert pdf_text.extract_text_from_pdf(LATEX_LINE) == "Engineered a data pipeline for teams"
+def test_pypdf_alone_runs_words_together_where_latex_sets_a_line_tight():
+    assert pypdf.PdfReader(io.BytesIO(TIGHT_LATEX_LINE)).pages[0].extract_text() == "Engineeredadatapipelineforteams"
+
+
+@pytest.mark.parametrize("line", [LATEX_LINE, TIGHT_LATEX_LINE], ids=["usual", "tight"])
+def test_the_reader_keeps_the_spaces_the_line_shows(line):
+    assert pdf_text.extract_text_from_pdf(line) == "Engineered a data pipeline for teams"
 
 
 def test_a_pdf_pdfminer_reads_letter_by_letter_tells_it_nothing(monkeypatch):
     import pdfminer.high_level
     monkeypatch.setattr(pdfminer.high_level, "extract_text", lambda *_a, **_k: "E x p e r i e n c e at Acme Corp")
     assert pdf_text._reference_words(b"%PDF") is None
-    assert pdf_text.extract_text_from_pdf(LATEX_LINE) == "Engineered adata pipelinefor teams"
+    assert pdf_text.extract_text_from_pdf(TIGHT_LATEX_LINE) == "Engineeredadatapipelineforteams"
 
 
 WORDS = {"India", "new-hire", "35-40%.", "Technical", "Fundamentals", "data", "base", "database", "is", "a"}

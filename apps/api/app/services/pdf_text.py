@@ -588,14 +588,14 @@ def read_pdf(file_bytes: bytes) -> tuple[str, list[str]]:
 
 # ── Spaces pypdf gets wrong ─────────────────────────────────────────────────
 #
-# pypdf puts a space wherever a run of text starts past where it thinks the
-# previous run ended. It works that end out without the PDF's extra letter
-# and word spacing, so in many PDFs (Word's justified text, a capital kerned
-# into the next letter) it sees a gap inside a word: "Indi a", "T echnical",
-# "new -hire", "35 -40%". And where a PDF moves to the next word without
-# drawing a space (LaTeX and Typst do, around bold text, links and a date
-# set at the right margin) it sees none: "pipelinefor", "usingPython",
-# "Ltd.July". pdfminer places every character where it is drawn and gets
+# pypdf puts a space wherever a run of text starts more than half a space
+# past the end of the previous run. In a font with a narrow space, a small
+# gap inside a word is enough: "Indi a", "T echnical", "new -hire",
+# "35 -40%". (pypdf 6 also left the PDF's extra letter and word spacing out
+# of that end, and split many more; 7 counts it.) And where a PDF moves to
+# the next word without drawing a space (LaTeX and Typst do, around bold
+# text, links and a date set at the right margin) and the line is set tight,
+# it sees none: "pipelinefor", "usingPython", "Ltd.July". pdfminer places every character where it is drawn and gets
 # both right — but reads columns and lines in a worse order, so pypdf stays
 # the reader and pdfminer is asked only which words the file holds.
 
