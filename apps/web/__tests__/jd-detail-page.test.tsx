@@ -28,7 +28,7 @@ vi.mock("@/lib/api-client", () => ({
     generateCoverLetter: vi.fn(),
     generateJdPrepQuestions: vi.fn(),
     updateJdCompany: vi.fn(),
-    getSubscription: vi.fn().mockResolvedValue({ plan: "free", credits_remaining: 40, costs: { prep_questions: 5 } }),
+    getSubscription: vi.fn().mockResolvedValue({ plan: "free", credits_remaining: 40, costs: { prep_questions: 10 } }),
     getPlans: vi.fn().mockResolvedValue({ plans: [] }),
   },
 }));
@@ -274,7 +274,7 @@ describe("JDPage — Interview Practice row", () => {
     // The same sheet as everywhere else: price and balance, nothing charged yet.
     expect(await screen.findByRole("dialog", { name: "Make interview questions?" })).toBeInTheDocument();
     expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Make questions · 5 credits" }));
+    await userEvent.click(screen.getByRole("button", { name: "Make questions · 10 credits" }));
 
     expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledWith("jd-1", undefined);
     expect(await screen.findByText("0 of 10 questions practiced")).toBeInTheDocument();

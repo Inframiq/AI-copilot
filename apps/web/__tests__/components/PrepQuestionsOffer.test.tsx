@@ -41,7 +41,7 @@ beforeEach(() => {
   usePrepQuestionsStore.setState({ pending: {}, errors: {}, offer: null });
   vi.mocked(apiClient.getJdDetails).mockResolvedValue(details() as never);
   vi.mocked(apiClient.getSubscription).mockResolvedValue(
-    { credits_remaining: 40, costs: { prep_questions: 5 } } as never,
+    { credits_remaining: 40, costs: { prep_questions: 10 } } as never,
   );
 });
 
@@ -61,11 +61,11 @@ describe("PrepQuestionsOffer", () => {
     expect(screen.getByRole("list", { name: "What the set covers" })).toHaveTextContent(
       /From your résumé.*From the job.*Bridging a gap/,
     );
-    expect(dialog).toHaveTextContent(/Costs\s*5 credits/);
-    expect(await screen.findByText("40 → 35 left after")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/Costs\s*10 credits/);
+    expect(await screen.findByText("40 → 30 left after")).toBeInTheDocument();
     expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Make questions · 5 credits" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make questions · 10 credits" }));
     await waitFor(() => expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledWith("jd-1", "run-1"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -88,12 +88,12 @@ describe("PrepQuestionsOffer", () => {
 
   it("short of credits, offers Premium instead of a set it can't make", async () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue(
-      { plan: "free", credits_remaining: 3, costs: { prep_questions: 5 } } as never,
+      { plan: "free", credits_remaining: 3, costs: { prep_questions: 10 } } as never,
     );
     offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
     renderOffer();
 
-    expect(await screen.findByText("You have 3 · 2 short")).toBeInTheDocument();
+    expect(await screen.findByText("You have 3 · 7 short")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Make questions/ })).toBeNull();
     // Price and allowance from the server's plan catalog.
     expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Launch offer: Was ₹499 ₹399 + GST and fees, for 30 days")).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("PrepQuestionsOffer", () => {
   it("short of credits on Premium, offers to renew instead of upgrading", async () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue({
       plan: "premium", status: "active", credits_remaining: 3, credits_allotment: 600, renews: true,
-      current_period_end: "2026-11-12T00:00:00Z", costs: { prep_questions: 5 },
+      current_period_end: "2026-11-12T00:00:00Z", costs: { prep_questions: 10 },
     } as never);
     offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
     renderOffer();
@@ -158,11 +158,11 @@ describe("PrepQuestionsOffer", () => {
     renderOffer();
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Make questions · 5 credits" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Make questions · 10 credits" })).toBeDisabled();
     fail(new Error("down"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Nothing was charged/);
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Make questions · 5 credits" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Make questions · 10 credits" })).toBeEnabled());
   });
 
   it("after a save, a job that can't be loaded isn't asked about later", async () => {

@@ -397,7 +397,7 @@ describe("InterviewIndexPage — making questions from here", () => {
     usePrepQuestionsStore.setState({ pending: {}, errors: {}, offer: null });
     vi.mocked(apiClient.getLatestSession).mockResolvedValue({ session_id: null });
     vi.mocked(apiClient.getSubscription).mockResolvedValue(
-      { credits_remaining: 40, costs: { prep_questions: 5 } } as never,
+      { credits_remaining: 40, costs: { prep_questions: 10 } } as never,
     );
   });
 
@@ -424,7 +424,7 @@ describe("InterviewIndexPage — making questions from here", () => {
 
     await userEvent.click(screen.getAllByRole("button", { name: "Generate interview questions for Saved, no set" })[0]);
     expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
-    await userEvent.click(await screen.findByRole("button", { name: "Make questions · 5 credits" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Make questions · 10 credits" }));
     await waitFor(() => expect(apiClient.generateJdPrepQuestions).toHaveBeenCalledWith("jd-ready", undefined));
   });
 
@@ -460,7 +460,7 @@ describe("InterviewIndexPage — linked to a job with no questions yet", () => {
     usePrepQuestionsStore.setState({ pending: {}, errors: {}, offer: null });
     vi.mocked(apiClient.getLatestSession).mockResolvedValue({ session_id: null });
     vi.mocked(apiClient.getSubscription).mockResolvedValue(
-      { credits_remaining: 40, costs: { prep_questions: 5 } } as never,
+      { credits_remaining: 40, costs: { prep_questions: 10 } } as never,
     );
   });
 

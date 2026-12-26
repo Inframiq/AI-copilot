@@ -52,8 +52,8 @@ CREDIT_COSTS: dict[str, int] = {
     "generate_resume": 3,
     "cover_letter": 3,
     # Two calls: the main model writes up to 15 questions, then each one's
-    # likely answer and first follow-up. 5 credits = $0.042.
-    "prep_questions": 5,
+    # likely answer and first follow-up. Was 5 until 2026-12-26 (the user).
+    "prep_questions": 10,
     # The likely answer to one follow-up, on request, with the next
     # follow-up.
     "followup_answer": 3,

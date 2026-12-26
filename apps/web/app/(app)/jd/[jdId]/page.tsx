@@ -34,6 +34,7 @@ import {
   EnvelopeSimple,
 } from "@phosphor-icons/react";
 import { formatDate } from "@/lib/format-date";
+import { PRICING } from "@/lib/pricing";
 
 export default function JDPage({
   params,
@@ -197,7 +198,7 @@ export default function JDPage({
   const isGeneratingQuestions = usePrepQuestionsStore((s) => jdId in s.pending);
   // Only for the price shown — the server charges what it charges.
   const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
-  const questionsCost = subscription?.costs?.prep_questions ?? 5;
+  const questionsCost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
   const prepError = usePrepQuestionsStore((s) => s.errors[jdId] ?? null);
   // Asks first, with the price and balance — the same sheet as after a
   // save and in the Interview Center (it used to charge on the click).

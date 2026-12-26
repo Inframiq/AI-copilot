@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { Sheet } from "@/components/ui/Sheet";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
+import { PRICING } from "@/lib/pricing";
 import {
   clearPrepQuestionsOffer,
   startPrepQuestions,
@@ -73,7 +74,7 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
   if (!offer || hasSet || (!details && !asked)) return null;
 
   // Only for what is shown — the server charges what it charges.
-  const cost = subscription?.costs?.prep_questions ?? 5;
+  const cost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
   const balance = subscription?.credits_remaining ?? null;
   const short = balance !== null && balance < cost;
 
