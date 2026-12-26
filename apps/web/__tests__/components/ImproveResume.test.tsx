@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Suspense } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Improvement } from "@career-copilot/types";
@@ -62,6 +62,25 @@ describe("Improve Resume: picking one", () => {
     await userEvent.click(screen.getByRole("button", { name: /Asha Rao/ }));
     expect(api.startImprovement).toHaveBeenCalledWith("r-1", false);
     expect(push).toHaveBeenCalledWith("/improve/run-1");
+  });
+
+  it("shows what it does before anything is spent, with the price by the upload", async () => {
+    await open(<ImprovePage />);
+    expect(await screen.findByRole("heading", { name: "Make every line stronger" })).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "An example line, before and after" })).toHaveTextContent(/Before.*After.*Handled customer complaints/);
+    const upload = within(screen.getByRole("region", { name: "Improve a resume" }));
+    expect(upload.getByText(/Improving: 10 credits/)).toBeInTheDocument();
+    expect(upload.getByRole("button", { name: "Choose a PDF" })).toBeInTheDocument();
+  });
+
+  it("takes a dropped PDF and refuses any other file", async () => {
+    await open(<ImprovePage />);
+    const box = await screen.findByRole("region", { name: "Improve a resume" });
+    fireEvent.drop(box, { dataTransfer: { files: [new File(["x"], "cv.docx")] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only PDF files are supported");
+    expect(api.parseResumeFile).not.toHaveBeenCalled();
+    fireEvent.drop(box, { dataTransfer: { files: [pdf()] } });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/improve/run-1"));
   });
 
   it("reads an upload once, even when starting has to be tried again", async () => {

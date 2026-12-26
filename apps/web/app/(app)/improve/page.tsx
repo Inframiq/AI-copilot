@@ -3,9 +3,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Resume, Subscription } from "@career-copilot/types";
-import { ImproveScene } from "@/components/improve/ImproveScene";
 import { ImproveProgress } from "@/components/improve/ImproveProgress";
-import { ResumeSource } from "@/components/resume/ResumeSource";
+import { ImproveStart } from "@/components/improve/ImproveStart";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { SkeletonCard } from "@/components/ui/SkeletonCard";
@@ -85,15 +84,9 @@ export default function ImprovePage() {
       ) : working !== null ? (
         <ImproveProgress name={working} reading />
       ) : (
-        <ResumeSource
+        <ImproveStart
           resumes={resumesQuery.data ?? []}
-          stage="im-stage"
-          scene={(over) => <ImproveScene over={over} className="w-full" />}
-          label="Improve a resume"
-          release="Release to improve"
           note={`PDF up to 10 MB. Improving: ${cost} credits. ${UPLOAD_COST}`}
-          heading="Or improve a saved resume"
-          action="Improve"
           cost={cost}
           error={error}
           onFile={(f) => void start(f.name, f)}

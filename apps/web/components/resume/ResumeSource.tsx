@@ -15,8 +15,51 @@ function pdfProblem(f: File): string | null {
   return null;
 }
 
-/** Where a résumé comes from: a PDF dropped or picked, or one already in
- * KripaX. ATS Checker and Improve Resume, each with its own card and words. */
+/** A PDF dropped or picked: the hidden input, what opens it, and the drop
+ * handlers for whatever takes the file. */
+export function useResumeFile(onFile: (file: File) => void) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+
+  function take(f: File | undefined) {
+    if (!f) return;
+    const why = pdfProblem(f);
+    setRefused(why);
+    if (!why) onFile(f);
+  }
+
+  return {
+    over,
+    refused,
+    clear: () => setRefused(null),
+    browse: () => ref.current?.click(),
+    drop: {
+      onDragOver: (e: React.DragEvent) => { e.preventDefault(); setOver(true); },
+      onDragLeave: () => setOver(false),
+      onDrop: (e: React.DragEvent) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); },
+    },
+    input: (
+      <input
+        ref={ref}
+        type="file"
+        accept=".pdf,application/pdf"
+        aria-label="Resume PDF"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          take(e.target.files?.[0]);
+          // The same file again, once fixed, is a new check.
+          e.target.value = "";
+        }}
+      />
+    ),
+  };
+}
+
+/** The ATS Checker's start: a PDF dropped or picked, or a résumé already in
+ * KripaX. Improve Resume shares the parts, not the look
+ * (components/improve/ImproveStart). */
 export function ResumeSource({
   resumes,
   stage,
@@ -49,38 +92,16 @@ export function ResumeSource({
   onFile: (file: File) => void;
   onResume: (resume: Resume) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const [refused, setRefused] = useState<string | null>(null);
-  const problem = refused ?? error;
-
-  function take(f: File | undefined) {
-    if (!f) return;
-    const why = pdfProblem(f);
-    setRefused(why);
-    if (!why) onFile(f);
-  }
+  const file = useResumeFile(onFile);
+  const { over } = file;
+  const problem = file.refused ?? error;
 
   return (
     <div className="flex flex-col gap-md">
-      <input
-        ref={input}
-        type="file"
-        accept=".pdf,application/pdf"
-        aria-label="Resume PDF"
-        className="sr-only"
-        tabIndex={-1}
-        onChange={(e) => {
-          take(e.target.files?.[0]);
-          // The same file again, once fixed, is a new check.
-          e.target.value = "";
-        }}
-      />
+      {file.input}
       <section
         aria-label={label}
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}
+        {...file.drop}
         className={`${stage} relative isolate flex min-h-[400px] flex-col overflow-hidden rounded-2xl p-md text-white transition-shadow sm:min-h-[340px] sm:justify-center sm:p-xl ${
           over ? "ring-4 ring-primary/50" : ""
         }`}
@@ -93,7 +114,7 @@ export function ResumeSource({
           <p className="mt-sm text-body-md text-white/80">{note}</p>
           <button
             type="button"
-            onClick={() => input.current?.click()}
+            onClick={file.browse}
             className={`mt-lg inline-flex h-11 items-center gap-sm whitespace-nowrap rounded-xl bg-white px-md text-label-md font-semibold text-on-primary-fixed transition-colors hover:bg-primary-fixed ${FOCUS_RING}`}
           >
             <UploadSimple size={18} weight="bold" />
@@ -107,41 +128,59 @@ export function ResumeSource({
       </section>
       {problem && <p role="alert" className="text-body-sm text-error">{problem}</p>}
 
-      {resumes.length > 0 && (
-        <section aria-labelledby="saved-resumes" className="mt-sm flex min-w-0 flex-col">
-          <SectionTitle id="saved-resumes" aside={<span className="text-label-md text-on-surface-variant">{cost} credits</span>}>
-            {heading}
-          </SectionTitle>
-          <ul className="grid grid-cols-2 gap-sm sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {resumes.map((r) => (
-              <li key={r.id} className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => { setRefused(null); onResume(r); }}
-                  className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-container-lowest text-left ${CARD_LINK}`}
-                >
-                  <ResumeTop resume={r} />
-                  <span className="flex w-full flex-1 flex-col p-3 sm:p-md">
-                    <span
-                      title={r.title}
-                      className="line-clamp-3 text-label-md font-semibold text-on-surface [overflow-wrap:anywhere] sm:line-clamp-2"
-                    >
-                      {r.title}
-                    </span>
-                    <span className="mt-auto flex items-center justify-between gap-xs pt-sm text-caption font-normal text-on-surface-variant">
-                      <span className="whitespace-nowrap">{formatDate(r.updated_at)}</span>
-                      <span className="inline-flex items-center gap-xs text-label-sm font-semibold text-primary">
-                        {action}
-                        <ArrowRight size={14} weight="bold" className="max-2xs:hidden transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SavedResumes
+        resumes={resumes}
+        heading={heading}
+        action={action}
+        cost={cost}
+        onResume={(r) => { file.clear(); onResume(r); }}
+      />
     </div>
+  );
+}
+
+/** The résumés already in KripaX, each one press from the work. */
+export function SavedResumes({ resumes, heading, action, cost, onResume }: {
+  resumes: Resume[];
+  heading: string;
+  action: string;
+  cost: number;
+  onResume: (resume: Resume) => void;
+}) {
+  if (resumes.length === 0) return null;
+  return (
+    <section aria-labelledby="saved-resumes" className="mt-sm flex min-w-0 flex-col">
+      <SectionTitle id="saved-resumes" aside={<span className="text-label-md text-on-surface-variant">{cost} credits</span>}>
+        {heading}
+      </SectionTitle>
+      <ul className="grid grid-cols-2 gap-sm sm:gap-3 md:grid-cols-3 xl:grid-cols-4">
+        {resumes.map((r) => (
+          <li key={r.id} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => onResume(r)}
+              className={`group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-container-lowest text-left ${CARD_LINK}`}
+            >
+              <ResumeTop resume={r} />
+              <span className="flex w-full flex-1 flex-col p-3 sm:p-md">
+                <span
+                  title={r.title}
+                  className="line-clamp-3 text-label-md font-semibold text-on-surface [overflow-wrap:anywhere] sm:line-clamp-2"
+                >
+                  {r.title}
+                </span>
+                <span className="mt-auto flex items-center justify-between gap-xs pt-sm text-caption font-normal text-on-surface-variant">
+                  <span className="whitespace-nowrap">{formatDate(r.updated_at)}</span>
+                  <span className="inline-flex items-center gap-xs text-label-sm font-semibold text-primary">
+                    {action}
+                    <ArrowRight size={14} weight="bold" className="max-2xs:hidden transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                  </span>
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
