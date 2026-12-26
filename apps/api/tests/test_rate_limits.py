@@ -37,6 +37,7 @@ def nothing_found():
     result = MagicMock()
     result.scalar_one_or_none.return_value = None
     session.execute = AsyncMock(return_value=result)
+    session.commit = AsyncMock()
 
     async def db():
         yield session

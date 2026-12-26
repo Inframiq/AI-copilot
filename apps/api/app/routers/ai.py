@@ -30,6 +30,7 @@ from app.services.tailoring import (
 from app.services.bullet_guard import guard_rewrite, missing_figure
 from app.services.certification_names import certifications_among, is_certification, without_certifications
 from app.services.plain_text import plain_deep, plain_text
+from app.services.prep_access import prep_refusal, require_prep
 from app.services.prep_questions import (
     answer_followup_for_user, followups_by_question, give_up_lost_answers, latest_with_questions_per_jd, resume_fingerprint,
 )
@@ -1049,7 +1050,7 @@ async def get_session(session_id: uuid.UUID, user=Depends(get_current_user), db:
     })
 
 
-@router.get("/sessions/{session_id}/questions", response_model=list[PrepQuestionOut])
+@router.get("/sessions/{session_id}/questions", response_model=list[PrepQuestionOut], dependencies=[Depends(require_prep)])
 async def get_questions(session_id: uuid.UUID, user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """Interview-prep questions for a session — a plain read. They are made
     when the tailored résumé is saved to its JD (services/prep_questions.py),
@@ -1099,7 +1100,9 @@ def _question_out(q: PrepQuestion, followups: list[PrepFollowup]) -> PrepQuestio
 
 
 @router.get("/questions/mine", response_model=list[PrepQuestionWithJdOut])
-async def get_my_questions(user=Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_my_questions(
+    user=Depends(get_current_user), db: AsyncSession = Depends(get_db), locked: str | None = Depends(prep_refusal),
+):
     """Every prep question generated for this user, one JD's worth at a
     time — from each JD's most recent completed run that has questions, so
     re-tailoring the same JD doesn't pile up duplicate/stale sets under its
@@ -1107,6 +1110,10 @@ async def get_my_questions(user=Depends(get_current_user), db: AsyncSession = De
     the set that exists. Powers Interview Center's "categorize by JD"
     grouping and its JD filter; both are computed client-side off this one
     list rather than a separate endpoint per JD."""
+    # Every signed-in page asks for this list, so without Premium it is
+    # empty and not refused (services/prep_access.py).
+    if locked:
+        return []
     await read_from_one_snapshot(db)
     uid = uuid.UUID(user["sub"])
 
@@ -1172,7 +1179,7 @@ async def get_my_questions(user=Depends(get_current_user), db: AsyncSession = De
     ]
 
 
-@router.patch("/questions/{question_id}/practice", response_model=PrepQuestionOut)
+@router.patch("/questions/{question_id}/practice", response_model=PrepQuestionOut, dependencies=[Depends(require_prep)])
 async def mark_question_practiced(
     question_id: uuid.UUID, body: PracticeUpdate | None = None,
     user=Depends(get_current_user), db: AsyncSession = Depends(get_db),
@@ -1201,7 +1208,7 @@ async def mark_question_practiced(
     return _question_out(question, chains.get(question.id, []))
 
 
-@router.post("/followups/{followup_id}/answer", response_model=list[PrepFollowupOut])
+@router.post("/followups/{followup_id}/answer", response_model=list[PrepFollowupOut], dependencies=[Depends(require_prep)])
 @limiter.limit("20/minute")
 @ai_global_limit
 async def answer_prep_followup(

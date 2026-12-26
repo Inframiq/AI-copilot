@@ -53,6 +53,7 @@ import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
 import { STATUS_DOT, STATUS_LABEL } from "@/lib/jd-status";
+import { usePrepAccess } from "@/lib/prep-access";
 
 const STATUS_ORDER: JDStatus[] = ["not_applied", "applied", "interview", "final_round", "offer", "accepted", "rejected"];
 
@@ -165,6 +166,7 @@ export default function JDIndexPage() {
     return () => { here.current = false; };
   }, []);
   const costs = useJobCosts();
+  const { locked: prepLocked } = usePrepAccess();
   const [interviewPrompt, setInterviewPrompt] = useState<{ jdTitle: string; jdId: string } | null>(null);
   // Pending "Save As" — set when the user Analyzes or Tailors new JD text,
   // cleared once they confirm a name (or cancel) in SaveAnalysisModal. `then`
@@ -240,7 +242,7 @@ export default function JDIndexPage() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: ["jd", id] });
-    if (status !== "interview") return;
+    if (status !== "interview" || prepLocked) return;
     // Only once something has been tailored for it: that is what interview
     // prep is built from. The status is saved whatever this answers.
     const latest = await apiClient.getLatestJdSession(id).catch(() => null);

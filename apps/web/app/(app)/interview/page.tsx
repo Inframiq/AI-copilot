@@ -18,7 +18,9 @@ import { apiClient } from "@/lib/api-client";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { Page, PageHeader } from "@/components/ui/Page";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL, ROW } from "@/components/ui/controls";
-import { settled, subscriptionQuery, usePageReady } from "@/lib/reveal";
+import { settled, usePageReady } from "@/lib/reveal";
+import { usePrepAccess } from "@/lib/prep-access";
+import { PrepLocked } from "@/components/interview/PrepLocked";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import {
   dismissPrepError, offerPrepQuestions, startPrepQuestions, usePrepQuestionsStore, useWatchPrepQuestions,
@@ -31,7 +33,7 @@ import { DoneNotice } from "@/components/ui/DoneNotice";
 import { TOPICS, inPracticeOrder, topicOf, usePractice, type Topic } from "@/lib/interview";
 import { PRICING } from "@/lib/pricing";
 import { useNotice } from "@/lib/use-notice";
-import type { PrepQuestionWithJdOut, JobDescription, Subscription } from "@career-copilot/types";
+import type { PrepQuestionWithJdOut, JobDescription } from "@career-copilot/types";
 
 export default function InterviewIndexPage() {
   const router    = useRouter();
@@ -81,14 +83,14 @@ export default function InterviewIndexPage() {
   const jds = jdsQuery.data ?? [];
   // Sets begun before a refresh or in another tab show as being made here.
   useWatchPrepQuestions(jds);
-  // Only for the prices shown — the server charges what it charges.
-  const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
+  // For the prices shown, and whether this page is open to the account.
+  const { locked, subscription, query: subscriptionState } = usePrepAccess();
 
   // The questions, the job switcher and the shell appear together
   // (lib/reveal). The latest session is only asked for when this tab's
   // store doesn't know one.
   const ready = usePageReady(
-    settled(myQuestionsQuery, jdsQuery) && (storeSessionId !== null || !latestSessionQuery.isPending),
+    settled(myQuestionsQuery, jdsQuery, subscriptionState) && (storeSessionId !== null || !latestSessionQuery.isPending),
   );
   const cost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
 
@@ -245,6 +247,15 @@ export default function InterviewIndexPage() {
         />
         <div aria-hidden className="skeleton h-[400px] rounded-2xl" />
         <div aria-hidden className="skeleton h-72 rounded-2xl" />
+      </Page>
+    );
+  }
+
+  if (locked) {
+    return (
+      <Page>
+        <PageHeader title="Interview Center" description="Practice questions for each job, built from the résumé you saved for it." />
+        <PrepLocked subscription={subscription} />
       </Page>
     );
   }

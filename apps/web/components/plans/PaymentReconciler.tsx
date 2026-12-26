@@ -27,6 +27,8 @@ export function PaymentReconciler() {
         queryClient.setQueryData(["subscription"], result.subscription);
         void queryClient.invalidateQueries({ queryKey: ["subscription"] });
         void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+        // Empty without Premium: sets made before open again.
+        void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
       })
       .catch(() => {});
   }, [queryClient]);

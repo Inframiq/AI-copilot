@@ -89,6 +89,8 @@ export function CheckoutSheet({
     queryClient.setQueryData(["subscription"], result.subscription);
     void queryClient.invalidateQueries({ queryKey: ["subscription"] });
     void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    // Empty without Premium: sets made before open again.
+    void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
     if (result.status === "indian_card") {
       setStep({ kind: "failed", message: INDIAN_CARD_MESSAGE });
       return true;

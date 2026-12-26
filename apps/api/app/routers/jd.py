@@ -15,6 +15,7 @@ from app.routers.cover_letters import remove_letter_files
 from app.schemas.jd import JDCompanyUpdate, JDCreate, JDOut, JDStatusUpdate, JDTitleUpdate
 from app.services.plain_text import plain_text
 from app.services.tailor_runs import give_up_lost_runs
+from app.services.prep_access import require_prep
 from app.services.prep_questions import (
     claim_set, generate_for_session, give_up_lost_sets, latest_session_with_questions, release_set,
     resume_fingerprint, run_for_saved_resume, set_for_saved_resume,
@@ -316,7 +317,7 @@ _NOT_MADE = {
 }
 
 
-@router.post("/{jd_id}/prep-questions")
+@router.post("/{jd_id}/prep-questions", dependencies=[Depends(require_prep)])
 @limiter.limit("10/minute")
 @ai_global_limit
 async def generate_jd_prep_questions(

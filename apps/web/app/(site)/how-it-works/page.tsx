@@ -116,7 +116,7 @@ const STEPS: Step[] = [
       "Ask for a follow-up's answer, in words you can say, and get the next follow-up with it.",
       "Skills the job wants that your résumé doesn't show are kept as a Learning Path.",
     ],
-    cost: `Questions: ${credits(C.prepQuestions)} a set. A follow-up answer: ${credits(C.followupAnswer)}. Tracking: free.`,
+    cost: `Interview prep is part of Premium. Questions: ${credits(C.prepQuestions)} a set. A follow-up answer: ${credits(C.followupAnswer)}. Tracking: free.`,
     visual: (
       <PhotoWithCard photo={{ src: "/photos/preparing-at-a-laptop.jpg", alt: "A person in a suit reading from a laptop at an office desk", position: "62% 30%" }}>
         <StatusCard />
@@ -132,8 +132,8 @@ const COSTS: { action: string; credits: number }[] = [
   { action: "Check a résumé's ATS score", credits: C.atsCheck },
   { action: "Write a summary", credits: C.writeSummary },
   { action: "Write a cover letter", credits: C.coverLetter },
-  { action: "Answer an interview follow-up", credits: C.followupAnswer },
-  { action: "A set of interview questions", credits: C.prepQuestions },
+  { action: "Answer an interview follow-up (Premium)", credits: C.followupAnswer },
+  { action: "A set of interview questions (Premium)", credits: C.prepQuestions },
   { action: "Tailor a résumé to a job", credits: C.tailor },
   { action: "Improve a résumé without a job", credits: C.improveResume },
 ];

@@ -16,6 +16,8 @@ import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY } from "@/components/ui/controls";
 import { ConnectionErrorBanner } from "@/components/ui/ConnectionErrorBanner";
 import { TOPICS, inPracticeOrder, topicOf, usePractice } from "@/lib/interview";
 import { settled, usePageReady } from "@/lib/reveal";
+import { usePrepAccess } from "@/lib/prep-access";
+import { PrepLocked } from "@/components/interview/PrepLocked";
 
 export default function InterviewPage({
   params,
@@ -55,7 +57,8 @@ export default function InterviewPage({
 
   // The job's title, the questions — already on the one linked to — and the
   // shell appear together (lib/reveal).
-  const ready = usePageReady(settled(questionsQuery, myQuestionsQuery));
+  const { locked, subscription, query: subscriptionState } = usePrepAccess();
+  const ready = usePageReady(settled(myQuestionsQuery, subscriptionState) && (locked || settled(questionsQuery)));
   // Couldn't be loaded, which is not the same as not being there (404).
   const unreachable =
     questionsQuery.isError && !questionsQuery.data && (questionsQuery.error as { status?: number }).status !== 404;
@@ -99,6 +102,15 @@ export default function InterviewPage({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, next, previous]);
+
+  if (ready && locked) {
+    return (
+      <Page>
+        <PageHeader title="Interview Center" />
+        <PrepLocked subscription={subscription} />
+      </Page>
+    );
+  }
 
   return (
     <Page>

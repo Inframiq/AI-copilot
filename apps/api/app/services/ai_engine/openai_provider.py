@@ -73,6 +73,7 @@ class OpenAIProvider(AIProvider):
         max_output_tokens: int = 4096,
         standard_model: str | None = None,
         research_model: str | None = None,
+        questions_model: str | None = None,
     ):
         self._client = AsyncOpenAI(api_key=api_key)
         self._fast_model = fast_model
@@ -81,6 +82,8 @@ class OpenAIProvider(AIProvider):
         self._standard_model = standard_model or fast_model
         # The model for live web research; the fast model when not set.
         self._research_model = research_model or fast_model
+        # The model that writes interview questions; the premium one when not set.
+        self._questions_model = questions_model or premium_model
         self._max_output_tokens = max_output_tokens
 
     # "fast" and "pro" both resolve to the budget model — deliberate, not an
@@ -99,6 +102,8 @@ class OpenAIProvider(AIProvider):
     def _model_for(self, model_tier: str) -> str:
         if model_tier == "premium":
             return self._premium_model
+        if model_tier == "questions":
+            return self._questions_model
         if model_tier == "standard":
             return self._standard_model
         return self._fast_model

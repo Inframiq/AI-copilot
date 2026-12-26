@@ -47,7 +47,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     href: "/interview",
     title: "Interview Center",
-    body: "Practice technical, behavioral, and HR questions generated from a job you've tailored a resume for, and track your overall readiness score as you go.",
+    body: "Part of Premium. Practice technical, behavioral, and HR questions generated from a job you've tailored a resume for, and track your overall readiness score as you go.",
   },
   {
     href: "/analytics",

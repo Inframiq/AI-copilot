@@ -39,10 +39,13 @@ class Settings(BaseSettings):
     openai_model_light: str = "gpt-6-luna"
     # "premium" tier: JD analysis and its semantic check, every tailoring
     # call (planner, writer, gap filler, number questions, summary, point
-    # rewrites) and the interview question set.
+    # rewrites).
     openai_model_main: str = "gpt-6-luna"
     # The "standard" tier: interview answers and follow-ups.
     openai_model_standard: str = "gpt-6-luna"
+    # "questions" tier: writing an interview question set, and nothing else
+    # (the user, 2026-12-26). About $0.02 a set, against $0.002 on luna.
+    openai_model_questions: str = "gpt-6.2-sol"
     # Company intel with live web search (Agent 0), cached per company.
     openai_model_research: str = "gpt-6-luna"
     # Site-wide ceiling on OpenAI spend per UTC day (USD), priced from

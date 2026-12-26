@@ -86,19 +86,28 @@ describe("PrepQuestionsOffer", () => {
     expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
   });
 
-  it("short of credits, offers Premium instead of a set it can't make", async () => {
+  it("without Premium, says what it is and offers it, with no price in credits", async () => {
     vi.mocked(apiClient.getSubscription).mockResolvedValue(
-      { plan: "free", credits_remaining: 3, costs: { prep_questions: 10 } } as never,
+      { plan: "free", status: "active", credits_remaining: 40, costs: { prep_questions: 10 } } as never,
     );
-    offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
+    offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "", asked: true });
     renderOffer();
 
-    expect(await screen.findByText("You have 3 · 7 short")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Interview prep is part of Premium" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Make questions/ })).toBeNull();
     // Price and allowance from the server's plan catalog.
     expect(await screen.findByText((_, el) => el?.tagName === "P" && el.textContent === "Premium · Launch offer: Was ₹499 ₹399 + GST and fees, for 30 days")).toBeInTheDocument();
     expect(screen.getByText(/Adds 600 credits to your balance for 30 days/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Upgrade to Premium/ })).toBeInTheDocument();
+    expect(apiClient.generateJdPrepQuestions).not.toHaveBeenCalled();
+  });
+
+  it("without Premium, a save isn't followed by an offer to buy", async () => {
+    vi.mocked(apiClient.getSubscription).mockResolvedValue({ plan: "free", status: "active", costs: {} } as never);
+    offerPrepQuestions({ jdId: "jd-1", sessionId: "run-1", title: "" });
+    renderOffer();
+    await waitFor(() => expect(usePrepQuestionsStore.getState().offer).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("short of credits on Premium, offers to renew instead of upgrading", async () => {

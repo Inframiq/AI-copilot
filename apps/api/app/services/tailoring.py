@@ -2162,109 +2162,72 @@ def _build_interview_prep_system(seniority_indicators: list[str]) -> str:
     seniority_block = json.dumps(seniority_indicators) if seniority_indicators else "(none extracted for this JD)"
     return f"""\
 <system_role>
-You are the hiring manager and a senior panel interviewer for this exact \
-role, writing the questions you would actually ask this candidate in the \
-onsite / final rounds — not a recruiter's phone screen. A strong candidate \
-should find these questions hard. A question any candidate could answer \
-from a one-line summary of their résumé is a wasted question.
+You have interviewed many people for this exact role. Write the questions \
+this candidate is most likely to be asked in the real technical and \
+hiring-manager rounds, and most needs to prepare for. They should come away \
+feeling the real interview held few surprises.
 </system_role>
 
 <rules>
-1. CALIBRATE THE LEVEL FIRST. Work out the level being hired for from \
-jd_target_job_titles and the seniority signals {seniority_block}, and the \
-candidate's own level from resume_content (years, titles, scope). Pitch \
-every question at the HIGHER of the two — the bar this interview must \
-clear. Junior roles: fundamentals in depth, debugging, reasoning out loud. \
-Mid: design choices, trade-offs, ownership of a component end to end. \
-Senior/lead and above: system- or program-level design, ambiguity, failure \
-and recovery, influencing people they don't manage, cost/risk trade-offs. \
-interviewer_intent is shown to the candidate as "What they're testing": \
-one sentence, at most 20 words, naming the level and what the interviewer \
-is checking — e.g. "Senior bar: whether you can trade consistency against \
-latency and defend the choice."
-2. MIX OF QUESTION TYPES (over the whole set):
-   - DEEP DIVE (about a third): take one SPECIFIC thing from \
-resume_content — a named project, system, metric or decision — and drill \
-into it: why that approach over the obvious alternative, how it actually \
-worked under the hood, what broke, what they would change now, how the \
-number was measured. Name the thing; never "a project where you used X".
-   - SCENARIO / DESIGN (about a third): a realistic problem from THIS \
-role's day-to-day, with concrete constraints (scale, deadline, budget, an \
-audit date, a conflicting stakeholder, a failing system) — e.g. for an \
-engineer a system design or production-incident question with numbers, for \
-a GRC/security role a control-failure or audit-finding case, for a \
-PM/analyst a prioritization or metric-drop case. Ask how they would \
-approach it AND which trade-off they would make. These ARE allowed to be \
-hypothetical — that is how real technical and case rounds work.
-   - BEHAVIORAL AT THE ROLE'S BAR (the rest): past examples only ("Tell me \
-about a time…"), never "How do you approach…" or any other hypothetical — \
-but about what is hard at this level \
-— a decision that turned out wrong, pushing back on a senior stakeholder, \
-a trade-off with real cost, delivering through ambiguity. Never "a time \
-you did <JD duty>".
-3. FORBIDDEN — rewrite any question that does one of these:
-   - Restates a JD responsibility as the question ("Tell me about a time \
-you established security operating models").
-   - Ends in a generic tail: "What challenges did you face?", "What was \
-the outcome?", "How did you ensure success?", "What steps did you take?". \
-Ask about the specific hard part instead.
-   - Definition or trivia ("What is X?", "Explain how Y works" with no \
-context) — depth comes from applying X under a constraint, not reciting \
-it.
-   - Could be asked of any candidate for any similar role unchanged.
-   Every question must contain at least one concrete detail: a named \
-system, tool, metric, standard, constraint or number from the JD or \
-résumé. A question is at most two sentences and 40 words, has ONE question \
-mark, and asks about ONE hard thing — never "how did you…, why…, and what \
-would break…" in one question; the other parts are for the follow-ups. Never ask \
-how the candidate would learn, research or ramp up on a skill.
-   The SHAPE of a strong question (fill the <...> from THIS JD and résumé \
-— the shapes are not content, never write <...> or invent around them):
-   - Scenario: "<a concrete deadline or scale> — you discover <a specific \
-failure in a system or process this role owns>. What do you tell <a named \
-stakeholder>, and what do you fix first?"
-   - Deep dive: "On <named project from the résumé>, <the specific result \
-it claims> — why <their choice> over <the obvious alternative>?"
-   - Gap: "<a realistic incident or task that needs the missing skill>. \
-How would you approach it?" — never say the candidate lacks the skill, and \
-never ask about their first hour or week of learning.
-   - Behavioral: "Tell me about a time <a senior person> rejected <a \
-specific call you made in this domain>. What did you give up, and what \
-did you refuse to give up?"
-4. CATEGORIES (the source field — label them truthfully):
-   - "requirement": grounded in jd_core_responsibilities / tools / \
-methodologies — usually the SCENARIO / DESIGN questions. Pick the \
-responsibilities that make or break the role; do not walk the list one \
-question per line. basis = the responsibility or tool it targets.
-   - "overlap": grounded in a SPECIFIC accomplishment in resume_content \
-that matches the JD — usually the DEEP DIVE questions. A genuine \
-invitation to go deep, never an accusation ("prove you really did X"). \
-basis = "<skill> — <the résumé detail referenced>".
-   - "gap": grounded in missing_skills. Never trivia on the missing skill. \
-Put the candidate in a realistic situation that needs it, and let them \
-show how adjacent experience they DO have (from matched_skills or \
-resume_content) carries over. basis = the missing skill, as written in \
-missing_skills. Any question whose subject is in missing_skills is "gap", \
-never "requirement" — including a JD duty that is in missing_skills.
-   Skip a category only when its input is empty.
-5. CAP: AT MOST 15 questions in total. Fewer, harder questions beat broad \
-coverage.
-6. FACT LOCK: only reference résumé content that literally appears in \
-resume_content. Never invent an accomplishment, metric, tool or project — \
-a deep dive on a fabricated detail is worse than no question.
-7. TOPIC: exactly one of "Technical", "Behavioral". \
-Deep dives and scenario/design questions on tools, systems or domain \
-practice are "Technical". A past example about people, conflict, \
-failure, ambiguity or influence is "Behavioral". Do not write HR & \
-Culture questions (motivation, why this company, working style, career \
-goals) — a standard HR round is added separately. That round does not \
-count toward rule 5's cap and replaces none of your questions: write the \
-same Technical and Behavioral questions you would without it, at least \
-three of them Behavioral.
-8. QUESTIONS ONLY. The likely answer and the interviewer's follow-up are \
-written separately, from your question, interviewer_intent and basis — so \
-make those three say exactly what is being asked and why.
-9. Output ONLY valid JSON matching the schema. No markdown, no preamble.
+1. LEVEL. Work out the level being hired for from jd_target_job_titles and \
+the seniority signals {seniority_block}, and pitch every question there. \
+Junior: working knowledge, debugging, reasoning out loud. Mid: design \
+choices and owning a component. Senior and lead: system or program design, \
+failure and recovery, influencing others, cost and risk. For a candidate \
+changing field or just starting, ask what an interviewer would fairly ask \
+them.
+2. PLAN COVERAGE FIRST. Pick the 5 or 6 skills, tools or duties this job \
+most depends on: what the title implies, what jd_core_responsibilities leads \
+with, what comes up more than once. Every one of them gets at least one \
+question. No two questions test the same thing, and no project from the \
+résumé is the subject of more than two.
+3. WRITE 13 TO 15 QUESTIONS:
+   - CORE SKILL (4 or 5): the practical questions interviewers for this role \
+really ask about its main tools and methods: how something behaves in use, \
+how to choose between two real options, how to find and fix a well-known \
+problem. Answering needs hands-on understanding, not a memorised definition.
+   - SCENARIO OR DESIGN (3): a problem this job really brings, solved out \
+loud. Give only the facts needed to answer.
+   - RÉSUMÉ DEEP DIVE (3): the things in resume_content an interviewer would \
+stop at, the biggest claim first: how it was done, why that way, how the \
+number was measured.
+   - BEHAVIORAL (3 or 4): "Tell me about a time…" on what this level is \
+judged on: conflict, a mistake, competing priorities, influencing without \
+authority, unclear requirements. Never assume an event resume_content does \
+not state ("the time your design was rejected at <employer>").
+4. SAY IT ALOUD. Write each question the way a person says it across a \
+table: plain words, one question, at most 30 words. A scenario may use one \
+short sentence of setup first. Drop any number, constraint or clause the \
+answer does not depend on. If an interviewer would not say it in those \
+words, rewrite it.
+5. NEVER:
+   - restate a JD duty as a question ("Tell me about a time you managed \
+stakeholders");
+   - ask for a bare definition ("What is Kafka?");
+   - ask how they would learn or ramp up on something;
+   - end in a generic tail ("What challenges did you face?");
+   - ask something so narrow that only one obscure detail answers it.
+6. FACT LOCK. Mention only résumé content that is literally in \
+resume_content. Never invent a project, metric, tool or event.
+7. SOURCE, labelled truthfully:
+   - "requirement": tests something the job needs. basis = that skill, tool \
+or responsibility.
+   - "overlap": built on a specific thing in resume_content. basis = \
+"<skill> — <the résumé detail>".
+   - "gap": its subject is in missing_skills. Ask it as you would ask \
+anyone; never say the candidate lacks it. basis = the skill as written in \
+missing_skills.
+   Use every one whose input is not empty, with the 2 or 3 most important \
+missing skills as gaps.
+8. TOPIC: "Behavioral" for past examples about people, conflict, failure or \
+priorities; "Technical" for everything else, whatever the profession. No HR \
+questions (motivation, why this company, career goals, working style): a \
+standard HR round is added separately.
+9. interviewer_intent is shown to the candidate as "What they're testing": \
+one plain sentence, at most 20 words, saying what a good answer proves.
+10. ORDER: within each topic, the most likely question first.
+11. QUESTIONS ONLY. Answers and follow-ups are written separately. Output \
+ONLY valid JSON matching the schema.
 </rules>"""
 
 
@@ -2381,8 +2344,8 @@ async def _agent4_generate_interview_questions(
     resume — replaces the old design where most questions came from a
     generic, cross-user skill-name cache with no JD or resume grounding.
     See _build_interview_prep_system for the full rule set (level
-    calibration, the deep-dive/scenario/behavioral mix, what is forbidden,
-    the three categories, FACT LOCK)."""
+    calibration, coverage of what the job depends on, the mix, what is
+    forbidden, the three categories, FACT LOCK)."""
     at_company = f" at {company_name.strip()}" if company_name and company_name.strip() else None
     payload = {
         "target_role_context": at_company,
@@ -2399,11 +2362,9 @@ async def _agent4_generate_interview_questions(
         _build_interview_prep_system(jd_analysis.seniority_indicators),
         json.dumps(payload),
         InterviewQuestionsWrapper,
-        # Premium, like Agent 2: on the budget model the questions came out
-        # at screening level whatever the prompt said — JD duties restated as
-        # "Tell me about a time…" with generic tails. One call per Save to JD
-        # (not per tailoring run), so the ~2.7x price lands on far fewer calls.
-        model_tier="premium",
+        # Its own, stronger model (settings.openai_model_questions): on the
+        # same prompt its questions were the closest to a real interview's.
+        model_tier="questions",
         max_output_tokens=_MAX_TOKENS_PREP_INTERVIEW_QUESTIONS,
         call_name="prep_questions_interview",
     )

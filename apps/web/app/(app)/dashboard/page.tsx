@@ -23,6 +23,7 @@ import { WorthReading } from "@/components/dashboard/WorthReading";
 import { useTailoringStore } from "@/stores/tailoring-store";
 import { createBrowserClient } from "@/lib/supabase";
 import { firstName, greeting, isNewAccount, type Greeting } from "@/lib/greeting";
+import { usePrepAccess } from "@/lib/prep-access";
 import type { Resume, JobDescription, LearningItem, PrepQuestionWithJdOut } from "@career-copilot/types";
 
 const STATUS_CYCLE: Record<LearningItem["status"], LearningItem["status"]> = {
@@ -192,8 +193,10 @@ export default function DashboardPage() {
     (sessionId ? 20 : 0) +
     practiceScore
   );
-  const interviewDetail =
-    myQuestions.length > 0
+  const { locked: prepLocked } = usePrepAccess();
+  const interviewDetail = prepLocked
+    ? "Part of Premium"
+    : myQuestions.length > 0
       ? `${answeredCount} of ${myQuestions.length} ${myQuestions.length === 1 ? "question" : "questions"} practiced`
       : jds.length > 0
         ? "Make questions for a saved job"

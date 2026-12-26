@@ -191,14 +191,14 @@ export default function FeaturesPage() {
             <DarkFeature
               id="interview"
               name="Interview prep"
-              text="Up to 15 questions a set, written from the job and your résumé: where you match and where you have gaps. Each comes with how to answer it and the follow-up an interviewer would ask next."
+              text="Up to 15 questions a set, written from the job and your résumé: where you match and where you have gaps. Each comes with how to answer it and the follow-up an interviewer would ask next. Part of Premium."
             >
               <QuestionCard />
             </DarkFeature>
             <DarkFeature
               id="tracking"
               name="Job tracking"
-              text="Every saved job carries its status, from Not Applied through Interview and Final Round to Offer, Accepted or Rejected. Move one to Interview and KripaX offers to prepare you."
+              text="Every saved job carries its status, from Not Applied through Interview and Final Round to Offer, Accepted or Rejected. Move one to Interview and Premium offers to prepare you."
             >
               <TrackingDemo />
             </DarkFeature>

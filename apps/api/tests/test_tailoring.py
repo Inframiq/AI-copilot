@@ -386,12 +386,13 @@ def test_follow_up_answer_prompt_speaks_and_never_invents():
 
 def test_question_prompt_asks_one_thing_and_leaves_answers_out():
     p = _build_interview_prep_system(["Senior"])
-    assert "has ONE question" in p and "40 words" in p
+    assert "one question, at most 30 words" in p
+    assert "PLAN COVERAGE FIRST" in p and '["Senior"]' in p
     assert "QUESTIONS ONLY" in p
     assert "LIKELY ANSWER" not in p
     # The HR & Culture round is fixed in code (_standard_hr_questions), so
     # the question call writes none: they were dropped anyway.
-    assert "Do not write HR & Culture questions" in p
+    assert "No HR questions" in p
     assert '"HR & Culture" is ONLY' not in p
 
 

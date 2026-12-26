@@ -75,7 +75,7 @@ def test_the_configured_models_are_priced_not_guessed():
     from app.core.ai_budget import _PRICES_PER_MILLION
     from app.core.config import settings
     for model in (settings.openai_model_light, settings.openai_model_main,
-                  settings.openai_model_standard, settings.openai_model_research):
+                  settings.openai_model_standard, settings.openai_model_research, settings.openai_model_questions):
         assert any(model.startswith(k) for k in _PRICES_PER_MILLION), model
 
 

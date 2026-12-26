@@ -79,7 +79,7 @@ describe("Account page", () => {
 
     const row = async (label: string) =>
       (await screen.findByText(label)).parentElement!.textContent;
-    expect(await row("Make interview prep questions for a job")).toContain("2 credits");
+    expect(await row("Make interview prep questions for a job (Premium)")).toContain("2 credits");
     expect(await row("Analyze a job description")).toContain("1 credit");
     expect(await row("Read an uploaded resume")).toContain("1 credit");
     expect(await row("Generate a resume from your profile")).toContain("3 credits");

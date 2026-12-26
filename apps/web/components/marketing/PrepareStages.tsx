@@ -11,8 +11,8 @@ import { JOB_STATUSES } from "./site/examples";
  * offer to prepare, as it does in the app.
  */
 const STAGES = [
-  { name: "Interview prep", text: "Questions from the job and your résumé, each with how to answer it and a likely follow-up.", Panel: Questions },
-  { name: "Job tracking", text: "Every saved job keeps its status. Move one to Interview and KripaX offers to prepare you.", Panel: Tracking },
+  { name: "Interview prep", text: "Questions from the job and your résumé, each with how to answer it and a likely follow-up. Part of Premium.", Panel: Questions },
+  { name: "Job tracking", text: "Every saved job keeps its status. Move one to Interview and Premium offers to prepare you.", Panel: Tracking },
   { name: "Learning Path", text: "Skills a job asks for that your résumé does not show, kept as a plan.", Panel: Learning },
 ];
 

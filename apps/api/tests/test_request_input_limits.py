@@ -29,6 +29,7 @@ from app.core.nul_chars import StripNulCharactersMiddleware
 from app.core.rate_limit import limiter
 from app.core.security import get_current_user, require_admin
 from app.db.session import get_db
+from app.services.prep_access import prep_refusal
 from app.main import app
 from tests.test_admin_routes_guarded import _flatten
 
@@ -175,7 +176,7 @@ async def client():
     limiter.reset()
     enabled, limiter.enabled = limiter.enabled, False
     app.dependency_overrides.update({
-        get_current_user: lambda: USER, require_admin: lambda: USER, get_db: _fake_db,
+        get_current_user: lambda: USER, require_admin: lambda: USER, prep_refusal: lambda: None, get_db: _fake_db,
     })
     try:
         async with AsyncClient(
@@ -184,7 +185,7 @@ async def client():
             yield c
     finally:
         limiter.enabled = enabled
-        for dep in (get_current_user, require_admin, get_db):
+        for dep in (get_current_user, require_admin, prep_refusal, get_db):
             app.dependency_overrides.pop(dep, None)
 
 

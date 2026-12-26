@@ -35,6 +35,8 @@ import {
 } from "@phosphor-icons/react";
 import { formatDate } from "@/lib/format-date";
 import { PRICING } from "@/lib/pricing";
+import { usePrepAccess } from "@/lib/prep-access";
+import { openUpgrade } from "@/stores/upgrade-store";
 
 export default function JDPage({
   params,
@@ -197,7 +199,7 @@ export default function JDPage({
   useWatchPrepQuestions([{ id: jdId, title: jd?.title ?? "", questions_pending: !!jdDetails?.questions_pending }]);
   const isGeneratingQuestions = usePrepQuestionsStore((s) => jdId in s.pending);
   // Only for the price shown — the server charges what it charges.
-  const { data: subscription } = useQuery<Subscription>(subscriptionQuery);
+  const { locked: prepLocked, subscription } = usePrepAccess();
   const questionsCost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
   const prepError = usePrepQuestionsStore((s) => s.errors[jdId] ?? null);
   // Asks first, with the price and balance — the same sheet as after a
@@ -398,7 +400,13 @@ export default function JDPage({
                     error={prepError}
                     wide={jdDetails.questions_total === 0}
                     action={
-                      jdDetails.questions_total > 0 ? (
+                      prepLocked ? (
+                        subscription?.status === "paused" ? null : (
+                          <button onClick={openUpgrade} className={`${BTN_SECONDARY} ${BTN_SM}`}>
+                            Get Premium
+                          </button>
+                        )
+                      ) : jdDetails.questions_total > 0 ? (
                         <button
                           onClick={() =>
                             router.push(
@@ -420,7 +428,9 @@ export default function JDPage({
                       ) : null
                     }
                   >
-                    {jdDetails.questions_total > 0
+                    {prepLocked
+                      ? "Part of Premium"
+                      : jdDetails.questions_total > 0
                       ? `${jdDetails.questions_practiced} of ${jdDetails.questions_total} questions practiced`
                       : isGeneratingQuestions
                       ? "Preparing your interview questions - usually under a minute"

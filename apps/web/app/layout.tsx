@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     template: "%s | KripaX",
   },
   description:
-    "KripaX is an AI resume builder with a free plan. It tailors your resume to a job description, shows how well it matches the job's keywords, and generates interview questions for your skill gaps.",
+    "KripaX is an AI resume builder with a free plan. It tailors your resume to a job description, shows how well it matches the job's keywords, and, with Premium, generates interview questions.",
   keywords: [
     "resume builder",
     "AI resume builder",
@@ -49,14 +49,14 @@ export const metadata: Metadata = {
     siteName: "KripaX",
     title: "KripaX - AI Resume Builder & Resume Tailoring Tool",
     description:
-      "Tailor your resume to a job description, see how well it matches the job's keywords, and generate interview questions for your skill gaps.",
+      "Tailor your resume to a job description, see how well it matches the job's keywords, and, with Premium, generate interview questions.",
     images: [{ url: "/icon.png", width: 512, height: 512, alt: "KripaX" }],
   },
   twitter: {
     card: "summary",
     title: "KripaX - AI Resume Builder & Resume Tailoring Tool",
     description:
-      "Tailor your resume to a job description, see how well it matches the job's keywords, and generate interview questions for your skill gaps.",
+      "Tailor your resume to a job description, see how well it matches the job's keywords, and, with Premium, generate interview questions.",
     images: ["/icon.png"],
   },
   robots: { index: true, follow: true },

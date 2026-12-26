@@ -354,7 +354,7 @@ forces or fabricates a weak metric to fit the `[Action Verb] + [Method] +
 | — | Semantic presence verify (`_verify_semantic_presence`) | Twice per "Tailor Resume" (pre + post re-score); once per "Analyze" | `"premium"` | ~1,250 chars (~314 tokens) | 12000 (`verify_semantic_presence`) |
 | — | Gap filler (`_agent_gap_filler`) | Every "Tailor Resume" only | `"premium"` | ~1,200 chars (~308 tokens) | 4000 (`agent_gap_filler`) |
 | — | Rewrite/Humanize bullet (`/ai/rewrite-bullet`, `apps/api/app/routers/ai.py`) | Per-click "Rewrite"/"Humanize" in the tailoring review | `"premium"` | 250–350 chars (~70–90 tokens) | 1200 (`rewrite_bullet`) |
-| — | Prep Questions (`_agent4_generate_interview_questions`) | Save to JD (`POST /jd/{id}/prep-questions`), NOT the tailoring pipeline | `"premium"` | ~6,400 chars (~1,600 tokens) | 12000 (`prep_questions_interview`) |
+| — | Prep Questions (`_agent4_generate_interview_questions`) | Save to JD (`POST /jd/{id}/prep-questions`), NOT the tailoring pipeline; Premium accounts only | `"questions"` | ~4,000 chars (~1,000 tokens) | 12000 (`prep_questions_interview`) |
 | — | Prep answers (`_agent4_write_answers`) | Same Save to JD, right after the questions | `"standard"` | ~3,000 chars (~750 tokens) | 10000 (`prep_questions_answers`) |
 | — | Follow-up answer | On request, per question | `"standard"` | — | `prep_followup_answer` |
 | — | Cover letter (`write_cover_letter`) | "Generate Cover Letter" action | `"pro"` | ~1,000 chars (~250 tokens) | 3000 (`cover_letter`) |
@@ -379,6 +379,13 @@ guide to answering it (35-60 words, labelled lines, "you"; stored in
 `likely_answer`). A follow-up's answer is the candidate speaking (60-100
 words, "I"), with a `[blank]` for a detail the résumé does not give. Sets and
 answers written before that stay as they are.
+
+**Interview questions (2026-12-26, the user):** Premium accounts only
+(`services/prep_access.py`), 10 credits a set. The questions are written by
+`openai_model_questions` = `gpt-6.2-sol` (about $0.02 a set), the only call on
+that model; answers and follow-ups stay on the "standard" tier. The prompt
+asks for the questions most likely to come up, covering the 5-6 skills the
+job depends on; before, it asked for hard ones and got contrived ones.
 
 **Per question set (2026-10-27):** two calls. Written in one premium call,
 the likely answers stated details the résumé never said as things the

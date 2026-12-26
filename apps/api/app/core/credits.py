@@ -193,7 +193,7 @@ PLANS: list[dict] = [
         "features": [
             "Includes:",
             "Résumé tailoring with an ATS match score",
-            "Cover letters, interview questions and bullet rewrites",
+            "Cover letters and bullet rewrites",
             "ATS score for any résumé",
             "Credits cover up to:",
             *_covers(PLAN_CREDITS["free"]),
@@ -217,6 +217,7 @@ PLANS: list[dict] = [
         "refills": False,
         "features": [
             "Everything in Free, plus:",
+            "Interview Center: questions for each job, with how to answer them",
             "Full ATS Checker report: what to fix and where",
             "30 days of Premium per payment",
             "No automatic renewal",

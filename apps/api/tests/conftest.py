@@ -179,6 +179,22 @@ def ledger(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def prep_is_open(request, monkeypatch):
+    """Interview prep is Premium's (services/prep_access.py): open for every
+    account here. test_prep_premium_only.py runs the real check, by opting
+    out with @pytest.mark.real_prep_access."""
+    if request.node.get_closest_marker("real_prep_access"):
+        return
+    from types import SimpleNamespace
+    from app.services import prep_access
+
+    async def _premium(db, user_id, email=None):
+        return SimpleNamespace(plan="premium", status="active")
+
+    monkeypatch.setattr(prep_access, "resolve_subscription", _premium)
+
+
+@pytest.fixture(autouse=True)
 def sessions_open(monkeypatch):
     """Every signed-in request asks the database whether the token's session
     still exists (app.core.security, test ATK-007); tests' made-up tokens

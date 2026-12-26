@@ -2,11 +2,13 @@
 import { useEffect } from "react";
 import { ArrowClockwise, CircleNotch } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { JDDetails, Subscription } from "@career-copilot/types";
+import type { JDDetails } from "@career-copilot/types";
 import { apiClient } from "@/lib/api-client";
 import { BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM } from "@/components/ui/controls";
 import { Sheet } from "@/components/ui/Sheet";
 import { PremiumOffer } from "@/components/plans/PremiumOffer";
+import { PREP_LOCKED_TITLE, PrepLockedOffer } from "@/components/interview/PrepLocked";
+import { usePrepAccess } from "@/lib/prep-access";
 import { PRICING } from "@/lib/pricing";
 import {
   clearPrepQuestionsOffer,
@@ -40,11 +42,7 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
     queryFn: () => apiClient.getJdDetails(offer!.jdId),
     enabled: !!offer,
   });
-  const { data: subscription } = useQuery<Subscription>({
-    queryKey: ["subscription"],
-    queryFn: () => apiClient.getSubscription(),
-    enabled: !!offer,
-  });
+  const { locked, subscription, query: subscriptionState } = usePrepAccess();
 
   // A job has one set. The server returns the existing one free when it was
   // written from this saved résumé, or hangs off this very run; otherwise a
@@ -64,14 +62,31 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
       clearPrepQuestionsOffer();
       // Asked for from a list that doesn't show it yet (made in another tab).
       if (asked) void queryClient.invalidateQueries({ queryKey: ["myQuestions"] });
-    } else if (unknown && !asked) {
-      clearPrepQuestionsOffer(); // not to come up by itself later
+    } else if ((unknown || locked) && !asked) {
+      // Not to come up by itself later; and without Premium a save isn't
+      // followed by something to buy.
+      clearPrepQuestionsOffer();
     }
-  }, [offer, hasSet, asked, unknown, queryClient]);
+  }, [offer, hasSet, asked, unknown, locked, queryClient]);
 
   // After a save it waits for something to ask; a press is answered at once,
   // where it used to do nothing visible until (or unless) the job loaded.
-  if (!offer || hasSet || (!details && !asked)) return null;
+  if (!offer) return null;
+  if (locked && asked) {
+    return (
+      <Sheet labelledBy="prep-offer-title" onClose={clearPrepQuestionsOffer}>
+        <div className="flex flex-col gap-md px-md pb-md pt-md sm:px-lg sm:pb-lg sm:pt-lg">
+          <h2 id="prep-offer-title" className="pr-xl text-headline-md text-on-surface">{PREP_LOCKED_TITLE}</h2>
+          <Kinds />
+          <PrepLockedOffer subscription={subscription} onNavigate={clearPrepQuestionsOffer} />
+          <button type="button" onClick={clearPrepQuestionsOffer} className={`${BTN_QUIET} ${BTN_SM} self-center`}>
+            Not now
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+  if (hasSet || (!asked && (!details || locked || subscriptionState.isPending))) return null;
 
   // Only for what is shown — the server charges what it charges.
   const cost = subscription?.costs?.prep_questions ?? PRICING.costs.prepQuestions;
@@ -102,20 +117,7 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
         </div>
 
         {/* What the set is: the three kinds the Interview Center labels. */}
-        <ul className="rounded-xl bg-surface-container-low p-sm sm:p-md flex flex-col gap-sm" aria-label="What the set covers">
-          {KINDS.map((k) => (
-            <li key={k.label} className="flex items-baseline gap-sm">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${k.dot}`} aria-hidden />
-              <span className="min-w-0 text-body-sm">
-                <span className="text-on-surface font-medium">{k.label}</span>
-                <span className="text-on-surface-variant"> - {k.detail}</span>
-              </span>
-            </li>
-          ))}
-          <li className="pt-xs border-t border-line text-caption text-on-surface-variant">
-            Up to 15 questions, each with how to answer it and the interviewer&apos;s follow-up.
-          </li>
-        </ul>
+        <Kinds />
 
         {replaces && (
           <p className="rounded-xl border border-tertiary/30 bg-tertiary-fixed/40 px-md py-sm text-body-sm text-on-surface">
@@ -184,6 +186,25 @@ export function PrepQuestionsOffer({ here = false }: { here?: boolean }) {
         )}
       </div>
     </Sheet>
+  );
+}
+
+function Kinds() {
+  return (
+    <ul className="rounded-xl bg-surface-container-low p-sm sm:p-md flex flex-col gap-sm" aria-label="What the set covers">
+      {KINDS.map((k) => (
+        <li key={k.label} className="flex items-baseline gap-sm">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${k.dot}`} aria-hidden />
+          <span className="min-w-0 text-body-sm">
+            <span className="text-on-surface font-medium">{k.label}</span>
+            <span className="text-on-surface-variant"> - {k.detail}</span>
+          </span>
+        </li>
+      ))}
+      <li className="pt-xs border-t border-line text-caption text-on-surface-variant">
+        Up to 15 questions, each with how to answer it and the interviewer&apos;s follow-up.
+      </li>
+    </ul>
   );
 }
 

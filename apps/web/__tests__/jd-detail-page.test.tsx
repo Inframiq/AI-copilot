@@ -28,7 +28,7 @@ vi.mock("@/lib/api-client", () => ({
     generateCoverLetter: vi.fn(),
     generateJdPrepQuestions: vi.fn(),
     updateJdCompany: vi.fn(),
-    getSubscription: vi.fn().mockResolvedValue({ plan: "free", credits_remaining: 40, costs: { prep_questions: 10 } }),
+    getSubscription: vi.fn().mockResolvedValue({ plan: "premium", status: "active", credits_remaining: 40, costs: { prep_questions: 10 } }),
     getPlans: vi.fn().mockResolvedValue({ plans: [] }),
   },
 }));
