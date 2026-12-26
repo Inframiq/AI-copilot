@@ -43,19 +43,19 @@ async def end(Session):
 
 
 @pytest.mark.parametrize("before, used, after", [
-    (25, 0, 25), (25, 600, 25), (25, 610, 15), (25, 625, 0),
-    (15, 0, 15), (15, 610, 5), (0, 0, 0), (0, 300, 0),
+    (25, 0, 25), (25, 1000, 25), (25, 1010, 15), (25, 1025, 0),
+    (15, 0, 15), (15, 1010, 5), (0, 0, 0), (0, 300, 0),
     (50, 0, 50),  # an account from when Free was 50
 ])
 async def test_what_is_left_when_premium_ends(Session, rp, before, used, after):
     await free_left(Session, before)
     await buy(rp)
-    assert (await sub(Session)).credits_remaining == before + 600
+    assert (await sub(Session)).credits_remaining == before + 1000
     await use(Session, used)
     assert await end(Session) == after
 
 
-@pytest.mark.parametrize("used_first, used_after, after", [(0, 0, 25), (300, 900, 25), (610, 0, 15), (610, 610, 5), (610, 600, 15)])
+@pytest.mark.parametrize("used_first, used_after, after", [(0, 0, 25), (300, 1700, 25), (1010, 0, 15), (1010, 1010, 5), (1010, 1000, 15)])
 async def test_renewing_keeps_them_until_premium_finally_ends(Session, rp, used_first, used_after, after):
     await buy(rp)
     await use(Session, used_first)
@@ -69,13 +69,13 @@ async def test_going_round_again_never_grants_more(Session, rp):
         await buy(rp)
         assert await end(Session) == 25
     await buy(rp)
-    await use(Session, 620)
+    await use(Session, 1020)
     assert await end(Session) == 5
     await buy(rp)
     assert await end(Session) == 5
 
 
-@pytest.mark.parametrize("used, after", [(0, 25), (600, 25), (610, 15), (625, 0)])
+@pytest.mark.parametrize("used, after", [(0, 25), (1000, 25), (1010, 15), (1025, 0)])
 async def test_a_full_refund_leaves_them(Session, rp, used, after):
     pid = await buy(rp)
     await use(Session, used)
@@ -87,7 +87,7 @@ async def test_a_full_refund_leaves_them(Session, rp, used, after):
 async def test_refunding_one_of_two_payments_leaves_them(Session, rp):
     await buy(rp)
     second = await buy(rp)
-    await use(Session, 900)  # 325 left: 300 of Premium's, 25 free
+    await use(Session, 1700)  # 325 left: 300 of Premium's, 25 free
     await hook("refund.processed", {**rp.payments[second], "amount_refunded": PREMIUM_INR_PAISE})
     assert (await sub(Session)).credits_remaining == 25
     assert await end(Session) == 25
@@ -114,7 +114,7 @@ async def test_premium_given_by_an_admin_then_paid_for_keeps_them(Session, rp, a
 
 async def test_admin_sees_them_before_the_account_is_opened(Session, rp, accounts):  # noqa: F811
     await buy(rp)
-    await use(Session, 610)
+    await use(Session, 1010)
     await set_sub(Session, current_period_end=utcnow() - timedelta(hours=1))
     [u] = [u for u in (await call("GET", "/admin/users", headers=admin_auth())).json() if u["id"] == str(USER)]
     assert (u["plan"], u["credits_remaining"]) == ("free", 15)

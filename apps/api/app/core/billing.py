@@ -88,11 +88,15 @@ def _matches(row: Payment, rp: dict) -> bool:
 async def grant_premium(db: AsyncSession, row: Payment, payment_id: str, inr_value: int | None = None) -> bool:
     """Premium for *row*, once. True if this call granted it. Commits."""
     now = utcnow()
+    added = PLAN_CREDITS["premium"]
     won = (
         await db.execute(
             update(Payment)
             .where(Payment.id == row.id, Payment.granted_at.is_(None))
-            .values(status=PAID, payment_id=payment_id, granted_at=now, updated_at=now, inr_value=inr_value)
+            .values(
+                status=PAID, payment_id=payment_id, granted_at=now, updated_at=now, inr_value=inr_value,
+                credits=added,
+            )
             .returning(Payment.id)
             .execution_options(synchronize_session=False)
         )
@@ -103,7 +107,6 @@ async def grant_premium(db: AsyncSession, row: Payment, payment_id: str, inr_val
     # Ends a period that is over first (paid Premium to Free, its credits
     # gone), so nothing expired is carried.
     await resolve_subscription(db, row.user_id)
-    added = PLAN_CREDITS["premium"]
     running = (Subscription.plan == "premium") & (Subscription.current_period_end > func.now())
     await db.execute(
         update(Subscription)
@@ -337,7 +340,9 @@ async def revoke_for_refund(db: AsyncSession, row: Payment, amount_refunded: int
         # Only Premium this payment is part of: paid, still running, and
         # begun no later than the payment (an earlier, finished stretch of
         # Premium isn't touched).
-        added = PLAN_CREDITS["premium"]
+        # What it added, not today's allowance. Empty only if the release
+        # before 2026-12-26 granted it while that one was going out: 600.
+        added = row.credits if row.credits is not None else 600
         left = Subscription.current_period_end - BILLING_PERIOD
         # Wait for a payment or refund landing at the same moment, so the
         # check below sees what it did.

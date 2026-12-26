@@ -421,6 +421,8 @@ class Payment(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="created")
     refunded_amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     granted_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+    # The credits it added, set with granted_at: a full refund takes back these.
+    credits: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), default=utcnow, onupdate=utcnow)
     # "test" or "live", from the Razorpay key the order was made with: test

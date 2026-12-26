@@ -136,7 +136,7 @@ async def test_every_action_on_a_user_is_logged_and_shown_on_the_account(Session
     assert r.json()["last_change"] == "premium_extended"
     got = await logs()
     assert [g["action"] for g in got] == ["premium_extended", "credits_refilled", "premium_removed", "premium_given"]
-    assert got[-1]["detail"] == "Credits 25 to 600"
+    assert got[-1]["detail"] == "Credits 25 to 1000"
     assert got[0]["detail"].startswith("3 days, now ends ")
     assert {(g["admin_email"], g["account_email"], g["account_name"]) for g in got} == {(ADMIN, "old@example.com", "Old User")}
 

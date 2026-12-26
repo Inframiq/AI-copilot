@@ -183,7 +183,7 @@ describe("CheckoutSheet", () => {
   it("says Premium adds its credits to the balance", () => {
     setup();
     const help = screen.getByRole("dialog").querySelector("#checkout-help") as HTMLElement;
-    expect(help).toHaveTextContent("600 credits added");
+    expect(help).toHaveTextContent("1000 credits added");
     expect(help).toHaveTextContent("30 days");
     expect(help).toHaveTextContent("No automatic renewal");
     expect(screen.getByText(/Credits already on the account are kept/)).toBeInTheDocument();

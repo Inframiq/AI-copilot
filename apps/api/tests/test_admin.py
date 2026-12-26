@@ -144,7 +144,7 @@ async def test_update_user_plan_to_premium_grants_full_allotment():
         assert r.status_code == 200
         body = r.json()
         assert body["plan"] == "premium"
-        assert body["credits_remaining"] == 600
+        assert body["credits_remaining"] == PLAN_CREDITS["premium"]
         assert body["current_period_end"] is not None
         s.commit.assert_awaited()
     finally:

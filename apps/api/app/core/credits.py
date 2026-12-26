@@ -102,7 +102,9 @@ ACTION_LABELS: dict[str, str] = {
 # (provider "razorpay"); Premium set by hand refills every 30 days.
 # Free was 50 until 2026-12-18 (the user); accounts made before keep the
 # balance they had.
-PLAN_CREDITS: dict[str, int] = {"free": 25, "premium": 600}
+# Premium was 600 until 2026-12-26 (the user); accounts on it then got 400
+# more (migration 077).
+PLAN_CREDITS: dict[str, int] = {"free": 25, "premium": 1000}
 
 
 def _all_in(base: int, fee_percent: int, gst_percent: int) -> int:
