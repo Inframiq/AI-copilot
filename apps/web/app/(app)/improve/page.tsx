@@ -77,7 +77,7 @@ export default function ImprovePage() {
       />
       <PageHeader
         title="Improve Resume"
-        description={`Clearer wording and a better ATS score, without a job description. ${cost} credits a resume. One that hasn't changed since reopens free.`}
+        description={`No job description needed. ${cost} credits a resume. An unchanged one reopens free.`}
       />
       {!ready ? (
         <SkeletonCard lines={4} />

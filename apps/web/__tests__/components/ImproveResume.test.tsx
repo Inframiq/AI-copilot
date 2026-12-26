@@ -67,7 +67,14 @@ describe("Improve Resume: picking one", () => {
   it("shows what it does before anything is spent, with the price by the upload", async () => {
     await open(<ImprovePage />);
     expect(await screen.findByRole("heading", { name: "Make every line stronger" })).toBeInTheDocument();
-    expect(screen.getByRole("figure", { name: "An example line, before and after" })).toHaveTextContent(/Before.*After.*Handled customer complaints/);
+    // The example is the review's own switch, and turns both ways.
+    const wording = within(screen.getByRole("group", { name: "Example wording" }));
+    await userEvent.click(wording.getByRole("button", { name: "Improved" }));
+    expect(wording.getByRole("button", { name: "Improved" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Trained").closest("[data-on]")).toHaveAttribute("data-on", "true");
+    await userEvent.click(wording.getByRole("button", { name: "Original" }));
+    expect(screen.getByText("Trained").closest("[data-on]")).toHaveAttribute("data-on", "false");
+    expect(api.startImprovement).not.toHaveBeenCalled();
     const upload = within(screen.getByRole("region", { name: "Improve a resume" }));
     expect(upload.getByText(/Improving: 10 credits/)).toBeInTheDocument();
     expect(upload.getByRole("button", { name: "Choose a PDF" })).toBeInTheDocument();

@@ -412,6 +412,14 @@
 .ats-stage { background: radial-gradient(85% 135% at 92% 4%, #0b87d6 0%, #1257b5 32%, transparent 72%), #0b1f5c; }
 /* Improve Resume: where one is picked, reworded and scored. */
 .im-stage { background: radial-gradient(90% 135% at 92% 4%, #0f968e 0%, #0b5f68 34%, transparent 74%), #0b1f5c; }
+.im-start { background: radial-gradient(80% 120% at 100% 0%, #14a196 0%, #0b6f70 42%, transparent 82%), #073b48; }
+/* Its example: weak words struck through, then the new wording written in. */
+.im-was { transition: opacity 200ms ease; }
+.im-cut { background: linear-gradient(#c8372d, #c8372d) 0 58% / 0 2px no-repeat; transition: background-size 450ms ease, color 300ms ease; box-decoration-break: slice; }
+.im-cut[data-struck="true"] { background-size: 100% 2px; color: #a32a22; }
+.im-now { clip-path: inset(0 100% 0 0); visibility: hidden; }
+.im-now[data-on="true"] { clip-path: inset(0); visibility: visible; transition: clip-path 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms; }
+@media (prefers-reduced-motion: reduce) { .im-was, .im-cut, .im-now[data-on="true"] { transition: none; } }
 /* Cover Letters: where a letter is started, and written. */
 .cl-stage { background: radial-gradient(90% 135% at 92% 4%, #d13b78 0%, #8f2767 34%, transparent 74%), #0b1f5c; }
 /* Interview Center: a job's questions being made. */
