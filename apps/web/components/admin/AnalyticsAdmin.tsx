@@ -12,6 +12,8 @@ import type {
   AnalyticsUse,
 } from "@career-copilot/types";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { dayBars, daysBefore } from "@/components/admin/days";
+import { DayBars, Figure, TabHeader } from "@/components/admin/parts";
 import { DayRangeSheet, dayLabel, rangeLabel, todayInIndia, type DayRange } from "@/components/admin/DayRangeSheet";
 
 /** Every AI action, in the order shown. An action not listed still shows, last. */
@@ -43,11 +45,12 @@ const RANGES: { id: string; label: string; period: AnalyticsPeriod }[] = [
 /** The model sizes, always listed, so an unused one reads as unused. */
 const FAMILIES = ["Luna", "Terra", "Sol"];
 const WEB_SEARCH_MODEL = "web-search-call";
-const USERS_SHOWN = 20;
+const USERS_SHOWN = 8;
+const DAYS_SHOWN = 7;
 const NO_USE: AnalyticsUse = { calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0 };
 
-/** USD to the cent, or to a hundredth of a cent under a dollar. */
-export const usd = (n: number) => (n === 0 ? "$0" : `$${n.toFixed(n >= 1 ? 2 : 4)}`);
+/** USD to the cent, or to a hundredth of a cent under a cent. */
+export const usd = (n: number) => (n === 0 ? "$0" : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
 const exact = (n: number) => n.toLocaleString("en-US");
 /** 950, 45.6K, 1.23M */
 const short = (n: number) => n.toLocaleString("en-US", { notation: "compact", maximumSignificantDigits: 3 });
@@ -87,19 +90,19 @@ function modelRows(models: AnalyticsModelUse[]): ModelRow[] {
   ];
 }
 
-const TD = "px-1 max-sm:text-label-sm first:pl-sm last:pr-sm sm:px-md sm:first:pl-md sm:last:pr-md py-xs";
+const TD = "px-0.5 2xs:max-sm:px-[3px] max-sm:text-label-sm first:pl-md last:pr-md sm:px-md sm:first:pl-lg sm:last:pr-lg py-2.5";
 const NUM = `${TD} text-right tabular-nums whitespace-nowrap`;
 const row = (used: boolean) =>
-  `border-b border-line last:border-0 ${used ? "text-on-surface" : "text-on-surface-variant/60"}`;
+  `border-t border-line transition-colors hover:bg-surface-container-low ${used ? "text-on-surface" : "text-on-surface-variant/70"}`;
 
 function TableCard({ title, columns, children }: { title: string; columns: string[]; children: React.ReactNode }) {
   return (
     <section aria-label={title} className={`${PANEL} overflow-hidden`}>
-      <h2 className="px-sm sm:px-md pt-md pb-sm text-label-md font-semibold text-on-surface">{title}</h2>
+      <h2 className="px-md pb-1 pt-md text-headline-md text-on-surface sm:px-lg sm:pt-lg">{title}</h2>
       <div className="overflow-x-auto">
-        <table className="w-full text-body-sm">
+        <table className="w-full text-body-md">
           <thead>
-            <tr className="border-b border-line bg-surface-container-low text-label-sm text-on-surface-variant">
+            <tr className="text-label-sm text-on-surface-variant">
               {columns.map((c, i) => (
                 <th key={c} scope="col" className={`${TD} font-medium whitespace-nowrap ${i ? "text-right" : "text-left"}`}>
                   {c}
@@ -114,24 +117,35 @@ function TableCard({ title, columns, children }: { title: string; columns: strin
   );
 }
 
-/** The input, output and cost cells every table ends with. */
-function UseCells({ use }: { use: AnalyticsUse }) {
+/** The input, output and cost cells every table ends with. The bar is the
+ * row's cost against the table's highest, so the dear ones stand out. */
+function UseCells({ use, most }: { use: AnalyticsUse; most: number }) {
   return (
     <>
       <td className={NUM} title={exact(use.input_tokens)}>{short(use.input_tokens)}</td>
       <td className={NUM} title={exact(use.output_tokens)}>{short(use.output_tokens)}</td>
-      <td className={`${NUM} font-medium`}>{usd(use.cost_usd)}</td>
+      <td className={`${NUM} font-semibold`} title={`$${use.cost_usd.toFixed(4)}`}>
+        <span className="flex items-center justify-end gap-3">
+          <span aria-hidden className="h-2 w-24 overflow-hidden rounded-full bg-surface-container max-md:hidden">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${most > 0 ? (use.cost_usd / most) * 100 : 0}%` }} />
+          </span>
+          <span className="sm:min-w-16">{usd(use.cost_usd)}</span>
+        </span>
+      </td>
     </>
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: string | number; note: string }) {
+const mostOf = (uses: { cost_usd?: number }[]) => Math.max(0, ...uses.map((u) => u.cost_usd ?? 0));
+
+/** A table's last row: the rest of its rows, on request. */
+function More({ columns, open, onToggle, children }: { columns: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <div className={`${PANEL} p-sm sm:p-md flex flex-col gap-xs min-w-0`}>
-      <span className="text-label-sm text-on-surface-variant truncate">{label}</span>
-      <span className="text-headline-lg font-semibold text-on-surface tabular-nums">{value}</span>
-      <span className="text-label-sm text-on-surface-variant">{note}</span>
-    </div>
+    <tr className="border-t border-line">
+      <td colSpan={columns} className="px-1 py-1.5 sm:px-3">
+        <button onClick={onToggle} aria-expanded={open} className={`${BTN_QUIET} ${BTN_SM}`}>{open ? "Show fewer" : children}</button>
+      </td>
+    </tr>
   );
 }
 
@@ -159,7 +173,7 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
   if (error instanceof ApiError && error.status === 403) return <>{denied}</>;
 
   return (
-    <div className="flex flex-col gap-md">
+    <>
       {picking && (
         <DayRangeSheet
           value={range === "custom" ? custom : null}
@@ -172,6 +186,18 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
           onClose={() => setPicking(false)}
         />
       )}
+      <TabHeader
+        title="Analytics"
+        note={
+          <p role="status">
+            {isLoading || isPlaceholderData
+              ? "Loading..."
+              : range === "hour"
+                ? "What AI made and what it cost. Updates every minute."
+                : "What AI made and what it cost. Days in India time."}
+          </p>
+        }
+      />
       <div className="flex flex-wrap items-center gap-sm">
         <div role="group" aria-label="Period" className={`${SEGMENTS} w-full sm:w-auto`}>
           {RANGES.map((r) => (
@@ -193,13 +219,6 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
           <CalendarBlank size={16} />
           {range === "custom" && custom ? rangeLabel(custom) : "Custom"}
         </button>
-        <p role="status" className="ml-auto text-label-sm text-on-surface-variant">
-          {isLoading || isPlaceholderData
-            ? "Loading..."
-            : range === "hour"
-              ? "Updates every minute."
-              : "Days in India time."}
-        </p>
       </div>
 
       {error && (
@@ -211,16 +230,27 @@ export function AnalyticsTab({ denied }: { denied: React.ReactNode }) {
       {data && !error && (
         <div
           aria-busy={isPlaceholderData}
-          className={`flex flex-col gap-md transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`}
+          className={`flex flex-col gap-3 transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`}
         >
-          <Figures data={data} showDays={range !== "hour"} />
+          <Figures data={data} showDays={range !== "hour"} days={drawnDays(data, range, custom)} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
-function Figures({ data, showDays }: { data: AnalyticsAdmin; showDays: boolean }) {
+/** The first and last day the chart draws for a period. */
+function drawnDays(data: AnalyticsAdmin, range: string, custom: DayRange | null): DayRange {
+  if (range === "custom" && custom) return custom;
+  const used = (data.usage_by_day ?? []).map((d) => d.day).sort();
+  const end = todayInIndia();
+  const back = { today: 0, week: 6, month: 29 }[range];
+  return { start: back === undefined ? (used[0] ?? end) : daysBefore(end, back), end };
+}
+
+function Figures({ data, showDays, days }: { data: AnalyticsAdmin; showDays: boolean; days: DayRange }) {
+  const [everyDay, setEveryDay] = useState(false);
+  const [unused, setUnused] = useState(false);
   const [everyUser, setEveryUser] = useState(false);
   // The Users tab's own list: the figures carry account ids only.
   const accounts = useQuery<AdminUser[]>({
@@ -257,33 +287,35 @@ function Figures({ data, showDays }: { data: AnalyticsAdmin; showDays: boolean }
   }
   for (const u of data.usage_by_day ?? []) dayRow(u.day).use = u;
   const dayRows = [...byDay].sort(([a], [b]) => (a < b ? 1 : -1));
+  const bars = showDays ? dayBars(new Map((data.usage_by_day ?? []).map((d) => [d.day, d.cost_usd])), days.start, days.end) : [];
+  const models = modelRows(data.by_model ?? []);
+  // The dearest first; the ones nobody used are behind a button.
+  const actions = actionRows(data).sort((a, b) => (b.cost_usd ?? 0) - (a.cost_usd ?? 0));
+  const ran = (a: AnalyticsActionTotal) => a.delivered + a.failed + (a.calls ?? 0) > 0;
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-sm">
-        <Tile label="Cost" value={usd(total.cost_usd)} note="USD, list prices" />
-        <Tile label="Input tokens" value={short(total.input_tokens)} note={exact(total.input_tokens)} />
-        <Tile label="Output tokens" value={short(total.output_tokens)} note={exact(total.output_tokens)} />
-        <Tile
-          label="AI calls"
-          value={exact(total.calls)}
-          note={`by ${users.length} ${users.length === 1 ? "user" : "users"}`}
-        />
-        <Tile label="Résumés tailored" {...made("tailor")} />
-        <Tile label="Cover letters" {...made("cover_letter")} />
-        <Tile label="Uploads parsed" {...made("parse_resume")} />
-        <Tile label="All AI results" value={delivered} note={`${failed} failed`} />
-      </div>
+      <section aria-label="Cost" className="pr-stage rounded-2xl p-md text-white sm:p-xl">
+        <div className={`grid grid-cols-1 gap-lg ${bars.length > 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-end lg:gap-xl" : ""}`}>
+          <Figure big label="Cost" value={usd(total.cost_usd)} note="USD, list prices" />
+          {bars.length > 1 && <DayBars onDark bars={bars} show={usd} name="Cost a day" className="h-32" />}
+        </div>
+        <div className="mt-lg grid grid-cols-2 gap-x-md gap-y-lg border-t border-white/20 pt-lg sm:grid-cols-3">
+          <Figure label="Input tokens" value={short(total.input_tokens)} note={exact(total.input_tokens)} />
+          <Figure label="Output tokens" value={short(total.output_tokens)} note={exact(total.output_tokens)} />
+          <Figure label="AI calls" value={exact(total.calls)} note={`by ${users.length} ${users.length === 1 ? "user" : "users"}`} />
+        </div>
+      </section>
 
-      <p className="text-label-sm text-on-surface-variant">
-        {data.usage_since && `Tokens on record from ${dayLabel(data.usage_since)}. `}
-        {data.since && `Results counted from ${dayLabel(data.since)}. `}
-        Failed: charged, then refunded because nothing came back; the AI call was still paid for. Tokens and cost of
-        deleted accounts are not included.
-      </p>
+      <section aria-label="Results" className={`${PANEL} grid grid-cols-2 gap-x-md gap-y-lg p-md text-on-surface sm:p-lg md:grid-cols-4`}>
+        <Figure label="All AI results" value={exact(delivered)} note={`${failed} failed`} />
+        <Figure label="Résumés tailored" {...made("tailor")} />
+        <Figure label="Cover letters" {...made("cover_letter")} />
+        <Figure label="Uploads parsed" {...made("parse_resume")} />
+      </section>
 
       <TableCard title="By model" columns={["Model", "Calls", "Input", "Output", "Cost"]}>
-        {modelRows(data.by_model ?? []).map((m) => (
+        {models.map((m) => (
           <tr key={`${m.name} ${m.detail}`} className={row(!!m.use)}>
             <td className={TD}>
               <span className="font-medium">{m.name}</span>
@@ -294,7 +326,7 @@ function Figures({ data, showDays }: { data: AnalyticsAdmin; showDays: boolean }
               )}
             </td>
             <td className={NUM}>{exact(m.use?.calls ?? 0)}</td>
-            <UseCells use={m.use ?? NO_USE} />
+            <UseCells use={m.use ?? NO_USE} most={mostOf(data.by_model ?? [])} />
           </tr>
         ))}
       </TableCard>
@@ -318,35 +350,34 @@ function Figures({ data, showDays }: { data: AnalyticsAdmin; showDays: boolean }
                 )}
               </td>
               <td className={NUM}>{exact(u.calls)}</td>
-              <UseCells use={u} />
+              <UseCells use={u} most={mostOf(users)} />
             </tr>
           );
         })}
         {users.length > USERS_SHOWN && (
-          <tr>
-            <td colSpan={5} className={TD}>
-              <button onClick={() => setEveryUser((v) => !v)} className={`${BTN_QUIET} ${BTN_SM}`}>
-                {everyUser ? "Show fewer" : `Show all ${users.length}`}
-              </button>
-            </td>
-          </tr>
+          <More columns={5} open={everyUser} onToggle={() => setEveryUser((v) => !v)}>Show all {users.length}</More>
         )}
       </TableCard>
 
       <TableCard title="By action" columns={["Action", "Delivered", "Failed", "Input", "Output", "Cost"]}>
-        {actionRows(data).map((a) => (
-          <tr key={a.action} className={row(a.delivered + a.failed + (a.calls ?? 0) > 0)}>
+        {(unused ? actions : actions.filter(ran)).map((a) => (
+          <tr key={a.action} className={row(ran(a))}>
             <td className={TD}>{ACTION_LABELS[a.action] ?? a.action}</td>
             <td className={NUM}>{a.delivered}</td>
             <td className={`${NUM} ${a.failed > 0 ? "text-error" : ""}`}>{a.failed}</td>
-            <UseCells use={{ ...NO_USE, ...a }} />
+            <UseCells use={{ ...NO_USE, ...a }} most={mostOf(actions)} />
           </tr>
         ))}
+        {!actions.every(ran) && (
+          <More columns={6} open={unused} onToggle={() => setUnused((v) => !v)}>
+            Show {actions.filter((a) => !ran(a)).length} not used
+          </More>
+        )}
       </TableCard>
 
       {showDays && dayRows.length > 0 && (
         <TableCard title="By day" columns={["Day", "Tailored", "Other", "Failed", "Input", "Output", "Cost"]}>
-          {dayRows.map(([day, r]) => (
+          {(everyDay ? dayRows : dayRows.slice(0, DAYS_SHOWN)).map(([day, r]) => (
             <tr key={day} className={row(true)}>
               {/* The year gives way to the cost on a phone. */}
               <td className={`${TD} whitespace-nowrap`}>
@@ -356,11 +387,21 @@ function Figures({ data, showDays }: { data: AnalyticsAdmin; showDays: boolean }
               <td className={NUM}>{r.tailored}</td>
               <td className={NUM}>{r.other}</td>
               <td className={`${NUM} ${r.failed > 0 ? "text-error" : ""}`}>{r.failed}</td>
-              <UseCells use={r.use} />
+              <UseCells use={r.use} most={mostOf(dayRows.map(([, d]) => d.use))} />
             </tr>
           ))}
+          {dayRows.length > DAYS_SHOWN && (
+            <More columns={7} open={everyDay} onToggle={() => setEveryDay((v) => !v)}>Show all {dayRows.length} days</More>
+          )}
         </TableCard>
       )}
+
+      <p className="max-w-[52rem] text-body-sm text-on-surface-variant">
+        {data.usage_since && `Tokens on record from ${dayLabel(data.usage_since)}. `}
+        {data.since && `Results counted from ${dayLabel(data.since)}. `}
+        Failed: charged, then refunded because nothing came back; the AI call was still paid for. Tokens and cost of
+        deleted accounts are not included.
+      </p>
     </>
   );
 }

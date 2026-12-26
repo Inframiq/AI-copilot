@@ -1,5 +1,6 @@
 "use client";
-import { BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD } from "@/components/ui/controls";
+import { BTN_MD, BTN_PRIMARY, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
+import { Nothing, Pill, TabHeader } from "@/components/admin/parts";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CouponAdmin, CouponDiscountType, CouponInput, CouponUseAdmin } from "@career-copilot/types";
@@ -62,29 +63,30 @@ export function CouponsTab({ denied }: { denied: React.ReactNode }) {
   const active = data?.filter((c) => status(c).tone === "on").length ?? 0;
 
   return (
-    <div className="flex flex-col gap-md">
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <p className="text-body-sm text-on-surface-variant">
-          {isLoading
+    <>
+      <TabHeader
+        title="Coupons"
+        note={
+          isLoading
             ? "Loading..."
             : error
               ? "Coupons could not be loaded. Reload to try again."
-              : `${data?.length ?? 0} coupons, ${active} usable now. Customers enter the code at checkout.`}
-        </p>
-        {editing === null && (
-          <button
-            onClick={() => setEditing("new")}
-            className={`${BTN_PRIMARY} ${BTN_SM}`}
-          >
-            New coupon
-          </button>
-        )}
-      </div>
+              : `${data?.length ?? 0} coupons, ${active} usable now. Customers enter the code at checkout.`
+        }
+        aside={
+          editing === null && (
+            <button onClick={() => setEditing("new")} className={`${BTN_PRIMARY} ${BTN_MD}`}>
+              New coupon
+            </button>
+          )
+        }
+      />
 
       {editing === "new" && <CouponForm onDone={() => setEditing(null)} />}
       {data && data.length === 0 && editing === null && (
-        <p className="text-body-sm text-on-surface-variant">No coupons yet.</p>
+        <Nothing>No coupons yet.</Nothing>
       )}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       {data?.map((c) =>
         editing !== null && editing !== "new" && editing.id === c.id ? (
           <CouponForm key={c.id} initial={c} onDone={() => setEditing(null)} />
@@ -92,7 +94,8 @@ export function CouponsTab({ denied }: { denied: React.ReactNode }) {
           <CouponCard key={c.id} coupon={c} onEdit={() => setEditing(c)} editingOther={editing !== null} />
         ),
       )}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -273,32 +276,31 @@ function CouponCard({ coupon: c, onEdit, editingOther }: { coupon: CouponAdmin; 
   return (
     <article
       aria-label={`Coupon ${c.code}`}
-      className={`rounded-2xl border bg-surface-container-lowest p-md flex flex-col gap-xs ${
-        s.tone === "on" ? "border-line" : "border-line opacity-80"
-      }`}
+      className={`${PANEL} flex flex-col gap-md p-md sm:p-lg`}
     >
       <div className="flex items-start justify-between gap-sm">
         <div className="min-w-0">
-          <div className="text-body-md font-semibold text-on-surface break-words">{c.name}</div>
-          <div className="text-body-sm text-on-surface break-all">{c.code}</div>
+          <h2 className="text-label-md font-semibold text-on-surface break-words">{c.name}</h2>
+          <div className="mt-sm inline-block select-all rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-3 py-1.5 text-headline-md text-on-surface break-all">{c.code}</div>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-sm py-0.5 text-label-sm font-semibold ${
-            s.tone === "on" ? "bg-primary/10 text-primary" : "bg-surface-container text-on-surface-variant"
-          }`}
-        >
-          {s.label}
-        </span>
+        <Pill tone={s.tone === "on" ? "green" : "plain"}>{s.label}</Pill>
       </div>
-      <div className="text-body-sm text-on-surface">
+      <div className="text-body-lg font-semibold text-on-surface">
         {discountLabel(c)}
-        <span className="text-on-surface-variant"> · customers pay {rupees(totalWith(c.discount))}</span>
+        <span className="text-body-md font-normal text-on-surface-variant"> · customers pay {rupees(totalWith(c.discount))}</span>
       </div>
-      <div className="text-label-sm text-on-surface-variant">
-        Used {c.used}
-        {c.max_uses !== null && ` of ${c.max_uses}`}
-        {c.refunded > 0 && ` (${c.refunded} refunded)`} · {c.once_per_account ? "Once per account" : "Any number of times per account"} ·{" "}
-        {c.expires_on ? `${c.expired ? "Ended" : "Works until"} ${day(c.expires_on)}` : "No expiry"}
+      <div>
+        {c.max_uses !== null && (
+          <span aria-hidden className="mb-sm block h-2 overflow-hidden rounded-full bg-surface-container">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (c.used / c.max_uses) * 100)}%` }} />
+          </span>
+        )}
+        <p className="text-body-sm text-on-surface-variant">
+          Used {c.used}
+          {c.max_uses !== null && ` of ${c.max_uses}`}
+          {c.refunded > 0 && ` (${c.refunded} refunded)`} · {c.once_per_account ? "Once per account" : "Any number of times per account"} ·{" "}
+          {c.expires_on ? `${c.expired ? "Ended" : "Works until"} ${day(c.expires_on)}` : "No expiry"}
+        </p>
       </div>
 
       {(toggle.isError || remove.isError) && (
@@ -306,7 +308,7 @@ function CouponCard({ coupon: c, onEdit, editingOther }: { coupon: CouponAdmin; 
           {errorText(toggle.error ?? remove.error)}
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-xs">
+      <div className="flex flex-wrap gap-xs border-t border-line pt-md">
         <button onClick={() => setShowUses((v) => !v)} aria-expanded={showUses} className={quietBtn}>
           {showUses ? "Hide who used it" : "Who used it"}
         </button>

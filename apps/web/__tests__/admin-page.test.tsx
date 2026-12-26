@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,7 +43,14 @@ vi.mock("@/lib/supabase", () => ({
 
 import AdminPage from "../app/admin/page";
 
+/** Admin opens on the Overview; this goes to a section. */
+const goTo = async (name: RegExp) => userEvent.click((await screen.findAllByRole("button", { name }))[0]);
+const openUser = async (name: RegExp) => userEvent.click(await screen.findByRole("button", { name }));
+
 describe("Admin page", () => {
+  // The open section is kept in the address.
+  beforeEach(() => window.history.replaceState(null, "", "/"));
+
   // Admin-only accounts are kept off every other page, the Account page
   // included, so the admin page has to offer its own way out.
   it("signs out and leaves with a full page load", async () => {
@@ -76,6 +83,7 @@ describe("Admin page", () => {
           <AdminPage />
         </QueryClientProvider>
       );
+      await goTo(/^Users/);
       await screen.findByText("buyer@example.com");
     };
 
@@ -83,7 +91,8 @@ describe("Admin page", () => {
       await open([buyer]);
       support.extendUserPremium.mockResolvedValue({ ...buyer, current_period_end: "2099-01-13T06:30:00.123456+00:00" });
       expect(screen.getByText("Ends 10 Jan 2099")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      await openUser(/buyer@example.com/);
+      await userEvent.click(screen.getByRole("button", { name: "Extend Premium" }));
       const days = await screen.findByLabelText("Days to add");
       await userEvent.clear(days);
       await userEvent.type(days, "3");
@@ -96,7 +105,8 @@ describe("Admin page", () => {
 
     it.each(["", "0", "31", "-2", "1.5"])("doesn't send %j days", async (typed) => {
       await open([buyer]);
-      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      await openUser(/buyer@example.com/);
+      await userEvent.click(screen.getByRole("button", { name: "Extend Premium" }));
       const days = await screen.findByLabelText("Days to add");
       await userEvent.clear(days);
       if (typed) await userEvent.type(days, typed.slice(0, 2) === "1." ? "1." : typed);
@@ -110,7 +120,8 @@ describe("Admin page", () => {
       await open([buyer]);
       support.extendUserPremium.mockRejectedValue(new Error("The end date changed since this page loaded."));
       support.getAdminUsers.mockResolvedValue([{ ...buyer, current_period_end: "2099-01-12T06:30:00+00:00" }]);
-      await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+      await openUser(/buyer@example.com/);
+      await userEvent.click(screen.getByRole("button", { name: "Extend Premium" }));
       await userEvent.click(await screen.findByRole("button", { name: "Add 1 day" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("The end date changed");
       await waitFor(() => expect(screen.getByTestId("new-end")).toHaveTextContent("13 Jan 2099"));
@@ -122,7 +133,13 @@ describe("Admin page", () => {
         { ...buyer, id: "u2", email: "ended@example.com", current_period_end: "2020-01-01T00:00:00Z" },
         { ...buyer, id: "u3", email: "free@example.com", plan: "free", paid: false, current_period_end: null },
       ]);
-      expect(screen.queryByRole("button", { name: "Extend" })).toBeNull();
+      for (const who of [/buyer@example.com/, /ended@example.com/, /free@example.com/]) {
+        await openUser(who);
+        expect(await screen.findByRole("button", { name: "Refill credits" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Extend Premium" })).toBeNull();
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      }
     });
   });
 
@@ -139,6 +156,7 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
+    await goTo(/^Users/);
     const row = async (email: string) => (await screen.findByText(email)).closest("tr")!;
     expect(await row("asha@example.com")).toHaveTextContent("Paid");
     expect(await row("dan@example.com")).toHaveTextContent("Premium (by hand)");
@@ -157,7 +175,7 @@ describe("Admin page", () => {
     expect(screen.getByText("No user matches this search.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
     await userEvent.clear(box);
-    expect(screen.getByRole("status")).toHaveTextContent("3 users");
+    expect(screen.getByRole("status")).toHaveTextContent(/^3 users/);
     expect(screen.getAllByRole("row")).toHaveLength(4);
   });
 
@@ -174,6 +192,7 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
+    await goTo(/^Users/);
     await screen.findByText("old@example.com");
     const [, first, second] = screen.getAllByRole("row");
     expect(first).toHaveTextContent(/old@example.com.*Bought PremiumToday, /);
@@ -193,6 +212,7 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
+    await goTo(/^Users/);
     await userEvent.click(await screen.findByText("612 of 625"));
     const loads = support.getAdminUsers.mock.calls.length;
     const record = await screen.findByRole("dialog", { name: "Asha Rao" });
@@ -208,8 +228,9 @@ describe("Admin page", () => {
     expect(await screen.findByRole("dialog", { name: "Asha Rao" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // An action button does its own job only.
-    await userEvent.click(screen.getByRole("button", { name: "Extend" }));
+    // One sheet at a time.
+    await openUser(/Asha Rao/);
+    await userEvent.click(screen.getByRole("button", { name: "Extend Premium" }));
     expect(await screen.findByRole("dialog", { name: "Extend Premium" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
@@ -313,14 +334,16 @@ describe("Admin page", () => {
       expect(tile("All AI results")).toBe("All AI results262 failed");
       const actions = screen.getByRole("region", { name: "By action" });
       expect(cells(within(actions).getByText("Uploads parsed").closest("tr")!)).toEqual(
-        ["Uploads parsed", "9", "1", "135K", "2.6K", "$0.0291"],
+        ["Uploads parsed", "9", "1", "135K", "2.6K", "$0.03"],
       );
-      // Every action has a row, used or not.
+      // Actions nobody used are behind a button.
+      expect(within(actions).queryByText("Notes tidied")).toBeNull();
+      await userEvent.click(within(actions).getByRole("button", { name: /^Show \d+ not used$/ }));
       expect(within(actions).getByText("Notes tidied")).toBeTruthy();
       // So does a day from before results were counted.
       const days = screen.getByRole("region", { name: "By day" });
       expect(cells(within(days).getByText("2 Nov").closest("tr")!)).toEqual(
-        ["2 Nov 2026", "0", "0", "0", "235K", "5.6K", "$0.1000"],
+        ["2 Nov 2026", "0", "0", "0", "235K", "5.6K", "$0.10"],
       );
     });
 
@@ -328,10 +351,10 @@ describe("Admin page", () => {
       await open();
       const rows = within(screen.getByRole("region", { name: "By model" })).getAllByRole("row").slice(1);
       expect(rows.map((r) => cells(r))).toEqual([
-        ["Lunagpt-6-luna", "55", "935K", "36.6K", "$0.1100"],
+        ["Lunagpt-6-luna", "55", "935K", "36.6K", "$0.11"],
         ["TerraNot used", "0", "0", "0", "$0"],
-        ["Solgpt-6.2-sol", "4", "300K", "9K", "$0.6900"],
-        ["Web searches7 made", "1", "0", "0", "$0.0700"],
+        ["Solgpt-6.2-sol", "4", "300K", "9K", "$0.69"],
+        ["Web searches7 made", "1", "0", "0", "$0.07"],
       ]);
     });
 
@@ -404,6 +427,9 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
+    // The Overview puts it first; every other section carries a banner.
+    expect(await screen.findByRole("button", { name: /1 payment to refund/ })).toBeInTheDocument();
+    await goTo(/^Users/);
     expect(await screen.findByRole("alert")).toHaveTextContent("1 payment to refund");
     await userEvent.click(screen.getByRole("button", { name: "View" }));
     expect(screen.getByText("pay_Late000001")).toBeInTheDocument();
@@ -441,7 +467,7 @@ describe("Admin page", () => {
         <AdminPage />
       </QueryClientProvider>
     );
-    await userEvent.click(await screen.findByRole("button", { name: "View" }));
+    await goTo(/^Refunds due/);
     expect(screen.getByText("Card issued in India paid in US dollars. Premium was not added.")).toBeInTheDocument();
     expect(screen.getByText("USD 5.15")).toBeInTheDocument();
   });
@@ -516,6 +542,73 @@ describe("Admin page", () => {
     expect(support.getAdminUsers).not.toHaveBeenCalled();
     expect(support.getSupportRequestsAdmin).not.toHaveBeenCalled();
     expect(support.getDuplicatePayments).not.toHaveBeenCalled();
+  });
+
+  describe("Overview", () => {
+    const show = () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(<QueryClientProvider client={qc}><AdminPage /></QueryClientProvider>);
+    };
+    const ticket = { id: "s1", user_id: "u1", email: "buyer@example.com", category: "bug", message: "Stuck.", page: null, status: "open",
+      reply: null, replied_at: null, thread: [], created_at: new Date(Date.now() - 5.5 * 3_600_000).toISOString(), account: null, payments: [] };
+
+    it("says what waits and how long, and opens it; a refresh stays there", async () => {
+      support.getDuplicatePayments.mockResolvedValue([]);
+      support.getSupportRequestsAdmin.mockResolvedValue([ticket]);
+      show();
+      expect(await screen.findByRole("heading", { name: "1 thing to do" })).toBeInTheDocument();
+      const row = screen.getByRole("button", { name: /1 support request to answer/ });
+      expect(row).toHaveTextContent("Waiting 5 hours");
+      await userEvent.click(row);
+      expect(await screen.findByText("Stuck.")).toBeInTheDocument();
+      expect(window.location.hash).toBe("#support");
+    });
+
+    it("never says there is nothing to do when a list didn't load", async () => {
+      support.getDuplicatePayments.mockRejectedValueOnce(new Error("down"));
+      support.getSupportRequestsAdmin.mockResolvedValue([]);
+      show();
+      expect(await screen.findByRole("heading", { name: "Some lists didn't load" })).toBeInTheDocument();
+      expect(screen.queryByText("Nothing to do")).toBeNull();
+    });
+
+    it("counts accounts, and who paid apart from Premium given by hand", async () => {
+      support.getDuplicatePayments.mockResolvedValue([]);
+      support.getSupportRequestsAdmin.mockResolvedValue([]);
+      const person = { name: null, last_sign_in_at: null, status: "active", credits_remaining: 1, credits_allotment: 1, current_period_end: null };
+      support.getAdminUsers.mockResolvedValue([
+        { ...person, id: "a", email: "a@example.com", plan: "premium", paid: true, created_at: new Date().toISOString() },
+        { ...person, id: "b", email: "b@example.com", plan: "premium", paid: false, created_at: "2026-01-05T06:30:00Z" },
+        { ...person, id: "c", email: "c@example.com", plan: "free", paid: false, created_at: "2026-01-05T06:30:00Z" },
+      ]);
+      show();
+      expect(await screen.findByRole("heading", { name: "Nothing to do" })).toBeInTheDocument();
+      const figures = within(screen.getByRole("region", { name: "Key figures" }));
+      await waitFor(() => expect(figures.getByText("Accounts").parentElement).toHaveTextContent("Accounts31 new in 7 days"));
+      expect(figures.getByText("Paid").parentElement).toHaveTextContent("Paid133.3% of accounts");
+      expect(figures.getByText("Premium by hand").parentElement).toHaveTextContent("Premium by hand1");
+    });
+  });
+
+  it("takes Premium away only once it is confirmed", async () => {
+    const { apiClient } = await import("@/lib/api-client");
+    support.getAdminUsers.mockResolvedValue([
+      { id: "a", name: "Asha Rao", email: "asha@example.com", plan: "premium", paid: true, status: "active", credits_remaining: 1000, credits_allotment: 1000,
+        created_at: null, last_sign_in_at: null, current_period_end: "2099-01-10T06:30:00Z" },
+    ]);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><AdminPage /></QueryClientProvider>);
+    await goTo(/^Users/);
+    await openUser(/Asha Rao/);
+    // Nothing to refill: it would only set the same balance.
+    expect(screen.getByRole("button", { name: "Refill credits" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Downgrade to Free" }));
+    expect(apiClient.updateUserPlan).not.toHaveBeenCalled();
+    expect(screen.getByText(/This customer paid for it/)).toBeInTheDocument();
+    vi.mocked(apiClient.updateUserPlan).mockRejectedValueOnce(new Error("Try later."));
+    await userEvent.click(screen.getByRole("button", { name: "Downgrade" }));
+    expect(apiClient.updateUserPlan).toHaveBeenCalledExactlyOnceWith("a", "free");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Try later.");
   });
 
   it("draws nothing while access is being checked", async () => {
