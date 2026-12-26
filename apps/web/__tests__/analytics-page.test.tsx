@@ -13,6 +13,7 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: {
     getResumesMade: vi.fn().mockResolvedValue({ built: 2, tailored: 9, total: 11 }),
     getJds: vi.fn().mockResolvedValue([]),
+    updateJdStatus: vi.fn().mockResolvedValue({}),
     getSubscription: vi.fn().mockResolvedValue({ plan: "free", credits_remaining: 34, credits_allotment: 50, costs: {} }),
   },
 }));
@@ -59,13 +60,32 @@ describe("Analytics page", () => {
 
   it("lists the best score first, unscored jobs last, the rest behind Show all", async () => {
     open([job(1), ...[50, 90, 70, 60, 80, 40].map((ats_score, i) => job(i + 2, { ats_score }))]);
-    const list = (await screen.findByRole("heading", { name: /ATS score by job/ }, { timeout: 5000 })).closest("section")!;
-    const rows = () => within(list).getAllByRole("link").map((a) => a.textContent!);
+    const list = (await screen.findByRole("heading", { name: /Your jobs/ }, { timeout: 5000 })).closest("section")!;
+    const rows = () => within(list).getAllByRole("listitem").map((a) => a.textContent!);
     expect(rows()).toHaveLength(6);
     expect(rows()[0]).toContain("90%");
     fireEvent.click(within(list).getByRole("button", { name: "Show all 7" }));
     expect(rows()).toHaveLength(7);
     expect(rows()[6]).toContain("Not scored");
+  });
+
+  it("sets a job's status in the list, and the chart follows", async () => {
+    open([job(1, { status: "applied" }), job(2)]);
+    const select = await screen.findByRole("combobox", { name: "Status of Job 1" }, { timeout: 5000 });
+    expect(screen.queryByRole("link", { name: /Update/ })).toBeNull();
+    fireEvent.change(select, { target: { value: "interview" } });
+    expect(await screen.findByRole("heading", { name: "1 interview from 2 jobs" })).toBeInTheDocument();
+    expect(apiClient.updateJdStatus).toHaveBeenCalledWith("j1", "interview");
+  });
+
+  it("says so and goes back when a status isn't saved", async () => {
+    vi.mocked(apiClient.updateJdStatus).mockRejectedValueOnce(new Error("offline"));
+    open([job(1, { status: "applied" })]);
+    const select = await screen.findByRole("combobox", { name: "Status of Job 1" }, { timeout: 5000 });
+    vi.mocked(apiClient.getJds).mockResolvedValueOnce([job(1, { status: "applied" })]);
+    fireEvent.change(select, { target: { value: "offer" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("The status wasn't saved. Try again.");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Status of Job 1" })).toHaveValue("applied"));
   });
 
   it("puts a job stamped slightly ahead of this computer's clock in this week", () => {

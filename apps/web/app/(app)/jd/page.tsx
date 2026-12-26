@@ -48,14 +48,13 @@ import { splitCertifications } from "@/lib/job-certifications";
 import { JobSections, skillCounts } from "@/components/jd/JobSections";
 import { CertificationGroup, MatchVerdict, ScoreRing, SkillGroup } from "@/components/jd/MatchVerdict";
 import { markPosting } from "@/lib/mark-posting";
-import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, FIELD, PANEL } from "@/components/ui/controls";
+import { BTN_DANGER, BTN_ICON, BTN_MD, BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, BTN_SM, PANEL } from "@/components/ui/controls";
 import { TargetCompanyField } from "@/components/tailoring/TargetCompanyField";
 import type { JobDescription, JDStatus, Resume, LearningItem } from "@career-copilot/types";
 import { formatDate } from "@/lib/format-date";
-import { STATUS_DOT, STATUS_LABEL } from "@/lib/jd-status";
+import { StatusSelect } from "@/components/jd/StatusSelect";
+import { useJdStatus } from "@/lib/use-jd-status";
 import { usePrepAccess } from "@/lib/prep-access";
-
-const STATUS_ORDER: JDStatus[] = ["not_applied", "applied", "interview", "final_round", "offer", "accepted", "rejected"];
 
 function extractInsights(text: string) {
   const lower = text.toLowerCase();
@@ -178,6 +177,7 @@ export default function JDIndexPage() {
   const [deleting, setDeleting] = useState<{ jd: JobDescription; busy: boolean; error: string | null } | null>(null);
   // Why the last change to the list, or to the learning path, didn't save.
   const [listError, setListError] = useState<string | null>(null);
+  const { changeStatus, statusError, clearStatusError } = useJdStatus();
   const [learningError, setLearningError] = useState<string | null>(null);
   const { notice, say } = useNotice();
   const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
@@ -229,19 +229,8 @@ export default function JDIndexPage() {
 
   async function handleJdStatusChange(id: string, status: JDStatus) {
     const jd = jds.find((j) => j.id === id);
-    queryClient.setQueryData<JobDescription[]>(["jds"], (list) =>
-      list?.map((j) => (j.id === id ? { ...j, status } : j))
-    );
     setListError(null);
-    try {
-      await apiClient.updateJdStatus(id, status);
-    } catch (err) {
-      console.error("Failed to update JD status:", err);
-      setListError("The status wasn't saved. Try again.");
-      queryClient.invalidateQueries({ queryKey: ["jds"] });
-      return;
-    }
-    void queryClient.invalidateQueries({ queryKey: ["jd", id] });
+    if (!(await changeStatus(id, status))) return;
     if (status !== "interview" || prepLocked) return;
     // Only once something has been tailored for it: that is what interview
     // prep is built from. The status is saved whatever this answers.
@@ -295,6 +284,7 @@ export default function JDIndexPage() {
     if (!trimmed) return;
     setEditingTitleId(null);
     if (trimmed === jds.find((j) => j.id === id)?.title) return;
+    clearStatusError();
     setListError(null);
     queryClient.setQueryData<JobDescription[]>(["jds"], (list) =>
       list?.map((j) => (j.id === id ? { ...j, title: trimmed } : j))
@@ -881,7 +871,7 @@ export default function JDIndexPage() {
       {/* One row a job: what it is, the résumé saved for it, where it stands. */}
       {jds.length > 0 && (
         <Panel title="Previous analyses" flush aside={<span className="tabular">{jds.length}</span>}>
-          {listError && <p role="alert" className="px-md pb-sm text-body-sm text-error sm:px-lg">{listError}</p>}
+          {(listError ?? statusError) && <p role="alert" className="px-md pb-sm text-body-sm text-error sm:px-lg">{listError ?? statusError}</p>}
           <ul className="divide-y divide-line">
             {jds.map((jd) => (
               <li
@@ -956,19 +946,7 @@ export default function JDIndexPage() {
                   ) : (
                     <span className="hidden text-center text-label-sm font-normal text-on-surface-variant lg:block">No résumé saved</span>
                   )}
-                  <span className="relative ml-auto flex items-center lg:ml-0">
-                    <span aria-hidden className={`pointer-events-none absolute left-3 h-1.5 w-1.5 rounded-full ${STATUS_DOT[jd.status]}`} />
-                    <select
-                      aria-label={`Status of ${jd.title}`}
-                      value={jd.status}
-                      onChange={(e) => handleJdStatusChange(jd.id, e.target.value as JDStatus)}
-                      className={`${FIELD} select-field h-8 w-full cursor-pointer pl-6 text-label-sm font-medium`}
-                    >
-                      {STATUS_ORDER.map((s) => (
-                        <option key={s} value={s}>{STATUS_LABEL[s]}</option>
-                      ))}
-                    </select>
-                  </span>
+                  <StatusSelect jd={jd} onChange={(status) => void handleJdStatusChange(jd.id, status)} className="ml-auto lg:ml-0" />
                 </div>
 
                 <div className="relative max-lg:order-2">

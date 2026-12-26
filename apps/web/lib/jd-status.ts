@@ -1,5 +1,8 @@
 import type { JDStatus } from "@career-copilot/types";
 
+/** How far along each one is, in the order they are offered. */
+export const STATUS_ORDER: JDStatus[] = ["not_applied", "applied", "interview", "final_round", "offer", "accepted", "rejected"];
+
 /** What an application's status is called. */
 export const STATUS_LABEL: Record<JDStatus, string> = {
   not_applied: "Not Applied",

@@ -64,20 +64,15 @@ export function Stream({ stages }: { stages: Stage[] }) {
         >
           {headline(stages)}
         </h2>
-        <Link
-          href="/jd"
-          className={`inline-flex h-10 shrink-0 items-center gap-sm whitespace-nowrap rounded-xl bg-white px-md text-label-md font-semibold text-[#06291d] transition-colors hover:bg-[#d9f7e5] sm:h-11 ${FOCUS_RING}`}
-        >
-          {total > 0 ? (
-            <>
-              <span className="sm:hidden">Update</span>
-              <span className="hidden sm:inline">Update statuses</span>
-            </>
-          ) : (
-            "Analyze a job"
-          )}
-          <ArrowRight size={16} weight="bold" className="max-sm:hidden" />
-        </Link>
+        {total === 0 && (
+          <Link
+            href="/jd"
+            className={`inline-flex h-10 shrink-0 items-center gap-sm whitespace-nowrap rounded-xl bg-white px-md text-label-md font-semibold text-[#06291d] transition-colors hover:bg-[#d9f7e5] sm:h-11 ${FOCUS_RING}`}
+          >
+            Analyze a job
+            <ArrowRight size={16} weight="bold" className="max-sm:hidden" />
+          </Link>
+        )}
       </div>
 
       <div aria-hidden className="relative mt-lg h-40 sm:mt-md sm:h-56 lg:h-64">
@@ -90,9 +85,9 @@ export function Stream({ stages }: { stages: Stage[] }) {
             </linearGradient>
           </defs>
           <path d={`M0 ${MID}H500`} stroke="#fff" strokeOpacity="0.3" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          <path d={band(drawn, top, 138, 28)} fill="url(#stream-fill)" opacity="0.14" />
-          <path d={band(drawn, top, 138, 14)} fill="url(#stream-fill)" opacity="0.24" />
-          <path d={band(drawn, top, 138)} fill="url(#stream-fill)" />
+          <path className="an-band" d={band(drawn, top, 138, 28)} fill="url(#stream-fill)" opacity="0.14" />
+          <path className="an-band" d={band(drawn, top, 138, 14)} fill="url(#stream-fill)" opacity="0.24" />
+          <path className="an-band" d={band(drawn, top, 138)} fill="url(#stream-fill)" />
         </svg>
       </div>
 
@@ -114,7 +109,7 @@ export function Stream({ stages }: { stages: Stage[] }) {
       </ol>
       <InfoTooltip
         className="absolute! bottom-3 right-3 [&_button]:text-white/70"
-        text="Every job you've analyzed, and how far each one got. Strong match is a match score of 70% or higher (an estimate, not an employer's screening result). Interview, Final round and Offer follow the status you set on each job."
+        text="Every job you've analyzed, and how far each one got. Strong match is a match score of 70% or higher (an estimate, not an employer's screening result). Interview, Final round and Offer follow the status you set on each job below."
       />
     </section>
   );

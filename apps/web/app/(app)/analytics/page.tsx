@@ -9,7 +9,7 @@ import { CalendarScene, TrendScene } from "@/components/ui/empty-scenes";
 import { PANEL } from "@/components/ui/controls";
 import { InfoTooltip } from "@/components/ui/InfoTooltip";
 import { ScoreChart } from "@/components/analytics/ScoreChart";
-import { ScoreList } from "@/components/analytics/ScoreList";
+import { JobList } from "@/components/analytics/JobList";
 import { Stream } from "@/components/analytics/Stream";
 import { WeekChart, lastWeeks } from "@/components/analytics/WeekChart";
 import type { JDStatus, JobDescription } from "@career-copilot/types";
@@ -70,6 +70,9 @@ export default function AnalyticsPage() {
 
       <Stream stages={stages} />
 
+      {/* Right under the picture, so a status set here is seen to move it. */}
+      {jds.length > 0 && <JobList jds={jds} />}
+
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <section aria-label="ATS scores" className={`${PANEL} flex min-w-0 flex-col gap-lg p-md sm:p-lg`}>
           <Figures
@@ -120,8 +123,6 @@ export default function AnalyticsPage() {
           )}
         </section>
       </div>
-
-      {jds.length > 0 && <ScoreList jds={jds} />}
     </Page>
   );
 }
