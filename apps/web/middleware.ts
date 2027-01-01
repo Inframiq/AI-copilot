@@ -66,13 +66,26 @@ async function adminAccess(token: string | null): Promise<"allowed" | "forbidden
   }
 }
 
-/** A bare refusal: no app layout, no scripts. */
+/** Seconds between tries while the API doesn't answer. */
+const RETRY_SECONDS = 5;
+
+/**
+ * A bare refusal: no app layout, no scripts. A 503 loads itself again: the
+ * API can take about a minute to start after a quiet spell, longer than the
+ * check above waits, and an admin-only account has no other page to go to.
+ */
 function plainRefusal(status: 403 | 503): NextResponse {
-  const text = status === 403 ? "403 Forbidden" : "503 Service Unavailable";
+  const retry = status === 503;
+  const text = retry ? "The server is starting" : "403 Forbidden";
+  const note = retry
+    ? `<p style="margin:8px 0 0;font-size:15px;color:#55555f">This can take a minute. The page opens by itself when it is ready.</p>`
+    : "";
   const body =
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    (retry ? `<meta http-equiv="refresh" content="${RETRY_SECONDS}">` : "") +
     `<title>${text}</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;` +
-    `font-family:system-ui,sans-serif;color:#1b1b1f;background:#fafafa"><h1 style="font-size:20px;font-weight:600">${text}</h1></body></html>`;
+    `font-family:system-ui,sans-serif;color:#1b1b1f;background:#fafafa"><main style="padding:24px;text-align:center">` +
+    `<h1 style="margin:0;font-size:20px;font-weight:600">${text}</h1>${note}</main></body></html>`;
   return new NextResponse(body, {
     status,
     headers: {
@@ -80,6 +93,7 @@ function plainRefusal(status: 403 | 503): NextResponse {
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
+      ...(retry ? { "Retry-After": String(RETRY_SECONDS) } : {}),
     },
   });
 }

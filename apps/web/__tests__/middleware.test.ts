@@ -174,6 +174,27 @@ describe("middleware: /admin is for admins only", () => {
     expect((await visit("/admin")).status).toBe(503);
   });
 
+  // The API sleeps when nobody uses it and takes about a minute to start. An
+  // admin-only account is sent here from every page, so a 503 that stayed put
+  // looked like the whole site being down.
+  it("tries again by itself while the API doesn't answer, and never after a refusal", async () => {
+    currentUser = { id: "a1", email: "tanishqkundrapu@gmail.com" };
+    for (const answer of ["down", 429, 503] as const) {
+      apiAnswers(answer);
+      const res = await visit("/admin");
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Retry-After")).toBe("5");
+      const page = await res.text();
+      expect(page).toContain('<meta http-equiv="refresh" content="5">');
+      expect(page).not.toContain("<script");
+    }
+    apiAnswers(403);
+    const refused = await visit("/admin");
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get("Retry-After")).toBeNull();
+    expect(await refused.text()).not.toContain("http-equiv");
+  });
+
   it("sends someone signed out to sign in, without asking the API", async () => {
     const fetchMock = apiAnswers(204);
     const res = await visit("/admin");
